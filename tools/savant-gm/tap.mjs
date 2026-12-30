@@ -50,11 +50,11 @@ const wrong = [];
 for (const b of ibs) {
   tap(b);
   const k = b.dataset.x;
-  if (pop().hidden || !EXPL[k] || !pop().querySelector('.xh').textContent.startsWith(EXPL[k].title)) wrong.push(k);
+  if (pop().hidden || !EXPL[k] || !pop().querySelector('.xh').textContent.startsWith(EXPL[k].title) || pop().querySelector('.xh').nextElementSibling.textContent !== EXPL[k].tldr) wrong.push(k);
   tap(b);
   if (!pop().hidden) wrong.push(k + ' (did not close)');
 }
-ok(ibs.length > 5 && !wrong.length, `every explainer button on the home page opens its own entry and closes on a second tap (${ibs.length}; wrong: ${wrong.join(', ') || 'none'})`);
+ok(ibs.length > 5 && !wrong.length, `every explainer button on the home page opens its own entry, its one-line answer first, and closes on a second tap (${ibs.length}; wrong: ${wrong.join(', ') || 'none'})`);
 tap(ibs[0]); tap(d.body);
 ok(pop().hidden, 'a tap elsewhere closes the explainer');
 
@@ -131,17 +131,18 @@ else {
     if (got.length !== want.length || got.some((tr, i) => tr.dataset.g !== want[i].file)) bad.push(`${whoIs} ${how} ${m}`);
     const c = cardOf[want[0].file + want[0].team + want[0].start];
     if (!got[0].querySelector('.sc').textContent.startsWith(signed(F[how](c)[0]))) bad.push(`${whoIs} ${how} ${m}: the number shown`);
-    if ((how !== 'both') !== !!got[0].querySelector('.alt')) bad.push(`${whoIs} ${how} ${m}: the other places`);
+    // under each name, his best and worst move by the grading chosen (Adam, Dec 30 2026)
+    if (want[0].moves) for (const [i, r] of want.entries()) {
+      const say = [...got[i].querySelectorAll('.bw span')].map((x) => x.textContent), mv = r.moves[how].map((x, z) => x && `${['Best', 'Worst'][z]} ${x.slice(0, 40)}`).filter(Boolean);
+      if (say.length !== mv.length || say.some((x, z) => !x.startsWith(mv[z]))) { bad.push(`${whoIs} ${how} ${m}: ${r.name}'s moves`); break; }
+    }
     seen++;
   }
   ok(seen === 18 && !bad.length, `every mix of who, how graded and what counts is in the right order (${seen}; wrong: ${bad.join(', ') || 'none'})`);
   press('homeSeg', 'all'); press('homeMetric', 'blended'); press('homeHow', 'turned_out');
-  const lr = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1, alt = [...d.querySelectorAll('#homeBoard tr.link')][lr - 1].querySelector('.alt').textContent;
+  const place = (n) => [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === n) + 1, lr = place('Larry Riley');
   press('homeHow', 'at_time');
-  const lr2 = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1;
-  ok(lr < 40 && lr2 > lr && alt.includes(`At the time ${lr2}`), `Larry Riley, who left Stephen Curry behind, is ${lr} on how it turned out and ${lr2} at the time, and each says the other (${alt})`);
-  const made = d.querySelector('#homeBoard tr.link .made').textContent, sum = (made.match(/[+−-]?\d+(\.\d)?/g) || []).map((x) => +x.replace('−', '-')).reduce((a, b) => a + b, 0), top = +d.querySelector('#homeBoard tr.link .sc').textContent.replace('−', '-').match(/[+-]?\d+(\.\d)?/)[0];
-  ok(/Draft .*Trades .*Signings .*Re-signings/.test(made) && Math.abs(sum - top) < 0.71, `at the time says where the wins come from, and it adds up (${made}: ${top})`);
+  ok(lr < 40 && place('Larry Riley') > lr, `Larry Riley, who left Stephen Curry behind, is ${lr} on how it aged and ${place('Larry Riley')} at the time`);
   const blind = I.boards.all.filter((r) => !r.at_time).length;
   ok(/scored on what our models projected that day. How it worked out does not count/.test(d.getElementById('homeHowNote').textContent) && blind > 20 && d.getElementById('homePool').textContent.includes(`${blind} jobs are not ranked`), `the switch says what it does, and the pool line says who is left out (${blind})`);
   // clearer (Adam, Dec 29 2026): every row of buttons says what it changes, and each way of grading opens with its own question
@@ -198,7 +199,6 @@ ok(won.length >= 20 && won.every((v) => /^\d+$|^\d+\.\d\*$/.test(v)), `titles wo
 ok(exp.every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && xt.every((v) => /^\d+\.\d{1,2}$/.test(v)) && exp.length >= 20, `titles added are always two decimals, titles expected one or two (${exp.slice(0, 4).join(' ')}; ${xt.slice(0, 3).join(' ')})`);
 const topRow = w.eval('IDX').boards.all.slice().sort((a, b) => HS(b) - HS(a))[0];
 ok(pts.length >= 20 && pts.every((v) => /^([+−]\d\.\d|[+−]\d{2,3}|0)$/.test(v)) && pts[0] === signed(HALF ? topRow.turned_out[0] : topRow.gva), `wins are whole from ten and to one decimal under it (${pts.slice(0, 4).join(' ')})`);
-if (HALF) { tap(d.querySelector('#homeHow [data-v="both"]')); if (w.eval('IDX').boards.all[0].best) ok(d.querySelector('#homeBoard tr.link .bw').textContent.includes(w.eval('IDX').boards.all[0].best.slice(0, 40)), 'blended, each row names his best and worst move'); tap(d.querySelector('#homeHow [data-v="turned_out"]')); }
 // everyone in office is ranked, a short job says how long it is, and the two other Leaders views open at their own addresses
 const act = w.eval('IDX').boards.active, inOffice = w.eval('IDX').people.flatMap((p) => p.spells).filter((s) => s.active).length;
 ok(act.length === inOffice && act.some((r) => r.short), `every GM in office is ranked (${act.length})`);

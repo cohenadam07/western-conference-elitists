@@ -127,7 +127,7 @@ test('GM Value Added is production plus what he left minus what he inherited min
     }
   }
   assert.ok(n > 250, `only ${n} spells carry a headline`)
-  if (index.boards.all[0].best) assert.ok(lucky > 500, `only ${lucky} headlines have any luck in the draft taken out`)
+  if (index.boards.all[0].moves || index.boards.all[0].best) assert.ok(lucky > 500, `only ${lucky} headlines have any luck in the draft taken out`)
 })
 
 test('the boards are in order and point at real spells', () => {
@@ -209,7 +209,10 @@ test('the page script parses, and every explainer it opens exists and is whole',
   assert.ok(!/title="\$\{/.test(code), 'a detail is still a hover-only title attribute')
   for (const f of ['openTip', 'openExpl']) assert.ok(code.includes(`function ${f}(`), f)
   assert.ok(/addEventListener\('click'[\s\S]{0,400}\.tipb/.test(code), 'no tap handler for the detail buttons')
-  for (const [k, e] of Object.entries(EXPL)) for (const part of ['what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
+  for (const [k, e] of Object.entries(EXPL)) for (const part of ['tldr', 'what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
+  // the bold line at the top (Adam, Dec 30 2026): one short sentence or two, said once
+  for (const [k, e] of Object.entries(EXPL)) assert.ok(e.tldr.length <= 110 && /[.]$/.test(e.tldr) && !/—/.test(e.tldr), `explainer ${k}: its bold line is ${e.tldr.length} characters: "${e.tldr}"`)
+  assert.equal(new Set(Object.values(EXPL).map((e) => e.tldr)).size, Object.keys(EXPL).length, 'two explainers have the same bold line')
 })
 
 // The review copy (pipeline/basketball/gm/page/EXPLAINERS.md) must say what the page says. It is read here from the
@@ -222,7 +225,7 @@ test('EXPLAINERS.md is the page\'s own explainers, word for word', () => {
   const sections = md.split(/\n(?=## )/).slice(1)
   assert.equal(sections.length, Object.keys(EXPL).length, 'EXPLAINERS.md and the page have different numbers of explainers: rerun page/assemble.py')
   Object.values(EXPL).forEach((e, i) => {
-    const want = `## ${e.title}\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
+    const want = `## ${e.title}\n\n**${e.tldr}**\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
     assert.equal(sections[i].trim(), want.trim(), `EXPLAINERS.md differs from the page at "${e.title}": rerun page/assemble.py`)
   })
 })

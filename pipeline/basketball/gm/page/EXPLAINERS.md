@@ -4,6 +4,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Wins added, blended
 
+**How many wins he was worth, judged half on the day and half on how it aged.**
+
 **What it is.** How many more wins a GM was worth to his team than an average GM in the same chair. The connector and the Data Room call it GM Value Added and count it in points, 31.7 to a win.
 
 **How it's calculated.** Five parts, added up. What his teams won above an average team while he ran them. Plus the players and picks he left, minus the ones he took over: everything on the books that day, ten seasons ahead, each season worth 5% less than the one before and counted by the chance the team still has the player. Past the deal a player was on, only what he gives beyond his next pay counts, because that deal is charged to whoever signs it. Each of those counts half as it looked that day and half as it turned out. (A GM still in office has handed nothing on, so what he holds today is on projection.) Minus his luck in the draft: the lottery, and picks any GM would have made. Minus what the contracts he signed cost above the league's average, from 2005-06; spending below it adds to his score. The half is a choice. Judged only on hindsight, a GM gets credit for what his successor did with a player; judged only on the day, he gets none for seeing what others missed. We tested every weight on how 126 people's later moves went and none was better than another. The 5% is a choice too.
@@ -13,6 +15,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Winning on the floor includes the coach's work. Payroll counts from 2005-06, the first season on file; luxury tax and what each deal cost are shown beside it. It is a total, so a short job can only have added so much, and it is labelled with its length. For a GM in office, or one who left lately, the seasons ahead are projection.
 
 ## Percentiles
+
+**The share of all GM jobs since 1979-80 that he beats.**
 
 **What it is.** Where he ranks among every GM job since 1979-80, on what each has done so far.
 
@@ -24,6 +28,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Per season
 
+**His wins added, divided by his years on the job.**
+
 **What it is.** Wins added divided by the seasons he was in charge.
 
 **How it's calculated.** Wins added ÷ seasons in charge (a partial season counts by the share of games he ran).
@@ -33,6 +39,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Short jobs swing hard: one great or terrible roster on the way in or out moves a two-season number a lot.
 
 ## Season by season
+
+**How much he helped the team that one year, ranked against every other team.**
 
 **What it is.** How much value a front office added in one season, and where that ranked among the teams playing that year.
 
@@ -44,6 +52,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Produced
 
+**How good his teams were while he ran them, in wins above an average team.**
+
 **What it is.** How much better than an average team his teams played while he ran them.
 
 **How it's calculated.** How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 75.0 points of player value, 31.7 of them to a win, times the share of the season's games he ran.
@@ -53,6 +63,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy.
 
 ## Left behind
+
+**What the players and picks he left (or holds now) are worth.**
 
 **What it is.** The players and picks he handed to the next GM, in wins. A GM still in office has handed nothing on, so it is what is on the books today, and it updates nightly.
 
@@ -64,6 +76,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Inherited
 
+**What he was handed on day one. It counts against him, because he didn't build it.**
+
 **What it is.** The value of the roster and picks he was handed on his first day.
 
 **How it's calculated.** As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.
@@ -73,6 +87,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened.
 
 ## On what players did
+
+**The same score, built from what his players did instead of the final margins.**
 
 **What it is.** Wins added with production measured a second way: the team's total player value above the league average, instead of its margin.
 
@@ -84,6 +100,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Discount a year
 
+**Whether he looks better or worse if you care less about the future.**
+
 **What it is.** Wins added with future value weighted four ways.
 
 **How it's calculated.** Each later season of projected value counts 0%, 5% (the headline), 10% or 20% less than the one before. Higher rates favor GMs who won now over GMs who stocked the future.
@@ -93,6 +111,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** No rate is 'right'. Trades of one pick for a later pick in the same round imply about 36% a year, but that rests on only 5 trades.
 
 ## Shared credit
+
+**When two people ran the team together, each gets half the credit.**
 
 **What it is.** Stretches where credit is split between two people.
 
@@ -104,6 +124,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Lottery luck
 
+**The ping-pong balls helped or hurt him, and his score ignores it.**
+
 **What it is.** What the draft lottery gave him or took from him. It is taken out of his score.
 
 **How it's calculated.** What the slot he picked in was worth, less what the record that earned the pick was worth on May 1, before the draw. It counts for whoever used the pick, because the draw was luck either way. A pick bought on draft night has none.
@@ -113,6 +135,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A season after he left counts less the later it is, like everything else he left.
 
 ## Games missed
+
+**What injuries and other absences cost his teams.**
 
 **What it is.** Value his teams lost to their players missing games, for any reason.
 
@@ -124,6 +148,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Grade gap
 
+**Above zero, his moves aged better than they looked on the day. Below zero, worse.**
+
 **What it is.** How far his decisions turned out from how they looked when he made them.
 
 **How it's calculated.** The sum of each decision's how-it-turned-out grade minus its at-the-time grade, by his share.
@@ -133,6 +159,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Positive means things broke his way more than expected, which can be luck or a judgment the model could not see.
 
 ## Drafting
+
+**Above zero, his picks did better than players taken in those spots usually do.**
 
 **What it is.** What his picks went on to do, against what those slots usually produce.
 
@@ -144,6 +172,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Second-round finds
 
+**The good players he found after pick 30.**
+
 **What it is.** Value found with picks after No. 30.
 
 **How it's calculated.** For each second-round pick, its drafting grade as it turned out (against the slot), counted only when positive.
@@ -153,6 +183,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Counts hits only, so it rewards volume as well as eye.
 
 ## Undrafted finds
+
+**The good players he found that nobody drafted.**
 
 **What it is.** Value found in players nobody drafted.
 
@@ -164,6 +196,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Trades, how they aged
 
+**Above zero, he got more than he gave up. This is what really happened.**
+
 **What it is.** Whether his trades returned more than they cost, looking back.
 
 **How it's calculated.** For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.
@@ -173,6 +207,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. It counts wins, not trophies: a one-year star who wins a title can lose on wins and still gain on titles, which are shown beside them. Unconveyed future picks are valued by our pick model as of today.
 
 ## Trades, at the time
+
+**Above zero, the trade looked smart that day. Nothing that came later counts.**
 
 **What it is.** Whether his trades looked good on the day, using only what was known then.
 
@@ -184,6 +220,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Free agency
 
+**What the players he signed gave the team.**
+
 **What it is.** How his new signings turned out.
 
 **How it's calculated.** The value each signed player produced until he left (free agency, a waiver or a sign-and-trade; a trade passes him on), up to ten seasons ahead at 5%. Seasons not played yet count by the chance he is still there. What the deals cost is graded on its own, in Free agency against cost.
@@ -193,6 +231,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** On its own this rewards signing good players, not signing them well.
 
 ## Role players
+
+**What he got from the end of the bench: two-way deals, tryouts and late picks.**
 
 **What it is.** How his two-way, 10-day and Exhibit 10 signings and second-round picks turned out.
 
@@ -204,6 +244,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Re-signing and extensions
 
+**What the players he chose to keep gave the team after that.**
+
 **What it is.** The value of the players he kept.
 
 **How it's calculated.** Each re-signed or extended player's value from then until he left, up to ten seasons at 5%: the value kept by not letting him go. It is shown, not added: the move that brought him in already counts it. A signing counts as a re-signing when his team held his rights just before. A drafted player's first contract is not one: it is part of the pick (or of the trade that brought his draft rights), which already has the grade, so it gets none of its own.
@@ -213,6 +255,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either.
 
 ## Development
+
+**Above zero, the players he brought in did better than we expected.**
 
 **What it is.** Whether the players he brought in did better than projected once they arrived.
 
@@ -224,6 +268,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Results under his coaches
 
+**Above zero, his teams won more than the talent on the roster said they should.**
+
 **What it is.** How many more games his teams won than their rosters' talent said, under the head coaches he hired.
 
 **How it's calculated.** For each coach he hired: the coach's wins above his roster's talent while he had the job. A coach who takes over during a season has the rest of that season measured against what such takeovers usually bring, because teams that change coaches then are having bad years. The total is then held close to zero until he has coached there for years: it keeps about 9% after a season and a half, a quarter after five seasons and half after fifteen, because one season swings about 8 wins on luck, health and players improving, while what lasts differs by only about 2 wins a season from coach to coach. A firing has no grade of its own: the coach who followed is graded as a hire.
@@ -233,6 +279,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** This is what happened, not a rating of how well he picks coaches. Tested on every coaching change since 2002-03, wins above talent do not carry over: not from one season to the next, and not from a coach's last team to his next one. So there is no at-the-time grade. Wins above talent can also include players improving, luck and health. On a very talented roster most of the winning is credited to the players, so a coach like Steve Kerr can look modest here. It is the number on this page we trust least, and it is not added to his ranking. Scored from 2002-03 on; earlier moves are shown, not scored.
 
 ## Trades by window, buying and selling, partners
+
+**When he makes his best trades, and who he makes them with.**
 
 **What it is.** Where his trade results came from.
 
@@ -244,6 +292,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Who he passed on
 
+**The best player he could have had and didn't take.**
+
 **What it is.** The better player taken within the thirty picks after one of his whom he had the least excuse to miss.
 
 **How it's calculated.** The gap in value over ten seasons, made smaller the more teams passed on the same man: it halves for about every nine picks he waited. The fade is measured on drafts with consensus boards, by how often the man who turned out better had been ranked above the pick. The largest one left after that is shown.
@@ -253,6 +303,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Hindsight. It says what happened, not that the pick was a mistake at the time.
 
 ## Style
+
+**How busy he is and how young he shops. Neither is good or bad.**
 
 **What it is.** How he works, not how well.
 
@@ -264,6 +316,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## The portfolio
 
+**What the whole roster and every pick were worth, from his first day to his last.**
+
 **What it is.** The value of everything his team held, from his first day to his last.
 
 **How it's calculated.** Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season: ours, but for a GM in office this season's is the average of our simulation and the betting markets'.
@@ -273,6 +327,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A projection, so it moves with every season played. It counts value, not salary.
 
 ## Inherited and left behind, player by player
+
+**Every player and pick behind the two totals, one by one.**
 
 **What it is.** The players and picks behind the Inherited and Left behind numbers.
 
@@ -284,6 +340,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## How the roster was built
 
+**How much of the roster came from drafting, trading and signing.**
+
 **What it is.** Where the value on the books came from: the draft, trades, signings, or picks still to be used.
 
 **How it's calculated.** Each player is counted by the way the team last got him. One traded for within 30 days of being drafted counts as drafted, and re-signing a player who was already there is not a new arrival. Each is weighed by his value over the next ten seasons, the same value the list shows. The share of this season's minutes counts players whose latest arrival came after the GM's first day.
@@ -293,6 +351,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** The whole book is counted, not only the 20 listed. A few players were already on a roster when the record starts; they are shown as other. For a finished job each counts half as it looked the day he left and half as it turned out.
 
 ## Every future pick
+
+**Every pick the team owns or owes for the next seven drafts, and what it should be worth.**
 
 **What it is.** Every first- and second-round pick of the next seven drafts (as far ahead as the league lets a team trade) that the team holds, has sent away or has lost to a league ruling, with its projected value, plus the rights to swap.
 
@@ -304,6 +364,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## How draft classes have played
 
+**Which draft years were loaded and which were thin. It isn't in any grade.**
+
 **What it is.** Each draft class since 2014 on what its players have given in their first five seasons, how it looked before its draft, and what is known of the next one. It is in no grade and no pick value.
 
 **How it's calculated.** Play is read two ways and averaged: the player value every grade here uses, and VORP, each against the average class since 2014. A class still inside its five seasons is estimated from how older classes stood at the same point. Before the draft, a class is ranked on what its top 10 picks did in college: box impact, with less weight on a short season and half a point taken off for each year of age over 19 and a half, which is what first-round picks from 2010 to 2021 went on to show a year is worth. It is ranked only if at least seven of the ten played college ball.
@@ -313,6 +375,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** College numbers are a weak guide to a whole class, and men who played abroad or in the G League are not in them. After one season, how a class has played is still a rough guide to where it ends up. No strength is given for the next class: of ten readings we tried in December on past drafts, none told a strong class from a weak one better than luck would. The model's view, not a verdict.
 
 ## Cap outlook
+
+**How much room he has left under each salary line, this season and the next two.**
 
 **What it is.** His books from here: what is already committed this season and the next two, against the cap, tax and apron lines.
 
@@ -324,6 +388,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## The league's penalty
 
+**The picks and money the league took away, counted as a cost of breaking the rules.**
+
 **What it is.** What a ruling for breaking the salary cap rules cost the team.
 
 **How it's calculated.** Each first-round pick taken away counts at what it could be expected to bring on the day of the ruling: the value of the slot that team was likely to have, season by season, by the chance a team still has the man taken there, 5% a year. All of his first ten seasons count, however far off the draft is. Cap room taken up with no player for it counts at what players paid that share of the cap have usually given. The player's own production is set beside the bill.
@@ -333,6 +399,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** What the player gave is not credit for the arrangement: no one can say what he would have done without it. The fine is dollars, so it carries no wins. Wins added is not charged twice: the picks leave the team's books on the day, and cap room is money, which it never counts.
 
 ## At the time
+
+**Above zero, it was a smart move that day. Nothing that came later counts.**
 
 **What it is.** The decision's grade with only what was known that day.
 
@@ -344,6 +412,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## How it aged
 
+**Above zero, it was a good move in the end. This is what it really brought.**
+
 **What it is.** The decision's grade looking back.
 
 **How it's calculated.** What the decision actually brought: what came in minus what went out, each until the player left (free agency, a waiver, a sign-and-trade), plus projections for seasons not yet played, by the chance he is still there; up to ten seasons ahead at 5%. A re-signing shows the value it kept, and a departure or a waiver what his next team got; neither is added to the totals. A draft pick is the exception: his first ten seasons count wherever he played them, because the grade is about who was picked.
@@ -353,6 +423,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Recent decisions are mostly projection.
 
 ## His share
+
+**How much of this move was his, when two people were in charge.**
 
 **What it is.** The part of a decision credited to him when credit is shared.
 
@@ -364,6 +436,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Low confidence
 
+**Take this grade with a grain of salt: something behind it is a guess or a small sample.**
+
 **What it is.** A grade that rests on something we could not confirm, or on a small sample.
 
 **How it's calculated.** Set when the decision depends on a reconstructed transaction, an unknown pick protection before 2017, a free agent's departure dated from his last game, or a player who had played fewer than 2,000 NBA possessions in three seasons and was worth about a win and a half or more that day.
@@ -373,6 +447,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Tap the label for the reason.
 
 ## Is it skill?
+
+**No skill repeats as it turned out.**
 
 **What it is.** Whether a GM who was good at something early in his career stayed good at it later.
 
@@ -384,6 +460,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## The trade web
 
+**Every trade since 1979, drawn so you can follow one player or pick from team to team.**
+
 **What it is.** Every trade between two teams since the summer of 1979, joined by the players, picks and swap rights in them. Each team is a cluster and each dot in it is one of its trades, the oldest in the middle. A line between teams is one piece changing hands. A line inside a team runs from the trade that brought a piece in to the trade that sent it out, so following those lines is following an asset tree.
 
 **How it's calculated.** Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The wins beside a player are what he gave above a freely available player for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.
@@ -393,6 +471,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A link means the piece was part of the trade, not that it was worth the whole return: most trades have other pieces in them too. Cash, exceptions and considerations are not followed. Before about 2015 a traded pick is often filed without whose pick it was. Free agents who signed elsewhere end a line, even when a team kept their rights.
 
 ## The executive tree
+
+**Who learned the job from whom.**
 
 **What it is.** Who worked under whom in NBA front offices, drawn as families.
 
@@ -404,6 +484,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Graded by
 
+**Which version of our models graded this move, and when the grade was locked.**
+
 **What it is.** The model versions that made the at-the-time grade, and the day it was frozen.
 
 **How it's calculated.** Each at-the-time grade is written once, with the versions of the projection and pick models in force that day, and then kept. When the models are refit (once a year, after the Finals), old grades keep their versions and new decisions use the new ones. The exception is a change to the rules themselves: in December 2026 every past decision was re-graded once with sharper rules, and the old grades are kept on file. Tap a row's versions for the grade version and the day it was frozen.
@@ -413,6 +495,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A correction to the data behind a grade (a player matched to the wrong history, a pick booked wrongly) also re-grades it once.
 
 ## With both rosters as projected
+
+**His wins added if every player had done just what we projected on the day.**
 
 **What it is.** Wins added with what he took over and left valued only as our models projected them on those days.
 
@@ -424,6 +508,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## His moves, at the time
 
+**Above zero, his moves were smart on the day he made them. No results count.**
+
 **What it is.** Every trade, draft pick and contract he made, in wins, as our models projected it the day he made it. No games won and no results are in it. Zero is an average GM making the same kinds of moves.
 
 **How it's calculated.** Trades: what the players and picks coming in were projected to give over the seasons they were under contract, less what their pay should buy, minus the same for what went out. The two sides add up to zero. Signings, re-signings and extensions: what teams would have paid for his projection, less what he was paid, against the average deal of that kind. Draft picks: the player taken against the best one left on that year's boards. A drafted player's first contract is part of the pick. Each move counts by his share of the credit.
@@ -433,6 +519,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** For drafts with no boards (before 2008, and 2009) we go by who was left: the best player taken later, less the man he took, counting for less with every team that also passed. That uses how players turned out, because nothing better survives from those years. Trades before July 2005 have no pay on file, so they are scaled down to what an edge in players has been worth after pay since. Contracts without pay on file count as fair deals. Waivers and coaches are not in it. It adds up, so a long job with many good moves goes higher.
 
 ## The board
+
+**Whether he took the player everyone had next, or went his own way.**
 
 **What it is.** Where the player he took stood on the consensus board, and who was the best still available.
 
@@ -444,6 +532,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## The next five
 
+**Above zero, his pick beat the next five players he could have taken.**
+
 **What it is.** How the player he took did against the others he could have taken.
 
 **How it's calculated.** His first ten seasons (any team, 5% a year) minus the average of the five highest-ranked players still on the consensus board. Where a draft has no board, or fewer than three were left on it, the next five players drafted stand in. It uses an average so that one late star does not decide the grade.
@@ -453,6 +543,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Hindsight. The next five drafted are the players other teams wanted most at that point, not a ranking. Blank where fewer than three players were left, and until a class has played a full season.
 
 ## Easy picks
+
+**Taking the obvious player still earns a little, because some GMs don't.**
 
 **What it is.** Credit at the time for taking the consensus best available, measured against what an average GM did in the same spot.
 
@@ -464,6 +556,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Holding young players
 
+**A little credit for keeping young players that other GMs trade too soon.**
+
 **What it is.** Credit for keeping a young player that an average GM would sometimes have traded away, and lost value doing so.
 
 **How it's calculated.** A little credit each time he kept a young player whom GMs in his spot have often traded away, and lost value doing it. It counts every player 24 or younger on his books when a trade deadline or an offseason opened and still there when it closed: how often teams traded players of that age and projection in earlier seasons, times the value they lost when they did. As it turned out from those trades' turned-out grades, at the time from their at-the-time grades. The deadline is the 30 days up to each season's last in-season trade; the offseason runs from the last game to the next opener.
@@ -473,6 +567,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A comparison with an average GM, not value that moved, so it is not part of wins added. GMs rarely trade young players with high projections, so each hold earns a little; a team with more good young players has more chances. A cell with too few earlier trades falls back to players with a similar projection at any age. The season in progress has no deadline yet.
 
 ## Draft style: picks off the board
+
+**How often he goes against the draft boards, and whether it works.**
 
 **What it is.** How often and how far he passed on the consensus best available, and how those picks did against the next five on the board.
 
@@ -484,6 +580,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Talent and fit
 
+**Whether he drafts the best player left or the position he needs.**
+
 **What it is.** Whether he took the best available (talent) or passed on him for a position his roster lacked (fit), inferred from roster needs.
 
 **How it's calculated.** On draft day, his roster's minutes from the season just ended at Guard, Wing, Forward and Center, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.
@@ -493,6 +591,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Inferred from roster needs: nothing here says what the front office intended. Positions are coarse, and a roster's need can change by trade before the season starts.
 
 ## The ranking score
+
+**One score for wins and titles together. It is what GMs are ranked on.**
 
 **What it is.** The number GMs are ranked on: wins and titles together.
 
@@ -504,6 +604,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Wins against titles
 
+**One title counts as 101 wins, so that wins and titles matter the same.**
+
 **What it is.** How many wins one title counts as in the ranking.
 
 **How it's calculated.** The default, 101 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
@@ -513,6 +615,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** It is a choice, not a measurement. Move the slider to see how much the order depends on it.
 
 ## Titles added, blended
+
+**How many titles he was worth, judged half on the day and half on how it aged.**
 
 **What it is.** The same sum as wins added, counted in titles.
 
@@ -524,6 +628,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Titles while he ran it
 
+**Titles won and title chances while he was in charge, above an average team's.**
+
 **What it is.** How far his teams' titles, half as won and half as expected, were above an average team's, season by season, added up.
 
 **How it's calculated.** For each season: half the title if they won it plus half its chance, minus one divided by the number of teams, times the share of the season he was in charge. The season in progress counts at today's projected chance for the games played so far.
@@ -533,6 +639,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** A bad team and a lottery team count alike (both near zero chance), so tanking well and tanking badly look the same here; the wins tell them apart.
 
 ## Titles left behind and inherited
+
+**The title chances he handed to the next GM, and the ones he was handed.**
 
 **What it is.** The titles that the roster and picks on the books were in position to win over the next ten seasons, on his last day (left behind) and his first (inherited).
 
@@ -544,6 +652,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Titles added, at the time
 
+**How much his moves should have raised the team's title chances, as of that day.**
+
 **What it is.** The same moves in titles: how much each one was projected to change his team's title chances, the day he made it.
 
 **How it's calculated.** Each move's projected seasons are put through the title curve as of that day: the team's chance with the move, less its chance without it. The same move is worth more to a contender.
@@ -553,6 +663,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles.
 
 ## Titles added, how it aged
+
+**How many titles he was worth next to an average GM.**
 
 **What it is.** Championships added against an average GM, with what he took over and left judged on what became of it.
 
@@ -564,6 +676,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Titles won
 
+**The championships his teams won while he ran them.**
+
 **What it is.** Championships his teams won while he ran them.
 
 **How it's calculated.** One for each title, times his share of that season (a title split with a co-lead, or a season he took over midway, counts in part).
@@ -573,6 +687,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Shared credit splits a title the same way it splits wins.
 
 ## Expected titles
+
+**How many titles his teams were good enough to win.**
 
 **What it is.** How many titles his teams should have won, given how good they were, in the seasons he ran them.
 
@@ -584,6 +700,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Playoff luck
 
+**Above zero, his teams won more titles than they should have.**
+
 **What it is.** Titles won minus expected titles: what the bounces, injuries and matchups of the playoffs gave him or took away.
 
 **How it's calculated.** Titles won minus expected titles, over the same seasons.
@@ -593,6 +711,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Half of it is in titles added, because half of each season counts as won or lost. Some of it may not be luck: a team built for the playoffs could beat its regular-season rating. We tested two versions of "built for the playoffs", the share of value in the top seven or eight players and the share in the top two or three stars, and neither held up out of sample.
 
 ## A decision's expected titles
+
+**How much this one move changed the team's title chances.**
 
 **What it is.** How many titles a decision added, or cost.
 
@@ -604,6 +724,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Wins and titles together
 
+**What this one move was worth, wins and titles together.**
+
 **What it is.** What the decision did for wins, plus its titles at the default rate.
 
 **How it's calculated.** How it turned out, in wins, plus 101 wins for each title as it turned out.
@@ -613,6 +735,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** The rate is the GM-level default; a single decision is not ranked on it.
 
 ## Left in free agency
+
+**A player who walked away for nothing when his contract ended.**
 
 **What it is.** A player whose time with the team ended when his contract or rights ran out, and who then played somewhere else (or nowhere).
 
@@ -624,6 +748,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Free agency against cost
 
+**Above zero, he got more from his signings than he paid for.**
+
 **What it is.** How much more his signings were worth than what they were paid, in wins.
 
 **How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, share of the offense and contract length were paid that summer. The share of the offense is his usage over the three seasons before he signed, against the average at his position: teams pay more for the man the offense runs through. Stars cost more for each win than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as "worth at least this much". At signing: the pay the model predicts minus his actual pay, turned into wins at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection, and the share of the offense he went on to carry, over the games he played. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
@@ -633,6 +759,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals still grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
 ## Re-signing and extensions against cost
+
+**Above zero, the players he kept were worth more than he paid to keep them.**
 
 **What it is.** How much more the players he kept were worth than what keeping them cost, in wins.
 
@@ -644,6 +772,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Cap management
 
+**Money he paid to players who were gone, and cap space he never used.**
+
 **What it is.** What his waivers and buyouts left owed, and the cap space he did not use. For the luxury tax and the aprons, see Luxury tax and aprons.
 
 **How it's calculated.** Season by season, by his share of each. Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.
@@ -653,6 +783,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context: only the payroll against the league's average counts in wins added (see Payroll).
 
 ## Luxury tax and aprons
+
+**What he spent in luxury tax, and how good the teams it paid for were.**
 
 **What it is.** What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.
 
@@ -664,6 +796,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Tax a move added
 
+**What this one move did to the luxury tax bill.**
+
 **What it is.** What one trade or signing added to that season's luxury tax bill, or took off it.
 
 **How it's calculated.** The season's bill less what it would have been without the move, everything else on the books unchanged. Where the team paid, its distance over the line is read back from the published bill. Where it did not, our own payroll is used. The range covers rounding or estimates in the bill and doubt about a salary.
@@ -673,6 +807,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** That one season only, not later years of the contract. Each move is taken alone, so moves do not add up to the bill. It assumes no other player was signed instead. Not known for 2020-21, when every bill was cut, for an extension whose pay starts later, for a salary not on file, or where the team was too close to the line to say. Not part of any grade.
 
 ## Value for money
+
+**How many wins he got for every $10 million he spent.**
 
 **What it is.** Wins above an average team for each $10 million of payroll.
 
@@ -684,6 +820,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Habits
 
+**What he does more or less often than other GMs. It isn't good or bad.**
+
 **What it is.** How often this GM did each thing, compared with the rest of the league in the same seasons. How much, never how well.
 
 **How it's calculated.** The number of each kind of move a season, weighted by the GM's share of the credit, minus the league's average for those same seasons. The percentile is where that gap falls among every GM job of two or more finished seasons since 1979-80. Only finished seasons count.
@@ -693,6 +831,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** More is neither better nor worse. We tested these habits on the 38 people who ran two or more teams, and none carried over reliably from one job to the next, so they describe the job, not the person.
 
 ## Trades after pay
+
+**Above zero, the trade helped even after you count the salaries.**
 
 **What it is.** What a trade brought beyond what the salaries in it would have bought.
 
@@ -704,6 +844,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## What this pick was worth in this draft
 
+**The first pick in a loaded draft is worth more than the first pick in a thin one.**
+
 **What it is.** No. 1 is not worth the same every year. From 2014, a first-round slot is priced on who was in that class.
 
 **How it's calculated.** Each first-rounder is valued from what was known on draft night: the boards, college box impact (or efficiency overseas), age, steals, blocks, wingspan over height and vertical. A slot is worth what the man the boards ranked there was worth, never less than the next one. It is used for grades at the time only: how a pick or a trade turned out is measured against the usual value of the slot. Each draft is priced only on the drafts before it.
@@ -713,6 +855,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** It is a small edge, and not a certain one: a typical miss of 9.0 wins over five seasons against 9.1 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value.
 
 ## What the job came with
+
+**How easy or hard the job was before he made a single move.**
 
 **What it is.** The market, the team's worth, and how many top free agents of other teams had signed there in the ten years before him.
 
@@ -724,6 +868,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## What if
 
+**Take any move away and see where he would rank without it.**
+
 **What it is.** His score and rank with some of his moves taken out, or with only the moves you keep. Every other GM stays as he is.
 
 **How it's calculated.** Each move is worth what its players gave the team, season by season, beyond the wins a salary like theirs buys (what players worth that much gave, by the Value tab's price of a player). So giving up a player on a bad contract costs little, and a good player on a small one is worth the most. Titles are counted by who played in that year's playoff run (from 2002-03, where minutes are on file), and pay is charged once, in the wins. A player sent away counts through the contract he left on, then by the chance that day that his old team would have kept him; past that contract he would have had to be paid again, so only what he gave beyond his new pay counts. For titles that holds from the first day, because the money went to someone else. A player let go who then signed for the minimum counts nothing: any team could have had him. A player waived goes on costing what he is still owed. Seasons before 2005-06 count without pay, because salaries are not in the grades before that; there, a player who left counts, past the contract he left on, at 18%: the share of a regular's wins that has gone beyond his new pay since. A season to come counts only while the player is under contract. Take a move out and those wins go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot, for the four seasons of a rookie deal (the luck in the pick is out of his score already). A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece. The best and worst moves at the top of his page are listed by what has already been played, with the forecast for the years ahead shown apart. Each is counted alone: a player or pick he later traded counts, from that day, at what he was worth then, and what he did elsewhere belongs to the trade that sent him. There, every win in a title season is worth the same part of the title, no move counts for more than the title itself, and no move is charged for a title the team won. A new deal that cost more than the player gave is a move of its own; one that was worth it goes with the move that brought him.
@@ -733,6 +879,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** It cannot say what the team would have done instead, how other players' minutes would have changed, or whether a better or worse record would have moved his draft picks. So read it as how much of his record rests on a move, not as another history. With most moves out, the players he inherited leave as their deals end and nobody good replaces them, which makes the score a floor. Coaching hires are not here because they are not in the ranking.
 
 ## Luck in the draft
+
+**Taking the player anyone would have taken isn't skill, so it doesn't count.**
 
 **What it is.** What the lottery gave him, and what he gained or lost by making a pick that nearly any GM would have made. It is taken out of his score.
 
@@ -744,6 +892,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Payroll
 
+**Spending more than other teams costs him wins. Spending less earns them.**
+
 **What it is.** What the contracts he signed cost against the rest of the league. Money above the average takes wins off his score, and money below it adds some.
 
 **How it's calculated.** Each season's payroll less the average of all 30, as a share of the salary cap, turned into the wins that money should buy a team building a contender: about six for a fifth of the cap, by the Value tab's price of a player. Each contract is charged to the GM who signed it. What the team already owed the day a GM took over, set against what the average team owed that day, is taken out of his payroll and charged to the GM before him, for as long as those deals run. So a GM handed expensive contracts is not charged for them, and one handed a lot of cap room is charged for how he filled it. Trading a handed contract away earns him the money it saved, and what comes back is on him, so a trade of equal salaries changes nothing. The seasons still to come on every contract count from the day it is signed, 5% less for each year further off, just as the player's own seasons to come do. So a long deal at a fair price changes nothing, and a bad one costs at once. We checked the price on every team since 2005-06: extra payroll has brought about 63% of the wins it says, give or take four tenths, and all of them since 2017-18, so it is charged whole. Charged at 63%, most GMs in office would move three places or fewer.
@@ -753,6 +903,8 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **Limits.** For seasons to come, the salary cap is the league's projection, and after that it grows at the yearly rate of the last ten. For some older deals the signing day is not on file, and the July before the new pay began is used. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it.
 
 ## Wins added, how it aged
+
+**How many more wins his teams got from him than from an average GM.**
 
 **What it is.** How many more wins a GM was worth to his team than an average GM in the same chair, with what he took over and left judged on what became of it. This is the number every page opens on.
 

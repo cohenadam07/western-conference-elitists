@@ -880,6 +880,11 @@ def main():
         full = lambda x: {'date': w['moves'][x[0]]['d'], 'type': w['moves'][x[0]]['t'], 'label': w['moves'][x[0]].get('f') or w['moves'][x[0]]['l'], 'short': w['moves'][x[0]]['l'], 'points': x[1], 'titles': x[2], 'ahead': x[3], 'titles_ahead': x[4]}
         return w and {k: [full(x) for x in w['top'][k]] for k in ('best', 'worst')}
 
+    def view_moves(r):
+        """{view: [his best move, his worst]} in a few words, by each way of ranking GMs (whatif.views): his line on the boards."""
+        w = what.get(r['person_id'], {}).get('jobs', {}).get(f"{TCODE.canon(r['team'])}|{shown_start(r)}")
+        return {v: [None if i is None else w['moves'][i]['l'] for i in x] for v, x in w['views'].items()} if w else {}
+
     people = []
     for pid, spells in sorted(by_person.items(), key=lambda x: x[1][0]['person']):
         name = spells[0]['person']
@@ -1013,7 +1018,7 @@ def main():
                  'basis': r['headline_basis'], 'rates': r['gm_value_added'], 'pct_all': pct(r['gm_value_added'][K], vals_all),
                  'active': r['active'], 'titles_added': r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
                  'playoff_luck': r['playoff_luck'], 'blended': r['blended'],
-                 **{k: t[k][0]['short'] for t in [top_moves(r) or {}] for k in ('best', 'worst') if t.get(k)}} for r in rows]
+                 'moves': view_moves(r)} for r in rows]
 
     def unranked_board(rows):
         # in charge with no games and no moves: listed apart with no percentile, since there is nothing of his to rank

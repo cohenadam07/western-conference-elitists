@@ -72,7 +72,7 @@ function openExpl(btn) {
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }
   document.querySelectorAll('.ib[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   pop.dataset.k = k;
-  pop.innerHTML = `<div class="xh">${esc(e.title)}<button class="xx" type="button" aria-label="Close">×</button></div><p><b>What it is.</b> ${esc(e.what)}</p><p><b>How it's calculated.</b> ${esc(e.how)}</p><p><b>The data.</b> ${esc(e.data)}</p><p><b>Limits.</b> ${esc(e.limits)}</p>`;
+  pop.innerHTML = `<div class="xh">${esc(e.title)}<button class="xx" type="button" aria-label="Close">×</button></div><p class="tl">${esc(e.tldr)}</p><p><b>What it is.</b> ${esc(e.what)}</p><p><b>How it's calculated.</b> ${esc(e.how)}</p><p><b>The data.</b> ${esc(e.data)}</p><p><b>Limits.</b> ${esc(e.limits)}</p>`;
   pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
   const r = btn.getBoundingClientRect(), W = Math.min(360, window.innerWidth - 24);
   pop.style.width = W + 'px';
@@ -137,18 +137,14 @@ const who = (r, i, won) => `<div class="who"><span class="rk">${i}</span>${mark(
 const dbar = (v, lo, hi) => { const x = (z) => 100 * (z - lo) / ((hi - lo) || 1), a = x(Math.min(0, v)), b = x(Math.max(0, v)); return `<div class="dv sb"><u style="left:${x(0)}%"></u><i class="${v < 0 ? 'neg' : ''}" style="left:${a}%;width:${Math.max(0.6, b - a)}%"></i></div>`; };
 const titlesWon = (r) => (r.titles_won ? `${tw(r.titles_won)} title${r.titles_won === 1 ? '' : 's'}` : 'no titles');
 const MADE = [['draft', 'Draft'], ['trades', 'Trades'], ['signings', 'Signings'], ['kept', 'Re-signings']];      // his moves at the time, by kind
-// where each GM is the other two ways, in the same list
-function elsewhere(which, st) {
-  const at = Object.keys(VIEWS).filter((h) => h !== st.how).map((h) => [VIEWS[h][0], new Map(ranked(which, { ...st, how: h }).map((r, i) => [r, i + 1]))]);
-  return (r) => at.map(([l, o]) => `<span><i>${l}</i> ${o.get(r) ? ord(o.get(r)) : 'not ranked'}</span>`).join('') + (st.how === 'at_time' ? `<span class="made">${MADE.map(([q, l]) => `${l} ${sgn(r.at_by[q])}`).join(' · ')}</span>` : '');
-}
 // one board for the front page and Leaders. A wide screen has a column for each number; a phone puts them beside the name
 function boardTable(rows, n, which, st) {
-  const m = st.metric, p = st.p, half = st.how !== 'both', V = rows.map((r) => score(r, m, p, st.how)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
-  const [, k, kt] = VIEWS[st.how], said = !half && rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : ''), other = half && elsewhere(which, st);
-  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info1(k)}</th><th>Titles added ${info1(kt)}</th><th class="won">Titles won, of expected ${info1('titles_expected')}</th>${half ? '<th class="bw">Rank the other ways</th>' : said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
+  const m = st.metric, p = st.p, V = rows.map((r) => score(r, m, p, st.how)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
+  // his best and worst move as the chosen view grades them (Adam, Dec 30 2026), in all three
+  const [, k, kt] = VIEWS[st.how], of = (r) => (r.moves && r.moves[st.how]) || [], said = rows.some((r) => of(r).some(Boolean)), mv = (x, l) => (x ? `<span><i>${l}</i> ${esc(clip(x, 74))}</span>` : '');
+  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info1(k)}</th><th>Titles added ${info1(kt)}</th><th class="won">Titles won, of expected ${info1('titles_expected')}</th>${said ? `<th class="bw">Best and worst move, ${st.how === 'at_time' ? 'on the day' : st.how === 'both' ? 'blended' : 'so far'}</th>` : ''}</tr></thead><tbody>` +
     rows.slice(0, n).map((r, i) => { const [g, t] = parts(r, st.how); return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(g)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(t)}<i> titles</i></td>` +
-      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${half ? `<td class="bw alt">${other(r)}</td>` : said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`; }).join('');
+      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${said ? `<td class="bw">${mv(of(r)[0], 'Best')}${mv(of(r)[1], 'Worst')}</td>` : ''}</tr>`; }).join('');
 }
 const jobs = (t) => t.replace(/\bspell(s?)\b/g, 'job$1');       // the data's word is spell; the page says job
 const poolOf = (which) => jobs(which === 'active' ? IDX.meta.pool_active : IDX.meta.pool_all);

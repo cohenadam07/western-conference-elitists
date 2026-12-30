@@ -425,7 +425,7 @@ def page_job(j, lam, label):
                       **({'h': 2} if same_deal(j, i) else {'h': 1} if not say or not (v or u) else {})})    # h: not listed; 2, goes with the move that brought him
     f = lambda T: {str(y): [round(float(x), 5) for x in v] for y, v in sorted(T.items())}
     h = j.hindsight()
-    return {'P': P, 'T': f(j.T), **({} if j.same else {'P1': {str(y): round(v, 4) for y, v in h.P.items() if v}, 'T1': f(h.T)}), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(h, lam, moves)}
+    return {'P': P, 'T': f(j.T), **({} if j.same else {'P1': {str(y): round(v, 4) for y, v in h.P.items() if v}, 'T1': f(h.T)}), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(h, lam, moves), 'views': views(j, h, lam, moves)}
 
 
 SHOWN = 3                                  # moves listed on each side at the top of a GM's page
@@ -443,11 +443,43 @@ def top(j, lam, moves):
     return {'best': [row(x) for x in rows if x[0] > 0][:SHOWN], 'worst': [row(x) for x in rows[::-1] if x[0] < 0][:SHOWN]}
 
 
+def views(j, h, lam, moves):
+    """{view: [best, worst]}, places in moves (None: no move of his helped, or hurt): the one move each way of ranking GMs puts first and last
+    (Adam, Dec 30, 2026: "best and worst moves by that grading system").
+      turned_out  the first of each side of the list at the top of his page
+      at_time     its grade on the day (day_grades.py) by his share of the credit: what the rank adds up
+      both        half of each. A trade from before there are projections has only the second half, so that counts whole"""
+    import gm5
+    hidden = [m.get('h') for m in moves]
+    deal = with_trade(j, hidden)
+    aged = {x[1]: x[0] for x in ranked(h, lam, hidden)}
+    day, blind = collections.Counter(), set()
+    for i, d in enumerate(j.moves):
+        g, k = gm5.DAY.get(d['decision_id']), deal.get(i, i)
+        if not g or not moves[k]['l']:                    # (a pick's first contract has no grade of its own; a new deal a year later does)
+            continue
+        if g[0] is None:
+            blind.add(k)
+        else:
+            day[k] += sum(p['weight'] for p in d['credit']['people'] if gm5.TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == j.r['person_id']) * (g[0] + lam * g[1])
+    both = {k: (aged.get(k, 0.0) + (aged.get(k, 0.0) if k in blind else day.get(k, 0.0))) / 2 for k in set(aged) | set(day)}
+
+    def ends(x):
+        o = sorted(x, key=lambda k: (-x[k], k))
+        return [o[0] if o and x[o[0]] > 0 else None, o[-1] if o and x[o[-1]] < 0 else None]
+    return {'turned_out': ends(aged), 'at_time': ends(day), 'both': ends(both)}
+
+
+def with_trade(j, hidden):
+    """{a draft pick: the trade that is one deal with it}: a man drafted for him in a trade (Kawhi Leonard for George Hill)."""
+    return {k: i for k, d in enumerate(j.moves) if d['type'] == 'draft' for i in j.m[k]['n']
+            if j.moves[i]['type'] in TRADES and f"player:{d['player_br']}" in j.moves[i]['in'] and not hidden[i]}
+
+
 def ranked(j, lam, hidden):
     """[(worth so far, place in moves, points and titles so far, points and titles with the forecast)], best first."""
     got = {f"player:{d['player_br']}" if d['type'] == 'draft' else a for d in j.moves if d['type'] not in RETAIN + LET_GO for a in (d['in'] if d['type'] in TRADES else [d.get('asset')])}
-    deal = {k: i for k, d in enumerate(j.moves) if d['type'] == 'draft' for i in j.m[k]['n']
-            if j.moves[i]['type'] in TRADES and f"player:{d['player_br']}" in j.moves[i]['in'] and not hidden[i]}
+    deal = with_trade(j, hidden)
     rows, kept = [], {}
     for i, d in enumerate(j.moves):
         if i in deal or hidden[i] or d['type'] in RETAIN and i not in j.deals:

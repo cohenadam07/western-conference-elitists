@@ -116,6 +116,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_payroll.py || rc=1
           # What if: moves taken out, worked out again from the season totals, and the page's own sums against Python's
           python3 -W ignore pipeline/basketball/gm/tests_whatif.py || rc=1
+          # the best and worst move under each GM on the front page, by each way of ranking, from the published log
+          python3 -W ignore pipeline/basketball/gm/tests_board_moves.py || rc=1
           # this season's title chances are the Value tab's, team by team, and hidden when it holds them back
           python3 -W ignore pipeline/basketball/gm/tests_title_now.py built || rc=1
           # how draft classes have played and looked before their drafts, each worked out again from the season files (B480)
