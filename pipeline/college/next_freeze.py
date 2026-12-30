@@ -14,6 +14,7 @@ nightly run (next_refresh.py) fits nothing. Run it once a year, when the new sea
   classes    the rating a man is on pace for, at the same four days; what was expected of a man who came back or moved, 2009-10 on
   roster     next season's rating, minutes and team from this season's lines, 2009-10 on, at the same four days. roster-past, the page's record of it, is
              research/cbb-next/roster/past.py DIR
+  matchups   how far to believe what a defense did to each position: run research/cbb-next/matchups/fit.py (half a minute)
   shooters   how much his earlier threes and free throws count, and what a shooter like him makes, 2010-11 on
 
 classes reads the players part, roster and translate read classes', and roster reads what players said of each man each season, so remake them in that order. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is

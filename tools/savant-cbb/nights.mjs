@@ -1,5 +1,5 @@
 // Check for what Adam's walk through CBB Savant on Dec 30, 2026 added or fixed: one player's one game on its own page (every number of that
-// night, his usual, its place among his games, his score), what a player has won, typing a team, bars that start from zero, the freshman
+// night, his usual, its place among his games, his score), what a player has won, who a defense slows down, typing a team, bars that start from zero, the freshman
 // switch, Home in the sidebar, and one owner for every name on the page. Each number is worked out a second way, by other code or by hand.
 //
 //   node --test tools/savant-cbb/nights.mjs        (part of check:savant-cbb and check:savant)
@@ -94,6 +94,40 @@ test('the page opens a night, links to it, and never calls a missing number zero
   assert.ok(fn('nightTable').includes("v==null?'—'"))
   const word = new Function(fn('nightWord') + ';return nightWord')(), w = (z, place, of = 14) => word({ z, place, of })
   assert.deepEqual([w(2, 1), w(-2, 14), w(1.5, 2), w(0.5, 6), w(0, 7), w(-0.8, 8), w(-0.8, 12), w(-1.5, 13)], ['His best game of the season.', 'His worst game of the season.', 'A hot night.', 'Better than usual.', 'About his usual.', 'Worse than usual.', 'A cold night.', 'A cold night.'])
+})
+
+/* ---------- who a defense slows down ---------- */
+test('points and shots against each position, worked out again here from every team’s box scores', () => {
+  const D = read('next/matchups'), d = read('s/' + current), pos = new Map(d.players.map((p) => [String(p[C.id]), p[C.pos]])), men = new Map()
+  for (const t of read('teams/' + current).teams) {
+    const T = read(`t/${current}/${t.id}`)
+    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]), L = logOf(T, ix).filter((g) => !g.nd && g.min >= 10 && D.teams[g.opp] !== undefined && g.date); if (D.pos.includes(pos.get(id))) men.set(id + '/' + t.id, L.map((g) => ({ ...g, id, opp: String(g.opp), pos: pos.get(id), site: g.neutral ? 0 : g.home ? 1 : -1 }))) }
+  }
+  const by = new Map(); for (const L of men.values()) for (const g of L) by.set(g.id, (by.get(g.id) || []).concat(g))
+  const N = [...by.values()].filter((L) => L.length >= 8).flat(); near(N.length, D.nights, 0.01 * D.nights, 'nights')
+  for (const s of ['pts', 'fga']) {
+    const me = {}, op = {}; let site = 0; const add = (o, k, a, b) => { const x = (o[k] ||= [0, 0]); x[0] += a; x[1] += b }
+    for (const g of N) { me[g.id] = 0; op[g.opp] = 1 }
+    for (let r = 0; r < 25; r++) {
+      let a = {}; for (const g of N) add(a, g.id, g[s], g.min * op[g.opp] * (1 + site * g.site)); for (const k in a) me[k] = a[k][0] / a[k][1]
+      a = {}; for (const g of N) add(a, g.opp, g[s], g.min * me[g.id] * (1 + site * g.site)); for (const k in a) op[k] = a[k][0] / a[k][1]
+      let u = 0, v = 0; for (const g of N) { const e = g.min * me[g.id] * op[g.opp]; u += g.site * (g[s] - e); v += g.site ** 2 * e } site = u / v
+    }
+    const a = {}; for (const g of N) add(a, g.opp + g.pos, g[s], g.min * me[g.id] * (1 + site * g.site))
+    let off = 0, n = 0
+    for (const [t, r] of Object.entries(D.teams)) D.pos.forEach((q, i) => { const x = a[t + q]; if (!x || r[s][0][i] == null) return; n++; off = Math.max(off, Math.abs(100 * (x[0] / x[1] - 1) - r[s][0][i])) })
+    assert.ok(n > 1200, `${n}`); assert.ok(off < 0.2, `${s}: ${off.toFixed(2)} apart`); console.log(`${s}: ${n} numbers, ${off.toFixed(2)} points of a percent apart at most`)
+  }
+})
+
+test('what to expect is never wilder than what happened, and the card says so in plain words', () => {
+  const D = read('next/matchups')
+  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')), F = new Function('clamp', src + ';return {pcs:pcs,slWord:slWord,slPlace:slPlace}')((v, a, b) => Math.max(a, Math.min(b, v)))
+  assert.deepEqual([F.pcs(-13.3), F.pcs(4.2), F.pcs(-0.2), F.slWord(-29.7), F.slWord(3), F.slWord(0.3)], ['−13%', '+4%', '0%', '30% less than usual', '3% more than usual', 'about their usual'])
+  const T = Object.keys(D.teams), f = (t) => t.pts[1][3], hard = T.reduce((a, b) => (f(D.teams[b]) < f(D.teams[a]) ? b : a)), easy = T.reduce((a, b) => (f(D.teams[b]) > f(D.teams[a]) ? b : a))
+  assert.ok(F.slPlace(D, hard, f) > 99 - 1 && F.slPlace(D, easy, f) < 2, 'the hardest is darkest')
+  for (const t of T) assert.ok(D.teams[t].n.every(Number.isInteger) && D.teams[t].games >= 5)
+  assert.ok(html.includes('No defense we tested makes one position miss more than another'))
 })
 
 /* ---------- what he has won ---------- */

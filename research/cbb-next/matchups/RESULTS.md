@@ -1,0 +1,55 @@
+# Does a team shut down one kind of player?
+
+Adam, Dec 30, 2026: "how the other team usually performs against this type of player or this type of stat ... if we just continue to track that, eventually we might be able to find these
+interesting trends." Run Dec 30, 2026 on the rebuilt seasons: 15 finished seasons (2009-10 to 2025-26, not 2011-12 or 2012-13), men with a usual (8+ games of 10+ minutes) against D1 teams.
+
+**Short answer.** Yes, a little, and mostly for big men. A defense changes **who gets shots** against it. It does **not** make one kind of player miss more than another: that never held up.
+Most of what looks like shutting a man down is being a good defense against everybody.
+
+## How it is measured
+A man's night against his own usual, less what that defense does to everybody (as a share of his usual, not a flat number: with a flat number every center looked good against teams that
+guard the three, because he takes none), less home and away. What is left, by kind of player, is the type effect.
+
+## 1. Does it repeat? (`study.py`, `types.csv`)
+Half of a team's games against the other half, and games before Feb 1 against games after. 1 is perfect, 0 is luck.
+
+| What the defense did beyond its effect on everybody | half against half | before Feb 1 against after |
+|---|---|---|
+| Guards' shots | .44 | .39 |
+| Centers' shots | .26 | .23 |
+| Inside big men's shots (few threes, 20%+ usage) | .26 | .23 |
+| Guards' points | .24 | .23 |
+| Inside big men's points | .13 | .13 |
+| Centers' points | .13 | .12 |
+| Stars' points (28%+ usage) | .06 | .05 |
+| Inside big men's two-point percentage | .03 | .04 |
+| Centers' true shooting | .03 | .03 |
+| Three-point shooters' three-point percentage | about 0 | about 0 |
+
+For scale, what a defense does to **everybody** repeats far better, half against half: points .75, shots .75, threes taken .75, assists .71, rebounds .70, turnovers .65, two-point percentage .61,
+true shooting .59. Three-point percentage is the exception at .17: a team can stop you taking threes, hardly stop you making them.
+
+## 2. Is it worth anything? (`fit.py`, `fit.json`)
+Every night after Feb 1, forecast from the games before it. How far to pull each effect toward "no different" was picked on 2009-10 to 2020-21 and scored on 2021-22 to 2025-26 (149,570 nights).
+What the defense does to everybody takes 2.4% off the squared miss on points and 1.6% off shots. What it does to the position takes off another .11% and .29%; for centers .85% and 1.5%, for wings nothing.
+Better in all five seasons, small every time: one night is mostly the man himself and luck.
+
+## 3. Can a reader trust the number on the page? (`fifths.py`, `fifths.json`)
+Defenses in fifths by what was expected of them on Feb 1, and what then happened. Points against each man's usual:
+
+| | hardest fifth | 2 | 3 | 4 | easiest fifth |
+|---|---|---|---|---|---|
+| Centers, expected | -12.4% | -4.7% | 0.0% | +4.5% | +11.4% |
+| Centers, after Feb 1 | **-10.2%** | -1.6% | +1.7% | +8.1% | +15.3% |
+| Guards, expected | -10.0% | -4.0% | -0.1% | +3.9% | +9.8% |
+| Guards, after Feb 1 | **-8.5%** | -3.2% | +1.0% | +4.6% | +8.5% |
+
+Beyond what the defense does to everybody, the fifth hardest on centers was expected to cut 5.5% more, and cut 4.3% more.
+
+## What went on the site
+"Who do they slow down?" on a team's How they play tab, and a line on a player's page for one game: points and shots against each position, so far and what to expect. Rebuilt every morning
+(`pipeline/college/next_matchups.py`). True shooting is shown once for everybody, because a position's own never held up.
+
+## Left out, and why
+Shooters' percentages, ball handlers' assists, rebounds by position, stars: they repeat too little to show a reader. `study.py` tracks all ten kinds of player on ten stats; run it again each summer.
+Not on file: who guarded whom, so a double team and a good matchup look the same.

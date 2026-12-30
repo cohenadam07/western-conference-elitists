@@ -19,6 +19,7 @@ import pandas as pd
 import next_march as M
 import next_refresh as N
 import next_lead as L
+import next_matchups as X
 import next_wild as W
 
 Y = D.year(D.NOW)
@@ -503,6 +504,38 @@ class Morning(unittest.TestCase):
         self.assertLess(c(3, 8, -1, 0), 96.4)                                                   # 443 real ones: 94% (96.4)
         self.assertLess(abs(c(4, 121, 1, 3) - c(4, 119, 1, 3)), 1)                              # no jump where the two meet
 
+    def test_matchups(self):
+        """A made-up league with one planted defense: it takes a tenth off everybody, and a fifth more off centers. The fit finds both, and nothing where there is nothing."""
+        rows, POS = [], X.POS
+        for a in range(12):
+            for b in range(12):
+                for leg in range(2):
+                    for i, q in enumerate(POS):
+                        v = (8 + i + a / 3) * (.9 if b == 3 else 1) * (.8 if b == 3 and q == "Center" else 1) * (1.05 if leg else .95)
+                        if a != b:
+                            rows.append(dict(gid=f"{min(a, b)}-{max(a, b)}-{leg if a < b else 1 - leg}", player_id=f"{a}{q}", opponent_id=str(b), pos=q, site=1 if leg else -1, min=20, pts=v, fga=v, fta=0, fg3a=0))
+        p = pd.DataFrame(rows)
+        F = X.fit(p, "pts")
+        t, n = X.by_position(p, "pts", F)
+        o = list(p.opponent_id.factorize()[1])
+        total = F[1][:, None] * t
+        rest = np.array([k for k in range(12) if o[k] != "3"])
+        for i, want in enumerate((.9, .9, .9, .72)):
+            self.assertAlmostEqual(total[o.index("3"), i] / total[rest, i].mean(), want, 2)
+        self.assertLess(np.ptp(total[rest], axis=0).max(), .025)
+        self.assertAlmostEqual(F[2], .05, 2)                                                    # and home is worth its twentieth
+        k, _ = X.by_position(p, "pts", F, kt=n.max() * 3)                                       # pulled three parts in four: the gap shrinks, and never crosses
+        self.assertTrue(((np.abs(k - 1) <= np.abs(t - 1) + 1e-9) & ((k - 1) * (t - 1) >= -1e-9)).all())
+        d, now = self.docs["matchups"], self.here
+        self.assertEqual(X.gate(d, d, now), [])
+        for r in d["teams"].values():
+            for s in X.STATS:
+                self.assertEqual(len(r[s][1]), 4)
+        cut = {t: v for t, v in list(d["teams"].items())[:200]}
+        wild = {t: v | {"pts": [v["pts"][0], [90.] * 4]} for t, v in d["teams"].items()}
+        for bad in (d | {"teams": cut}, d | {"teams": wild}, d | {"nights": d["nights"] // 2}, d | {"teams": d["teams"] | {"0": next(iter(d["teams"].values()))}}):
+            self.assertTrue(X.gate(bad, d, now))
+
     def test_wild(self):
         """Fresno State 98, UNLV 96 (Feb 3, 2026): down 5 with 6 seconds left and won in regulation, read off ESPN's play-by-play order."""
         a = W.games("2025-26").set_index("gid").loc["401828930"]
@@ -531,7 +564,7 @@ class Morning(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             N.build = lambda *a: (copy.deepcopy(self.docs), None)
             try:
-                self.assertIn("13 files", N.run(D.NOW, TODAY, sched, t))
+                self.assertIn("14 files", N.run(D.NOW, TODAY, sched, t))
                 was = {f: open(os.path.join(t, f), "rb").read() for f in sorted(os.listdir(t))}
                 self.assertEqual(sorted(was), sorted(N.name(f, D.NOW) for f in self.docs))
                 broken = copy.deepcopy(self.docs)

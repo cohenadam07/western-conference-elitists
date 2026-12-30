@@ -20,7 +20,7 @@ function floorOf(g,pid,Me,Op){
 function vNight(sn,gid,pid){
   if(!IDX.seasons.some(function(s){return s.season===sn;}))return Promise.resolve({html:empty('We don’t have that season.'),cur:'leaders'});
   S.season=sn;document.body.dataset.list=0;var none=function(){return null;},deep=sn>=GAMES_FROM;
-  return Promise.all([load('s/'+sn+'.json'),load('teams/'+sn+'.json'),deep?load('next/wild-'+sn+'.json').catch(none):null]).then(function(a){
+  return Promise.all([load('s/'+sn+'.json'),load('teams/'+sn+'.json'),deep?load('next/wild-'+sn+'.json').catch(none):null,sn===IDX.current?NX('matchups').catch(none):null]).then(function(a){
     var d=a[0],i=d.players.findIndex(function(p){return p[C.id]===pid;}),p=d.players[i];
     if(!p)return {html:empty('No player with that id that season.'),cur:'leaders'};
     var me=String(p[C.team]);S.lastP=pid;S.lastT=p[C.team];
@@ -45,7 +45,7 @@ function vNight(sn,gid,pid){
           h+='<div class="cols ngc">'+NGR.map(function(q){return '<section class="card"><div class="hd"><h2>'+q[1]+'</h2>'+(q[2]?'<span class="meta keep">'+q[2]+'</span>':'')+'</div>'+nightTable(A.filter(function(r){return r.group===q[0];}))+'</section>';}).join('')+'</div>';
           h+='<p class="pool-n keep">Usual: his '+A[A.length-1].games+' other games against D1 teams this season. Percentages count every shot in them, not an average of nights. A bar is as long as the gap is big for him, by how much he swings from game to game. Red is good, blue is not, gray is only more or less. Rank: 1st is his best of the season, or his most for his role.</p>';
         }
-        h+='<div class="cols ngc">'+floorNight(floorOf(g,pid,b[0],b[1]),T,ix,me,nm)+upAgainst(a[1],g)+'</div>';
+        h+='<div class="cols ngc">'+floorNight(floorOf(g,pid,b[0],b[1]),T,ix,me,nm)+upAgainst(a[1],g,a[3],p[C.pos])+'</div>';
         h+='<p class="pool-n keep">Not on file for a single game: where his shots came from, who guarded him, and offensive and defensive rebounds apart.</p></div>';
         return {html:h,cur:'leaders',name:p[C.name]+' '+vs};
       });
@@ -69,10 +69,29 @@ function floorNight(F,T,ix,me,nm){
   return '<section class="card"><div class="hd"><h2>With him on the floor</h2></div><div class="flo two">'+row('With '+esc(nm),F.on)+row('Without him',F.off)+'</div><p class="flw">'+esc(own(tname(me)))+' score in this game while he was out there, and while he sat.'+(u&&u.net!=null?' Over the season '+esc(tname(me))+' is '+sg(u.net)+' per 100 possessions with him.':'')+' One game of this is mostly luck and who he played with.</p></section>';
 }
 /* what the other team is good at, by place in D1 */
-function upAgainst(tb,g){
+/* ---------- who a defense slows down ---------- */
+/* Adam, Dec 30, 2026: "how the other team usually performs against this type of player". next/matchups.json, made each morning by pipeline/college/next_matchups.py.
+   Points and shots by position hold up on later games; making one position miss more than another never did, so true shooting is one number for everybody. */
+var SLW=['Guards','Wings','Forwards','Centers'],pcs=function(v){v=Math.round(v);return (v>0?'+':v<0?'−':'')+Math.abs(v)+'%';},slWord=function(v){v=Math.round(v);return v?Math.abs(v)+'% '+(v<0?'less':'more')+' than usual':'about their usual';};
+/* 100 is the hardest defense on that number, 0 the easiest */
+function slPlace(D,id,f){var v=f(D.teams[id]),L=Object.keys(D.teams).map(function(k){return f(D.teams[k]);}),n=L.length;return clamp(100*(L.filter(function(x){return x>v;}).length+.5)/n,1,99);}
+function slowCard(D,id,name){
+  var r=D&&D.teams[id];if(!r)return '';
+  var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
+  var one=function(s,i){var v=r[s][1][i];return '<td class="r">'+chip(slPlace(D,id,function(t){return t[s][1][i];}),pcs(v))+'</td>';};
+  return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Against each player’s own usual, through '+esc(dateShort(D.through))+'</span></div>'
+    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
+    +'<table class="tbl slw"><thead><tr><th></th><th class="r">Points so far</th><th class="r">Points to expect</th><th class="r">Shots to expect</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
+    +'</tbody></table><p class="ctxnote">Darker is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. What to expect is pulled toward average, because a few nights are mostly luck. True shooting against them: '+pcs(r.ts[1])+' to expect, for every position. No defense we tested makes one position miss more than another.</p></section>';
+}
+function slowLine(D,g,pos){
+  var i=['Guard','Wing','Forward','Center'].indexOf(pos),r=D&&D.teams[String(g.opp)];if(!r||i<0||r.pts[0][i]==null)return '';
+  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. About <b>'+pcs(r.pts[1][i])+'</b> is what to expect.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
+}
+function upAgainst(tb,g,D,pos){
   var r=tb.teams.filter(function(t){return String(t.id)===String(g.opp);})[0];if(!r)return '';
   var R=[['adjd','Defense overall'],['oefg','Making teams miss'],['otov','Forcing turnovers'],['oorb','Keeping teams off the offensive glass'],['oftr','Not fouling']].map(function(q){var x=teamPlaces(tb,q[0])(r);return x?'<div><span>'+q[1]+'</span><b>'+chip(clamp(100-100*(x.rank-.5)/x.of,1,99),ord(x.rank))+'</b></div>':'';}).join('');
-  return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Darker is a harder night.</p><div class="kv2 one">'+R+'</div></section>';
+  return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Darker is a harder night.</p><div class="kv2 one">'+R+'</div>'+slowLine(D,g,pos)+'</section>';
 }
 /* ---------- what he has won ---------- */
 /* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the

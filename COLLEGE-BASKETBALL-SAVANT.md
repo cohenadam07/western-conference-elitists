@@ -71,6 +71,8 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
   `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
 - **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
+- **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
+  What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).
 - **Accolades** (`public/cbb/accolades.json.gz`): run `node tools/savant-cbb/accolades.mjs` when a season ends or a finished one is rebuilt; a check fails until then.
 - **Back to where you were** (`05p-back.js`): every page opened is a stop with its menus, its open rows and how far down it was. The pill at the top, and the browser's
   own Back, bring all of it back, after a reload too.

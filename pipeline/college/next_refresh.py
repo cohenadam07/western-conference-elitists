@@ -4,7 +4,7 @@ most improved, the portal, real shooting, the roster builder and What a team is 
 
     python3 next_refresh.py [--today D] [--sched FILE] [--out DIR] [--old DIR] [--sims N]      about two and a half minutes, and the schedule
 
-Rebuilt: march, wins, big-games (one set of runs), best-games, players, translate, twins, risers, portal, shooters, roster and made-<this season>. Not
+Rebuilt: march, wins, big-games (one set of runs), best-games, players, translate, twins, risers, portal, shooters, roster, matchups and made-<this season>. Not
 rebuilt, as they cannot change during a season: a finished season's made file, home, freshmen-past and recruits. Nothing is fitted: what finished seasons taught is in seed/next/ (next_freeze.py, once
 a year), and the forecast ratings are forecast.py's own. The simulator's seed is fixed, so the same inputs give the same bytes.
 
@@ -26,6 +26,7 @@ import pandas as pd
 
 import next_classes as K
 import next_march as M
+import next_matchups as X
 import next_players as P
 import next_roster as R
 import next_shooters as S
@@ -322,7 +323,7 @@ def gate(new, old, now, sched, today):
     day = lambda x: (pd.Timestamp(x["start"]) - pd.Timedelta(hours=5)).date()            # noqa: E731
     late = {x["gid"] for x in sched if x["home"] in now["ids"] and x["away"] in now["ids"] and day(x) <= today - dt.timedelta(2) and x["status"] not in OFF} - now["gids"]
     want(len(late) <= LATE, f"stale: {len(late)} D1 games of two or more days ago are not in the site's files")
-    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal", "shooters", "roster", "wild"):
+    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal", "shooters", "roster", "wild", "matchups"):
         if f in new:
             want(new[f]["through"] == now["through"], f"{f}: through {new[f]['through']}, but the site's games go through {now['through']}")
             if f in old and f != "translate":
@@ -421,6 +422,8 @@ def gate(new, old, now, sched, today):
         want(not off, f"roster: {len(off)} men have another rating for next season than on their own page")
     if "wild" in new:
         bad += W.gate(new["wild"], old["wild"] if same("wild") else None, now)
+    if "matchups" in new:
+        bad += X.gate(new["matchups"], old["matchups"] if same("matchups") else None, now)
     return bad
 
 
@@ -559,7 +562,7 @@ def build(season, today, sched, sims=M.SIMS):
     hold = min(first or "9", f"{D.year(season) + 1}-{HOLD}")
     facts, parts = roster(season)
     before = g[g.postseason == 0]
-    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through), **W.docs(season, through, rate(g))}
+    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through), **W.docs(season, through, rate(g)), **X.docs(season, through)}
     if today.isoformat() >= hold:
         held = f"March odds, wins needed and biggest games held since {hold}: league tournaments"
     else:

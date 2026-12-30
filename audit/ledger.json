@@ -3397,6 +3397,24 @@
    "bugs": [
     "None found so far"
    ]
+  },
+  {
+   "id": "cbb.next.slow (CBB Savant: Who do they slow down?)",
+   "definition": "Points and shots by each position against a defense, against each man's own usual. Expected = his usual a minute, times what the defense does to everybody, times what it does to his position beyond that, times home or away, all fitted together. So far: as it happened. To expect: the two defense parts pulled toward no difference by how little they carried over in finished seasons. True shooting is one number for every position",
+   "covers": "the season in progress: nights of 10+ minutes against D1 teams by men with 8 of them, and defenses with 5 games",
+   "inputs": "public/cbb/t/<season>/<team>.json (box lines), s/<season>.json (position); seed/next/matchups.json.gz (the pulls, 2009-10 to 2020-21)",
+   "second_calc": "tools/savant-cbb/nights.mjs fits it again in another language from the team files: within .2 of a percentage point on every number",
+   "totals": "what to expect averages about 0 over D1, is never past 60%, and varies less than what happened",
+   "cases": "a made-up league with one planted defense (test_next.py test_matchups)",
+   "outside": "149,570 nights after Feb 1 of five seasons the pulls had not seen: 2.4% off the squared miss on points for the defense, .11% more for the position (.85% for centers), better in all five; the fifth hardest on centers was expected to cut 12.4% and cut 10.2% (research/cbb-next/matchups/RESULTS.md)",
+   "gate": "next_matchups.py gate, in next_refresh.py: a failure keeps the last good files and turns cbb-next red in the Control Room",
+   "checks": [
+    "pipeline/college/test_next.py",
+    "tools/savant-cbb/nights.mjs"
+   ],
+   "bugs": [
+    "Dec 30, 2026, in the study only: with a flat number for what a defense does to all, every center looked good against teams that take threes away. Fixed: a share of his usual"
+   ]
   }
   ]
 }
