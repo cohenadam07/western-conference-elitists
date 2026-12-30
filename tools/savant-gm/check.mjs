@@ -159,30 +159,91 @@ test('the boards are in order and point at real spells', () => {
 })
 
 // Dec 22, 2026: each season's place among the teams that year, and every pick a team owns or owes
+// B643 (Dec 30, 2026): these checks took it that thirty teams means thirty GMs in office. Milwaukee let Jon Horst go on Dec 22 and named
+// nobody, and every check run went red. A team may be between GMs; a card missing for any other reason must still fail.
+const allSpells = Object.values(pages).flatMap((g) => g.spells.map((s) => ({ ...s, who: g.name })))
+const DAY = 86400000
+const FILE_CODE = { BKN: 'BRK', CHA: 'CHO', PHX: 'PHO' }       // pick ids keep the source's team codes
+/** The teams between GMs: {team: the spells that ended last}. Throws when a team has nobody in office and is not a vacancy. named: the
+ *  index's list (credit.py's, from the first refresh after B643); without it, a vacancy is a team whose last man left within the year. */
+function betweenGms(spells, named, today) {
+  const teams = new Set(spells.flatMap((s) => (s.active || (s.season_ranks || []).some((r) => r.so_far) ? [s.team] : [])))
+  assert.equal(teams.size, 30, `${teams.size} teams have a GM in office or one who left this season`)
+  const out = {}
+  for (const t of teams) if (!spells.some((s) => s.team === t && s.active)) {
+    const gone = spells.filter((s) => s.team === t && s.end)
+    const end = gone.map((s) => s.end).sort().at(-1)
+    out[t] = gone.filter((s) => s.end === end)
+    if (!named) { assert.ok(end && Date.parse(today) - Date.parse(end) < 365 * DAY, `${t}: nobody in office, and the last card ended ${end}`); continue }
+    const v = named.find((x) => x.team === t)
+    assert.ok(v, `${t}: nobody in office, and no open vacancy is named`)
+    assert.ok(out[t].some((s) => s.who === v.left) && Date.parse(v.since) - Date.parse(end) === DAY, `${t}: ${v.left} left before ${v.since}, and the last card is ${out[t].map((s) => s.who)}, to ${end}`)
+  }
+  for (const v of named || []) assert.ok(out[v.team], `${v.team} is named as vacant, and a card is in office`)
+  return out
+}
+const vacant = () => betweenGms(allSpells, index.meta.open_vacancies, index.meta.generated.slice(0, 10))
+
+test('a team may be between GMs, and any other missing card fails', () => {
+  const open = vacant()
+  const okc = allSpells.find((s) => s.active && !open[s.team] && allSpells.filter((x) => x.active && x.team === s.team).length === 1)      // any one-GM team in office
+  const [today, since] = [index.meta.generated.slice(0, 10), new Date(Date.parse(index.meta.generated.slice(0, 10)) - 3 * DAY).toISOString().slice(0, 10)]
+  const rest = allSpells.filter((s) => s !== okc)
+  const left = { ...okc, active: false, end: new Date(Date.parse(since) - DAY).toISOString().slice(0, 10) }
+  const named = [...Object.keys(open).map((t) => ({ team: t, left: open[t][0].who, since: new Date(Date.parse(open[t][0].end) + DAY).toISOString().slice(0, 10) }))]
+  const his = { team: okc.team, left: okc.who, since }
+  assert.ok(betweenGms([...rest, left], [...named, his], today)[okc.team], 'a dated exit with nobody named since is a vacancy')
+  assert.ok(betweenGms([...rest, left], undefined, today)[okc.team])
+  assert.throws(() => betweenGms(rest, named, today), /teams have a GM/, 'his card is lost')
+  assert.throws(() => betweenGms(rest, undefined, today), /teams have a GM/)
+  assert.throws(() => betweenGms([...rest, left], named, today), /no open vacancy is named/, 'gone, and nobody said so')
+  assert.throws(() => betweenGms(allSpells, [...named, his], today), /a card is in office/, 'called vacant, and he is in office')
+  assert.throws(() => betweenGms([...rest, { ...left, end: today }], [...named, his], today), /left before/, 'the days do not meet')
+})
+
 test('every tenure carries its season ranks, and a season is its floor plus its books, less its payroll', (t) => {
   if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  const now = Math.max(...allSpells.flatMap((s) => (s.season_ranks || []).map((r) => r.season)))
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.ok(Array.isArray(s.season_ranks), `${g.name} ${s.team}: no season ranks`)
     for (const r of s.season_ranks) {
       assert.ok(r.rank >= 1 && r.rank <= r.of && r.of >= 22 && r.of <= 30, `${g.name} ${r.season}: ${r.rank} of ${r.of}`)
       assert.ok(Math.abs(r.value - r.floor - r.books + (r.payroll || 0)) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
-      if (r.so_far) assert.ok(s.active && r === s.season_ranks.at(-1), `${g.name} ${r.season}: only an active GM's last season is under way`)
+      // under way: this season alone, the last on his card, and he is in office or left during it (so its July 1 was his)
+      if (r.so_far) assert.ok(r.season === now && r === s.season_ranks.at(-1) && (s.active || s.end > `${now - 1}-07-01`), `${g.name} ${r.season}: only the season under way is "so far", for a man in office in it`)
     }
   }
 })
 
 test('the pick ledger places all 420 picks once, and only on front offices in charge now', (t) => {
   if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  // A team between GMs has no card to carry its ledger. What it holds is on no card, so its picks are placed from the others': the ones they
+  // owe it, and its own, less those another team holds or the league took. tests_pickledger.py checks its whole ledger from out/ (B643).
+  const open = vacant(), owed = [], fromOpen = new Set()
   const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
     if (!s.pick_ledger) continue
     if (seen.has(s.team)) { assert.deepEqual(s.pick_ledger, seen.get(s.team), `${s.team}: two cards, two ledgers`); continue }
     seen.set(s.team, s.pick_ledger)
-    for (const r of s.pick_ledger.rows) if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+    for (const r of s.pick_ledger.rows) {
+      if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+      if (r.kind === 'owed') owed.push([r.id, r.team])
+      if (r.kind === 'from' && open[r.team]) fromOpen.add(r.id)
+    }
   }
+  const years = [...new Set([...seen.values()].flatMap((l) => l.rows.map((r) => r.year)))]
+  assert.equal(seen.size + Object.keys(open).length, 30, 'a ledger for every team but the ones between GMs')
+  assert.equal(years.length, 7, 'seven drafts')
   assert.equal(new Set(held).size, held.length, 'a pick is held twice')
-  assert.equal(new Set([...held, ...taken]).size, 420, 'thirty teams, two rounds, seven drafts')
+  for (const [id, to] of owed) assert.ok(open[to] ? !held.includes(id) : seen.get(to).rows.some((r) => r.id === id && r.kind === 'from'), `${id}: owed to ${to}, and not on its ledger`)
+  const theirs = [...owed.filter(([, to]) => open[to]).map(([id]) => id)]
+  for (const t of Object.keys(open)) for (const y of years) for (const n of [1, 2]) {
+    const id = `pick:${y}:${n}:${FILE_CODE[t] || t}`
+    if (!fromOpen.has(id) && !taken.has(id)) theirs.push(id)
+  }
+  assert.equal(new Set([...held, ...theirs]).size, held.length + theirs.length, 'a pick is held twice, once by a team between GMs')
+  assert.equal(new Set([...held, ...taken, ...theirs]).size, 420, 'thirty teams, two rounds, seven drafts')
 })
 
 test('a photo always carries its credit line', () => {

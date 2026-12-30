@@ -668,7 +668,8 @@ def gate(credit, allt, games, today=None):
               'co_leads_today': co_today, 'days_outside_dates_flagged': flagged, 'segments_outside_dates_unflagged': outside,
               'flagged_segments': sum(1 for segs in credit.values() for sg in segs if sg.get('flag')), 'flagged_days': est,
               'open_vacancies': [f'{f}: vacant since {d} ({who} left); {vacant[f]} game(s) credited to nobody until a successor is named'
-                                 for f, (d, who) in sorted(open_vac.items())]}
+                                 for f, (d, who) in sorted(open_vac.items())],
+              'vacant_now': [{'team': f, 'since': d, 'left': who} for f, (d, who) in sorted(open_vac.items())]}      # the same, for build_page.py (B643)
     return problems, report
 
 
