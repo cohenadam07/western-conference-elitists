@@ -9,7 +9,7 @@ written and the run fails, which lights the Control Room. Otherwise the new poin
 version it names.
 
     python3 gm_refit.py [--season T]      # T = the season that just ended (default: this year after July 1)
-    python3 gm_refit.py --upgrade         # when the code's model rules are newer than the fitted versions (proj.VERSION,
+    python3 gm_refit.py --upgrade         # when the code's model rules or settings are newer than the fitted versions (proj.VERSION,
                                           # picks.VERSION, instream.VERSION): refit every season's version by the new rules, each still on
                                           # the seasons up to its own only; the old files are kept in out/models/<version>/.
                                           # Every refresh asks (gm_update.py); it does nothing when they agree. About 5 minutes.
@@ -35,12 +35,21 @@ def proj_rmse():
     return round(sum(vals) / len(vals), 3)
 
 
+def as_now(kind, d, want):
+    """Whether a fitted version is the code's: its rules (VERSION) and its settings (model_settings.json). Until B635 only the rules were
+    asked about, and the settings lived in out/, so the cloud would have kept fitting 2.0.1's forecast with 2.0.0's settings."""
+    import proj
+    S = proj.settings('picks' if kind == 'picks' else 'proj')
+    has = [d] if kind == 'picks' else list(d['k'].values())
+    return d['version'].startswith(want + '@') and all(m.get(q, v) == v for m in has for q, v in S.items())
+
+
 def upgrade():
     import instream, picks, proj
     fitted = []
     for kind, script, want in (('proj', 'proj.py', proj.VERSION), ('picks', 'picks.py', picks.VERSION), ('instream', 'instream.py', instream.VERSION)):
-        have = {f: json.load(open(f))['version'] for f in sorted(glob.glob(os.path.join(MODELS, f'{kind}_[0-9]*.json')))}
-        old = {f: v for f, v in have.items() if not v.startswith(want + '@')}
+        have = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(MODELS, f'{kind}_[0-9]*.json')))}
+        old = {f: d['version'] for f, d in have.items() if not as_now(kind, d, want)}
         if not old:
             continue
         last = max(int(re.search(r'_(\d+)\.json$', f).group(1)) for f in have)
@@ -49,7 +58,7 @@ def upgrade():
             os.makedirs(keep, exist_ok=True)
             shutil.copy2(f, keep)
         run(script, 'fit', env={'GM_LAST_COMPLETE': str(last)})
-        still = [f for f in old if not json.load(open(f))['version'].startswith(want + '@')]
+        still = [f for f in old if not as_now(kind, json.load(open(f)), want)]
         if still:
             raise SystemExit(f'{len(still)} {kind} versions were not refitted, e.g. {still[0]}')
         print(f'{len(old)} {kind} versions refitted by {want}, through {last}')

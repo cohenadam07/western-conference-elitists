@@ -102,7 +102,6 @@ def carried_in(r, usual):
 
 # ------------------------------------------------------------------ the contracts
 def build(T):
-    SN = M.snapshot_index()
     M.live_projection({'br_id': '', 'seasons': [], 'date': '2010-07-01'})      # loads GM Savant's projection module
     by_pid = defaultdict(list)
     for p_, ys in M._SNM.BY.items():
@@ -132,7 +131,7 @@ def build(T):
         if not seasons:
             continue
         sg = {**sg, 'seasons': seasons}
-        pr = M.projected_at_signing(sg, SN)
+        pr = M.projected_at_signing(sg)
         if pr is None:
             continue
         pid = (M._PID or {}).get(sg['br_id'])

@@ -1,0 +1,11 @@
+{
+ "what": "Settings of the fitted models that are chosen once and then fixed. They used to live only in out/, so a refit in the cloud used older ones than the refit on the machine that chose them (B635). Written by 'proj.py choose' and 'picks.py choose'; everything that fits a model reads them here.",
+ "proj": {
+  "C": 0.01,
+  "alpha": 1000.0
+ },
+ "picks": {
+  "form": "log-linear",
+  "window": 8
+ }
+}
