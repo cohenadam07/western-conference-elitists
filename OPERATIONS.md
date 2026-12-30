@@ -125,6 +125,12 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   (`contracts/complete.py`). It may be a waived player whose remaining pay no source has reported, or a deal no
   source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
   red from the third day (`RED_AFTER_DAYS`).
+- **NBA teams match everywhere** (`teams-agree`, the last step of every GM Savant refresh, no Mac needed). First it moves a
+  traded player's contract to his new team (`contracts/follow_trades.py`): only when ESPN's rosters, a dated ESPN trade line
+  and Sleeper's rosters agree, and never a salary. Then it compares every rostered player's team on cards, contracts and GM
+  Savant (`teams_agree.py`; what differs, and since when, is in `data/teams-agree.json`). Amber: a trade is reported but not
+  yet official, or one product is behind. Red: a check failed and nothing was changed, or a difference is three days old;
+  the line names the player. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
 - **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
   second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
   Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
