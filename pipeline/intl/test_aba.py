@@ -222,6 +222,7 @@ class People(unittest.TestCase):
     def test_country_codes(self):
         self.assertEqual([F.iso(F.from_iso3(c)) for c in ("HRV", "SVN", "SRB", "NGA", "NER", "DEU")], ["hr", "si", "rs", "ng", "ne", "de"])
         self.assertIsNone(F.from_iso3("XXX"))
+        self.assertEqual(F.iso(F.from_iso3("USA/NGA")), "us")       # two passports: the first the league lists
         self.assertTrue(all(v in F.MAP and k not in F.MAP for k, v in F.ISO3.items()))
 
     def test_every_league_is_cut_with_the_same_position_shares(self):

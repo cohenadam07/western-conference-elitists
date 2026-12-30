@@ -20,3 +20,20 @@ code,wce_intl_id,verdict,why
 2588,el008990,same,Tay Waller is Antabia Waller: same birthdate window and surname and height (188) and country (USA)
 4446,el014850,apart,Jamal Johnson (193 cm) and Jayce Johnson (207 cm)
 4719,el006075,apart,Tavian Dunn-Martin (USA; 172 cm) and Pedro Martin
+4156,el013308,same,Billy Ray Ivey III is Brae Ivey: same birthdate window and surname and country (USA) and both guards; heights 188 and 191
+4189,el004773,apart,Tyrell Nelson (USA; centre; 204 cm) and Luke Nelson (Great Britain; guard; 190 cm)
+2652,el006555,same,Nathan Wolters is Nate Wolters: same birthdate window and Crvena zvezda in both leagues in 2021-22
+3863,el007553,same,Aleksander Balcerowski is Olek Balcerowski: same birthdate window and surname and country (Poland) and both centres of about 216 cm
+3618,el011192,apart,Dayshon Smith (Scoochie) and Jaleen Smith: two names
+3872,el004634,apart,Jure Span (Slovenia) and Bruno Spanja (Croatia)
+3965,el014875,apart,Adonis Thomas and Tashawn Thomas: two names
+3652,el005881,same,Kenneth Gabriel is Kenny Gabriel: same birthdate window and surname and country (USA) and height (205 and 206)
+3752,el006533,same,Joaquin Colom Barrufet is Quino Colom: same birthdate window and height and Crvena zvezda in both leagues in 2020-21
+3762,el009782,same,Johnathan Hamilton is Johnny Hamilton: same birthdate window and height and country (Trinidad and Tobago)
+3227,el000129,same,Robert Douglas Brown is Bobby Brown: same birthdate window and height (188) and Buducnost in both competitions in 2018-19
+3227,el000454,apart,Bobby Brown and Graham Brown: two men
+3358,el002429,same,Kelvin Creswell Rivers is KC Rivers: same birthdate window and surname and height (196) and country (USA)
+3466,el003012,same,Michael Edward Green is Mike Green: same birthdate window and height (185) and country (USA)
+3466,el003326,apart,Mike Green and Caleb Green: two men
+3591,el004844,same,Reginald Edward Redding Jr is Reggie Redding: same birthdate window and Partizan in both competitions in 2019-20
+795,el000624,apart,Petar Maric and Han Marin: two names

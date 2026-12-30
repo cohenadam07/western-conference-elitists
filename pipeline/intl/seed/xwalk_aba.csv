@@ -1,56 +1,157 @@
 source_person_id,wce_intl_id,rule,name
+58,elATO,name,Jakov Vladović
+63,elAGD,name,Šime Špralja
+69,elATS,name,Marko Banić
+96,elCJA,name,Roko Leni Ukić
+120,elJBJ,name,Mirza Begić
+208,elBCC,name,Damir Markota
+281,elCHX,name,Milko Bjelica
+286,elBJL,name,Jure Balažič
+308,elCPS,name,Marko Tomas
+327,elCIX,name,Mateo Kedžo
+414,elCIB,name,Vuk Radivojević
+449,elCLI,name,Ive Ivanov
+451,elCLL,name,Jure Lalić
+490,elDGX,name,Rok Stipčević
+506,elCJH,name,Ivan Siriščević
+589,elJPR,name,Vladimir Dašić
+599,elJJV,name,Marin Rozić
+601,elBCB,name,Luka Žorić
+605,elAZW,name,Predrag Samardžiski
+607,elJNN,name,Novica Veličković
 619,elJDR,name,Miloš Teodosić
+630,elLGI,name,Domen Lorbek
+644,elJMR,name,Boris Savović
+649,el002457,name,Ivan Paunić
+654,elKAW,name,Boris Bakić
+687,elLGH,name,Milenko Tepić
 699,el001235,name,Jaka Klobučar
+719,elJDU,name,Miroslav Raduljica
+749,elBAE,name,Pero Antić
+763,el000202,name,Suad Šehović
 777,el000531,name,Nemanja Gordić
+778,el000529,name,Vladimir Micov
+788,el000532,name,Sead Šehović
 811,elLMG,name,Boban Marjanović
 819,el003514,name,Zoran Dragić
+846,elLRU,name,Marko Simonović
+850,elJDZ,name,Filip Čović
+874,el004221,name,Dražen Bubnić
+883,elLEE,name,Filip Krušlin
 886,el005113,name,Andrija Stipanović
 889,el008818,name,Uroš Luković
 916,elLUO,name,Branko Lazić
+923,el000050,name,Pavle Marčinković
+932,el000437,name,Mirko Mulalić
+934,elLJP,name,Tomislav Zubčić
 935,elLEM,name,Leon Radošević
 954,el004229,name,Đorđe Gagić
 960,el002740,name,Vladimir Mihailović
+997,elLBJ,name,Vladimir Štimac
+1001,el000577,name,Marko Kešelj
+1023,el000959,name,Milan Vulić
 1032,el000848,name,Nemanja Nedović
+1048,el000564,name,Oliver Stević
+1050,el001761,name,Luka Babić
+1069,el001930,name,Stefan Sinovec
 1076,el002822,name,Dragan Milosavljević
+1092,el000230,name,Marko Čakarević
 1098,el004575,name,Darko Planinić
+1102,el004917,name,Ivan Ramljak
+1107,el002016,name,Jure Škifić
+1114,el001928,name,Sava Lešić
+1118,el002741,name,Filip Barović
+1120,elLVD,name,Filip Kraljević
 1142,el002626,name,Jan Špan
 1146,el003538,name,Miralem Halilović
 1166,el002947,name,Roko Rogić
 1175,el003515,name,Edo Murić
 1178,el000956,name,Danilo Anđušić
+1183,el005945,name,Alex Renfroe
+1189,el001739,name,Ivan Marinković
 1190,el004866,name,Nikola Kalinić
+1191,el001736,name,Aleksandar Cvetković
+1200,el004316,name,Fran Pilepić
+1202,el004282,name,Jahmar Young
+1209,el001728,name,Marko Mugoša
+1226,el000912,name,Nemanja Jaramaz
 1228,el002553,name,Luka Mitrović
+1237,el002870,name,Oliver Lafayette
+1238,el002980,name,James Gist
 2034,el003458,name,Davis Bertans
 2046,el004222,name,Alen Omić
+2049,el006491,name,Miha Lapornik
+2065,el001137,name,Milan Milovanović
+2070,el004868,name,Stefan Birčević
 2077,el003452,name,Jaka Blažič
+2081,el001758,name,Đorđe Milošević
 2083,el005942,name,Nemanja Dangubić
 2096,el003288,name,Žiga Dimec
 2101,el002661,name,Klemen Prepelič
 2102,el004055,name,Matic Rebec
 2107,elLUP,name,Bojan Subotić
+2111,el003332,name,Nikola Ivanović
 2112,el002551,name,Danilo Nikolić
+2115,el002652,name,Dominik Mavra
+2122,el008978,name,Domagoj Bošnjak
 2125,el003940,name,Jovan Novak
+2131,el001809,name,Nenad Miljenović
+2134,el003674,name,Domen Bratož
+2137,el002628,name,Erjon Kastrati
+2144,el005865,name,Gregor Hrovat
 2151,el003177,name,Jakov Mustapić
+2152,el003175,name,Martin Junaković
 2154,el003186,name,Filip Bundović
+2157,el005042,name,Filip Adamović
+2174,el003594,name,Damjan Stojanovski
 2184,el004397,name,Marko Jagodić Kuridža
 2193,el001771,name,Toni Katić
 2198,el004546,name,Paolo Marinelli
 2203,el004401,name,Lovro Mazalin
+2204,el004400,name,Dustin Benison Ware
+2205,el004402,name,Marko Arapović
+2218,el003283,name,Luka Rupnik
+2268,el005014,name,Charles Jenkins
+2271,el004864,name,Andreja Stevanović
+2273,el004869,name,Nikola Jevtović
+2274,el004862,name,Dennis Jerome Seeley
+2275,el002574,name,Mihajlo Andrić
+2301,el004742,name,Radovan Đoković
+2304,el005869,name,Akos Keller
+2310,el003991,name,Vasilije Vučetić
 2312,el003269,name,Nikola Rebić
+2314,el003273,name,Dušan Ristić
 2315,el004008,name,Marko Tejić
 2321,el003712,name,Đoko Šalić
 2324,el003263,name,Petar Aranitović
 2334,el005573,name,Vojislav Stojanović
 2335,el004720,name,Stefan Lazarević
+2337,el008815,name,Radoje Vujošević
 2340,el005867,name,Blaž Mahkovic
 2357,el004551,name,Karlo Žganec
 2359,el004058,name,Ognjen Jaramaz
+2361,el003975,name,Rade Zagorac
+2362,el003976,name,Djordje Simeunović
 2366,el005584,name,Vasilije Baćović
+2367,el005586,name,Ognjen Čarapić
 2369,el004761,name,Vanja Marinković
+2370,el004739,name,Miloš Glišić
+2371,el004183,name,Maik Zirbes
+2381,el007044,name,Đorđe Drenovac
+2385,el007299,name,Marko Simonovski
+2413,el004635,name,Nik Slavica
 2415,el004712,name,Markus Lončar
+2430,el007423,name,Yordan Minchev
 2433,el005617,name,Aleksandar Aranitović
 2434,el005683,name,Aleksa Radanov
+2437,el006820,name,Josip Popić
+2441,el005375,name,Blaž Mesiček
+2442,el005379,name,Vlatko Čančar
+2445,el007855,name,Alpha Kaba
+2466,el004355,name,Jacob Pullen
 2474,el005633,name,Novak Musić
+2477,el003306,name,Stefan Pot
+2480,el004571,name,Žan Mark Šiško
 2481,el006561,name,Aleksa Ilić
 2482,el006566,name,Andrija Slavković
 2484,el007101,name,Nemanja Vranješ
@@ -58,116 +159,298 @@ source_person_id,wce_intl_id,rule,name
 2495,el005618,name,Boriša Simanić
 2496,el015049,name,Darko Talić
 2502,el006540,name,Džanan Musa
+2503,el004738,name,Andrej Magdevski
 2504,el003704,name,Adin Vrabac
+2506,el003945,name,Dragan Apić
+2507,el006816,name,Karlo Uljarević
+2508,el006811,name,Mate Mandić
+2509,el008814,name,Vukota Pavić
+2518,el006809,name,Goga Bitadze
+2523,el005656,name,Marko Pecarski
+2524,el006236,name,Jovan Vojinović
 2525,el006240,name,Uroš Plavšić
+2531,el006634,name,Kostja Mushidi
+2533,el003711,name,Stefan Glogovac
 2535,el007960,name,Dejan Davidovac
 2539,el003944,name,Aleksandar Bursać
 2540,el004007,name,Ognjen Dobrić
 2544,el005615,name,Marko Radovanović
+2556,el008813,name,Marko Mijović
 2560,el014847,name,Emir Hadžibegović
 2562,el005357,name,Zoran Nikolić
+2563,el008812,name,Strahinja Micovic
 2565,el003479,name,Ognjen Kuzmić
 2588,el008990,ruled,Tay Waller
 2594,el007398,name,Petar Popović
+2597,el006807,name,Mihailo Jovičić
+2612,el007290,name,Devin Oliver
+2614,el007287,name,Jan Barbarič
+2617,el005380,name,Žiga Jurček
 2618,el005461,name,Lovro Buljević
 2627,el005637,name,Nikola Tanasković
 2630,el006023,name,Darko Bajo
 2631,el006007,name,Toni Perković
 2633,el006988,name,Antonio Jordano
+2635,el010413,name,Kendrick Perry
+2637,el007008,name,Luka Tomas
 2640,el011964,name,Dalibor Ilić
+2652,el006555,ruled,Nathan Wolters
+2653,el004792,near,Scott Michael Reynolds
+2657,el007436,name,Ryan Jamar Boatright
+2660,el005636,name,Nemanja Kapetanović
 2667,el006981,name,Stefan Momirov
 2668,el006977,name,Stefan Đorđević
 2669,el006985,name,Aleksa Uskoković
+2687,el009578,name,Langston Hall
+2693,el005899,name,Jordan Morgan
+2694,el005897,name,Kyle Gibson
+2697,el003290,name,Obrad Tomić
+2698,el008945,name,Derek Ryan Needham
+2700,el003352,name,Talor Battle
+2704,el008066,name,Dylan Ennis
 2708,el004573,name,Aleksandar Lazić
+2709,el006058,name,Will Cherry
+2710,el007961,name,Stefan Janković
 2711,el003264,name,Nikola Jovanović
+2712,el003482,name,Demetris Nichols
 2713,el002561,name,Nikola Radičević
+2715,el004305,name,Kyle Landry
+2716,el005918,name,James Feldeine
+2718,el005201,name,Kevin Murphy
+2719,el008807,name,Nemanja Nenadić
+2720,el006233,name,Nikola Mišković
+2722,el003842,name,Mathias Michel Lessort
+2723,el005402,name,Andrej Maslinko
 2746,el014840,name,Dušan Beslać
+2757,el005646,name,Ivan Gavrilović
+2759,el005603,name,Tim Osolnik
 2774,el004548,name,Goran Filipović
+2778,el004555,name,Josip Jukić
+2784,el008801,name,Michael Ojo
+2785,el002501,name,Chris Anthony Johnson
+2793,el006767,name,Andrija Marjanović
+2805,el007982,name,Nigel Cole Williams-Goss
+2809,el007011,name,Tadija Tadić
 2810,el007977,name,Strahinja Gavrilović
+2815,el002972,name,Taylor Rochestie
 2853,el013258,name,Mateo Drežnjak
 2860,el010551,name,Marko Jeremić
 2881,el004585,name,Luka Božić
 2887,el008000,name,Milić Starovlah
+2888,el007999,name,Bogdan Bojić
+2889,el005891,name,Patrick Miller
+2892,el006225,name,Dimitrije Nikolić
+2893,el010415,name,Alen Hodžić
+2894,el011812,name,Jan Kosi
 2898,el011261,name,Gregor Glas
+2910,el008049,name,Dorell Wright
 2922,el006960,name,Sandro Antunović
+2923,el005139,near,Joshua Bostic
+2926,el005269,name,Samardo Anthony Samuels
 2928,el007743,name,Ranko Simović
+2930,el008347,name,Lazar Vasić
 2931,el007736,name,Arijan Lakić
 2935,el007763,name,Bojan Tomašević
 2936,el008346,name,Nemanja Popović
 2937,el008344,name,Nikola Manojlović
+2940,el007644,name,Roko Prkačin
 2943,el007641,name,Lovro Gnjidić
 2947,el007645,name,Matej Rudan
+2949,el007639,name,Danko Branković
 2957,el009432,name,Miha Cerkvenik
 2982,el007667,name,Luka Cerovina
 2983,el006953,name,Igor Drobnjak
 2989,el008289,name,Marko Kljajević
 2991,el007670,name,Aleksandar Langović
 3006,el010664,name,Balša Živanović
+3021,el009033,name,Fedor Žugić
 3036,el008345,name,Marko Pavićević
 3049,el009392,name,Rok Radović
 3050,el009395,name,Karlo Matković
 3051,el009396,name,Matej Bošnjak
+3070,el007685,name,Stevan Karapandžić
 3074,el007688,name,Dušan Tanasković
+3078,el008816,name,Lazar Pavićević
+3083,el006970,name,Srđan Kočić
 3091,el005793,name,Bandja Sy
+3093,el001832,name,Justin Joseph Doellman
+3094,el011947,name,Issuf Vladlen Sanon
+3096,el008821,name,Katin Thomas Reinhardt
+3098,el007742,name,Zoran Paunović
 3109,el010451,name,Luka Ašćerić
 3111,el007579,name,Luka Šamanić
+3115,el000229,name,Edwin Jackson
 3116,el010248,name,Marvin Jones
+3117,el008857,name,Earl Clark
 3118,el012711,name,Marko Simonović
+3120,el006468,name,Aaron Vincent Craft
+3123,el012698,name,Adam Mokoka
 3124,el003703,name,Aleksej Nikolić
+3125,el008819,name,Marcus Paige
+3130,el005775,name,Billy Baron
+3131,el008817,name,Marin Mornar
+3133,el008912,name,Khadeen Carrington
+3136,el008797,name,Elgin Cook
+3137,el007128,name,Vitor Benite
+3138,el007005,name,Filip Stanić
 3144,el010771,name,Alexander Shashkov
 3152,el008325,name,Kenan Kamenjaš
 3153,el006974,name,Aleksa Stepanović
 3158,el006967,name,Vojin Ilić
+3161,el008796,name,Josh Magette
+3162,el011307,name,Trey Kell
 3163,el005969,name,Justin Cobbs
+3164,el001098,name,Augusto Cesar Lima
+3165,el008820,name,Jock Landale
+3166,el006497,name,James Bell
 3168,el004466,name,Amar Gegić
+3169,el010603,name,Duop Reath
+3170,elKSF,name,Pablo Aguilar
+3174,elKRH,name,Stratos Perperoglou
+3175,el008800,name,Mouhammad Faye
+3179,el009045,name,Malcolm Grant
+3180,el008913,name,Bronson Koenig
+3181,el005181,name,Joe Ragland
 3189,el003985,name,Strahinja Jovanović
 3194,el007673,name,Uroš Trifunović
 3203,el013262,name,Bine Prepelič
+3207,el005815,name,Orlando Johnson
 3215,el004716,name,Edin Atić
+3221,el009025,name,Anthony LeJohn Brown
+3223,el004259,name,Latavious Bernard Williams
+3226,el004883,name,Landing Sane
+3227,el000129,ruled,Robert Douglas Brown
+3236,el008301,name,Lukša Buljević
+3237,el008297,name,Filip Paponja
+3240,el009993,name,Filip Kalajžić
 3241,el009985,name,Noa Svoboda
 3281,el008293,name,Mihailo Mušikić
 3316,el009433,name,Robert Jurković
 3317,el009431,name,Žiga Daneu
 3336,el008307,name,Lazar Stefanović
+3347,el007989,name,Norris Gene Cole II
+3353,el009662,name,Grant Alexander Jerrett
+3358,el002429,ruled,Kelvin Creswell Rivers
+3359,el009465,name,Devin Javar Williams
 3361,el014031,name,Kosta Kondić
 3362,el009389,name,Renato Serdarušić
+3365,el004425,name,Derrick Brown
+3366,el009540,name,Hassan Martin
+3368,el001853,name,Martins Meiers
+3370,el005000,name,Okben Ulubay
+3371,el009867,name,Rashawn Thomas
+3381,el009568,name,Mikael Hopkins
+3383,el005922,name,Žanis Peiners
+3384,el007832,name,Dennis Clifford
+3385,el009868,name,William Mosley
+3386,el009866,name,Corey Walden
+3387,el003212,name,Vaidas Kariniauskas
+3391,el011218,name,Keenan Cortez Evans
+3393,el007359,name,Scott Bamforth
+3400,el010412,name,Rashad DeAndre Vaughn
+3406,el004812,name,Gani Oladimeji Lawal
+3407,el009622,name,Lorenzo Brown
+3411,el003034,name,Artsiom Parakhouski
+3414,el006021,name,Sani Čampara
+3418,el008963,name,Bryon Allen
 3424,el009451,name,Uroš Šikanić
 3434,el009048,name,Codi Miller-McIntyre
 3438,el012621,name,Bryce Jones
 3444,el009896,name,Dušan Miletić
+3466,el003012,ruled,Michael Edward Green
 3479,el010898,name,Lazar Radetić
 3483,el010901,name,Zoran Vučeljić
+3484,el010617,name,Danilo Ivanović
+3487,el009983,name,Vito Vujovic
 3512,el009428,name,Đorđe Topolović
+3531,el010303,name,Nikola Radovanović
 3538,el010309,name,Mihailo Petrović
 3545,el009539,name,Luka Paunović
+3547,el009376,name,Nikola Jović
 3548,el010262,name,Nikola Đurišić
 3551,el009380,name,Petar Kovačević
 3555,el010268,name,Oleksandr Kobzystyi
+3561,el009227,name,Sean Redell Kilpatrick
 3583,el010327,name,Nikola Šaranović
+3591,el004844,ruled,Reginald Edward Redding Jr.
 3597,el009862,name,Kevin Punter
+3604,el008932,name,James Michael Ray McAdoo
+3607,el008810,name,Isaiah Whitehead
+3608,el011084,name,Dario Nathan Henry Hunt
+3610,el005781,name,DeAndre Donte Kane
+3611,el002744,name,Kim Gerlof Guy Tillie
+3613,el010465,name,Braian Alexander Angola-Rodas
+3615,el003417,name,Kalin Jay Lucas
+3616,el009571,name,Taylor Smith
+3619,el007580,name,Toni Nakić
 3632,el005224,name,Jackie Carmichael
+3634,el005896,name,Melvin Ejim
+3635,el009051,name,Landry Nnoko
+3640,el009754,name,Jordan Loyd
+3641,el009565,name,Anthony Clemmons
+3643,el008317,name,Dan Duščak
+3652,el005881,ruled,Kenneth Gabriel
 3653,el011194,name,Filip Petrušev
+3655,el002523,name,Marko Radonjić
 3656,el009987,name,Tomislav Ivišić
+3657,el009994,name,Zvonimir Ivišić
+3658,el008090,name,Malcolm Jean Ahmed Cazalon
+3663,el003409,name,Ronald Moore
+3664,el009817,name,Rion Cortez Brown
+3685,el008983,name,Eric Mika
+3697,el010652,name,Emanuel Terry
+3698,el009946,name,Willie Reed
 3701,el010594,name,Luka Ščuka
+3706,el006196,name,Justin Carter
+3708,el006883,name,Jarrod Jones
 3717,el006230,name,Nikola Popović
+3718,el009004,name,Johnny O'Bryant
+3729,el005884,name,Amedeo Della Valle
 3737,el012630,name,Fletcher Magee
+3748,el011166,name,Kodi Justice
 3750,el010307,name,Đorđije Jovanović
+3751,el010460,name,Marin Marić
+3752,el006533,ruled,Joaquin Colom Barrufet
+3754,el013914,name,Jaylen Joseph Hands
 3755,el014029,name,Ebuka Izundu
+3756,el010770,name,Joshua Perkins
+3761,el005456,name,Steven Gray
+3762,el009782,ruled,Johnathan Hamilton
 3783,el011572,name,Đorđe Ćurčić M.
+3795,el010905,name,Eray Buyukcangaz
 3797,el010779,name,Marko Vukčević
 3799,el010977,name,Aleksa Milenković
 3805,el010961,name,Mihailo Milutinović
 3819,el009536,name,Filip Anđušić
+3823,el010988,name,Luka Vudragović
 3824,el010326,name,Ognjen Matović
 3826,el010986,name,Lazar Gačić
 3833,el011345,name,Bogoljub Marković
+3848,el006618,name,DeShawn Stephens
+3852,el011317,name,Markel Starks
+3854,el006505,name,Aaron Richard White
+3855,el011066,name,Marcus Keene
+3856,el009472,name,Jacob Wiley
 3857,el003983,name,Aleksa Avramović
 3858,el008987,name,Zach LeDay
+3859,el005713,name,Rodions Kurucs
 3860,el008275,name,Boris Tišma
+3861,el007922,name,Garrett Nevels
+3863,el007553,ruled,Aleksander Balcerowski
+3864,el013890,name,Corey Davis Jr.
+3866,el009047,name,Dallas Moore
+3867,el012738,name,Nathan Reuvers
+3868,el007826,name,Joseph Trey Lewis III
 3869,el013518,name,Danilo Tasić
 3871,el011051,name,Alen Smailagić
+3873,el013909,name,Hunter Jelaun Hale
+3876,el009917,name,Austin Hollins
+3877,el011052,name,Yam Madar
 3879,el007066,name,Shawn Jones
 3881,el011050,name,Balša Koprivica
+3882,el007948,name,Zach Auguste
+3886,el010459,name,Kyle Vinales
+3919,el009537,name,Marko Gušić
 3920,el011014,name,Luka Bogavac
 3974,el010912,name,Vukašin Todorović
 3976,el011634,name,Filip Horvat
@@ -188,15 +471,36 @@ source_person_id,wce_intl_id,rule,name
 4068,el012351,name,Vice Grbić
 4080,el011356,name,Filip Jović
 4104,el011281,ruled,Kevin Duane Ferrell Jr
+4105,el005860,name,Donatas Tarolis
+4118,el011353,name,Luka Krajnović
 4119,el009212,name,Tristan Vukčević
 4120,el010985,name,Nikola Topić
+4121,el010989,name,Andrija Vuković
+4124,el003934,name,Vojdan Stojanovski
+4136,el015029,near,Trenton Jamar Frazier
+4138,el004469,name,Amar Alibegović
 4141,el013943,name,Daron Fatts Russell
 4142,el004733,name,Vasilije Pušica
+4144,el011302,name,Dante Liman Exum
+4145,el004267,name,John Michael Joseph Holland
 4146,el007400,name,James Nunnally
+4147,el011042,name,Cameron Reynolds
+4148,el011808,near,Phillip Imani Booth III
+4149,el008411,name,Trae Anthoney Bell Haynes
+4151,el009003,name,Kendrick John Ray
+4153,el005161,name,Ioannis Papapetrou
+4154,el015064,name,Michael Anthony Caffey
+4156,el013308,ruled,Billy Ray Ivey III
+4157,el009818,name,Benjamin Bentil
+4176,el011963,name,Jaylen Tairique Adams
+4177,el007872,near,Joshua Taylor Adams
 4178,el004664,name,Paulius Valinskas
+4179,el011355,name,Demir Dogan
 4181,el007632,name,Mario Nakić
+4183,el011357,name,Samet Yigitoglu
 4184,el006090,name,Nikola Marić
 4188,elLVC,name,Sven Smajlagić
+4190,el008930,name,Aaron Malik Harrison
 4257,el007947,name,Luca Vildoza
 4260,el012436,name,Ognjen Srzentić
 4261,el012437,name,Abdramane Siby
@@ -206,6 +510,11 @@ source_person_id,wce_intl_id,rule,name
 4309,el012835,ruled,Vlado Komnenović
 4323,el012911,name,Petar Ostojić
 4346,el012909,name,Aleksandar Vojinović
+4356,el010458,name,Vladimir Brodziansky
+4368,el005928,name,Facundo Campazzo
+4369,el009558,name,Jaleel Steven O'Brien
+4370,el005159,name,Erick O'Brien Green II
+4382,el003875,name,Emmanuel Lecomte
 4397,el011375,name,Savo Drezgić
 4402,el011439,name,Timotej Malovec
 4403,el011688,name,Urban Kroflič

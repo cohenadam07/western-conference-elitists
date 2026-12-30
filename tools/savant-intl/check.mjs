@@ -657,12 +657,15 @@ test('transition share is tracked only where the clock has seconds, and is a sha
   assert.deepEqual(off, [])
 })
 
-// Dec 30 2026: the team pages printed codes ("el006540, el011194, ...") for names in every lineup, pair and on/off row:
+// Dec 29 2026: the team pages printed codes ("el006540, el011194, ...") for names in every lineup, pair and on/off row:
 // the files had moved to WCE ids and the page still stripped the prefix. The page's own lookup runs here on every file.
 test('the page names every man in a team\'s lineups, on/off and pairs', () => {
   const html = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8')
   const src = html.match(/function lineupMan\(e,by,team\)\{[\s\S]*?\n\}/)
   assert.ok(src, 'lineupMan is gone from the page')
+  // five names on one line are wider than a phone, and the pinned column then sits on top of the numbers
+  assert.match(html, /\.tbl td\.lu\{white-space:normal/)
+  assert.match(html, /<td class="pin lu">'\+r\[C\.ids\]/)
   const lineupMan = new Function('PBY', `${src[0]}; return lineupMan`)({})
   const read = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/intl', `${rel}.json.gz`))))
   const codes = []

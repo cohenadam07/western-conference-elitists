@@ -73,6 +73,7 @@ ISO3 = {"DZA": "ALG", "AGO": "ANG", "ATG": "ANT", "BHS": "BAH", "BRB": "BAR", "B
 
 def from_iso3(code):
     """The engine's code for an ISO one. None when there is no flag for it: the build lists those."""
+    code = str(code or "").split("/")[0]                       # "USA/NGA", two passports: the one the league lists first
     k = ISO3.get(key(code), key(code))
     return k if k in MAP else None
 
