@@ -32,6 +32,14 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('[data-kx]').forEach(function(x){x.setAttribute('aria-expanded',x.dataset.kx===KX);});
   el.hidden=!KX;el.innerHTML=KX?exBody(KX,1):'';
 });
+/* his age, or a rough one with a tiny icon that says how it was guessed (Adam, Dec 30, 2026: "put like a tiny icon that says how we guess
+   that in an automated fashion"). A real age has no icon. The words are made from his own record. */
+function ageLine(p,sn,rows){
+  if(M.ageOf(p,sn)!=null)return M.ageOf(p,sn).toFixed(1);
+  var a=M.roughAge(p,sn,rows);if(a==null)return 'Not on file';
+  return 'About '+a+'<button type="button" class="agei" aria-expanded="false" aria-controls="agex" aria-label="How we guessed his age">i</button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his '+ord(a-18)+' year. On players whose birthday we know, it’s within a year 94% of the time.</small>';
+}
+document.addEventListener('click',function(e){var b=e.target.closest('.agei');if(!b)return;var x=$('#agex');x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);});
 /* what a team tile adds to the column's own definition (05i-teams.js, TC) */
 var TXN={net:'Net rating',adjo:'Offense',adjd:'Defense',bpi:'ESPN’s BPI'};
 var TXM={

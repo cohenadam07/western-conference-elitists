@@ -79,7 +79,66 @@ test('an age that is a stand-in is not shown as his age', () => {
     if (s > '2017-18') assert.ok(share > 0.05, `${s}: ${Math.round(100 * share)}% are stand-ins; if this fails the source has real dates again, and ageOf should let them through`)
     else assert.ok(share < 0.03, `${s}: ${Math.round(100 * share)}%`)
   }
-  assert.ok(html.includes('M.ageOf(p,sn)') && html.includes('Not on file'))
+  assert.ok(html.includes('ageLine(p,sn,rows)') && html.includes('Not on file'))
+})
+
+test('a rough age is only for men with no birthday on file, by hand', () => {
+  const man = (cls, age, s, career) => { const p = []; p[C.cls] = cls; p[C.age] = age; return M.roughAge(p, s, career) }
+  const was = (...rows) => rows.map(([s, c]) => ({ s, c }))
+  assert.equal(man('Fr', null, '2026-27', []), 19, 'a freshman')
+  assert.equal(man('Fr', null, '2026-27', undefined), 19, 'his career not loaded')
+  assert.equal(man('Sr', null, '2026-27', was(['2026-27', 'Sr'])), 22, 'a senior, first season here')
+  assert.equal(man('So', null, '2026-27', was(['2024-25', 'Fr'], ['2025-26', 'Fr'], ['2026-27', 'So'])), 21, 'a redshirt: third year, not second')
+  assert.equal(man('Sr', null, '2026-27', was(['2026-27', 'Sr'], ['2021-22', 'Fr'], ['2023-24', 'So'])), 24, 'sixth year, rows in any order')
+  assert.equal(man('Fr', null, '2022-23', was(['2022-23', 'Fr'], ['2026-27', 'Sr'])), 19, 'an old season is not read from later ones')
+  assert.equal(man('Jr', 22.3, '2026-27', was(['2026-27', 'Jr'])), 22, "T-Rank's stand-in counts a year his class does not")
+  assert.equal(man('Fr', 21.62, '2026-27', []), null, 'a real age is never roughed')
+  assert.equal(man(null, null, '2026-27', []), null, 'no class, no age: nothing to go on')
+  // the card: the real one is asked for first and has no icon; a rough one says About, and its icon says how it was guessed, from his own record
+  const card = new Function('M', `const ord=(n)=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');${fn('ageLine')};return ageLine`)(M)
+  const him = (cls, age) => { const p = []; p[C.cls] = cls; p[C.age] = age; return p }
+  assert.equal(card(him('Fr', 21.62), '2026-27', []), '21.6')
+  assert.equal(card(him(null, null), '2026-27', []), 'Not on file')
+  const fresh = card(him('Fr', null), '2026-27', []), sixth = card(him('Sr', null), '2026-27', was(['2021-22', 'Fr'], ['2026-27', 'Sr']))
+  assert.match(fresh, /^About 19<button [^>]*aria-controls="agex"[^>]*>i<\/button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his 1st year\./)
+  assert.match(sixth, /^About 24<button .*his 6th year\./)
+  // `.kv dd small` is a block, which beats the hidden attribute: without this rule the explanation is always open
+  assert.ok(html.includes('.kv dd small[hidden]{display:none}'))
+  // it is his class again, so nothing may rank, filter or compare by it
+  const code = readFileSync(path.join(ROOT, 'public', 'savant-cbb.js'), 'utf8')
+  assert.equal(code.split('roughAge').length - 1, 2, 'savant-cbb.js: defined and exported, used in no pool or stat')
+  assert.equal(html.split('M.roughAge(').length - 1, 1, 'the page: one line of the profile')
+})
+
+test('the rough age against every birthday on file: within a year for 94%, worked out again by other code', () => {
+  const YEAR = { Fr: 0, So: 1, Jr: 2, Sr: 3, Gr: 4 }, first = new Map(), career = new Map(), men = new Set()
+  let n = 0, near1 = 0, same = 0, young = 0, old = 0
+  for (const s of seasons) {
+    const y = +s.slice(0, 4), by = { n: 0, near1: 0 }
+    for (const p of docs.get(s).players) {
+      const id = p[C.id], c = p[C.cls]
+      if (c in YEAR) { if (!first.has(id)) first.set(id, y - YEAR[c]); career.set(id, [...(career.get(id) || []), { s, c }]) }
+      const real = p[C.age]
+      if (s < '2021-22' || real === null || real === undefined || Math.round(real * 100) % 100 === 30 || !(c in YEAR)) continue
+      // by other code: the earliest freshman year his record allows, then 19 plus the years since
+      const mine = 19 + Math.min(7, y - Math.min(first.get(id), y - YEAR[c]))
+      const q = [...p]; q[C.age] = null
+      assert.equal(M.roughAge(q, s, career.get(id)), mine, `${s} ${p[C.name]}`)
+      const off = mine - Math.floor(real)
+      n++; by.n++; men.add(id)
+      if (off === 0) same++
+      if (Math.abs(off) <= 1) { near1++; by.near1++ }
+      if (off <= -2) young++
+      if (off >= 2) old++
+    }
+    if (by.n) assert.ok(by.near1 / by.n > 0.9, `${s}: ${(100 * by.near1 / by.n).toFixed(1)}% of ${by.n}`)
+  }
+  assert.ok(n > 11000 && men.size > 4000, `${n} seasons, ${men.size} men`)
+  const said = +html.match(/it’s within a year (\d+)% of the time/)[1]
+  near(100 * near1 / n, said, 1, 'the share the card gives')
+  near(100 * same / n, 53, 2, 'the same age')
+  assert.ok(young > 4 * old, 'a miss is nearly always an older man')
+  console.log(`# rough age: ${n} seasons of ${men.size} men, same ${(100 * same / n).toFixed(1)}%, within a year ${(100 * near1 / n).toFixed(1)}%, he is 2+ older ${(100 * young / n).toFixed(1)}%, 2+ younger ${(100 * old / n).toFixed(1)}%`)
 })
 
 /* ---------- on and off the floor ---------- */

@@ -615,7 +615,8 @@ export function buildCbbLab({ publicDir }) {
       conf: P.map((r) => CONFS[r[C.conf]] || ''),
       pos: P.map((r) => r[C.pos] || ''),
       hk: P.map((r) => (r[C.head] ? String(r[C.id]) : null)), // the card's photo flag (ESPN id)
-      age: P.map((r) => (M.ok(r[C.age]) ? Math.round(r[C.age] * 10) / 10 : null)),
+      // real birthdays only: T-Rank's stand-ins (ageOf) are his class again. So no age filter here; year in school does that job
+      age: P.map((r) => { const a = M.ageOf(r, season); return a === null ? null : Math.round(a * 10) / 10 }),
       exp: P.map((r) => CLASS_YEAR[r[C.cls]] || null),
       q: P.map((r) => (r[C.qual] ? 1 : 0)),
       gp: P.map((r) => num(r[C.gp])),
@@ -663,7 +664,7 @@ export function buildCbbLab({ publicDir }) {
         pool: 'qualified D1 players',
         qualify: `Qualified: ${Math.round((reg.qual_min_share || 0.3) * 100)}% of his team's minutes. RAPM ranks only players with ${reg.rapm_min}+ on-court possessions.`,
         groups: reg.groups,
-        filters: ['team', 'conf', 'pos', 'age', 'exp', 'min'],
+        filters: ['team', 'conf', 'pos', 'exp', 'min'],
         expLabel: 'Year in school (1 = freshman)',
         minStat: { key: 'mpg', label: 'Min minutes per game' },
         link: '/cbb-savant#player-{id}/{season}',
