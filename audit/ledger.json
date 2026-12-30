@@ -1381,18 +1381,19 @@
    "definition": "epasnx: EPA of the throws that went to him, less what the defense, the situation, the play design and the weather were worth against an average target to his position that season, over the pass plays he was on the field for; his quarterback is not taken out. covepa: -.731 a target, +.503 a catch, +.073 a yard, +1.515 a touchdown, -2.933 an interception, on the targets he was charted on, less how good the passing games he faced were and the weather, over his pass snaps. rushepa: .16 a hurry, .40 a hit, 1.63 a sack, less how easily the offenses he faced give up pressure, over his pass snaps. rsepa: the EPA lost by the offense on the called runs he tackled that lost EPA, shared between the men credited, over his run snaps; nothing is taken out",
    "covers": "Regular season. Receivers, tight ends and backs 2016 on; coverage and pass rush 2018 on (when the charting starts); run stops 2016 on. Each man is ranked against his position. Not tracked for a season whose yearly state has not been built",
    "inputs": "nflverse play-by-play, participation, snap counts, FTN charting, Pro Football Reference advanced defense, draft, schedules; play_callers.py",
-   "second_calc": "adjepa/check.py works all four out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a snap. For 2013 to 2025 the counts and plain totals of every man were added up again from the raw files (research/nfl-adjusted-epa/positions/past.py)",
+   "second_calc": "adjepa/check.py works all four out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a snap. The coverage and pass rush numbers of 2023 to 2025 were built again on Dec 28 2026 without the 16 games nobody charted (B534): about 190 men a season move, the most .02 a snap, and three men who only played in such games have no number. For 2013 to 2025 the counts and plain totals of every man were added up again from the raw files (research/nfl-adjusted-epa/positions/past.py)",
    "totals": "The parts on each card add up to the number, and a receiver's parts average zero over the season's targets to his position. The event values explain 77% of what the targets were worth in EPA",
    "cases": "tests_adjepa.py (OtherPositions): a charted game worked by hand, a man the lineups miss, a game not charted yet, a shared tackle, a receiver's parts",
    "outside": "Nobody publishes these. The raw counts are Pro Football Reference's and nflverse's own",
    "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a player who differs, a missing kind of number, or a card that does not show the checked number stops the refresh and turns the Control Room red. tests_adjepa.py is in check:bug-squash",
    "checks": [
     "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_b534.py",
     "pipeline/football/tests_adjepa.py",
     "pipeline/football/adjepa/validate.py"
    ],
    "bugs": [
-    "none"
+    "B534"
    ]
   },
   {
