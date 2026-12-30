@@ -2545,7 +2545,7 @@
     "tools/savant-cbb/predictions.mjs"
    ],
    "bugs": [
-    "none: a new measure"
+    "B622, Dec 30, 2026: ESPN corrected five box scores from Dec 15 and 16 (Southern at Oregon, 100-84, not 85) and the replay kept the old ones. The refresh now checks every replayed game against the season file and makes the replay again when one changed (outdated)"
    ]
   },
   {
