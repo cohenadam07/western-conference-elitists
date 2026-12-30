@@ -22,13 +22,22 @@ a man whose only shot of the season is one of them has no such split, and that i
 refresh red for one player with one attempt. A man under FEW attempts may lack a split; one at FEW or over may not,
 and a split must hold SHARE of the fullest's attempts (the lowest of 14 seasons is 97.3%), which also catches a band
 lost for everyone while its players still have the others.
+
+B588 (Dec 2026): while Adam's Mac is off, dribbles, touch time and shot clock stop at its last upload and closest
+defender goes on (split_days.py). The four then cover different games, so the older three are held to the box scores
+through their own last day instead of to closest defender: FEW and SHARE are the same, and a man the box scores give
+FEW shots by that day is missed even if he is in no split at all.
 """
 from collections import Counter, defaultdict
+
+import split_days as SD
 
 MIN = 25
 SPLITS = ("drib", "touch", "clock", "def")   # ext_engine's shot splits (ext_config "ss")
 FEW = 5         # at 2.7% unlisted, five attempts in a row with none listed is one in 70 million
 SHARE = 0.95
+OVER = 1.002    # B588: a split with more shots than the box scores through its day is on another day (79,482 against
+                # 79,014 through the day before; 79,890 through its own)
 
 
 def _gaps(counts):
@@ -65,7 +74,11 @@ def ext(doc):
     return _gaps(counts)
 
 
-def panels(doc):
+def panels(doc, box=None):
+    """box: split_days.box_for, every man's box-score shots through the last day of the older splits, or None when
+    the four splits cover the same games."""
+    if box is not None:
+        return _panels_behind(doc, box)
     c, shots, big = Counter(), Counter(), Counter()
     for pan in (doc.get("players") or {}).values():
         ss = (pan or {}).get("ss") or {}
@@ -88,6 +101,37 @@ def panels(doc):
             out.append(f"shot splits: {s} has {c[s] or 'no'} players while another split has {full}")
         elif shots[s] < SHARE * most:
             out.append(f"shot splits: {s} has {shots[s]} attempts while another split has {most}")
+    return out
+
+
+def _panels_behind(doc, box):
+    """B588: the older splits against the box scores through their day; closest defender, which is newer, against
+    both. Every man is looked at, one with no split at all too."""
+    players = doc.get("players") or {}
+    men, shots, lost, taken = Counter(), Counter(), defaultdict(list), sum(box.values())
+    for pid in sorted(set(players) | set(box)):
+        ss = (players.get(pid) or {}).get("ss") or {}
+        n = {part: SD.total(ss[part]) for part in SPLITS if part in ss}
+        for part in SPLITS:
+            if part in ss:
+                men[part] += 1
+                shots[part] += n[part]
+                continue
+            old = [n[p] for p in SD.OLDER if p in n]
+            seen = [box.get(pid, 0)] + (old if part in SD.OLDER else list(n.values()))
+            # attempts not written down (a split that is there and empty) count as too many to excuse
+            if max(seen) >= FEW or 0 in seen[1:]:
+                lost[part].append(pid)
+    out = []
+    for part in SPLITS:
+        if not men[part] or lost[part]:
+            out.append(f"shot splits: {part} has {men[part] or 'no'} players and lacks {len(lost[part])} with {FEW}+ shots "
+                       f"in the box scores by its last day or in another split (player ids {', '.join(lost[part][:5])})")
+        elif shots[part] < SHARE * taken:
+            out.append(f"shot splits: {part} has {shots[part]} attempts where the box scores have {taken} by its last day")
+        elif part in SD.OLDER and shots[part] > OVER * taken:
+            out.append(f"shot splits: {part} has {shots[part]} attempts, more than the {taken} in the box scores by the "
+                       "day it is said to stop: that day is wrong")
     return out
 
 
@@ -121,9 +165,9 @@ def dead(savant_doc, ext_doc, season):
     return out
 
 
-def check(savant_doc, ext_doc, panels_doc, season):
+def check(savant_doc, ext_doc, panels_doc, season, shots_doc=None):
     out = savant(savant_doc, season) if savant_doc else []
     out += dead(savant_doc, ext_doc, season)
     out += ext(ext_doc) if ext_doc else []
-    out += panels(panels_doc) if panels_doc else []
+    out += panels(panels_doc, SD.box_for(savant_doc, season, shots_doc)) if panels_doc else []
     return out

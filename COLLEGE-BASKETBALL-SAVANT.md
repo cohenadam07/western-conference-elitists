@@ -149,7 +149,7 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
   average D1 man, 1,201 of 4,951 team-seasons had nobody left to count; see `coaching/config.py`.
 - The prediction model and the coaching roster model keep the older rate (`vparts.rate`), which they were fitted on.
 
-**The AI connector** (3.16.0) and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`) switch in a commit of their own, because every connector change needs
+**The AI connector** (3.17.0) and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`) switch in a commit of their own, because every connector change needs
 Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the All-Savant Teams it picks. The raw tables of past seasons
 are rewritten by the first refresh after the merge. He also has to say what becomes of the past All-Savant honours on file, still shown on NBA player pages, Draft Savant and
 in the connector, where they are labelled as the older number's picks.
@@ -345,6 +345,9 @@ columns: teams, day, neutral court, margin and win chance as predicted, final sc
 made and taken, and the miss of the team ratings alone over every game and over those with a line. `accuracy.json.gz` lists them. Each
 refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
 until 100 locked games are graded, then on the record, and never adds the two together.
+
+ESPN corrects box scores days or weeks later. Every refresh grades the locked games again from today's files, and makes the replay
+again when one of its games no longer has the season file's score, line or threes (`outdated`, B622).
 
 
 - Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no

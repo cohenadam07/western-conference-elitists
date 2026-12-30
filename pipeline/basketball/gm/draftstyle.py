@@ -6,7 +6,7 @@ draft with two or more boards.
               available's (a reach is positive)
   success     each deviation against the field, the next five on the board (consensus.field): a hit when the chosen
               player's first ten seasons beat their average; the total is the sum of those differences
-  fit/talent  inferred from roster needs at Guard, Wing and Big. On draft day his roster's minutes from the season just
+  fit/talent  inferred from roster needs at Guard, Wing, Forward and Center. On draft day his roster's minutes from the season just
               ended (players he still held), by position, against the league's share at each position that season;
               the position furthest below the league's share is the one his roster lacked. A talent pick takes the
               consensus best available. A fit pick passes on him for a player at the lacking position when the best
@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, 'out')
 import gm5  # noqa: E402
 GR = gm5.GR
 
-POS = ('Guard', 'Wing', 'Big')
+POS = ('Guard', 'Wing', 'Forward', 'Center')      # NBA Savant's positions (Big was split in Dec 2026: B608)
 FIRST = 2005
 MIN_YEARS = 4
 
@@ -38,6 +38,8 @@ def main():
     for r in GR.ROWS:
         mins[(r['id'], r['y'])] += r['min'] or 0
     dr = [d for d in gm5.D if d['type'] == 'draft' and d.get('grade_basis') == 'consensus' and int(d['date'][:4]) >= FIRST]
+    if set(r['pos'] for r in GR.ROWS if r['pos']) != set(POS):          # B608: a renamed position read as one no roster ever had
+        raise SystemExit(f"draftstyle: NBA Savant's positions are {sorted(set(r['pos'] for r in GR.ROWS if r['pos']))}, not {POS}")
     H = gm5.holdings([(d['date'], d['team']) for d in dr])
     out = {}
     for d in dr:

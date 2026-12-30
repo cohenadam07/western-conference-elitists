@@ -4,7 +4,7 @@ conserve.py — the conservation check: no point of value is ever credited twice
 For every team-season (1980-81 to the last completed season), the value credited to all of the team's decisions for
 that season (grade.py's decision streams: what each brought in less what it sent out, each player at his own
 production until he left: grade.held) plus the moves no one decided must equal what the team's players actually produced that season (each
-player's Savant value times his share of the team's minutes). The moves no one decided are booked here, credited to
+player's value times his share of the team's minutes). The moves no one decided are booked here, credited to
 no GM: the rosters of 1979 and expansion drafts, each team's own draft picks, a pick becoming draft rights on draft
 night, a swap right as it is given and as it is used (the picks that then change places), retirements, and the ledger's repairs (where the source shows a move the history before it lacks).
 

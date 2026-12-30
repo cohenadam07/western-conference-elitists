@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "connector 3.16.0 (men's college basketball's Savant value is the player rating times playing time: cbb_ tool descriptions, instructions)",
+ "commit": "connector 3.17.0 (men's college basketball's Savant value is the player rating times playing time: cbb_ tool descriptions, instructions)",
  "public": {
-  "tools": 97,
-  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
-  "instructions_sha256": "5b5cdea24d49ad33012a0d6d9830b85b583028277dafbee327e56ad396fd6489",
-  "upfront": 84469
+  "tools": 98,
+  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "instructions_sha256": "035fbea30b5b9f121925f937771234b13d879eea61b03faae9293e8e4fde031f",
+  "upfront": 85915
  },
  "key": {
-  "tools": 98,
-  "tools_sha256": "83ef87df21ee7ca081d67c593392e73bcde2b7fffe9b12a9ff8a1cc60b79e1d2",
-  "instructions_sha256": "58fd60c3ff9c4a7ad4adc49131ce0c916831cf24e7d65690dafc7542505050f9",
-  "upfront": 88433
+  "tools": 99,
+  "tools_sha256": "043385b63b1bb08b83206371285ff9462004909d348c2675e35710f88b7d9a51",
+  "instructions_sha256": "b8fba4d5dc10d6dea4cee930e42b744c52ed6d58df666f1f69be22e5b62d6d67",
+  "upfront": 89879
  },
  "unknown": {
-  "tools": 97,
-  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
-  "instructions_sha256": "f06e5fae5cf657fb77de45a21091562a6b55370fe02015e40aa2c28dac9bce00",
-  "upfront": 84469
+  "tools": 98,
+  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "instructions_sha256": "b62132f2ac23b55b3836caf3bbec4f67c97066daad2f114e8f554551fc28e3e7",
+  "upfront": 85915
  },
  "unchecked": {
-  "tools": 97,
-  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
-  "instructions_sha256": "7a4f424430dc6ddcf0259b329b71e9344797f20fd032b2737137a761804866c2",
-  "upfront": 84469
+  "tools": 98,
+  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "instructions_sha256": "8d0dff7543157a235ca9c7b321f52b63b39208e1251d01a46beeb250f544f101",
+  "upfront": 85915
  }
 }

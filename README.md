@@ -151,6 +151,7 @@ read-only: nothing in it can vote, write or change anything.
 |---|---|---|
 | `nba_search_players`, `nba_get_player_profile` | Basketball Savant | Every stat with its league and position percentile, 1979-80 on; last 10 / 25 / 75 games for the latest season; league honours |
 | `nba_leaderboard` | Basketball Savant | The Leaderboard Builder: the top players by any stat, with its filters, ranked against the filtered group or the league |
+| `nba_contract_value` | Basketball Savant | The Value tab: how good he is per game, pay, what his play is worth, title odds for a contender and for his own team, a new deal of 1 to 5 years with its range, and any count per $1M of pay, for a player or as a leaderboard. Every number comes with what it means, how to use it and what it can't say (`public/savant-paid-guide.js`) |
 | `nba_all_savant_team` | Basketball Savant | The All-Savant 1st and 2nd teams for any season |
 | `nba_player_career`, `nba_player_splits` | Basketball Savant | A career arc (Box Plus/Minus against his position, peak, honours, any stat season by season); play types, with and without teammates, month by month, shot chart attempts |
 | `nba_team_rankings`, `nba_team_profile`, `nba_lineups` | Basketball Savant | The Teams table and depth charts; a team's ratings with luck and sample adjustments; 5-man units |
@@ -193,7 +194,7 @@ guess, and a misspelled name is never opened on its own.
 
 **What the college player rating means (connector 3.15.0, Dec 2026).** `cbb_leaderboard` (stat `prtg`) and `cbb_get_player_profile` say what the rating measures, when to use it instead of Savant value, when it is unsettled, what it misses and how it was tested. The server instructions send "best college players" to it. The words are `RATING_GUIDE` in `api/_value-guide.js`; `tools/savant-mcp/ratingguide.mjs` holds each to the model and the published proof.
 
-**Men's college basketball's Savant value (connector 3.16.0, Dec 2026).** It is the player rating without its recruiting part, times full-game possessions, over an average D1 player, worked out by the page's own code (`public/savant-cbb.js`: `withSeasonValue`, `allAmericans`), since the published files still hold the older number. `cbb_all_savant_team` returns the All-Savant Teams picked by it. The honours on file for past seasons are labelled as picked by the older number. Tests: `tools/savant-cbb/value.mjs`, `lists.mjs`, `tools/savant-mcp/valueguide.mjs`.
+**Men's college basketball's Savant value (connector 3.17.0, Dec 2026).** It is the player rating without its recruiting part, times full-game possessions, over an average D1 player, worked out by the page's own code (`public/savant-cbb.js`: `withSeasonValue`, `allAmericans`), since the published files still hold the older number. `cbb_all_savant_team` returns the All-Savant Teams picked by it. The honours on file for past seasons are labelled as picked by the older number. Tests: `tools/savant-cbb/value.mjs`, `lists.mjs`, `tools/savant-mcp/valueguide.mjs`.
 
 **Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
 for using the tools, which an assistant sees by name and one-line description and reads only

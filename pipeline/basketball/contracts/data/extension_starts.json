@@ -1,0 +1,1799 @@
+{
+ "note": "The first season and length of each extension signed since July 2019 (extension_starts.py, B499). Facts and links only.",
+ "sources": {
+  "2019-20": "https://www.hoopsrumors.com/2019/07/201920-nba-contract-extension-tracker.html",
+  "2020-21": "https://www.hoopsrumors.com/2020/11/202021-nba-contract-extension-tracker.html",
+  "2021-22": "https://www.hoopsrumors.com/2021/08/2021-22-nba-contract-extension-tracker.html",
+  "2022-23": "https://www.hoopsrumors.com/2022/07/2022-23-nba-contract-extension-tracker.html",
+  "2023-24": "https://www.hoopsrumors.com/2023/07/2023-24-nba-contract-extension-tracker.html",
+  "2024-25": "https://www.hoopsrumors.com/2024/07/2024-25-nba-contract-extension-tracker.html",
+  "2025-26": "https://www.hoopsrumors.com/2025/07/2025-26-nba-contract-extension-tracker.html",
+  "2026-27": "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html"
+ },
+ "extensions": [
+  {
+   "br_id": "lillada01",
+   "player": "Damian Lillard",
+   "team": "POR",
+   "signed_in": "2019-20",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "mccolcj01",
+   "player": "C.J. McCollum",
+   "team": "POR",
+   "signed_in": "2019-20",
+   "start": "2021-22",
+   "years": 3
+  },
+  {
+   "br_id": "greendr01",
+   "player": "Draymond Green",
+   "team": "GSW",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "gordoer01",
+   "player": "Eric Gordon",
+   "team": "HOU",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "bealbr01",
+   "player": "Bradley Beal",
+   "team": "WAS",
+   "signed_in": "2019-20",
+   "start": "2021-22",
+   "years": 2
+  },
+  {
+   "br_id": "onealro01",
+   "player": "Royce O’Neale",
+   "team": "UTA",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "brookdi01",
+   "player": "Dillon Brooks",
+   "team": "MEM",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 3
+  },
+  {
+   "br_id": "poweldw01",
+   "player": "Dwight Powell",
+   "team": "DAL",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 3
+  },
+  {
+   "br_id": "osmande01",
+   "player": "Cedi Osman",
+   "team": "CLE",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "lowryky01",
+   "player": "Kyle Lowry",
+   "team": "TOR",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 1
+  },
+  {
+   "br_id": "iguodan01",
+   "player": "Andre Iguodala",
+   "team": "MIA",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 2
+  },
+  {
+   "br_id": "inglejo01",
+   "player": "Joe Ingles",
+   "team": "UTA",
+   "signed_in": "2019-20",
+   "start": "2021-22",
+   "years": 1
+  },
+  {
+   "br_id": "simmobe01",
+   "player": "Ben Simmons",
+   "team": "PHI",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 5
+  },
+  {
+   "br_id": "murraja01",
+   "player": "Jamal Murray",
+   "team": "DEN",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 5
+  },
+  {
+   "br_id": "siakapa01",
+   "player": "Pascal Siakam",
+   "team": "TOR",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "brownja02",
+   "player": "Jaylen Brown",
+   "team": "BOS",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "hieldbu01",
+   "player": "Buddy Hield",
+   "team": "SAC",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "sabondo01",
+   "player": "Domantas Sabonis",
+   "team": "IND",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "murrade01",
+   "player": "Dejounte Murray",
+   "team": "SAS",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 4
+  },
+  {
+   "br_id": "leverca01",
+   "player": "Caris LeVert",
+   "team": "BKN",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 3
+  },
+  {
+   "br_id": "princta02",
+   "player": "Taurean Prince",
+   "team": "BKN",
+   "signed_in": "2019-20",
+   "start": "2020-21",
+   "years": 2
+  },
+  {
+   "br_id": "mitchdo01",
+   "player": "Donovan Mitchell",
+   "team": "UTA",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "tatumja01",
+   "player": "Jayson Tatum",
+   "team": "BOS",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "adebaba01",
+   "player": "Bam Adebayo",
+   "team": "MIA",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "foxde01",
+   "player": "De’Aaron Fox",
+   "team": "SAC",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "anunoog01",
+   "player": "OG Anunoby",
+   "team": "TOR",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "isaacjo01",
+   "player": "Jonathan Isaac",
+   "team": "ORL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "whitede01",
+   "player": "Derrick White",
+   "team": "SAS",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "kennalu01",
+   "player": "Luke Kennard",
+   "team": "LAC",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "fultzma01",
+   "player": "Markelle Fultz",
+   "team": "ORL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 3
+  },
+  {
+   "br_id": "kuzmaky01",
+   "player": "Kyle Kuzma",
+   "team": "LAL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 3
+  },
+  {
+   "br_id": "antetgi01",
+   "player": "Giannis Antetokounmpo",
+   "team": "MIL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "goberru01",
+   "player": "Rudy Gobert",
+   "team": "UTA",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 5
+  },
+  {
+   "br_id": "georgpa01",
+   "player": "Paul George",
+   "team": "LAC",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "holidjr01",
+   "player": "Jrue Holiday",
+   "team": "MIL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 4
+  },
+  {
+   "br_id": "jamesle01",
+   "player": "LeBron James",
+   "team": "LAL",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 2
+  },
+  {
+   "br_id": "adamsst01",
+   "player": "Steven Adams",
+   "team": "NOP",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 2
+  },
+  {
+   "br_id": "morrimo01",
+   "player": "Monte Morris",
+   "team": "DEN",
+   "signed_in": "2020-21",
+   "start": "2021-22",
+   "years": 3
+  },
+  {
+   "br_id": "doncilu01",
+   "player": "Luka Doncic",
+   "team": "DAL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 5
+  },
+  {
+   "br_id": "youngtr01",
+   "player": "Trae Young",
+   "team": "ATL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 5
+  },
+  {
+   "br_id": "gilgesh01",
+   "player": "Shai Gilgeous-Alexander",
+   "team": "OKC",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 5
+  },
+  {
+   "br_id": "portemi01",
+   "player": "Michael Porter Jr.",
+   "team": "DEN",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 5
+  },
+  {
+   "br_id": "jacksja02",
+   "player": "Jaren Jackson Jr.",
+   "team": "MEM",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "bridgmi01",
+   "player": "Mikal Bridges",
+   "team": "PHX",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "huertke01",
+   "player": "Kevin Huerter",
+   "team": "ATL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "cartewe01",
+   "player": "Wendell Carter Jr.",
+   "team": "ORL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "williro04",
+   "player": "Robert Williams",
+   "team": "BOS",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "shamela01",
+   "player": "Landry Shamet",
+   "team": "PHX",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "allengr01",
+   "player": "Grayson Allen",
+   "team": "MIL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "curryst01",
+   "player": "Stephen Curry",
+   "team": "GSW",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "duranke01",
+   "player": "Kevin Durant",
+   "team": "BKN",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "embiijo01",
+   "player": "Joel Embiid",
+   "team": "PHI",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "butleji01",
+   "player": "Jimmy Butler",
+   "team": "MIA",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "randlju01",
+   "player": "Julius Randle",
+   "team": "NYK",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "roziete01",
+   "player": "Terry Rozier",
+   "team": "CHA",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "gordoaa01",
+   "player": "Aaron Gordon",
+   "team": "DEN",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "smartma01",
+   "player": "Marcus Smart",
+   "team": "BOS",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "finnedo01",
+   "player": "Dorian Finney-Smith",
+   "team": "DAL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 4
+  },
+  {
+   "br_id": "brogdma01",
+   "player": "Malcolm Brogdon",
+   "team": "IND",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "capelca01",
+   "player": "Clint Capela",
+   "team": "ATL",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "gaffoda01",
+   "player": "Daniel Gafford",
+   "team": "WAS",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "zubaciv01",
+   "player": "Ivica Zubac",
+   "team": "LAC",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 3
+  },
+  {
+   "br_id": "valanjo01",
+   "player": "Jonas Valanciunas",
+   "team": "NOP",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "harriga01",
+   "player": "Gary Harris",
+   "team": "ORL",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "covinro01",
+   "player": "Robert Covington",
+   "team": "LAC",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "mannte01",
+   "player": "Terance Mann",
+   "team": "LAC",
+   "signed_in": "2021-22",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "princta02",
+   "player": "Taurean Prince",
+   "team": "MIN",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "youngth01",
+   "player": "Thaddeus Young",
+   "team": "TOR",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 2
+  },
+  {
+   "br_id": "beverpa01",
+   "player": "Patrick Beverley",
+   "team": "MIN",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 1
+  },
+  {
+   "br_id": "richajo01",
+   "player": "Josh Richardson",
+   "team": "BOS",
+   "signed_in": "2021-22",
+   "start": "2022-23",
+   "years": 1
+  },
+  {
+   "br_id": "moranja01",
+   "player": "Ja Morant",
+   "team": "MEM",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 5
+  },
+  {
+   "br_id": "garlada01",
+   "player": "Darius Garland",
+   "team": "CLE",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 5
+  },
+  {
+   "br_id": "willizi01",
+   "player": "Zion Williamson",
+   "team": "NOP",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 5
+  },
+  {
+   "br_id": "poolejo01",
+   "player": "Jordan Poole",
+   "team": "GSW",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "herroty01",
+   "player": "Tyler Herro",
+   "team": "MIA",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "barrerj01",
+   "player": "RJ Barrett",
+   "team": "NYK",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "huntede01",
+   "player": "De’Andre Hunter",
+   "team": "ATL",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "johnske04",
+   "player": "Keldon Johnson",
+   "team": "SAS",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "porteke02",
+   "player": "Kevin Porter Jr.",
+   "team": "HOU",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "clarkbr01",
+   "player": "Brandon Clarke",
+   "team": "MEM",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "littlna01",
+   "player": "Nassir Little",
+   "team": "POR",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "jokicni01",
+   "player": "Nikola Jokic",
+   "team": "DEN",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 5
+  },
+  {
+   "br_id": "bookede01",
+   "player": "Devin Booker",
+   "team": "PHX",
+   "signed_in": "2022-23",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "townska01",
+   "player": "Karl-Anthony Towns",
+   "team": "MIN",
+   "signed_in": "2022-23",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "wiggian01",
+   "player": "Andrew Wiggins",
+   "team": "GSW",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "lillada01",
+   "player": "Damian Lillard",
+   "team": "POR",
+   "signed_in": "2022-23",
+   "start": "2025-26",
+   "years": 2
+  },
+  {
+   "br_id": "jamesle01",
+   "player": "LeBron James",
+   "team": "LAL",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "bogdabo01",
+   "player": "Bogdan Bogdanovic",
+   "team": "ATL",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "mccolcj01",
+   "player": "CJ McCollum",
+   "team": "NOP",
+   "signed_in": "2022-23",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "vucevni01",
+   "player": "Nikola Vucevic",
+   "team": "CHI",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "barneha02",
+   "player": "Harrison Barnes",
+   "team": "SAC",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "reidna01",
+   "player": "Naz Reid",
+   "team": "MIN",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "turnemy01",
+   "player": "Myles Turner",
+   "team": "IND",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "bogdabo02",
+   "player": "Bojan Bogdanovic",
+   "team": "DET",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "klebima01",
+   "player": "Maxi Kleber",
+   "team": "DAL",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "caldwke01",
+   "player": "Kentavious Caldwell-Pope",
+   "team": "DEN",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "connapa01",
+   "player": "Pat Connaughton",
+   "team": "MIL",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "willike04",
+   "player": "Kenrich Williams",
+   "team": "OKC",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 4
+  },
+  {
+   "br_id": "adamsst01",
+   "player": "Steven Adams",
+   "team": "MEM",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "nancela02",
+   "player": "Larry Nance Jr.",
+   "team": "NOP",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "horfoal01",
+   "player": "Al Horford",
+   "team": "BOS",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 2
+  },
+  {
+   "br_id": "wadede01",
+   "player": "Dean Wade",
+   "team": "CLE",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "konchjo01",
+   "player": "John Konchar",
+   "team": "MEM",
+   "signed_in": "2022-23",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "richani01",
+   "player": "Nick Richards",
+   "team": "CHA",
+   "signed_in": "2022-23",
+   "start": "2023-24",
+   "years": 3
+  },
+  {
+   "br_id": "ballla01",
+   "player": "LaMelo Ball",
+   "team": "CHA",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "edwaran01",
+   "player": "Anthony Edwards",
+   "team": "MIN",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "halibty01",
+   "player": "Tyrese Haliburton",
+   "team": "IND",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "banede01",
+   "player": "Desmond Bane",
+   "team": "MEM",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "vassede01",
+   "player": "Devin Vassell",
+   "team": "SAS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "mcdanja02",
+   "player": "Jaden McDaniels",
+   "team": "MIN",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "okongon01",
+   "player": "Onyeka Okongwu",
+   "team": "ATL",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "stewais01",
+   "player": "Isaiah Stewart",
+   "team": "DET",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "avdijde01",
+   "player": "Deni Avdija",
+   "team": "WAS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "greenjo02",
+   "player": "Josh Green",
+   "team": "DAL",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "anthoco01",
+   "player": "Cole Anthony",
+   "team": "ORL",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "nesmiaa01",
+   "player": "Aaron Nesmith",
+   "team": "IND",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "nnajize01",
+   "player": "Zeke Nnaji",
+   "team": "DEN",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "pritcpa01",
+   "player": "Payton Pritchard",
+   "team": "BOS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "brownja02",
+   "player": "Jaylen Brown",
+   "team": "BOS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 5
+  },
+  {
+   "br_id": "antetgi01",
+   "player": "Giannis Antetokounmpo",
+   "team": "MIL",
+   "signed_in": "2023-24",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "davisan02",
+   "player": "Anthony Davis",
+   "team": "LAL",
+   "signed_in": "2023-24",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "sabondo01",
+   "player": "Domantas Sabonis",
+   "team": "SAC",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "leonaka01",
+   "player": "Kawhi Leonard",
+   "team": "LAC",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "holidjr01",
+   "player": "Jrue Holiday",
+   "team": "BOS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "murrade01",
+   "player": "Dejounte Murray",
+   "team": "ATL",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "hartjo01",
+   "player": "Josh Hart",
+   "team": "NYK",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "allengr01",
+   "player": "Grayson Allen",
+   "team": "PHX",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "porzikr01",
+   "player": "Kristaps Porzingis",
+   "team": "BOS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "vandeja01",
+   "player": "Jarred Vanderbilt",
+   "team": "LAL",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 4
+  },
+  {
+   "br_id": "colliza01",
+   "player": "Zach Collins",
+   "team": "SAS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "clarkjo01",
+   "player": "Jordan Clarkson",
+   "team": "UTA",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "olynyke01",
+   "player": "Kelly Olynyk",
+   "team": "TOR",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "holmeri01",
+   "player": "Richaun Holmes",
+   "team": "WAS",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "conlemi01",
+   "player": "Mike Conley",
+   "team": "MIN",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 2
+  },
+  {
+   "br_id": "mcbrimi01",
+   "player": "Miles McBride",
+   "team": "NYK",
+   "signed_in": "2023-24",
+   "start": "2024-25",
+   "years": 3
+  },
+  {
+   "br_id": "barnesc01",
+   "player": "Scottie Barnes",
+   "team": "TOR",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "cunnica01",
+   "player": "Cade Cunningham",
+   "team": "DET",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "mobleev01",
+   "player": "Evan Mobley",
+   "team": "CLE",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "wagnefr01",
+   "player": "Franz Wagner",
+   "team": "ORL",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "sengual01",
+   "player": "Alperen Sengun",
+   "team": "HOU",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "suggsja01",
+   "player": "Jalen Suggs",
+   "team": "ORL",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "johnsja05",
+   "player": "Jalen Johnson",
+   "team": "ATL",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "murphtr02",
+   "player": "Trey Murphy",
+   "team": "NOP",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "greenja05",
+   "player": "Jalen Green",
+   "team": "HOU",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "kispeco01",
+   "player": "Corey Kispert",
+   "team": "WAS",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "moodymo01",
+   "player": "Moses Moody",
+   "team": "GSW",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "tatumja01",
+   "player": "Jayson Tatum",
+   "team": "BOS",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 5
+  },
+  {
+   "br_id": "markkla01",
+   "player": "Lauri Markkanen",
+   "team": "UTA",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "murraja01",
+   "player": "Jamal Murray",
+   "team": "DEN",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "embiijo01",
+   "player": "Joel Embiid",
+   "team": "PHI",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "adebaba01",
+   "player": "Bam Adebayo",
+   "team": "MIA",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "brunsja01",
+   "player": "Jalen Brunson",
+   "team": "NYK",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "mitchdo01",
+   "player": "Donovan Mitchell",
+   "team": "CLE",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "ingrabr01",
+   "player": "Brandon Ingram",
+   "team": "TOR",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "whitede01",
+   "player": "Derrick White",
+   "team": "BOS",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "butleji01",
+   "player": "Jimmy Butler",
+   "team": "GSW",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 2
+  },
+  {
+   "br_id": "goberru01",
+   "player": "Rudy Gobert",
+   "team": "MIN",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "gordoaa01",
+   "player": "Aaron Gordon",
+   "team": "DEN",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "allenja01",
+   "player": "Jarrett Allen",
+   "team": "CLE",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "carusal01",
+   "player": "Alex Caruso",
+   "team": "OKC",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "curryst01",
+   "player": "Stephen Curry",
+   "team": "GSW",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 1
+  },
+  {
+   "br_id": "isaacjo01",
+   "player": "Jonathan Isaac",
+   "team": "ORL",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "cartewe01",
+   "player": "Wendell Carter Jr.",
+   "team": "ORL",
+   "signed_in": "2024-25",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "nembhan01",
+   "player": "Andrew Nembhard",
+   "team": "IND",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "zubaciv01",
+   "player": "Ivica Zubac",
+   "team": "LAC",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "mannte01",
+   "player": "Terance Mann",
+   "team": "LAC",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "hausesa01",
+   "player": "Sam Hauser",
+   "team": "BOS",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "mccontj01",
+   "player": "T.J. McConnell",
+   "team": "IND",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 4
+  },
+  {
+   "br_id": "adamsst01",
+   "player": "Steven Adams",
+   "team": "HOU",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "willija07",
+   "player": "Jaylin Williams",
+   "team": "OKC",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "balllo01",
+   "player": "Lonzo Ball",
+   "team": "CHI",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 2
+  },
+  {
+   "br_id": "hardyja02",
+   "player": "Jaden Hardy",
+   "team": "DAL",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 3
+  },
+  {
+   "br_id": "alvarjo01",
+   "player": "Jose Alvarado",
+   "team": "NOP",
+   "signed_in": "2024-25",
+   "start": "2025-26",
+   "years": 2
+  },
+  {
+   "br_id": "banchpa01",
+   "player": "Paolo Banchero",
+   "team": "ORL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "willija06",
+   "player": "Jalen Williams",
+   "team": "OKC",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "holmgch01",
+   "player": "Chet Holmgren",
+   "team": "OKC",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "murrake02",
+   "player": "Keegan Murray",
+   "team": "SAC",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "braunch01",
+   "player": "Christian Braun",
+   "team": "DEN",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "smithja05",
+   "player": "Jabari Smith Jr.",
+   "team": "HOU",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 5
+  },
+  {
+   "br_id": "daniedy01",
+   "player": "Dyson Daniels",
+   "team": "ATL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "sharpsh01",
+   "player": "Shaedon Sharpe",
+   "team": "POR",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "jovicni01",
+   "player": "Nikola Jovic",
+   "team": "MIA",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "gilgesh01",
+   "player": "Shai Gilgeous-Alexander",
+   "team": "OKC",
+   "signed_in": "2025-26",
+   "start": "2027-28",
+   "years": 4
+  },
+  {
+   "br_id": "foxde01",
+   "player": "De’Aaron Fox",
+   "team": "SAS",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "jacksja02",
+   "player": "Jaren Jackson Jr.",
+   "team": "MEM",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "doncilu01",
+   "player": "Luka Doncic",
+   "team": "LAL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "bridgmi01",
+   "player": "Mikal Bridges",
+   "team": "NYK",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "bookede01",
+   "player": "Devin Booker",
+   "team": "PHX",
+   "signed_in": "2025-26",
+   "start": "2028-29",
+   "years": 2
+  },
+  {
+   "br_id": "duranke01",
+   "player": "Kevin Durant",
+   "team": "HOU",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 2
+  },
+  {
+   "br_id": "washipj01",
+   "player": "P.J. Washington",
+   "team": "DAL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "poeltja01",
+   "player": "Jakob Poeltl",
+   "team": "TOR",
+   "signed_in": "2025-26",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "camarto01",
+   "player": "Toumani Camara",
+   "team": "POR",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "joneshe01",
+   "player": "Herbert Jones",
+   "team": "NOP",
+   "signed_in": "2025-26",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "gaffoda01",
+   "player": "Daniel Gafford",
+   "team": "DAL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "champju02",
+   "player": "Julian Champagnie",
+   "team": "SAS",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "greenaj01",
+   "player": "A.J. Green",
+   "team": "MIL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 4
+  },
+  {
+   "br_id": "williro04",
+   "player": "Robert Williams",
+   "team": "POR",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "nesmiaa01",
+   "player": "Aaron Nesmith",
+   "team": "IND",
+   "signed_in": "2025-26",
+   "start": "2027-28",
+   "years": 2
+  },
+  {
+   "br_id": "porzikr01",
+   "player": "Kristaps Porzingis",
+   "team": "GSW",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 2
+  },
+  {
+   "br_id": "mccolcj01",
+   "player": "CJ McCollum",
+   "team": "ATL",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 1
+  },
+  {
+   "br_id": "colliza01",
+   "player": "Zach Collins",
+   "team": "CHI",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 2
+  },
+  {
+   "br_id": "santogu01",
+   "player": "Gui Santos",
+   "team": "GSW",
+   "signed_in": "2025-26",
+   "start": "2026-27",
+   "years": 3
+  },
+  {
+   "br_id": "wembavi01",
+   "player": "Victor Wembanyama",
+   "team": "SAS",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "millebr02",
+   "player": "Brandon Miller",
+   "team": "CHA",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "thompam01",
+   "player": "Amen Thompson",
+   "team": "HOU",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "georgke01",
+   "player": "Keyonte George",
+   "team": "UTA",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "thompau01",
+   "player": "Ausar Thompson",
+   "team": "DET",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "wallaca01",
+   "player": "Cason Wallace",
+   "team": "OKC",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "podzibr01",
+   "player": "Brandin Podziemski",
+   "team": "GSW",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 5
+  },
+  {
+   "br_id": "mitchdo01",
+   "player": "Donovan Mitchell",
+   "team": "CLE",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 4
+  },
+  {
+   "br_id": "curryst01",
+   "player": "Stephen Curry",
+   "team": "GSW",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 2
+  },
+  {
+   "br_id": "leonaka01",
+   "player": "Kawhi Leonard",
+   "team": "TOR",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 2
+  },
+  {
+   "br_id": "brookdi01",
+   "player": "Dillon Brooks",
+   "team": "PHX",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "larsspe01",
+   "player": "Pelle Larsson",
+   "team": "MIA",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 4
+  },
+  {
+   "br_id": "quetane01",
+   "player": "Neemias Queta",
+   "team": "BOS",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 4
+  },
+  {
+   "br_id": "beysa01",
+   "player": "Saddiq Bey",
+   "team": "NOP",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "marshna01",
+   "player": "Naji Marshall",
+   "team": "DAL",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "pritcpa01",
+   "player": "Payton Pritchard",
+   "team": "BOS",
+   "signed_in": "2026-27",
+   "start": "2028-29",
+   "years": 2
+  },
+  {
+   "br_id": "mcdanja02",
+   "player": "Jaden McDaniels",
+   "team": "MIN",
+   "signed_in": "2026-27",
+   "start": "2029-30",
+   "years": 1
+  },
+  {
+   "br_id": "wiggian01",
+   "player": "Andrew Wiggins",
+   "team": "MIA",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 2
+  },
+  {
+   "br_id": "ighodos01",
+   "player": "Oso Ighodaro",
+   "team": "PHX",
+   "signed_in": "2026-27",
+   "start": "2028-29",
+   "years": 3
+  },
+  {
+   "br_id": "sheadja01",
+   "player": "Jamal Shead",
+   "team": "TOR",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 3
+  },
+  {
+   "br_id": "walshjo01",
+   "player": "Jordan Walsh",
+   "team": "BOS",
+   "signed_in": "2026-27",
+   "start": "2027-28",
+   "years": 3
+  }
+ ]
+}
