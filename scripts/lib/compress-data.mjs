@@ -36,6 +36,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { sideJob } from './side-work.mjs'
 
 // Only files big enough to be worth it, and only ones fetched as whole documents.
 export const COMPRESSED = [
@@ -109,8 +110,8 @@ export default function compressDataPlugin() {
     name: 'wce-compress-data',
     apply: 'build',
     configResolved(c) { dist = path.resolve(c.root, c.build.outDir) },
-    closeBundle() {
-      const done = compressData(dist)
+    async closeBundle() {
+      const done = (await sideJob(dist, 'compress')) || compressData(dist)   // done beside the rest of the build (side-work.mjs)
       if (!done.length) return
       const raw = done.reduce((s, d) => s + d.raw, 0)
       const gz = done.reduce((s, d) => s + d.gz, 0)
