@@ -97,6 +97,16 @@ for (const [id, e] of Object.entries(entries)) {
   })
 }
 
+test('every card answers its own question in one bold line, right under it', () => {
+  for (const [id, e] of Object.entries(entries)) {
+    assert.ok(e.tldr, `${id}: no tldr, the one-line answer to "${e.ask}"`)
+    assert.ok(e.tldr.length <= 110, `${id}: ${e.tldr.length} characters is more than a line or two on a phone`)
+    assert.match(e.tldr, /[.!]$/, id)
+    assert.ok(!e.why.startsWith(e.tldr.split('. ')[0]), `${id}: the text under it starts by saying it again`)
+  }
+  assert.ok(read('public/wce-why.js').includes(`esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '')`), 'the card no longer shows it')
+})
+
 test('a stat may only say it looks ahead with a measured test on the card, and every card says what it can’t do', () => {
   for (const [id, e] of Object.entries(entries)) {
     for (const f of ['name', 'ask', 'why', 'read', 'limit']) assert.ok(e[f], `${id}: no ${f}`)
