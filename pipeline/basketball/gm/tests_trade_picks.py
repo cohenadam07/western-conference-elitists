@@ -67,14 +67,6 @@ class Rules(unittest.TestCase):
         self.assertNotEqual(L.hand_number(a), L.hand_number(dict(a, date='2026-09-09')))
         self.assertNotEqual(L.hand_number(a), L.hand_number(trade('2026-09-08', ('NOP', 'MEM', [player('Micah Peavy')]))))
 
-    def test_a_second_that_rolls_over_a_year_is_not_a_long_shot(self):
-        """"Top-35 protected in 2017 & unprotected in 2018" goes over either way: priced as a plain second. The same words with no later year are a protection."""
-        import snapshots as SN
-        a = lambda r, note: {'year': 2017, 'round': r, 'original_owner': 'MEM', 'notes': [note], 'notes_dated': [['2016-08-30', note]]}
-        self.assertIsNone(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected in 2017 & unprotected in 2018'), '2016-08-31'))
-        self.assertEqual(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected'), '2016-08-31'), 35)
-        self.assertEqual(SN.protection(a(1, '2017 1st-rd pick is top-10 protected in 2017 & unprotected in 2018'), '2016-08-31'), 10)
-
     def test_every_entry_says_where_it_is_from(self):
         for t in facts.TRADE_PICKS:
             self.assertTrue(len(t['sources']) >= 2 and all(u.startswith('https://') for u in t['sources']) and t['says'] and t['legs'], t['date'])
@@ -159,6 +151,14 @@ class Built(unittest.TestCase):
         self.assertAlmostEqual(p['p_convey'], float(d[56:].sum()), places=3)                 # by hand, from the chances
         self.assertLess(p['expected_v10'], .25 * u['expected_v10'])
         self.assertEqual(SN.protection(self.A['pick:2022:2:p=martity01'], '2023-01-01'), None)   # Golden State's protection, not Toronto's
+
+    def test_a_second_that_rolls_over_a_year_is_not_a_long_shot(self):
+        """"Top-35 protected in 2017 & unprotected in 2018" goes over either way: priced as a plain second. The same words with no later year are a protection."""
+        import snapshots as SN
+        a = lambda r, note: {'year': 2017, 'round': r, 'original_owner': 'MEM', 'notes': [note], 'notes_dated': [['2016-08-30', note]]}
+        self.assertIsNone(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected in 2017 & unprotected in 2018'), '2016-08-31'))
+        self.assertEqual(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected'), '2016-08-31'), 35)
+        self.assertEqual(SN.protection(a(1, '2017 1st-rd pick is top-10 protected in 2017 & unprotected in 2018'), '2016-08-31'), 10)
 
     def test_the_warriors_first_is_protected(self):
         """Top-20 protected in 2030, a second if it does not go: less than the same pick unprotected, more than a second."""
