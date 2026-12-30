@@ -152,6 +152,8 @@ def open_labels(s, od):
 POOL = 100           # assists it takes to be ranked, on the card, the leaderboard and in the Lab
 SHOW = 25            # under this there is a map and counts, and no grade at all
 MIN_POOL = 20        # ranked passers it takes for a percentile to mean anything
+OPEN_LAB, TIGHT_LAB = (2, 3, 9), (0, 1, 8)      # the labels that settle the side of 4 feet
+PAIRS, PAIR_MIN = 5, 3   # setups listed on a card, and the assists one needs
 OPEN_MIN = 0.9       # the share of his assists on days the Mac has read before `open` is given
 
 
@@ -211,6 +213,17 @@ def _examples(a):
     return out
 
 
+def _pairs(x, ix):
+    """His most common setups: which teammate on which kind of shot, as [teammate's place in `mates`, kind, assists,
+    average worth, surely open, surely guarded]. A shot whose range could be either side of 4 feet, or was not tracked, is
+    in the assists and in neither of the last two."""
+    out = []
+    for (p, k), g in x.groupby(["pid", "kind"]):
+        if len(g) >= PAIR_MIN:
+            out.append([ix[int(p)], KINDS.index(k), len(g), float(g.pts.mean()), int(g.lab.isin(OPEN_LAB).sum()), int(g.lab.isin(TIGHT_LAB).sum())])
+    return sorted(out, key=lambda r: (-r[2], -r[3], r[0], r[1]))[:PAIRS]
+
+
 def summarize(s, names=None):
     """Scored shots -> (doc for the season, {passer id: his page})."""
     base = float(s.pts.mean())
@@ -260,6 +273,7 @@ def summarize(s, names=None):
                                          for k in KINDS if ((x.kind == k) & (x.lab >= 0)).any()}) if r["on"] else None,
                         kinds={k: [int((x.kind == k).sum()), float(x.pts[x.kind == k].mean())] for k in KINDS if (x.kind == k).any()},
                         mates=[[int(m.pid), int(m.n), m.look, m.usual] for m in mates.itertuples()],
+                        pairs=_pairs(x, ix),
                         shots=[[int(v.x), int(v.y), ix[int(v.pid)], int(round(100 * v.pts)), KINDS.index(v.kind), int(v.lab)]
                                for v in x.sort_values(["date", "gid", "seq"]).itertuples() if v.x == v.x and v.y == v.y],
                         ex=_examples(x) if r["n"] >= SHOW else [])
@@ -349,6 +363,9 @@ def check(s, doc, pages, box=None):
         pg = pages[i]
         if a["on"] and abs(pg["open"]["mix"] - sum(n * doc["lg"]["openk"][k] for k, (n, _) in pg["open"]["kinds"].items()) / a["on"]) > 1e-9:
             out.append(f"passer {i}'s openness for his mix of shots doesn't add up")
+        for m, k, n, _, yes, no in pg["pairs"]:
+            if n > pg["mates"][m][1] or n > pg["kinds"][KINDS[k]][0] or yes + no > n:
+                out.append(f"passer {i}'s setups count more than his assists")
         if sum(v[0] for v in pg["kinds"].values()) != a["n"] or sum(m[1] for m in pg["mates"]) != a["n"] or len(pg["shots"]) > a["n"]:
             out.append(f"passer {i}'s parts don't add up to his {a['n']} assists")
     if box is not None:

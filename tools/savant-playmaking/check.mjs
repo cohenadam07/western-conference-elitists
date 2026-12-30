@@ -82,10 +82,28 @@ test('a ranked passer: his share, his rank, his pool and his range', async () =>
   assert.doesNotMatch(text, /undefined|NaN|null|—/)
 })
 
-test('the teammates he sets up most, in order, with the numbers in his file', async () => {
-  const id = pick((r) => r.rank === 1), top = json(`p/${id}.json`).mates.slice(0, 5), { text } = await draw(id, 'Test Passer')
-  assert.ok(top.every((m, i) => !i || top[i - 1][2] >= m[2]))
-  for (const m of top) assert.ok(text.includes(`${m[1].replace(/&/g, '&amp;')} ${m[2]} ${m[3].toFixed(2)} ${m[4].toFixed(2)}`), m[1])
+test('his most common setups, counted again off the map, shot by shot', () => {
+  let seen = 0
+  for (const id of Object.keys(idx.players)) {
+    const p = json(`p/${id}.json`), by = {}
+    if (p.shots.length !== p.n) continue
+    for (const [, , m, pts, k, lab] of p.shots) {
+      const o = by[`${m}|${k}`] ||= { n: 0, pts: 0, yes: 0, no: 0 }
+      o.n++; o.pts += pts / 100; o.yes += [2, 3, 9].includes(lab); o.no += [0, 1, 8].includes(lab)
+    }
+    for (const [m, k, n, look, yes, no] of p.pairs) {
+      const o = by[`${m}|${k}`]
+      assert.deepEqual([o.n, o.yes, o.no], [n, yes, no], id); assert.ok(Math.abs(o.pts / o.n - look) < .0052, id); seen++
+    }
+    const want = Object.values(by).map((o) => o.n).filter((n) => n >= 3).sort((a, b) => b - a).slice(0, 5)
+    assert.deepEqual(p.pairs.map((x) => x[2]), want, id)
+  }
+  assert.ok(seen > 1000)
+})
+
+test('the setups on a card are the ones in his file', async () => {
+  const id = pick((r) => r.rank === 1), p = json(`p/${id}.json`), { text } = await draw(id, 'Test Passer')
+  for (const [m, , n, look, yes, no] of p.pairs) assert.match(text, new RegExp(`${p.mates[m][1].replace(/[.]/g, '\\.')} [A-Z][a-z ]+ ${n} ${yes} of ${yes + no} ${look.toFixed(2)}`))
   assert.match(text, /Take one real assist: /)      // the one worked example, behind the i
 })
 

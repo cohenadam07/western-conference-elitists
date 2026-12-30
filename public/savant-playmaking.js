@@ -69,11 +69,13 @@
       + step('The spot', 'Average NBA player, from right there', e.s) + step('+ the kind of shot', ONE[e.k], e.l) + step('+ the shooter', 'What ' + esc(last(who)) + ' makes on shots like this', e.c)
       + '<p class="pmk-res"><b>' + f2(pts) + '</b> points: a ' + pc(e.c) + ' chance on a ' + e.v + '-pointer. ' + (pts > IDX.lg.shot ? 'Above' : 'Below') + ' the average NBA shot (' + f2(IDX.lg.shot) + '), so ' + (pts > IDX.lg.shot ? 'it counts as' : 'it is not') + ' a high-value shot.</p>';
   }
-  // The teammates he sets up most: what those shots were worth, beside what the same man's shots are usually worth.
-  function most(d) {
-    var top = d.mates.slice(0, 5), few = top.some(function (m) { return m[2] < SHOW; });
-    return '<h3 class="gap">Who he sets up most</h3><p class="pmk-sub">What a shot is worth when he passes to them, next to their usual shot.</p><table class="pmk-tb"><thead><tr><th scope="col">Teammate</th><th scope="col">Assists</th><th scope="col">From him</th><th scope="col">Usual</th></tr></thead><tbody>'
-      + top.map(function (m) { return '<tr' + (m[2] < SHOW ? ' class="few"' : '') + '><th scope="row">' + esc(m[1]) + '</th><td>' + m[2] + '</td><td><b>' + f2(m[3]) + '</b></td><td>' + f2(m[4]) + '</td></tr>'; }).join('') + '</tbody></table><p class="pmk-sub">In points.' + (few ? ' Gray is a small sample, under ' + SHOW + ' assists.' : '') + '</p>';
+  // His most common setups: which teammate on which kind of shot. "Open" counts only shots the NBA's ranges settle.
+  function setups(d) {
+    if (!d.pairs || !d.pairs.length) return '';
+    var on = IDX.open && d.pairs.some(function (p) { return p[4] + p[5]; });
+    return '<h3 class="gap">His most common setups</h3><p class="pmk-sub">Which teammate he finds, on which kind of shot.</p><table class="pmk-tb"><thead><tr><th scope="col">Setup</th><th scope="col">Assists</th>' + (on ? '<th scope="col">Open</th>' : '') + '<th scope="col">Points</th></tr></thead><tbody>'
+      + d.pairs.map(function (p) { var k = p[4] + p[5]; return '<tr><th scope="row">' + esc(d.mates[p[0]][1]) + '<small>' + KIND[IDX.kinds[p[1]]] + '</small></th><td><b>' + p[2] + '</b></td>' + (on ? '<td>' + (k ? p[4] + ' of ' + k : '<small>not tracked</small>') + '</td>' : '') + '<td>' + f2(p[3]) + '</td></tr>'; }).join('')
+      + '</tbody></table><p class="pmk-sub">Points: what the shot is worth for that player.' + (on ? ' Open: nobody within 4 feet, counting only the shots we can be sure about.' : '') + '</p>';
   }
   function bar(key, name, value, pct, n) {
     var soft = n < (SETTLE[key] || 0);
@@ -153,7 +155,7 @@
       + '<div class="pmk-say" aria-live="polite">' + said(d, who) + '</div></div><div class="pmk-c">' + court(d, who)
       + '<div class="pmk-leg"><span>' + f2(IDX.lg.shot - .5) + '</span><i></i><span>' + f2(IDX.lg.shot + .7) + ' points</span></div><p class="pmk-sub">What the shot was worth for that shooter. Gray is an average NBA shot. Red is a high-value shot.</p></div></div>';
     if (sz !== 'few') h += '<div class="pmk-two"><div>' + kinds(d) + '</div><div>' + open(d, r, sz)
-      + most(d) + '</div></div>'
+      + setups(d) + '</div></div>'
       + '<div class="pmk-two"><div>' + sums(d, name) + '</div><div>' + (sz === 'ranked' ? ranks(d, r) : '') + limits() + '</div></div>';
     else h += '<div class="pmk-two"><div>' + limits() + '</div></div>';
     el.innerHTML = h;

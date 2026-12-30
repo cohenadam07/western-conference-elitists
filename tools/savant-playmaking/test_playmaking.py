@@ -54,6 +54,13 @@ class HandWorked(unittest.TestCase):
         self.assertEqual({k: v[0] for k, v in pages[10]["kinds"].items()}, {"set3": 1, "rim": 1, "lob": 1})
         self.assertEqual(r["pct"], {})                                   # three assists are never ranked
 
+    def test_setups(self):
+        rows = [(1, 10, 2, .9, 1, "lob", l) for l in (0, 8, 7, 3)] + [(2, 10, 3, .4, 1, "set3", l) for l in (9, 2, 3, -1, 7)] + [(2, 10, 2, .5, 1, "rim", 1)] * 2
+        pg = PM.summarize(scored(rows))[1][10]
+        got = [(pg["mates"][m][0], PM.KINDS[k], n, round(v, 6), yes, no) for m, k, n, v, yes, no in pg["pairs"]]
+        # five threes: three surely open, one either way, one not tracked. Four lobs: one open, two guarded, one either way.
+        self.assertEqual(got, [(2, "set3", 5, 1.2, 3, 0), (1, "lob", 4, 1.8, 1, 2)])       # two shots at the rim are too few to list
+
     def test_pool(self):
         rows = []
         for w in range(100, 122):                                        # 22 passers with 100 assists, one more good look each
