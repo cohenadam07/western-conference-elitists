@@ -3,8 +3,14 @@
     "date": "2026-12-30",
     "product": "NBA Savant",
     "version": "2.16.0",
-    "text": "Looks created, on every player's card: how good the shots behind his assists were for the player who took them. See who he finds and where on the floor, what kinds of shots he sets up, and what each one was worth. Passers with 100 assists are ranked, and the numbers are in the Leaderboard Builder and WCE Lab",
+    "text": "Looks created, on every player's card: how good the shots behind his assists were for the player who took them. See who he finds and where on the floor, what kinds of shots he sets up, and what each one was worth, and how open the shooters were. Passers with 100 assists are ranked, and the numbers are in the Leaderboard Builder and WCE Lab",
     "href": "/nba-savant"
+  },
+  {
+    "date": "2026-12-29",
+    "product": "WCE",
+    "text": "Bug fixes",
+    "to": "/"
   },
   {
     "date": "2026-12-28",
@@ -130,12 +136,6 @@
     "version": "2.13.0",
     "text": "Ball screens, from the NBA's new Ball Screen Actions data: how often a player runs pick-and-roll as the ball handler or the screener, the points it produces, his rejects, rolls, pops, slips and ghosts, and how he defends it (over, under, switch, drop, blitz). A new Ball screens panel shows his top partners each way and the coverages he sees, and every team page shows its ball-screen offense and defense ranked among the 30. All of it is in WCE Lab too, for players and teams. 2025-26 on",
     "href": "/nba-savant"
-  },
-  {
-    "date": "2026-12-22",
-    "product": "WCE",
-    "text": "Bug fixes",
-    "to": "/"
   },
   {
     "date": "2026-12-18",

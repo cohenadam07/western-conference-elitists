@@ -259,6 +259,13 @@ test('a copy never held to its source is held to it once, newest first, within t
   assert.match(wrong.out, /first: its values differ from its source/)
 })
 
+test('the workflow gives these tests a token, so the one real download is not refused as anonymous', () => {
+  const y = readFileSync(path.join(ROOT, '.github/workflows/bug-checks.yml'), 'utf8')
+  const step = y.split(/\n(?= {6}- )/).filter((x) => /^\s*run: npm run check:bug-squash$/m.test(x))
+  assert.equal(step.length, 1)
+  assert.match(step[0], /^ {8}env:\n {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+})
+
 test('no first look is started once the run has spent its seconds on them, and the log names what is left', () => {
   const none = planCfb((ss, past) => { for (const x of past) delete ss[x].src_sha }, { PARQUET_RELEASE_LOOK_SECONDS: '0' })
   assert.deepEqual(none.seasons, [none.cur])

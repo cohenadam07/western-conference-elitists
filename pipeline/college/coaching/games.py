@@ -159,6 +159,7 @@ def parse(season, ev):
             continue
         if s.get("zone") in ZONES:
             zall[s["team"]][s["zone"] + "_a"] += 1
+        zall[s["team"]]["fga"] += 1                       # every shot, a two nobody placed too (B531)
         if s.get("g"):
             continue
         c = sh[s["team"]]
