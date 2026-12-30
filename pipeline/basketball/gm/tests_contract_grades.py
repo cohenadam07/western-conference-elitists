@@ -182,5 +182,17 @@ class OnFile(unittest.TestCase):
         self.assertLess(len(missing), 0.05 * sum(n for _, n in T.values()))
 
 
+
+class Positions(unittest.TestCase):
+    def test_every_position_counts_and_an_unknown_one_stops_it(self):
+        """B612: the price was still asked whether a man was a Big, a position the data split into Forward and Center, so neither could count."""
+        row = {'proj': 300, 'k': 1}
+        c = lambda pos: {'age': 27, 'length': 3, 'carry': 0, 'summer': '2020-21', 'pos': pos}
+        base = [tuple(GM.design([(c(p), row)], True, ['2020-21'])[0][0]) for p in GM.POS]
+        self.assertEqual(len(set(base)), len(GM.POS))
+        with self.assertRaises(ValueError):
+            GM.design([(c('Big'), row)], True, ['2020-21'])
+        self.assertEqual({r['pos'] for r in GRADES['contracts'] if r.get('pos')} - set(GM.POS), set())
+
 if __name__ == '__main__':
     unittest.main()

@@ -58,7 +58,7 @@ import gm_market as M  # noqa: E402
 OUT = os.path.join(HERE, 'data', 'gm_feed')
 FIRST = '2005-06'
 TEST_FROM = '2008-09'
-POS = ('Guard', 'Wing', 'Big')
+POS = ('Guard', 'Wing', 'Forward', 'Center')           # the first is what the others are measured against
 RNG = np.random.default_rng(11)
 
 
@@ -331,7 +331,7 @@ def bend(proj):
 
 
 def design(pairs, use_pos, summers):
-    """Columns: 1, proj, age, age^2, length, k, [the bend], [usage over his position's, and the part above it], [Wing, Big], then per summer: intercept and proj slope (penalised)."""
+    """Columns: 1, proj, age, age^2, length, k, [the bend], [usage over his position's, and the part above it], [Wing, Forward, Center], then per summer: intercept and proj slope (penalised)."""
     base, extra = [], []
     idx = {s: i for i, s in enumerate(summers)}
     for c, r in pairs:
@@ -340,7 +340,9 @@ def design(pairs, use_pos, summers):
         if CARRY:
             row += [c['carry'] / 10, max(c['carry'], 0) / 10]
         if use_pos:
-            row += [float(c['pos'] == 'Wing'), float(c['pos'] == 'Big')]
+            if c['pos'] is not None and c['pos'] not in POS:                  # B612: "Big" was split in two and this went on asking for it
+                raise ValueError(f"a position the price does not know: {c['pos']}")
+            row += [float(c['pos'] == p) for p in POS[1:]]
         base.append(row)
         e = np.zeros(2 * len(summers))
         if c['summer'] in idx:
