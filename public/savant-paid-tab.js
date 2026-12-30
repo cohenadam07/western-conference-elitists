@@ -1041,11 +1041,11 @@
   try { if (new URLSearchParams(location.search).get('tab') === 'value') { arrive = true; setOpen(true); } } catch (err) { /* old browsers: the Profile tab */ }
 
   // ------------------------------------------------------------------ the leaderboard
-  /* Worth columns, the four most people need first (Adam, Dec 27, 2026: "which one should I look at?"; Dec 29: worth minus pay leads, and "there's no way we need them all"), and a third way to show any board: per $1M of pay. A stat that can't be divided
+  /* Worth columns, the four most people need first (Adam, Dec 27, 2026: "which one should I look at?"; Dec 29: worth leads, then worth minus pay, and "there's no way we need them all"), and a third way to show any board: per $1M of pay. A stat that can't be divided
      keeps its own number. */
-  [{key: 'yearnet', label: 'This season, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+  [{key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'yearnet', label: 'This season, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'addpg', label: 'Points added per game', unit: 'snum', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'dealworth', label: 'Whole contract, worth', unit: 'usd', group: 'Contract', sub: 'More on contracts', scope: 'board', ct: true, pv: true, everyone: true},
     {key: 'yearedge', label: 'This season, against others paid like him', unit: 'usds', group: 'Contract', sub: 'More on contracts', scope: 'board', first: '2005-06', ct: true, pv: true},
@@ -1056,11 +1056,11 @@
     {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: 'Titles', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'homeodds', label: 'Title chance he adds to his team', unit: 'snum', group: 'Contract', sub: 'Titles', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
   if (typeof LB_PRESETS !== 'undefined') {
+    LB_PRESETS.push({name: 'Worth over a full season', rankKey: 'worthfull', cols: ['yearnet', 'dealnet', 'salary', 'addpg'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts, this season', rankKey: 'yearnet', cols: ['worthfull', 'salary', 'yrsleft', 'addpg'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts, this season', rankKey: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'yrsleft', 'addpg'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['dealworth', 'moneyleft', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['dealworth', 'moneyleft', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Worth over a full season', rankKey: 'worthfull', cols: ['salary', 'addpg', 'mpg', 'avail'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'How good, per game', rankKey: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts, against others paid like him', rankKey: 'dealedge', cols: ['dealworth', 'moneyleft', 'yrsleft', 'dealnet'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts, against others paid like him', rankKey: 'dealedge', rev: true, cols: ['dealworth', 'moneyleft', 'yrsleft', 'dealnet'], pos: 'All', display: 'value', window: 'season'});

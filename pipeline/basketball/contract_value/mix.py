@@ -11,7 +11,8 @@ One number, in two steps, and two small ones (Adam, Dec 23, 2026: "lineup result
   2. What his lineups did beyond it. Every stretch of play of this season and the five before is asked how far its score ran past
      what the box scores of its ten men said it would, and each man gets his share: a ridge regression on what is left over, held
      toward nothing (harder on offense, which is noisier), so a man moves off his box score only as far as his lineups can show. The
-     shooting luck is taken out: threes and free throws count as what the five shooting usually make, and on defense so does half of what
+     shooting luck is taken out: threes and free throws count as what the men shooting them usually make (each of the five by how often he takes one:
+     until Dec 30, 2026 free throws were shared evenly, so Giannis's own misses were read as his lineups' bad luck, B611), and on defense so does half of what
      opponents hit or missed on twos away from the rim (twos.py). Three seasons and one pull for both ends forecast no better on
      any of the tests below; the gain from six is small.
   3. For centers, how opponents shoot when he is the man defending the shot (the league's tracking, 2013-14 on, this season and the two before it).
@@ -144,14 +145,14 @@ def lineups(y):
 
 @functools.lru_cache(None)
 def book():
-    """{season: {id: (BPM on offense, on defense, 3P%, threes tried, FT%, threes as % of his shots, minutes, games)}}, off the cards."""
+    """{season: {id: (BPM on offense, on defense, 3P%, threes tried, FT%, threes as % of his shots, minutes, games, free throws tried)}}, off the cards."""
     out = {}
     for file in ("savant-data.json", "savant-current.json"):
         for s, x in F.load("public", file)["data"].items():
             if int(s[:4]) >= FEED - 3:
                 get = lambda p, k, q="v": ((p["m"].get(k) or {}).get("season") or {}).get(q)  # noqa: E731
                 out[int(s[:4])] = {int(p["id"]): (get(p, "obpm"), get(p, "dbpm"), get(p, "tp3"), get(p, "tp3", "n") or 0, get(p, "ft"), get(p, "tp3r"),
-                                                    get(p, "minshare", "n") or 0, get(p, "avail", "n") or 0)
+                                                    get(p, "minshare", "n") or 0, get(p, "avail", "n") or 0, get(p, "ft", "n") or 0)
                                    for p in x["players"] if str(p["id"]).isdigit()}
     return out
 
@@ -171,7 +172,7 @@ def raw(y):
     x = np.array([[book()[y][i][0], book()[y][i][1], seen()[i, y][1]] for i in ids], float)
     have = np.where(np.isnan(x), 0, n[:, None])
     x = x - (np.nan_to_num(x) * have).sum(0) / have.sum(0)
-    return {i: np.r_[m, book()[y][i][6:], v] for i, m, v in zip(ids, n, x)}
+    return {i: np.r_[m, book()[y][i][6:8], v] for i, m, v in zip(ids, n, x)}
 
 
 @functools.lru_cache(None)
@@ -199,11 +200,16 @@ def baseline(y, weights):
     return {i: (a[2:5] + THIN * (usual() @ [1, a[0] / a[1]])) / (a[5:] + THIN) for i, a in out.items() if a[1] > 0}
 
 
+def line(on):
+    """What a five makes at the line: each man's FT% (the second number) by how often he is there (the fourth). The man fouled shoots them; a fifth each is wrong (B611)."""
+    return sum(m[1] * m[3] for m in on) / sum(m[3] for m in on)
+
+
 @functools.lru_cache(8)
 def five(y):
     """One regular season's lineups as normal equations over its men (offense first, then defense), the home edge and the league's own
     level taken out: (ids, matrix, right side, the right side for defense). Threes and free throws are counted at what the five on the floor
-    usually make; the second right side has TWOS of the luck on twos away from the rim out as well."""
+    usually make, each by how often he shoots one; the second right side has TWOS of the luck on twos away from the rim out as well."""
     f = os.path.join(F.ROOT, "public", "bcs", "data", "stints", F.season(y) + ".json.gz")
     if not os.path.exists(f):
         return None
@@ -216,7 +222,8 @@ def five(y):
     rows = [r for r in t["rows"] if r[c["gid"]] in regular and len(r[c["home5"]] or []) == 5 and len(r[c["away5"]] or []) == 5]
     add = lambda q: sum((r[c["h_" + q]] or 0) + (r[c["a_" + q]] or 0) for r in rows)  # noqa: E731
     three, free = add("fg3m") / add("fg3a"), add("ftm") / add("fta")
-    men = {i: (((v[2] or 0) / 100 * v[3] + 94 * three) / (v[3] + 94), free if v[4] is None else v[4] / 100, max(v[5] or 0, 2)) for i, v in book()[y].items()}
+    men = {i: (((v[2] or 0) / 100 * v[3] + 94 * three) / (v[3] + 94), free if v[4] is None else v[4] / 100, max(v[5] or 0, 2),
+               max(100 * v[8] / seen()[i, y][0] if (i, y) in seen() else 0, 0.5)) for i, v in book()[y].items()}
     spot = {}
     for r in rows:
         for i in (*r[c["home5"]], *r[c["away5"]]):
@@ -227,10 +234,10 @@ def five(y):
             p = r[c["poss_" + us]] or 0
             if p <= 0:
                 continue
-            on = [men.get(i, (three, free, 2)) for i in r[c[us + "5"]]]
+            on = [men.get(i, (three, free, 2, 0.5)) for i in r[c[us + "5"]]]
             usual = sum(m[0] * m[2] for m in on) / sum(m[2] for m in on)
             pts = (r[c["pts_" + us]] or 0) - 3 * ((r[c[side + "_fg3m"]] or 0) - usual * (r[c[side + "_fg3a"]] or 0)) \
-                - ((r[c[side + "_ftm"]] or 0) - sum(m[1] for m in on) / 5 * (r[c[side + "_fta"]] or 0))
+                - ((r[c[side + "_ftm"]] or 0) - line(on) * (r[c[side + "_fta"]] or 0))
             at.append([spot[i] for i in r[c[us + "5"]]] + [n + spot[i] for i in r[c[them + "5"]]] + [2 * n, 2 * n + 1])
             home.append(here)
             many.append(p)

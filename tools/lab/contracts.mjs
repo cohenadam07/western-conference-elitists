@@ -38,7 +38,10 @@ const OLDER = ['2025-26', '2024-25', '2019-20', '2008-09', '1998-99', '1991-92']
 
 test('the four numbers most people need come first, by themselves, and no two have the same name', () => {
   const con = E.stats.filter((s) => s.group === 'con'), here = con.filter((s) => s.sub === 'Start here')
-  assert.deepEqual(here.map((s) => s.key), ['yearnet', 'dealnet', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  assert.deepEqual(here.map((s) => s.key), ['worthfull', 'yearnet', 'dealnet', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  // Adam, Dec 29 2026: "the flagship stat should be worth, and then the next one should be worth minus pay". It ignores injuries, and the list says so
+  assert.equal(E.presets.find((p) => p.sub === 'Contract' || /^Worth|contracts/.test(p.name)).rank, 'worthfull')
+  assert.ok(here.slice(0, 2).every((s) => /82, hurt or not/.test(s.say)))
   // Adam, Dec 29 2026: "there's so many, and there's no way we need them all. Oh, but I don't mean the blank per $1 million." A new one takes the place of an old one
   assert.equal(con.filter((s) => s.sub !== 'Per $1M').length, 14); assert.ok(con.filter((s) => s.sub === 'Per $1M').length > 160)
   assert.equal(new Set(E.stats.map((s) => s.label.toLowerCase())).size, E.stats.length)

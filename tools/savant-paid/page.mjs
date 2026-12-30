@@ -503,7 +503,7 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   p.w.LB.cols = ['worthfull', 'salary', 'mpg', 'bpm']; p.w.lbRender(); assert.ok(cells().every((r) => /\d/.test(r[6]) && !/%/.test(r[6])), 'BPM is points')
   // the four numbers most people need are the first under Contract, by themselves, on this list as in WCE Lab
   const first = [...p.d.querySelectorAll('#lbRank optgroup')].find((g) => g.label === 'Contract · Start here')
-  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['yearnet', 'dealnet', 'worthfull', 'addpg'])
+  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['worthfull', 'yearnet', 'dealnet', 'addpg'])
   assert.equal([...p.d.querySelectorAll('#lbRank optgroup')].filter((g) => /^Contract · (Start|More|Titles)/.test(g.label)).reduce((n, g) => n + g.querySelectorAll('option').length, 0), 12, 'the short list')
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()

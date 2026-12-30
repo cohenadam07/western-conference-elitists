@@ -450,7 +450,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = canSettle(files[season]) && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
     if (isRoll) return `Each point is a window of a player's last ${rN} ${rWin[1]}${rWin[0] === 'fga' ? ' (field-goal attempts)' : ''}, ${rollSeasons.length > 1 ? rollSeasons[0] + ' to ' + rollSeasons[rollSeasons.length - 1] : sLab(season)}. Values are totals over the window. Hot and cold are his best and worst fifth of his own windows.`
-    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${everyone ? '. Everyone with a salary is listed, however little he has played' : settleW}.`
+    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${everyone ? '. Everyone with a salary is listed, however little he has played' : settleW}${byKey.get(rank) && byKey.get(rank).say ? `. ${byKey.get(rank).say}` : ''}.`
   })()
 
   const [picker, setPicker] = useState(null) // 'rank' | 'col' | 'x' | 'y'

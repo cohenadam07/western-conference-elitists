@@ -30,24 +30,26 @@ const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
 export const MONEY_GROUP = 'Contract'
 const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (contract_value/forecast.py)', WHOLE = 'WCE whole-contract value (savant-paid.js wholeDeals)'
 // [key, sub, unit, context, first season, source]; what each one means is in public/savant-paid-guide.js
-// The four most people need come first, under "Start here": worth minus pay this season, then over the whole contract (Adam, Dec 29, 2026: "the
-// flagship one is worth minus pay this season, and then worth minus pay on the contract"). The list was 29 long until he said "there's no way we
+// The four most people need come first, under "Start here": worth, then worth minus pay, this season and over the whole contract (Adam, Dec 29,
+// 2026: "the flagship stat should be worth, and then the next one should be worth minus pay"). The list was 29 long until he said "there's no way we
 // need them all": what was cut is still on the card and in the connector (worth with missed games counted, by VORP, on this season alone, with
 // injuries ignored; an extension by itself; guaranteed money; deals of 1, 2, 4 and 5 years; next season's minutes and level).
 const HERE = 'Start here', MORE = 'More on contracts', TITLES = 'Titles'
 export const FIXED = [
-  ['yearnet', HERE, 'usds', false, '2005-06', TAB], ['dealnet', HERE, 'usds', false, 'live', WHOLE], ['worthfull', HERE, 'usd', false, '2005-06', TAB], ['addpg', HERE, 'snum', false, '2005-06', TAB],
+  ['worthfull', HERE, 'usd', false, '2005-06', TAB], ['yearnet', HERE, 'usds', false, '2005-06', TAB], ['dealnet', HERE, 'usds', false, 'live', WHOLE], ['addpg', HERE, 'snum', false, '2005-06', TAB],
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
   ['dealworth', MORE, 'usd', false, 'live', WHOLE], ['yearedge', MORE, 'usds', false, '2005-06', TAB], ['dealedge', MORE, 'usds', false, 'live', WHOLE], ['deal3', MORE, 'usd', false, 'live', NEW],
   ['titleodds', TITLES, 'snum', false, '2005-06', TAB], ['homeodds', TITLES, 'snum', false, 'live', TAB],
 ]
+// said in the line under the list's title while one of them ranks it, so nobody takes a hurt man's number for what he has done
+export const HURT = { worthfull: 'Missed games don’t count against anyone: everybody is priced on all 82, hurt or not', yearnet: 'Missed games don’t count against anyone: everybody is priced on all 82, hurt or not' }
 export const PRESETS = [
+  { name: 'Worth over a full season', rank: 'worthfull', cols: ['yearnet', 'dealnet', 'salary', 'addpg'] },
   { name: 'Best contracts, this season', rank: 'yearnet', cols: ['worthfull', 'salary', 'yrsleft', 'addpg'] },
   { name: 'Worst contracts, this season', rank: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'yrsleft', 'addpg'] },
   { name: 'Best contracts', rank: 'dealnet', cols: ['dealworth', 'moneyleft', 'yrsleft', 'yearnet'] },
   { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['dealworth', 'moneyleft', 'yrsleft', 'yearnet'] },
-  { name: 'Worth over a full season', rank: 'worthfull', cols: ['salary', 'addpg', 'mpg', 'usg'] },
   { name: 'How good, per game', rank: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'] },
   { name: 'Best contracts, against others paid like him', rank: 'dealedge', cols: ['dealworth', 'moneyleft', 'yrsleft', 'dealnet'] },
   { name: 'Worst contracts, against others paid like him', rank: 'dealedge', rev: true, cols: ['dealworth', 'moneyleft', 'yrsleft', 'dealnet'] },
@@ -94,7 +96,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
   const stats = [
     ...FIXED.map(([key, sub, unit, ctx, since, source]) => {
       const g = GUIDE.MONEY[key]
-      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, ...(sub === 'Salary' || source === WHOLE ? { everyone: true } : {}), what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '' }
+      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, ...(sub === 'Salary' || source === WHOLE ? { everyone: true } : {}), what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '', ...(HURT[key] ? { say: HURT[key] } : {}) }
     }),
     ...paidStats.map((m) => {
       const g = GUIDE.per(m.key, { label: m.label, what: config.explain[m.key]?.what, first: m.first || m.since })

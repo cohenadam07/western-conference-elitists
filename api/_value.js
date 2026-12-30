@@ -51,7 +51,7 @@ const POS = { guard: 'Guard', g: 'Guard', wing: 'Wing', w: 'Wing', forward: 'For
 
 // ---- the stat asked for -----------------------------------------------------------------------
 const SAID = {
-  value: 'worth', 'contract value': 'worth', 'market value': 'worth', 'fair salary': 'worth', 'full season': 'worthfull', 'full season worth': 'worthfull', 'full season value': 'worthfull', 'this season alone': 'yearnet', 'best contracts this season': 'yearedge', 'worst contracts this season': 'yearedge', 'best contract this season': 'yearedge', 'worst contract this season': 'yearedge', 'this season contract': 'yearnet', surplus: 'surplus', 'worth minus pay': 'surplus', 'this season alone, worth minus pay': 'yearnet', 'surplus value': 'surplus', 'worth pay': 'surplus', 'best value': 'surplus', 'worst value': 'surplus', bargain: 'surplus', bargains: 'surplus',
+  value: 'worthfull', 'contract value': 'worthfull', 'market value': 'worthfull', 'fair salary': 'worthfull', 'how much is he worth': 'worthfull', 'missed games counted': 'worth', 'full season': 'worthfull', 'full season worth': 'worthfull', 'full season value': 'worthfull', 'this season alone': 'yearnet', 'best contracts this season': 'yearedge', 'worst contracts this season': 'yearedge', 'best contract this season': 'yearedge', 'worst contract this season': 'yearedge', 'this season contract': 'yearnet', surplus: 'surplus', 'worth minus pay': 'yearnet', 'this season alone, worth minus pay': 'yearnet', 'surplus value': 'yearnet', 'worth pay': 'yearnet', 'best value': 'yearnet', 'worst value': 'yearnet', bargain: 'yearnet', bargains: 'yearnet',
   best: 'addpg', 'best player': 'addpg', 'best players': 'addpg', 'how good': 'addpg', 'per game': 'addpg', 'points added': 'addpg', rating: 'addpg', level: 'addpg',
   'own team': 'homeodds', 'his team\'s title odds': 'homeodds', 'his own team\'s title chance': 'homeodds', 'team title odds': 'homeodds',
   championship: 'titleodds', championships: 'titleodds', title: 'titleodds', titles: 'titleodds', 'title odds': 'titleodds', 'title value': 'titleodds', 'title chance': 'titleodds', 'win a title': 'titleodds', 'win a championship': 'titleodds',
@@ -121,11 +121,14 @@ async function player(args, meta, season) {
     L.push(`${who}: paid ${dollars(q.salary)}, ${((100 * q.salary) / file.cap).toFixed(1)}% of the cap${q.left && q.left[0] != null ? `, ${q.left[0]} season${q.left[0] === 1 ? '' : 's'} left${q.left[1] != null ? ` for ${dollars(q.left[1])}` : ''}, this one and options included` : ''}. ${q.games ?? '—'} of his team's ${q.of ?? '—'} games.`)
     if (q.worth != null) {
       const miss = q.miss, side = q.surplus > 0 ? 'more' : 'less'
-      add('worth', q.worth, { usual_miss: miss, ...(q.likely ? { likely_low: q.likely[0], likely_high: q.likely[1] } : {}) }); add('worthvorp', q.worthvorp); add('worthnow', q.worthnow); add('worthfull', q.worthfull, q.worthfull_low ? { low_sample: true } : {})
-      if (q.worthfull != null && !q.worthfull_low) add('yearnet', q.worthfull - q.salary)
+      // the site's order (Adam, Dec 29, 2026): worth over a full season first, then that less pay
+      const full = q.worthfull != null && !q.worthfull_low
+      if (full) { add('worthfull', q.worthfull); add('yearnet', q.worthfull - q.salary) }
+      add('worth', q.worth, { usual_miss: miss, ...(q.likely ? { likely_low: q.likely[0], likely_high: q.likely[1] } : {}) }); add('worthvorp', q.worthvorp); add('worthnow', q.worthnow); if (!full) add('worthfull', q.worthfull, { low_sample: true })
       if (q.yearedge) add('yearedge', q.yearedge[0], { rank: q.yearedge[1], of: q.yearedge[2], that_pay_usually_gets: q.yearedge[3] })
       add('surplus', q.surplus, { usual_miss: miss, reading: q.reading, reading_means: READ[q.reading] }); add('surplusrank', q.rank, { of: file.salaries })
-      L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (his box score, then what his lineups did beyond it) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
+      if (full) L.push(`Give this first. Worth over a full season: the model has him at ${dollars(q.worthfull)} on all 82 games, hurt or not, ${dollars(Math.abs(q.worthfull - q.salary))} ${q.worthfull >= q.salary ? 'more' : 'less'} than his pay.`)
+      L.push(`${full ? 'With the games he has missed counted, the' : 'The'} model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (his box score, then what his lineups did beyond it) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
         + (q.reading === 'apart' ? 'The two methods disagree about him, so give both and lean on neither.' : q.reading === 'even' ? `That is inside the model's usual miss at his level (${dollars(miss)}), so it is too close to call.` : `That is bigger than the model's usual miss at his level (${dollars(miss)}).`))
       if (q.addpg != null) {
         const [rank, of, minutes, lo, hi] = q.level, thin = rank == null || q.games < 0.6 * q.of
@@ -148,7 +151,7 @@ async function player(args, meta, season) {
         }
       }
       if (file.in_progress && q.mix) L.push(`That counts this season for ${q.mix[0]}% and ${file.past.map((x, k) => (q.mix[k + 1] ? `${x} for ${q.mix[k + 1]}%` : null)).filter(Boolean).join(', ')}. On this season alone it is ${dollars(q.worthnow)}.`)
-      if (q.worthfull != null) L.push(`Over a full season, with him and everyone else on all 82 games, he would be worth ${dollars(q.worthfull)}${q.worthfull_low ? `. He played ${q.games} of ${q.of} games, so that is a low sample` : file.in_progress ? '. While the season is under way, give this one first: it is how he is playing, and the other also counts games missed' : ''}.`)
+      if (q.worthfull != null && !full) L.push(`Over a full season, with him and everyone else on all 82 games, he would be worth ${dollars(q.worthfull)}. He played ${q.games} of ${q.of} games, so that is a low sample.`)
       if (q.reading === 'apart') rules.push('Two methods')
       if (q.deal) { rules.push('Rookie and minimum deals'); s.player.kind_of_deal = q.deal === 'rookie' ? 'rookie scale' : 'minimum'; L.push(`He is on a ${s.player.kind_of_deal} contract, whose pay the league sets.`) }
       if (q.games < 0.8 * q.of) rules.push('Missed games')
@@ -358,10 +361,10 @@ export const tools = [
     config: {
       title: 'NBA contract value',
       description:
-        'How good an NBA player is (points added per game), his pay, what his play is worth, whether his whole contract is good or bad (every season left, signed extensions counted), what a new 1 to 5-year deal would be worth, any counting stat per $1M. A player gives his numbers; only a stat, a leaderboard; neither, what every number means. Follow read_this for meaning, use and limits. Estimates: say "the model has him at" with the range, never overpaid or underpaid as fact.',
+        'How good an NBA player is (points added per game), his pay, what his play is worth, whether his whole contract is good or bad (every season left, signed extensions counted), what a new 1 to 5-year deal would be worth, any counting stat per $1M. A player gives his numbers; only a stat, a leaderboard; neither, what every number means. Follow read_this for use and limits. Estimates: say "the model has him at" with the range, never overpaid or underpaid as fact.',
       inputSchema: {
         player: z.string().trim().max(80).optional().describe('Name or id.'),
-        stat: z.string().trim().max(200).optional().describe('addpg (how good, per game), yearedge, dealedge (best and worst contracts, this season or whole), yearnet, dealnet (the same as worth minus pay), extnet (extension not started), surplus (yearnet with missed games counted), worth, titleodds (championship value), homeodds (his own team\'s title chance), deal1 to deal5 (new deal, a year), salary; or a stat per $1M, e.g. "pts". With a player, several by commas.'),
+        stat: z.string().trim().max(200).optional().describe('worthfull (worth over 82 games: use first), yearnet, dealnet (worth minus pay, this season or whole), yearedge, dealedge (best and worst contracts), addpg (how good, per game), extnet (unstarted extension), worth, surplus (missed games counted), titleodds (championship value), homeodds (own team\'s title chance), deal1 to deal5 (new deal, a year), salary; or a stat per $1M, e.g. "pts". With a player, several by commas.'),
         season: z.string().trim().max(12).optional().describe('e.g. "2025-26". Worth from 2005-06.'),
         position: z.string().trim().max(10).optional().describe('Guard, Wing, Forward or Center.'),
         team: z.string().trim().max(40).optional().describe('e.g. "BOS".'),
