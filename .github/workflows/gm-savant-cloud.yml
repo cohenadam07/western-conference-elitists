@@ -89,6 +89,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_picks.py || rc=1
           # what a move brought until the player left, added up a second way, and the hand-checked trades (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_until_left.py || rc=1
+          # the picks of the trades the source lists wrongly, each held by the team that gave it (B649, B650; reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_trade_picks.py built || rc=1
           # called-off trades, trades listed twice, draft-night order (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_called_off.py || rc=1
           # sign-and-trades by evidence, picks priced by class, trades after pay (reads out/)

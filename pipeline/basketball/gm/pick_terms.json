@@ -2018,5 +2018,19 @@
    "says": "top-nine protected",
    "source": "https://www.cbssports.com/nba/news/heres-every-trade-that-has-and-could-affect-the-2016-nba-draft/"
   }
+ ],
+ "pick:2030:1:GSW": [
+  {
+   "years": {
+    "2030": [
+     21,
+     30
+    ]
+   },
+   "from": "2023-07-06",
+   "else_seconds": 1,
+   "says": "the Warriors' 2030 first-round pick (top-20 protected); \"will turn into a 2030 second-rounder if it lands in its protected range\"",
+   "source": "https://www.hoopsrumors.com/2026/07/grizzlies-to-trade-santi-aldama-to-mavericks.html"
+  }
  ]
 }
