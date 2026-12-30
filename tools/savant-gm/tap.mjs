@@ -338,7 +338,7 @@ const P1 = w.eval('CUR').spells[0], graded = w.eval('CUR').decisions.filter((x) 
 const barsAt = () => [...d.querySelectorAll('#classBars button')];
 ok(d.querySelectorAll('#lead li').length >= 3 && [...d.querySelectorAll('#lead li')].every((x) => x.textContent.length < 160), 'the summary is short bullets');
 if (P1.report_parts) ok(d.querySelectorAll('#report h4').length === P1.report_parts.length && P1.report_parts.length >= 6, `the full report is cut into parts with a heading each (${P1.report_parts.length})`);
-if (P1.title_seasons) ok(d.querySelectorAll('#titleBars .tcols>div').length === P1.title_seasons.length && d.querySelectorAll('#titleBars .won').length === P1.title_seasons.filter((x) => x[2]).length && /66%/.test(d.querySelector('#titleBars .won').textContent), 'a column for each season\'s title chance, the one he won marked');
+if (P1.title_seasons) ok(d.querySelectorAll('#titleBars .tcols>div').length === P1.title_seasons.length && d.querySelectorAll('#titleBars .won').length === P1.title_seasons.filter((x) => x[2]).length && [...d.querySelectorAll('#titleBars .won')].every((e, i) => e.textContent.includes(`${Math.round(P1.title_seasons.filter((x) => x[2])[i][1] * 100)}%`)), 'a column for each season\'s title chance, the one he won marked');
 ok(barsAt().length === new Set(w.eval('CUR').decisions.filter((x) => x.type === 'draft' && x.team === P1.team).map(yearOf)).size && barsAt().every((b) => { const L = graded.filter((x) => yearOf(x) === +b.dataset.y); return !L.length || b.textContent.includes(signed(L.reduce((a, x) => a + x.turned_out, 0))); }), 'a bar for every draft, each the sum of its picks');
 tap(barsAt().find((b) => b.dataset.y === '2008'));
 const got08 = d.getElementById('pickLists').textContent;

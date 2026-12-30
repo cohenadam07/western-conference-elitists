@@ -56,9 +56,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much better than an average team his teams played while he ran them.
 
-**How it's calculated.** How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 75.0 points of player value, 31.7 of them to a win, times the share of the season's games he ran.
+**How it's calculated.** How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 74.9 points of player value, 31.7 of them to a win, times the share of the season's games he ran.
 
-**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 75.0 is measured: how much player value a point of margin is worth across every team-season.
+**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 74.9 is measured: how much player value a point of margin is worth across every team-season.
 
 **Limits.** Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy.
 
