@@ -359,3 +359,19 @@ test('Compare: a season in the address for each side, and one man against his ow
   const href = new Function('esc', lit('function cmpHref', '\n').replace(/^/, 'return function cmpHref'))((x) => x)
   assert.equal(href({ id: '1', s: '2026-27' }, { id: '1', s: '2024-25' }), '#compare/1/2026-27/1/2024-25')
 })
+
+/* ---------- Adam's notes of Dec 30, 2026 ---------- */
+test('a menu stays closed after a pick on a phone: it is not focused again when the page is redrawn', () => {
+  assert.ok(html.includes("var TOUCH=matchMedia('(pointer:coarse)').matches;")); assert.ok(html.includes("if(f&&!(f.tagName==='SELECT'&&TOUCH))try{f.focus({preventScroll:true});}"))
+  assert.equal(html.split('.focus({preventScroll:true})').length, 8, 'a new place that moves the focus: check it on a phone, then raise this number')
+})
+
+test('names that explain themselves: the tab, the forecast columns, his positions, our past guesses', () => {
+  for (const t of ["'Stat leaderboard'", 'Scoring so far', 'Scoring next game', 'Shots taken next game', '<h2>Positions he plays</h2>', 'How good were our past guesses on ', 'We missed by, on average']) assert.ok(html.includes(t), t)
+  for (const t of ['Lineup spots', 'Shots to expect', 'Points to expect', 'How close has it been', 'No ranking on file', "'Every stat"]) assert.ok(!html.includes(t), t)
+})
+
+test('a word over a column is centered on its squares, and on a phone the squares never touch and the tabs never lie over the page', () => {
+  assert.match(html, /\.tt th\.r\{width:92px;text-align:center\}/); assert.match(html, /\.tt td\.r\{text-align:center;/)
+  assert.ok(html.includes('.ap .tt td .hc{box-sizing:border-box;width:calc(100% - 6px);min-width:0!important')); assert.ok(html.includes('  .lsw{position:relative;top:0}')); assert.ok(html.includes('.ap .rctl{display:grid;gap:10px;'))
+})

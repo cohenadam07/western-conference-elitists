@@ -24,11 +24,11 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .ap a:focus-visible,.ap button:focus-visible,.ap select:focus-visible,.ap summary:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 /* switches. The one between the lists stays put while the list slides under it */
 .lsw,.ap .seg{display:flex;padding:4px;border:0;border-radius:99px;overflow:visible}
-.lsw{position:sticky;top:calc(var(--wce-nav-h,0px) + 8px);z-index:5;-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
+.lsw{position:sticky;top:calc(var(--wce-nav-h,0px) + 8px);z-index:5;background:rgba(244,246,249,.95);-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
 .lsw a,.ap .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;padding:0 10px;border-radius:99px;color:var(--muted);font-size:14.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .lsw a:hover,.ap .seg button:hover{color:var(--sel);text-decoration:none}
 .lsw a[aria-current],.ap .seg button[aria-pressed="true"]{background:rgba(255,255,255,.86);color:var(--hue);font-weight:600;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgba(255,255,255,.7),0 3px 10px rgba(23,38,61,.18)}
-.ap .rctl{margin:12px 0 0}
+.ap .rctl{display:grid;gap:10px;margin:12px 0 0}
 .ap .seg{background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 8px 20px -12px rgba(23,38,61,.3)}
 .ap .seg button{flex:1 1 auto;min-height:40px;font-size:14px}
 /* the question */
@@ -260,13 +260,13 @@ b.in1{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
 /* a table of teams */
 .tt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}
 .tt th{padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--muted);text-align:left}
-.tt th.r{width:92px;text-align:right}.tt th:first-child{width:38px}
+.tt th.r{width:92px;text-align:center}.tt th:first-child{width:38px}
 .tt .th{min-height:40px;font-weight:600}
 .tt [aria-sort] .th{color:var(--hue);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .tt td{height:54px;padding:0;border-bottom:1px solid var(--line2)}
 .tt tr:last-child td{border-bottom:0}
-.tt td.r{text-align:right;font-family:var(--fig);font-size:15px;font-variant-numeric:tabular-nums}
-.tt td.rn{padding-right:12px;color:var(--muted)}
+.tt td.r{text-align:center;font-family:var(--fig);font-size:15px;font-variant-numeric:tabular-nums}
+.tt td.rn{padding-right:12px;text-align:right;color:var(--muted)}
 .tt .tm a{display:flex;align-items:center;gap:10px;min-height:44px;color:inherit}
 .tt .tm a>span:last-child{min-width:0}
 .tt .tm b{display:block;font-weight:600;line-height:1.2;overflow-wrap:anywhere}

@@ -53,3 +53,27 @@ Beyond what the defense does to everybody, the fifth hardest on centers was expe
 ## Left out, and why
 Shooters' percentages, ball handlers' assists, rebounds by position, stars: they repeat too little to show a reader. `study.py` tracks all ten kinds of player on ten stats; run it again each summer.
 Not on file: who guarded whom, so a double team and a good matchup look the same.
+
+## 4. Who beats them? (`beats.py`, `beats.json`, Dec 30, 2026)
+Adam: "is there anyone who plays better against them than their baseline". Game score, which already takes the opponent into account, against the average of a man's other nights: 15 finished
+seasons, 1,215,569 nights of 10 or more minutes.
+
+| When a man meets the same team again that season | first night | second night | beat his usual the second time |
+|---|---|---|---|
+| Men who beat their usual by 8 or more (4,355) | +9.7 | **+0.3** | 51% |
+| The same men on another night, against somebody else | +9.7 | +0.2 | 49% |
+
+Over all 270,502 repeat meetings the two nights go together at .03, and so do two nights against different teams (.04). The share of men who beat their usual against a team doesn't carry over from
+before Feb 1 to after either (-.03). **So nobody has a team's number.** The card shows the best nights as what happened, says so, and leads with the positions, which do hold up (section 1).
+
+## 5. Can a style beat a better team? (`styles.py`, `styles.json`, Dec 30, 2026)
+Adam: "So despite the Mavs being the better team, the pacers perfectly countered them." D1, 15 finished seasons. A leftover is the margin less what the two teams' strengths and the site said.
+
+| Question | Answer |
+|---|---|
+| Two teams meet twice (20,555 pairs): does the first leftover come back in the second? | No: -.08, where luck alone gives -.06 |
+| One rule for all: does style A do better than it should against style B? Every pair of ten styles, learned on 19,236 games, scored on 10,406 later ones | The miss goes from 11.279 points to 11.279. Nothing |
+| One team's own weakness (against pace, threes, size and so on), before Feb 1 and after | .02 or less, and nothing off the miss |
+
+The ten: pace, threes taken, two-point shooting, rebounding, free throws drawn, assists, turnovers forced, threes allowed, height, one-man team. So no "bad matchup" number is on the site. What was
+not tested, because it isn't on file for college: play types (ball screens, post-ups, isolation) and who guarded whom. The NBA has some of both, over seven-game series, and is the place to try again.

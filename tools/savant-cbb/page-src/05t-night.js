@@ -79,19 +79,41 @@ function slowCard(D,id,name){
   var r=D&&D.teams[id];if(!r)return '';
   var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
   var one=function(s,i){var v=r[s][1][i];return '<td class="r">'+chip(slPlace(D,id,function(t){return t[s][1][i];}),pcs(v))+'</td>';};
-  return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Against each player’s own usual, through '+esc(dateShort(D.through))+'</span></div>'
-    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
-    +'<table class="tbl slw"><thead><tr><th></th><th class="r">Points so far</th><th class="r">Points to expect</th><th class="r">Shots to expect</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
-    +'</tbody></table><p class="ctxnote">Darker is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. What to expect is pulled toward average, because a few nights are mostly luck. True shooting against them: '+pcs(r.ts[1])+' to expect, for every position. No defense we tested makes one position miss more than another.</p></section>';
+  return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Compared with what each player usually gets, through '+esc(dateShort(D.through))+'</span></div>'
+    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+' Red is a tougher defense than most of D1, blue is an easier one.</p>'
+    +'<table class="tbl slw"><thead><tr><th></th><th class="r">Scoring so far</th><th class="r">Scoring next game</th><th class="r">Shots taken next game</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
+    +'</tbody></table><p class="flw">'+slEx(r)+'</p><p class="ctxnote">Colors compare them with all '+Object.keys(D.teams).length+' D1 teams. Next game is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
+}
+/* one cell said in words, for the position they are expected to hold down most */
+function slEx(r){
+  var i=r.pts[1].indexOf(Math.min.apply(null,r.pts[1])),a=Math.round(r.pts[1][i]),b=Math.round(r.fga[1][i]),w=function(v,n){return v?Math.abs(v)+'% '+(v<0?'fewer':'more')+' '+n:'about as many '+n;};
+  return 'How to read it: the next '+SLW[i].toLowerCase().slice(0,-1)+' they play should score '+w(a,'points')+' than he usually does, on '+w(b,'shots')+', for the same minutes.';
+}
+/* ---------- who beats them ---------- */
+/* Adam, Dec 30, 2026: "Same idea but the reverse, is there anyone who plays better against them than their baseline". Positions from the same forecast as the
+   card above; the men are what happened (next_matchups.py beaters). A big night against a team says nothing about the next one (research/cbb-next/matchups/beats.py). */
+function beatSay(r){
+  var hi=Math.round(Math.max.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===hi;});
+  return hi>2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(hi)+' next game.':'<b>No position does.</b> We expect '+(hi<-2?'every kind of player to score less than usual against them':'nobody to score much more than usual against them')+'.';
+}
+function beatCard(D,id,name,sn,d,byId){
+  var r=D&&D.teams[id];if(!r||!r.up||!r.up[1])return '';var K={};D.best.forEach(function(c,i){K[c]=i;});
+  var L=r.best.filter(function(b){return byId[b[K.player_id]]!=null;}),pc=Math.round(100*r.up[0]/r.up[1]);
+  return '<section class="card full" id="beat"><div class="hd"><h2>Who beats them?<wce-why k="cbb.beat"></wce-why></h2><span class="meta keep">Compared with what each player usually does, through '+esc(dateShort(D.through))+'</span></div><p class="flw">'+beatSay(r)+'</p>'
+    +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'<small>Left: his usual game score. Right: that night.</small></h3><ol class="prk btl">'+L.map(function(b,i){
+      var p=d.players[byId[b[K.player_id]]],w=b[K.team_pts]>b[K.opp_pts];
+      return listRow({href:'#night-'+esc(sn)+'/'+esc(b[K.gid])+'/'+esc(p[C.id]),rk:i+1,pic:photo(p),name:p[C.name],meta:'<span class="gln">'+b[K.pts]+' pts, '+b[K.reb]+' reb, '+b[K.ast]+' ast</span>'+esc(tname(b[K.team_id]))+' '+(w?'won':'lost')+' '+b[K.team_pts]+'–'+b[K.opp_pts]+', '+esc(dateShort(b[K.date])),v:jump(num(b[K.usual]).replace('-','−'),num(b[K.score]).replace('-','−'),clamp(50+5*(b[K.score]-b[K.usual]),1,99))},sn);
+    }).join('')+'</ol>':empty('Nobody has beaten his usual against them yet.'))
+    +'<p class="flw"><b>A big night doesn’t mean he has their number.</b> Over 15 seasons, men who had one were back to about their usual the next time the teams met.</p><p class="ctxnote">Game score is points better than an average D1 player that night, adjusted for the opponent. His usual is the average of his other games against D1 teams this season. He needs eight games, and 10 minutes that night. All together, men beat their own usual on '+pc+'% of nights against them ('+r.up[0]+' of '+r.up[1]+'). For the average D1 team it is '+Math.round(D.up)+'%.</p></section>';
 }
 function slowLine(D,g,pos){
   var i=['Guard','Wing','Forward','Center'].indexOf(pos),r=D&&D.teams[String(g.opp)];if(!r||i<0||r.pts[0][i]==null)return '';
-  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. About <b>'+pcs(r.pts[1][i])+'</b> is what to expect.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
+  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. Our forecast for the next one: <b>'+pcs(r.pts[1][i])+'</b>.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
 }
 function upAgainst(tb,g,D,pos){
   var r=tb.teams.filter(function(t){return String(t.id)===String(g.opp);})[0];if(!r)return '';
   var R=[['adjd','Defense overall'],['oefg','Making teams miss'],['otov','Forcing turnovers'],['oorb','Keeping teams off the offensive glass'],['oftr','Not fouling']].map(function(q){var x=teamPlaces(tb,q[0])(r);return x?'<div><span>'+q[1]+'</span><b>'+chip(clamp(100-100*(x.rank-.5)/x.of,1,99),ord(x.rank))+'</b></div>':'';}).join('');
-  return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Darker is a harder night.</p><div class="kv2 one">'+R+'</div>'+slowLine(D,g,pos)+'</section>';
+  return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Red is a better defense, so a harder night.</p><div class="kv2 one">'+R+'</div>'+slowLine(D,g,pos)+'</section>';
 }
 /* ---------- what he has won ---------- */
 /* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the

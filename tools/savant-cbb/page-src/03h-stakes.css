@@ -8,7 +8,7 @@
 .wb .on span{font-weight:700;color:var(--text)}
 .bg small,.ptc+.tbl small{display:block;font-size:13px;color:var(--muted)}
 .gm{padding:12px 0}
-.gt{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px 62px;gap:12px;align-items:center;min-height:48px;text-align:right;font-variant-numeric:tabular-nums}
+.gt{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px 62px;gap:12px;align-items:center;min-height:48px;text-align:center;font-variant-numeric:tabular-nums}
 .gt>:first-child{text-align:left}.gt .hc{min-width:54px}
 .gt.gh{min-height:26px;font-size:13px;color:var(--muted)}.gt.gh>:first-child{font-weight:600;color:var(--text)}
 .gt .tm{display:flex;align-items:center;gap:12px;min-height:48px;color:inherit;text-decoration:none}
@@ -35,7 +35,7 @@
   .rw th.r{width:96px;white-space:normal;line-height:1.2}
 }
 
-@media (max-width:760px){.tt .th{white-space:normal;line-height:1.35;text-align:right;text-underline-offset:3px!important}.tt.c3 th.r{width:58px;padding-left:4px}.tt.c3 th:first-child.r{width:28px;padding-left:0}}
+@media (max-width:760px){.tt .th{white-space:normal;line-height:1.35;text-underline-offset:3px!important}.tt.c3 th.r{width:58px}.tt.c3 th:first-child.r{width:28px}}
 
 /* how a game was won (05l-game.js) */
 .ghd .gsd{display:flex;align-items:center;gap:10px;min-height:44px;color:inherit;font-size:22px;letter-spacing:-.02em}.ghd .gsd strong{margin-left:auto;font-family:var(--fig);font-size:28px}.ghd .gsd .l{color:var(--muted);font-weight:500}.ghd p{margin-top:6px}

@@ -8,6 +8,9 @@ research/cbb-next/matchups/fit.py on 2009-10 to 2020-21 and tested on the five s
 
 What held up, and so what is in the file (research/cbb-next/matchups/RESULTS.md): a defense does change WHO shoots against it, by position, and some of
 who scores. What did not, and so is not here: making one kind of player miss. A center who shot badly against a team says nothing about the next one.
+
+Who beats them (beaters): the best nights against a team this season next to each man's own usual, in game score. What happened, not a forecast: a man who
+had a big night against a team did no better than against anybody else the next time they met (research/cbb-next/matchups/beats.py).
 """
 import next_data as D                       # first: it keeps numpy to one thread
 import numpy as np
@@ -16,6 +19,7 @@ import pandas as pd
 POS = ["Guard", "Wing", "Forward", "Center"]
 STATS = {"fga": "fga", "pts": "pts"}                                 # counted for every 40 minutes; ts is of the shots and trips he takes
 LEAST_MIN, LEAST_GAMES, LEAST_AGAINST = 10, 8, 5                     # a night, a usual, a defense
+BEST = ["player_id", "team_id", "gid", "date", "score", "usual", "pts", "reb", "ast", "team_pts", "opp_pts"]
 
 
 def tries(p):
@@ -69,7 +73,21 @@ def by_position(p, stat, F, rows=None, kt=0.):
     return np.divide(np.bincount(c, w * y, len(op) * 4).reshape(-1, 4) + k, n + k, out=np.ones(n.shape), where=n + k > 0), n
 
 
-def docs(season, through):
+def beaters(g):
+    """g: next_refresh.scores(). -> {defense: {up: [nights a man beat his usual, nights], best: his five best, a man once}}, and D1's share.
+    His usual is the average of his other games against D1 teams, as on his page for one game."""
+    k = g.groupby("player_id").score
+    n = k.transform("size")
+    g = g.assign(usual=(k.transform("sum") - g.score) / (n - 1).clip(lower=1))[(n >= LEAST_GAMES) & (g["min"] >= LEAST_MIN)]
+    g = g.assign(gap=g.score - g.usual, date=g.date.dt.strftime("%Y-%m-%d")).sort_values(["gap", "gid", "player_id"], ascending=[False, True, True])
+    out = {}
+    for o, q in g.groupby("opponent_id"):
+        b = q[q.gap > 0].drop_duplicates("player_id").head(5)
+        out[o] = dict(up=[int((q.gap > 0).sum()), len(q)], best=[[r[c] if isinstance(r[c], str) else round(float(r[c]), 1) if c in ("score", "usual") else int(r[c]) for c in BEST] for r in b.to_dict("records")])
+    return out, round(100 * float((g.gap > 0).mean()), 1)
+
+
+def docs(season, through, g):
     k, p = D.frozen("matchups"), panel(season)
     ids, teams = p.opponent_id.factorize()[1], set(D.teams(season).id)
     games = p.groupby("opponent_id").gid.nunique()
@@ -88,9 +106,12 @@ def docs(season, through):
                 r["ts"] = [round(100 * (float(v) - 1), 1) for v in (raw[1][i], F[1][i])]
             else:                                                                       # so far, and what to expect; both with what it does to everybody in
                 r[s] = [[round(100 * (float(a * b) - 1), 1) if m > 0 else None for a, b, m in zip([raw[1][i]] * 4, t_raw[i], n[i])], [round(100 * (float(F[1][i] * b) - 1), 1) for b in t[i]]]
+    beat, up = beaters(g)
+    for o, r in out.items():
+        r |= beat[o]
     rows = {q: (p.pos == q).values for q in POS}
     usual = {s: [round(40 * float(value(p, s)[0][m] @ value(p, s)[1][m] / value(p, s)[1][m].sum()), 1) for m in rows.values()] for s in STATS}
-    return {"matchups": dict(through=through, pos=POS, usual=usual, men=int(p.player_id.nunique()), nights=len(p), teams=dict(sorted(out.items())))}
+    return {"matchups": dict(through=through, pos=POS, usual=usual, up=up, best=BEST, men=int(p.player_id.nunique()), nights=len(p), teams=dict(sorted(out.items())))}
 
 
 def gate(d, old, now):
@@ -106,6 +127,12 @@ def gate(d, old, now):
         a, b = (np.array([[np.nan if v is None else v for v in r[s][j]] for r in T.values()], float) for j in (0, 1))
         want(np.nanmax(np.abs(b)) <= 60 and np.abs(np.nanmean(b)) <= 3, f"{s}: what to expect runs {np.nanmean(b):.1f}% on average and to {np.nanmax(np.abs(b)):.0f}%")
         want(np.nanstd(b) < np.nanstd(a), f"{s}: what to expect is wilder than what happened")
+    want(43 <= d["up"] <= 52, f"{d['up']}% of nights beat a man's usual: about 48% do")
+    for r in T.values():
+        gap = [b[4] - b[5] for b in r["best"]]
+        if not (0 <= r["up"][0] <= r["up"][1] and len(gap) == len({b[0] for b in r["best"]}) == min(5, len(gap)) and all(x >= -.1 for x in gap) and all(x >= y - .11 for x, y in zip(gap, gap[1:]))):
+            want(False, "the best nights against a team are out of order")
+            break
     if old:
         want(d["nights"] >= .99 * old["nights"], f"{d['nights']} nights, down from {old['nights']}")
     return bad

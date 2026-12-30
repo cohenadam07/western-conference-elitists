@@ -533,6 +533,14 @@ class Morning(unittest.TestCase):
                 self.assertEqual(len(r[s][1]), 4)
         cut = {t: v for t, v in list(d["teams"].items())[:200]}
         wild = {t: v | {"pts": [v["pts"][0], [90.] * 4]} for t, v in d["teams"].items()}
+        # who beats them: one man's best night against a team, next to his other nights, and nobody twice
+        g = pd.DataFrame([dict(player_id="a", team_id="1", opponent_id=str(k % 3 + 2), gid=str(k), date=pd.Timestamp("2026-12-01") + pd.Timedelta(days=k), score=float([1, 2, 3, 2, 1, 2, 9, 4][k]), min=20 if k != 7 else 9, pts=k, reb=0, ast=0, team_pts=70, opp_pts=60) for k in range(8)]
+                         + [dict(player_id="b", team_id="1", opponent_id="2", gid=str(k), date=pd.Timestamp("2026-12-01"), score=30., min=30, pts=1, reb=0, ast=0, team_pts=70, opp_pts=60) for k in range(7)])
+        got, up = X.beaters(g)
+        self.assertEqual(got["2"]["best"], [["a", "1", "6", "2026-12-07", 9.0, 2.1, 6, 0, 0, 70, 60]])          # 15 / 7; his 9 minutes on the 8th and b's seven games don't count
+        self.assertEqual((got["2"]["up"], up), ([1, 3], round(100 / 7, 1)))                                      # the 3 against team 4 is exactly his usual, so not over it
+        swap = {t: v | {"best": v["best"][::-1]} for t, v in d["teams"].items()}
+        self.assertTrue(X.gate(d | {"teams": swap}, d, now) and X.gate(d | {"up": 60}, d, now))
         for bad in (d | {"teams": cut}, d | {"teams": wild}, d | {"nights": d["nights"] // 2}, d | {"teams": d["teams"] | {"0": next(iter(d["teams"].values()))}}):
             self.assertTrue(X.gate(bad, d, now))
 

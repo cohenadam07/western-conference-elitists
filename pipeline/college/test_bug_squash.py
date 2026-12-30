@@ -28,6 +28,21 @@ class B53(unittest.TestCase):
         self.assertEqual(got["5106208"], 22.3)        # a year older than 2024-25, as of 2025-26: 23.3 this season
         self.assertEqual(got["5243155"], 20.3)
 
+    def test_a_ranked_recruit_keeps_his_ranking(self):
+        import identity as I
+        keep = I.OUT
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                I.OUT = d
+                json.dump({"4684301": {"rec": {"rank": 50, "stars": 4}}, "1": {"rec": {"rank": 9, "stars": 5}}}, open(os.path.join(d, "2023-24.json"), "w"))
+                json.dump({"4684301": {"rec": None}, "1": {"rec": {"rank": 8, "stars": 5}}, "2": {"rec": None}}, open(os.path.join(d, "2025-26.json"), "w"))
+                got = I.last_recs("2026-27")
+            finally:
+                I.OUT = keep
+        self.assertEqual({e: r["rank"] for e, r in got.items()}, {"4684301": 50, "1": 8})     # the newest one on file; a man without one gets none
+        import inspect
+        self.assertIn("prev_rec.get(e) if not r", inspect.getsource(I.build))
+
     def test_a_pull_with_no_birthdates_keeps_the_last_copy(self):
         import torvik as T
         keep = (T.DIR, T.parse, T.urllib.request.urlopen, T.GAP)

@@ -3,7 +3,7 @@
    dynamic". Every page opened is a stop on a trail: how far down it was, the menus that cut its list, the rows that were open. The pill at
    the top of a page goes to the last stop that was somewhere else, and the browser's own Back and Forward restore a stop the same way.
    The trail lives in this tab, so a reload or a trip to another page of the site does not lose it. */
-var TRAIL=[],stop=-1,CUTS=['season','rkey','rpos','rcls','rconf','lstat','lmin','rmore','tsort','tconf','tmore','mview','mwho','msort','gview','pkind','bview','wsn','kview','shv','rfresh','rclass','trl'];
+var TRAIL=[],stop=-1,CUTS=['season','rkey','rpos','rcls','rconf','lstat','lmin','rmore','tsort','tconf','tmore','mview','mwho','msort','gview','gyear','pkind','bview','wsn','kview','shv','rfresh','rclass','trl'];
 try{TRAIL=JSON.parse(sessionStorage.getItem('cbb-trail'))||[];}catch(e){TRAIL=[];}
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* what the page being left looked like */

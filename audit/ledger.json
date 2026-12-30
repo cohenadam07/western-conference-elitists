@@ -3415,6 +3415,60 @@
    "bugs": [
     "Dec 30, 2026, in the study only: with a flat number for what a defense does to all, every center looked good against teams that take threes away. Fixed: a share of his usual"
    ]
+  },
+  {
+   "id": "cbb.next.beat (CBB Savant: Who beats them?)",
+   "definition": "The best nights against a team this season, one a man: his game score that night less his usual, the average of his other games against D1 teams. The positions at the top are cbb.next.slow's forecast. The share: nights on which a man beat his usual, of all against them",
+   "covers": "the season in progress: nights of 10+ minutes against D1 teams by men with 8 games, against defenses with 5 games",
+   "inputs": "next_refresh.scores (cbb.next.game: box lines, opponent, site), through pipeline/college/next_matchups.py beaters",
+   "second_calc": "tools/savant-cbb/nights.mjs works every night out again from the team files with the page's own game score: 1,825 nights, .05 apart at most, points, rebounds and assists the same",
+   "totals": "the share over D1 is 47.9% of nights, and 47.5% over 15 finished seasons",
+   "cases": "a made-up man with eight games, by hand (test_next.py test_matchups); Hamad Mousa, 30 points for Cal Poly at Arizona, Nov 5, 2026",
+   "outside": "not a forecast, and the card says so: 4,355 men who beat their usual by 8 or more were .3 over it the next time they met that team, .2 against another (research/cbb-next/matchups/RESULTS.md, 4)",
+   "gate": "next_matchups.py gate: the share between 43 and 52%, the nights in order, a man once; a failure keeps the last good files and turns cbb-next red",
+   "checks": [
+    "pipeline/college/test_next.py",
+    "tools/savant-cbb/nights.mjs"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
+   "id": "cbb.next.game_years (CBB Savant: Best games by year)",
+   "definition": "The 100 best game scores of one finished season, and the 40 best from its postseason games",
+   "covers": "2009-10 to 2025-26 (2011-12 and 2012-13 are not tracked; 2019-20 has no postseason games on file)",
+   "inputs": "next_refresh.best_of: the same scores as cbb.next.game",
+   "second_calc": "tools/savant-cbb/next.mjs: every game that is also on the list of all seasons, made by other code, is the same row in the same order",
+   "totals": "100 a season, sorted, a man and game once",
+   "cases": "Jimmer Fredette, 49 points and 9 assists, Dec 28, 2009; Ja Morant, 40, 11 assists and 5 steals, Jan 19, 2019",
+   "outside": "box scores as ESPN has them",
+   "gate": "made once a year (--best); next.mjs fails when a finished season has no file",
+   "checks": [
+    "tools/savant-cbb/next.mjs"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
+   "id": "cbb.ranks (CBB Savant: Recruiting, where our own list has none)",
+   "definition": "Where a man ranked out of high school: his ranking in an earlier season here, or ESPN's, named as ESPN's. Without either, the page says he was never ranked only for classes both lists cover (2021 on); before that it says our list doesn't have him",
+   "covers": "165 men who have played since 2020-21: 21 from our earlier files, 120 ranked by ESPN, 24 graded only",
+   "inputs": "public/cbb/s/<season>.json; ESPN's public list of recruits, classes 2021 to 2026 (pipeline/college/next_ranks.py). It changes no rating",
+   "second_calc": "on the 1,169 men both lists rank, the two are 16 places apart in the middle",
+   "totals": "in 2026-27, 1,287 men ranked on our list and 117 more here, of 5,231",
+   "cases": "Mark Mitchell No. 20 and Tre White No. 50 of 2022, Bryson Tiller No. 29 of 2024 (ESPN)",
+   "outside": "ESPN",
+   "gate": "next_ranks.py gate: 500 men on both lists and no more than 25 places apart in the middle, every rank, grade and class in range",
+   "checks": [
+    "tools/savant-cbb/next.mjs",
+    "pipeline/college/test_bug_squash.py"
+   ],
+   "bugs": [
+    "B627: 21 men lost their ranking in 2026-27, because the source had given them a new id",
+    "Dec 30, 2026: ESPN gives junior college men a rank of 1 or 2; left out"
+   ]
   }
   ]
 }

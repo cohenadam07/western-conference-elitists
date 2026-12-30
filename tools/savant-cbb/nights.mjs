@@ -125,9 +125,35 @@ test('what to expect is never wilder than what happened, and the card says so in
   const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')), F = new Function('clamp', src + ';return {pcs:pcs,slWord:slWord,slPlace:slPlace}')((v, a, b) => Math.max(a, Math.min(b, v)))
   assert.deepEqual([F.pcs(-13.3), F.pcs(4.2), F.pcs(-0.2), F.slWord(-29.7), F.slWord(3), F.slWord(0.3)], ['−13%', '+4%', '0%', '30% less than usual', '3% more than usual', 'about their usual'])
   const T = Object.keys(D.teams), f = (t) => t.pts[1][3], hard = T.reduce((a, b) => (f(D.teams[b]) < f(D.teams[a]) ? b : a)), easy = T.reduce((a, b) => (f(D.teams[b]) > f(D.teams[a]) ? b : a))
-  assert.ok(F.slPlace(D, hard, f) > 99 - 1 && F.slPlace(D, easy, f) < 2, 'the hardest is darkest')
+  assert.ok(F.slPlace(D, hard, f) > 99 - 1 && F.slPlace(D, easy, f) < 2, 'the hardest is reddest')
   for (const t of T) assert.ok(D.teams[t].n.every(Number.isInteger) && D.teams[t].games >= 5)
   assert.ok(html.includes('No defense we tested makes one position miss more than another'))
+})
+
+/* ---------- who beats them ---------- */
+test('the best nights against each team, worked out again here from every team’s box scores', () => {
+  const D = read('next/matchups'), K = Object.fromEntries(D.best.map((c, i) => [c, i])), R = read('next/wild-' + current).rate, tb = read('teams/' + current).teams, by = {}, box = {}
+  for (const t of tb) {
+    const T = read(`t/${current}/${t.id}`), S = M.gameScores(R, tb, T)
+    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]); for (const g of logOf(T, ix)) { const s = S[g.gid]?.[id]; if (s != null) (by[id] ||= []).push({ id, s, g, opp: String(g.opp), team: String(t.id) }) } }
+  }
+  const vs = {}; for (const L of Object.values(by)) if (L.length >= 8) { const sum = L.reduce((a, x) => a + x.s, 0); for (const x of L) if (x.g.min >= 10) { x.usual = (sum - x.s) / (L.length - 1); x.gap = x.s - x.usual; (vs[x.opp] ||= []).push(x) } }
+  let n = 0, off = 0, up = 0, all = 0
+  for (const [t, r] of Object.entries(D.teams)) {
+    const V = vs[t] || []; near(V.length, r.up[1], 3, t); near(V.filter((x) => x.gap > 0).length, r.up[0], 4, t); up += r.up[0]; all += r.up[1]
+    assert.equal(new Set(r.best.map((b) => b[0])).size, r.best.length)
+    const top = Math.max(...V.map((x) => x.gap)); if (r.best.length) near(r.best[0][K.score] - r.best[0][K.usual], top, 0.8, t)
+    for (const b of r.best) { const x = V.find((q) => q.id === b[K.player_id] && String(q.g.gid) === b[K.gid]); assert.ok(x, `${t} ${b[0]}`); n++; off = Math.max(off, Math.abs(x.s - b[K.score]), Math.abs(x.usual - b[K.usual])); assert.deepEqual([x.g.pts, x.g.reb, x.g.ast, x.team], [b[K.pts], b[K.reb], b[K.ast], b[K.team_id]]) }
+  }
+  assert.ok(n > 1500 && off < 0.6, `${n} nights, ${off.toFixed(2)} apart at most`); near(100 * up / all, D.up, 0.6); console.log(`${n} nights, ${off.toFixed(2)} apart at most`)
+})
+
+test('who beats them: the card leads with the positions, and never sells one big night as a pattern', () => {
+  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')) + fn('beatSay') + fn('slEx'), F = new Function('clamp', 'acAnd', src + ';return {beatSay,slEx}')((v) => v, (L) => L.join(' and '))
+  const r = (pts, fga = [0, 0, 0, 0]) => ({ pts: [[], pts], fga: [[], fga] })
+  assert.match(F.beatSay(r([-8, -6, -4, -9])), /No position does.*every kind of player to score less/); assert.match(F.beatSay(r([-1, 1, 0, 2])), /nobody to score much more/); assert.match(F.beatSay(r([1, 2, 3, 7.4])), /Mostly centers\..*7% more than usual/)
+  assert.equal(F.slEx(r([-8, -6, -4, -9], [8, 7, 12, 2])), 'How to read it: the next center they play should score 9% fewer points than he usually does, on 2% more shots, for the same minutes.')
+  assert.ok(html.includes('A big night doesn’t mean he has their number'))
 })
 
 /* ---------- what he has won ---------- */

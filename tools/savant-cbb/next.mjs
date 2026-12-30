@@ -86,6 +86,51 @@ test('best games: known box scores, in order, and the same game reads the same o
   assert.ok(D.season.every((r) => g(r, 'season') === current))
 })
 
+/* Adam, Dec 30, 2026: "can we have a filter to look by year?" */
+test('best games by year: every finished season has its list, and it holds that season’s part of the lists of all seasons', () => {
+  const D = read('next/best-games'), K = cols(D), key = (r) => r[K.gid] + '/' + r[K.player_id], past = read('index').seasons.map((s) => s.season).filter((s) => s !== current)
+  assert.ok(past.length >= 15); let shared = 0
+  for (const s of past) {
+    const Y = read('next/best-games-of-' + s); assert.equal(Y.season, s); assert.deepEqual(Y.cols, D.cols); assert.equal(Y.all.length, 100); assert.ok(Y.scored > 40000, s)
+    if (s === '2019-20') assert.equal(Y.march.length, 0, 'the season the pandemic stopped')
+    for (const L of s === '2019-20' ? [Y.all] : [Y.all, Y.march]) { assert.ok(L.length >= 30 && L.every((r, i) => r[K.season] === s && (!i || r[K.score] <= L[i - 1][K.score])), s); assert.equal(new Set(L.map(key)).size, L.length) }
+    for (const [all, mine] of [[D.all, Y.all], [D.march, Y.march]]) for (const r of all.filter((x) => x[K.season] === s)) { shared++; assert.deepEqual(mine.find((x) => key(x) === key(r)), r, s) }
+  }
+  assert.ok(shared >= 130, `${shared} games on both`)
+  const best = read('next/best-games-of-2009-10').all.find((r) => r[K.player] === 'Jimmer Fredette' && r[K.date] === '2009-12-28'); assert.deepEqual([best[K.pts], best[K.ast]], [49, 9])
+  assert.ok(html.includes("pick('gyear','Season'") && html.includes("if(id==='gyear')"))
+})
+
+/* Adam, Dec 30, 2026: "usually blue for us implies not good. Let's make them red for good and blue for bad (compared to the rest)" */
+test('odds are colored by where they stand among the rest: the same text has the same color, more is redder, and the middle is gray', () => {
+  const F = new Function(html.slice(html.indexOf('\nfunction among('), html.indexOf('\n/* a chance after a win or a loss')) + ';return among')(), t = (v) => (v >= 99.5 ? '>99%' : v < 0.5 ? '<1%' : Math.round(v) + '%'), D = read('next/march'), K = cols(D)
+  for (const k of ['in', 's16', 'f4', 'title']) {
+    const V = D.rows.map((r) => r[K[k]]), at = F(V, t), P = [...V].sort((a, b) => a - b).map(at)
+    P.forEach((p, i) => assert.ok(p > 0 && p < 100 && (!i || p >= P[i - 1]), k)); near(P.reduce((a, b) => a + b, 0) / P.length, 50, 0.01, k); assert.equal(at(0.1), at(0.4))
+    assert.ok(at(Math.max(...V)) > 98)
+  }
+  assert.ok(!html.includes('rgba(28,78,134,\'+(0.05')); assert.ok(!/[Dd]arker/.test(html.slice(html.indexOf('/* ---------- March odds'), html.indexOf('/* ---------- what he has won'))))
+})
+
+test('the top 25 recruits: the number on the left is his ranking, so a missing man cannot push the rest up', () => {
+  assert.ok(html.includes("rk:f==='top'?q:i+1") && html.includes('class="lgn"')); assert.ok(!html.includes('Not here, because they haven’t played'))
+})
+
+test('recruiting: a man our list left out is looked up in ESPN’s, and nobody is called unranked when it is our list that falls short', () => {
+  const R = read('next/ranks'), d = read('s/' + current), K = cols(d), by = new Map(d.players.map((p) => [String(p[K.id]), p]))
+  const men = Object.entries(R.men), here = men.filter(([id]) => by.has(id))
+  assert.ok(here.length >= 60, `${here.length}`); for (const [id, v] of men) assert.ok(v[4] === 'file' ? v[0] > 0 : v[2] >= 60 && v[2] <= 100 && v[3] >= R.first, id)
+  /* Mark Mitchell No. 20 of 2022 and Tre White No. 50, as in their earlier seasons here; Bryson Tiller No. 29 of 2024 by ESPN */
+  const of = (n) => men.find(([id]) => by.get(id)?.[K.name] === n)?.[1]; assert.equal(of('Bryson Tiller')?.[0], 29)
+  for (const [n, k] of [['Mark Mitchell Jr.', 20], ['Tre White', 50]]) assert.ok(of(n)?.[0] === k || [...by.values()].find((p) => p[K.name] === n)[K.recruit_rank] === k, n)
+  const C = { id: 0, rrank: 1, stars: 2, cls: 3, home: 4 }, line = new Function('C', html.slice(html.indexOf('\nfunction rankLine('), html.indexOf('\n/* the positions he really plays')) + ';return rankLine')(C), Z = { first: 2021, men: { a: [64, 0, 86, 2026, 'espn'], b: [0, 0, 79, 2025, 'espn'], c: [20, 5, 0, 0, 'file'] } }
+  const say = (id, rank, stars, cls, home, sn = '2026-27', r = Z) => line([id, rank, stars, cls, home], sn, r)
+  assert.equal(say('x', 3, 5, 'Fr', 'Miami, FL'), '5-star, No. 3 in class'); assert.equal(say('a', null, null, 'Fr', 'Miami, FL'), 'No. 64 in class, by ESPN'); assert.equal(say('c', null, null, 'Sr', 'Miami, FL'), '5-star, No. 20 in class')
+  assert.equal(say('b', null, null, 'So', 'Miami, FL'), 'Not ranked. ESPN graded him 79 of 100'); assert.equal(say('x', null, null, 'Jr', 'Miami, FL'), 'Never ranked out of high school')
+  for (const h of ['Kaunas, Lithuania', 'Melbourne, VIC', 'Finland']) assert.match(say('x', null, null, 'Jr', h), /^Not ranked\. The lists are mostly U\.S\./, h)
+  assert.equal(say('x', null, null, 'Sr', 'Miami, FL', '2009-10'), 'We don’t have rankings for his class'); assert.equal(say('x', null, null, 'So', 'Miami, FL', '2015-16'), 'Not ranked in the list we have'); assert.equal(say('x', null, null, null, 'Miami, FL', '2026-27', null), 'Not ranked in the list we have')
+})
+
 test('NBA chances: sticking is never likelier than playing, and next season sits inside its band', () => {
   const D = read('next/players'), men = Object.entries(D.players), ids = new Set(read('s/' + current).players.map((p) => p[0]))
   assert.equal(D.season, current)
@@ -162,7 +207,7 @@ const page = (from, to, args, ret) => new Function(...args, html.slice(html.inde
 
 test('wins needed on a team page: a team that is in, or out, at every likely total gets a sentence, not a row of the same bar, and a lone card takes the row', () => {
   const W = read('next/wins'), B = read('next/big-games')
-  const fn = new Function('esc', 'dateShort', 'teamLink', 'chip', 'pctTxt', html.slice(html.indexOf('function winsSay('), html.indexOf('\n/* Big games: how far one night')) + '\nreturn needOf')(String, String, String, (v, t) => t, (v) => v >= 99.5 ? '>99%' : v < 0.5 ? '<1%' : Math.round(v) + '%')
+  const fn = new Function('esc', 'dateShort', 'teamLink', 'chip', 'pctTxt', 'moved', 'clamp', 'col', html.slice(html.indexOf('function winsSay('), html.indexOf('\n/* Big games: how far one night')) + '\nreturn needOf')(String, String, String, (v, t) => t, (v) => v >= 99.5 ? '>99%' : v < 0.5 ? '<1%' : Math.round(v) + '%', () => 50, (v) => v, () => 'red')
   let sure = 0, bars = 0
   for (const id of Object.keys(W.teams)) {
     const h = fn(W, B, { id, name: 'X' }, W.season); if (!h) continue

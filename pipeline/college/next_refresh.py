@@ -95,6 +95,13 @@ def best_games(season, g):
                 all=top(old["all"] + rows(best(g, 100), season), 100), march=top(old["march"] + rows(best(g[g.postseason == 1], 50), season), 50), scored=old["scored"] + len(g))
 
 
+def best_of(season):
+    """A finished season's best nights, for the year menu: the top 100, and the top 40 from the postseason. Made once, like made-<season>."""
+    g = scores(season)
+    tidy = lambda q: [r[:-1] + [round(r[-1], 1)] for r in rows(q, season)]      # noqa: E731
+    return dict(season=season, cols=GAME, all=tidy(best(g, 100)), march=tidy(best(g[g.postseason == 1], 40)), scored=len(g))
+
+
 def windows(g, t, after=False):
     """Each man's average before his last five games and in them, through his first t (after: and in the five that followed)."""
     a = g[g.n >= t + (5 if after else 0)]
@@ -562,7 +569,7 @@ def build(season, today, sched, sims=M.SIMS):
     hold = min(first or "9", f"{D.year(season) + 1}-{HOLD}")
     facts, parts = roster(season)
     before = g[g.postseason == 0]
-    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through), **W.docs(season, through, rate(g)), **X.docs(season, through)}
+    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through), **W.docs(season, through, rate(g)), **X.docs(season, through, g)}
     if today.isoformat() >= hold:
         held = f"March odds, wins needed and biggest games held since {hold}: league tournaments"
     else:
@@ -571,7 +578,7 @@ def build(season, today, sched, sims=M.SIMS):
 
 
 def name(f, season):
-    return (f"{f}-{season}" if f in ("made", "wild") else f) + ".json.gz"
+    return (f"{f}-{season}" if f in ("made", "wild", "best-games-of") else f) + ".json.gz"
 
 
 def publish(new, out, season):
@@ -604,6 +611,11 @@ def run(season, today, sched=None, out=D.OUT, old=None, sims=M.SIMS):
 
 
 def main(a):
+    if "--best" in a:                                                           # and its best games, the same day
+        s = a[a.index("--best") + 1]
+        if s >= D.NOW:
+            raise SystemExit(f"best: {s} is not over")
+        return publish({"best-games-of": best_of(s)}, a[a.index("--out") + 1] if "--out" in a else D.OUT, s)
     if "--made" in a:                                                           # a finished season's made file, once a year
         s = a[a.index("--made") + 1]
         return publish({"made": made(s, *roster(s))}, a[a.index("--out") + 1] if "--out" in a else D.OUT, s)
