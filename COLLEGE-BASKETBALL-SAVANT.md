@@ -349,6 +349,9 @@ made and taken, and the miss of the team ratings alone over every game and over 
 refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
 until 100 locked games are graded, then on the record, and never adds the two together.
 
+ESPN corrects box scores days or weeks later. Every refresh grades the locked games again from today's files, and makes the replay
+again when one of its games no longer has the season file's score, line or threes (`outdated`, B622).
+
 
 - Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
   locked row are counted and said too.
