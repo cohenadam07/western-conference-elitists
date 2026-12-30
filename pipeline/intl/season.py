@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from intl import config as C  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import rebuild as R  # noqa: E402
+from intl.sources import aba  # noqa: E402
 from intl.sources import euroleague as el  # noqa: E402
 
 OUT = os.environ.get("INTL_OUT") or os.path.expanduser("~/Basketball-Savant/out/intl")
@@ -39,7 +40,7 @@ GATES = {"box": 0.99, "five": 0.95, "minutes": 0.95, "shotfile": 0.99, "team_min
 GAME_FIVE = 0.98
 GAME_MINUTES = 0.90
 
-ADAPTERS = {"euroleague": el}
+ADAPTERS = {"euroleague": el, "aba": aba}
 
 
 def source_games(league, lbl):

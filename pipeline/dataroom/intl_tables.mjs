@@ -253,24 +253,24 @@ function readMovers() {
 }
 
 // ---- definitions ---------------------------------------------------------------------------------
-const SRC = 'International Savant (WCE), from EuroLeague\'s public game data (box score, play-by-play, shot locations); derived numbers only'
+const SRC = 'International Savant (WCE), from each league\'s public game data (EuroLeague\'s engine: box score, play-by-play, shot locations; the ABA League\'s game pages: box score, play-by-play, no shot locations); derived numbers only'
 const def = (definition, unit, first_season, caveat = null, source = SRC) => ({ definition, unit, source, first_season, ...(caveat ? { caveat } : {}) })
 // "EuroLeague 2000-01, EuroCup 2002-03": each league's first season of a data family, from the index.
 const firsts = (field) => leagues().map((L) => `${L.name} ${L[field] || '?'}`).join(', ')
 const NOT_BETTING = 'Not for betting: Sportradar holds EuroLeague betting-data rights through 2031, and nothing from International Savant may feed a betting feature.'
-const JOIN = 'Ids: player_id is International Savant\'s ("el" + EuroLeague\'s person code), team a club code that can repeat across leagues, so join on league, season and the id.'
+const JOIN = 'Ids: player_id is International Savant\'s ("el" + EuroLeague\'s person code; "ab" + the ABA League\'s for a man only there), team a club code that can repeat across leagues, so join on league, season and the id.'
 
 function dictionaries() {
   const BOX = firsts('box_from'), PBP = firsts('pbp_from')
   const common = {
-    league: def('The competition\'s key in public/intl/index.json (euroleague, eurocup, nextgen ...). SELECT DISTINCT league, season lists what is held.', 'text', BOX),
-    player_id: def('International Savant\'s player id: "el" + EuroLeague\'s person code. The same man keeps it across leagues and seasons.', 'id', BOX),
+    league: def('The competition\'s key in public/intl/index.json (euroleague, eurocup, aba, nextgen ...). SELECT DISTINCT league, season lists what is held.', 'text', BOX),
+    player_id: def('International Savant\'s player id: "el" + EuroLeague\'s person code, or "ab" + the ABA League\'s for a man only there. The same man keeps it across leagues and seasons.', 'id', BOX),
     player: def('Display name, as the page shows it.', 'text', BOX),
-    team: def('Club code for the season (EuroLeague\'s). A code can mean different clubs in different leagues: join on league too.', 'code', BOX),
+    team: def('Club code for the season (the league\'s own). A code can mean different clubs in different leagues: join on league too.', 'code', BOX),
     team_name: def('Club name for that season.', 'text', BOX),
     pos: def('Guard, Wing or Big, as International Savant assigns it (its own model, not the listed position).', 'text', BOX),
     qualified: def('In the percentile pools: enough games and a large enough share of his team\'s minutes for that league-season.', 'flag', BOX, 'Next Gen tournaments are short, so its games bar is lower.'),
-    game_id: def('EuroLeague\'s game code for the league-season (e.g. E2026_1); joins intl.games and intl.player_games.', 'id', BOX),
+    game_id: def('The league\'s game code for the league-season (e.g. E2026_1, ABA26_1); joins intl.games and intl.player_games.', 'id', BOX),
     date: def('Game date (local).', 'date', BOX),
   }
   return {
@@ -362,7 +362,7 @@ function dictionaries() {
       player_id: common.player_id, player: common.player,
       nba_player_id: def('NBA Savant id where linked (text).', 'id', 'all', null, 'International Savant links'),
       cbb_player_id: def('CBB Savant id where linked.', 'id', 'all', null, 'International Savant links'),
-      league: def('The side: euroleague, eurocup, nextgen (International Savant), nba (NBA Savant), d1 (CBB Savant).', 'text', 'all'),
+      league: def('The side: euroleague, eurocup, aba, nextgen (International Savant), nba (NBA Savant), d1 (CBB Savant).', 'text', 'all'),
       season: def('That side\'s season, as its product labels it (\'2025-26\').', 'season', 'all', 'This is the row\'s own season; the file is season = \'all\' for the table, so filter on this column.'),
       team: def('Team that season: a club code (international), an NBA abbreviation, or an ESPN team id (D1).', 'text', 'all'),
       gp: def('Games (international and D1 sides).', 'count', 'all'), min: def('Minutes (international and D1).', 'minutes', 'all'), mpg: def('Minutes per game (NBA side).', 'minutes', 'all'),
@@ -393,7 +393,7 @@ const TYPES = {
 export const INTL = () => ({
   'intl.games': {
     row: 'game (international club basketball)',
-    note: `One row per game of every league International Savant publishes (EuroLeague, EuroCup, Next Gen U18), one Parquet file per season with every league in it: filter on league. Final scores and phase; join intl.player_games on league, season and game_id. ${NOT_BETTING}`,
+    note: `One row per game of every league International Savant publishes (EuroLeague, EuroCup, ABA League, Next Gen U18), one Parquet file per season with every league in it: filter on league. Final scores and phase; join intl.player_games on league, season and game_id. ${NOT_BETTING}`,
     sort: ['league', 'date', 'game_id'],
     seasons: async () => seasonsWith('games'),
     read: async (season) => readGames(season),
@@ -437,8 +437,8 @@ export const INTL = () => ({
     get dictionary() { return dictFor('intl.units') },
   },
   'intl.movers': {
-    row: 'player-side-season (players in two or more of EuroLeague, EuroCup, Next Gen, NBA, D1)',
-    note: 'One row per player and season on each side he played (league: euroleague, eurocup, nextgen, nba, d1), for every player with seasons in two or more: per-possession rates and percentages from each product\'s own published numbers (International Savant raw, garbage time out; NBA Savant; CBB Savant). The training set for the translation layer: rates are not translated between leagues here. One file (season = \'all\'): each row\'s season is its own column. Join on player_id to intl.player_seasons, nba_player_id to nba tables (CAST), cbb_player_id to cbb tables.',
+    row: 'player-side-season (players in two or more of EuroLeague, EuroCup, the ABA League, Next Gen, NBA, D1)',
+    note: 'One row per player and season on each side he played (league: euroleague, eurocup, aba, nextgen, nba, d1), for every player with seasons in two or more: per-possession rates and percentages from each product\'s own published numbers (International Savant raw, garbage time out; NBA Savant; CBB Savant). The training set for the translation layer: rates are not translated between leagues here. One file (season = \'all\'): each row\'s season is its own column. Join on player_id to intl.player_seasons, nba_player_id to nba tables (CAST), cbb_player_id to cbb tables.',
     sort: ['player_id', 'league', 'season'],
     seasons: async () => (has('movers') ? ['all'] : []),
     read: async () => readMovers(),

@@ -14,7 +14,12 @@ var KEEP=['league','season','pool','per','adj','gt'];
 var DEF={pool:'pos',per:'75',adj:'1',gt:'0'};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(p.indexOf('/team/')>0?realPM:function(d){return d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+/* A team file's games with no plus-minus. The feed sends 0 for every man before 2012-13, and a real one is never all
+   zeros (a team's add up to five times its margin), so those become null and read as a dash, not as zero (B617). */
+function realPM(d){var i=(d.log_cols||[]).indexOf('pm'),has={},k;if(i<0)return d;
+  for(k in d.logs)d.logs[k].forEach(function(r){if(r[i])has[r[0]]=1;});
+  for(k in d.logs)d.logs[k].forEach(function(r){if(!has[r[0]])r[i]=null;});return d;}
 function ok(v){return typeof v==='number'&&isFinite(v);}
 
 /* ---------- numbers ---------- */
@@ -135,7 +140,11 @@ function defLeague(){var l=IDX.leagues.filter(function(x){return x.seasons&&x.se
 function curLeague(){return S.league&&LG[S.league]&&LG[S.league].seasons.length?S.league:defLeague();}
 function curSeason(k){var ss=seasonsOf(k);return ss.indexOf(S.season)>=0?S.season:ss[0];}
 function yr(sn){return parseInt(String(sn).slice(0,4),10);}
+/* a season's position buckets: the ABA League's smallest men first, the others in the file's order as they have always been */
+function bucketsOf(l,info){var o=['Guard','Wing','Big'],k=Object.keys((info||{}).pool_n||{});return noShots(l)?k.sort(function(a,b){return o.indexOf(a)-o.indexOf(b);}):k;}
 function familyStart(l,fam){return fam==='box'?l.box_from:l.pbp_from;}
+/* a league whose shot locations are never ours to show (index.json shots_from null): the sentence that says so */
+function noShots(l){return l&&l.shots_from===null?'The '+l.name+' does not open its shot locations, so there is no shot chart and no zone stat for it.':'';}
 function teamName(tm,code,short){var t=tm&&tm[code];return t?(short?(t.short||t.name):t.name):code;}
 function teamsMap(k,sn){return load(k+'/'+sn+'/teams').then(function(t){var m={};(t.teams||[]).forEach(function(x){m[x.team]=x;});return {file:t,by:m};}).catch(function(){return {file:null,by:{}};});}
 

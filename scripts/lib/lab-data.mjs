@@ -858,7 +858,7 @@ export function buildCfbLab({ publicDir }) {
 
 // ---- International ------------------------------------------------------------------------
 //
-// International Savant: one entity per competition (EuroLeague, EuroCup, Next Gen U18), each
+// International Savant: one entity per competition (EuroLeague, EuroCup, ABA League, Next Gen U18), each
 // season its own pool. Values are the card's default: schedule-adjusted where the stat has an
 // adjustment, garbage time out, per-possession stats per 75. Percentiles follow the page's
 // own rule (Python's round, half to even, not held to 1..99: `rule: 'rhe'`). A thin position
@@ -874,7 +874,7 @@ export function buildIntlLab({ publicDir }) {
   const files = {}
   const entities = {}
   for (const L of idx.leagues.filter((l) => l.publish)) {
-    const stats = reg.stats.map((s) => ({
+    const every = reg.stats.map((s) => ({
       key: s.key, label: s.key === 'pir' && L.pir_label ? L.pir_label : s.label, group: s.group, sub: '', unit: INTL_UNITS[s.unit] || s.unit, lower: !!s.lower,
       since: s.family === 'box' ? L.box_from : L.pbp_from || L.box_from, thr: 0, ctx: s.kind === 'context',
       what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.sample || '',
@@ -939,6 +939,9 @@ export function buildIntlLab({ publicDir }) {
       }
       info[season] = { rows: n, qualified: P.filter((p) => p.q).length, in_progress: !!inProg }
     }
+    // a stat this league has in no season (the ABA League's shot locations) is not offered for it
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}/`)).flatMap((f) => Object.keys(files[f].v)))
+    const stats = every.filter((s) => held.has(s.key))
     const has = (k) => stats.some((s) => s.key === k)
     entities[L.key] = {
       label: L.name,
@@ -1758,6 +1761,8 @@ export function buildIntlTeams({ publicDir }) {
       }
       info[s] = { rows: T.length, qualified: T.length, in_progress: inProg }
     }
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}_team/`)).flatMap((f) => Object.keys(files[f].v)))
+    const mine = stats.filter((st) => held.has(st.key)), has = (k) => held.has(k)
     entities[`${L.key}_team`] = {
       label: `${L.name} teams`,
       noun: 'team',
@@ -1772,19 +1777,19 @@ export function buildIntlTeams({ publicDir }) {
       bases: [['league', `All of the ${L.name} that season`], ['cohort', 'Your filters']],
       pool: `the ${L.name} teams that season`,
       qualify: 'Every team ranks, as on the team pages (1 + the teams with a better value). The percentile is that rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Grey bars are context (1st = most).',
-      groups: INTL_TEAM_STATS.map((g) => g[0]),
+      groups: INTL_TEAM_STATS.map((g) => g[0]).filter((g) => mine.some((st) => st.group === g)),
       filters: ['team'],
       minStat: null,
       link: `/international-savant?league=${L.key}&season={season}&team={id}`,
-      stats,
+      stats: mine,
       presets: [
         { name: 'Best teams', rank: 'net', cols: ['adjo', 'adjd', 'ortg', 'drtg', 'sos'] },
         { name: 'Best offenses', rank: 'adjo', cols: ['efg', 'tov', 'orb', 'ftr', 'rim'] },
         { name: 'Best defenses', rank: 'adjd', cols: ['oefg', 'otov', 'drb', 'oftr'] },
         { name: 'Luckiest', rank: 'luck', cols: ['net', 'ortg', 'drtg'] },
-      ],
-      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']],
-      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'] },
+      ].filter((q) => has(q.rank)).map((q) => ({ ...q, cols: q.cols.filter(has) })),
+      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']].filter((c) => has(c[0]) && has(c[1])),
+      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'].filter(has) },
     }
   }
   return { entities, files }
