@@ -356,7 +356,8 @@ test('International: values and percentiles equal the International Savant card,
   const IN = path.join(PUB, 'intl')
   const im = J(path.join(dist, 'lab-data/intl/meta.json'))
   const players = Object.entries(im.entities).filter(([k]) => !k.endsWith('_team'))
-  assert.deepEqual(players.map(([k]) => k).sort(), ['eurocup', 'euroleague', 'nextgen'])
+  assert.deepEqual(players.map(([k]) => k).sort(), ['aba', 'eurocup', 'euroleague', 'nextgen'])
+  assert.ok(!im.entities.aba.stats.some((x) => x.key === 'rim_fg') && im.entities.euroleague.stats.some((x) => x.key === 'rim_fg'), 'a league with no shot locations is not offered them')
   let n = 0, recomputed = 0, recomputedOff = 0
   for (const [lg, E] of players) {
     for (const s of E.seasons) {
