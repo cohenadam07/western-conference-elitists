@@ -1455,7 +1455,7 @@ function noGhosts(d){var V=d&&d.values||{};Object.keys(V).forEach(function(k){va
    names the men whose own record proves which year it is (pipeline/college/class_years.py, B619): "5th year", "6th year" (Adam, Dec 30, 2026: "Sure if we're
    100% certain on the grades"). The rest keep the label they have. Only the word and the class menu read it: percentile pools and numbers go by p[C.cls]. */
 function markYears(d,Y){var m=Y&&Y.men;if(m)d.players.forEach(function(p){var n=m[p[C.id]];if(n&&(p[C.cls]==='Sr'||p[C.cls]==='Gr'))p.nth=n;});return d;}
-function clsOf(p,long){return p.nth?p.nth+'th year':long?CLS2[p[C.cls]]||'':p[C.cls];}
+function clsOf(p,long){return p.nth?ord(p.nth)+' year':long?CLS2[p[C.cls]]||'':p[C.cls];}
 function clsKey(p){return p.nth?'5th':p[C.cls];}
 function load(p,low){if(!cache[p]){var sn=/^s\/(.*)$/.exec(p);cache[p]=Promise.all([(window.wceLoad?wceLoad.fetch:fetch)(API+p,low?{priority:'low'}:undefined).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}),sn?load('years/'+sn[1],low).catch(function(){return null;}):null]).then(function(a){var d=a[0];return sn?M.withSeasonValue(noGhosts(markYears(d,a[1]))):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});}return cache[p];}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
