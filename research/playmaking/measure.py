@@ -1,6 +1,6 @@
 """How far to trust "Looks created" (pipeline/basketball/playmaking.py): writes results.json beside this file.
 
-    python3 research/playmaking/measure.py SCORED.pkl      # playmaking.score(...)'s table for one season, pickled
+    python3 research/playmaking/measure.py SCORED.pkl      # playmaking.label(playmaking.score(...), counts)'s table for one season, pickled
 
 1. The shot model on a season it was not fitted on: log loss knowing only the shot, then the shooter too (lower is better).
 2. Halves: every passer with 100+ assists, his games split in two at random 60 times. r is how well one half's number

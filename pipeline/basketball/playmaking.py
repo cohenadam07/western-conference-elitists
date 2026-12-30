@@ -15,11 +15,16 @@ Trae Young. Both are fitted by playmaking_fit.py. Nothing about the pass itself 
 WHO THREW IT. ESPN's play-by-play names the passer on every assisted basket, and on nothing else: the passes that led to
 a miss are not in look, good or gain. A man's number is about the assists he got, not every pass he threw.
 
-HOW OPEN (labels). The NBA counts each player's shots by closest defender, never shot by shot. The Mac asks for one day,
-one quarter and one range at a time (openness_days.py), so when a man's makes of that value that quarter all sit in one
+HOW OPEN. The NBA counts each player's shots by closest defender, never shot by shot. The Mac asks for one day, one
+quarter and one range at a time (openness_days.py), so when a man's makes of that value that quarter all sit in one
 range, the range is known; when they sit in more than one, it is not, unless all are on the same side of 4 feet.
 An unsettled assist counts by the odds: two makes, one open and one not, are half an open assist each. Leaving them out
 would tilt the share toward quiet quarters. How many were certain is always given beside the share. Days the Mac has not read yet are "not tracked", never 0.
+
+THE COUNTS STAY ON THE MAC (Adam, Dec 30 2026: "keep them private"). label() and open_totals() run there, on the counts
+as the NBA gave them, and only open_totals()'s season totals are uploaded: for a passer the page grades, the share, how
+many assists it covers, the average for his kinds of shots, and the open count of his few most common setups. No day,
+quarter, range, defender distance or single shot leaves the Mac. The cloud (Live) puts those totals beside the rest.
 """
 import datetime as dt
 import json
@@ -112,15 +117,10 @@ def predict(F, kind, fits):
     return np.clip(out, .01, .99)
 
 
-# ----------------------------------------------------------------------------------- how open
-def read_open(path):
-    """The Mac's openness file (openness_days.py) -> {(day "YYYY-MM-DD", quarter): {(player, value): [makes by range, x4]}}
-    and the days it covers in full. None when there is no file."""
-    if not path or not os.path.exists(path):
-        return None
-    import gzip
-    d = json.load(gzip.open(path, "rt") if path.endswith(".gz") else open(path))
-    return d
+# ----------------------------------------------------------------------------------- how open: the Mac's half
+OPEN_LAB, TIGHT_LAB = (2, 3, 9), (0, 1, 8)      # the labels that settle the side of 4 feet
+GAME_OFF = 0.5       # a game the NBA's ranges miss more than this share of was not tracked
+EXTRA = 0.002        # makes the NBA has and ESPN doesn't, as a share of ESPN's: over this no openness is used at all
 
 
 def open_labels(s, od):
@@ -128,8 +128,6 @@ def open_labels(s, od):
     (the side is certain, the range is not); 7 = it could be either; -1 = not a made shot, or a day not read, or a
     player-quarter whose counts don't match ESPN's (never forced to fit)."""
     lab, odds = np.full(len(s), -1), np.full(len(s), np.nan)      # odds: the chance it was open, 1 or 0 when settled
-    if od is None:
-        return lab, odds, 0
     days, bad = od["days"], 0
     made = s[s.made == 1]
     for (day, q, pid, v), ix in made.groupby(["date", "period", "pid", "value"]).groups.items():
@@ -148,16 +146,164 @@ def open_labels(s, od):
     return lab, odds, bad
 
 
+def untracked_games(s, od):
+    """Games on the days read where the NBA's ranges cover under half of ESPN's makes: its cameras missed the game (six
+    of 481 through Dec 28 2026: five nearly whole, one two thirds). The few player-quarters of such a game that do match
+    are left out too. In any other game a shot is used only where the NBA's makes for that player, quarter and two or
+    three equal ESPN's exactly (open_labels)."""
+    m = s[(s.made == 1) & s.date.isin(od["days"])]
+    off = (m.lab < 0).groupby(m.gid).mean()
+    return {g: float(v) for g, v in off.items() if v > GAME_OFF}
+
+
+def extra_makes(s, od):
+    """Makes the NBA's ranges have that ESPN does not. ESPN has every basket, so more than a stray one means the two are
+    not talking about the same games."""
+    have = s[(s.made == 1) & s.date.isin(od["days"])].groupby(["date", "period", "pid", "value"]).size().to_dict()
+    n = 0
+    for d, qs in od["days"].items():
+        for q, ps in qs.items():
+            for p, r in ps.items():
+                for v, c in ((2, 0), (3, 1)):
+                    n += max(0, sum(b[c] for b in r) - have.get((d, int(q), int(p), v), 0))
+    return n
+
+
+def label(s, od):
+    """Shots (facts or score) with the Mac's counts -> the same rows with `lab` and `op`, the chance it was open. Games the
+    NBA's cameras missed are left out whole. Refuses counts that are not about the same games."""
+    s = s.copy()
+    s["lab"], s["op"], _ = open_labels(s, od)
+    extra, makes = extra_makes(s, od), int(((s.made == 1) & s.date.isin(od["days"])).sum())
+    if extra > EXTRA * max(makes, 1000):
+        raise ValueError(f"the NBA's ranges have {extra} makes ESPN doesn't ({makes} in all), so they are not about the same games")
+    off = untracked_games(s, od)
+    s.loc[s.gid.isin(off), "lab"], s.loc[s.gid.isin(off), "op"] = -1, np.nan
+    s.attrs["untracked"] = len(off)
+    return s
+
+
+def _whole(p):
+    """A share at the page's own rounding (its pc(): whole percents, halves up)."""
+    return math.floor(100 * round(p, 4) + .5) / 100
+
+
+def open_totals(s, od, season):
+    """Labelled shots -> all that leaves the Mac. Nothing for a man under SHOW assists (the page gives him no grade), and
+    nothing by kind or setup for lobs and dunks (the page leaves their open count off)."""
+    a = s[s.who > 0]
+    read = a[a.lab >= 0]
+    if not len(read):
+        raise ValueError("not one assist could be matched")
+    openk = {k: float(read.op[read.kind == k].mean()) for k in KINDS if (read.kind == k).any()}
+    men = {}
+    for w, x in a.groupby("who"):
+        r = x[x.lab >= 0]
+        if len(x) < SHOW or not len(r):
+            continue
+        pairs = [(len(g), int(p), k, g) for (p, k), g in x.groupby(["pid", "kind"]) if len(g) >= PAIR_MIN]
+        cut = sorted((n for n, *_ in pairs), reverse=True)[:PAIRS][-1:] or [0]       # ties for the last place all go
+        men[str(int(w))] = dict(
+            read=len(r), settled=int((r.lab != 7).sum()), share=round(float(r.op.mean()), 4), mix=round(float(r.kind.map(openk).mean()), 4),
+            kinds={k: _whole(float(r.op[r.kind == k].mean())) for k in KINDS if k != "lob" and (r.kind == k).any()},
+            pairs=[[p, k, int(g.lab.isin(OPEN_LAB).sum()), int(g.lab.isin(TIGHT_LAB).sum())]
+                   for n, p, k, g in sorted(pairs, key=lambda v: (-v[0], v[1], v[2])) if n >= cut[0] and k != "lob"])
+    days = sorted(set(od["days"]) & set(s.date))
+    return dict(schema=2, season=season, through=days[-1], missing=sorted({d for d in s.date if d < days[-1]} - set(days)), days=len(days),
+                untracked=int(s.attrs.get("untracked", 0)),
+                lg=dict(open=float(read.op.mean()), settled=float((read.lab != 7).mean()), openk=openk), men=men)
+
+
+def open_check(s, red):
+    """The second count, on the Mac: every total again from the labelled shots, one at a time, in plain Python."""
+    tot, kd, prs, out = {}, {}, {}, []
+    for who, p, k, lab, op in zip(s.who, s.pid, s.kind, s.lab, s.op):
+        if who and lab >= 0:
+            t = tot.setdefault(str(int(who)), [0, 0, 0.0, {}])
+            t[0], t[1], t[2] = t[0] + 1, t[1] + (lab != 7), t[2] + op
+            t[3][k] = t[3].get(k, 0) + 1
+            z = kd.setdefault(k, [0, 0.0])
+            z[0], z[1] = z[0] + 1, z[1] + op
+            if lab != 7:
+                prs.setdefault((str(int(who)), int(p), k), [0, 0])[0 if lab in OPEN_LAB else 1] += 1
+    n = sum(z[0] for z in kd.values())
+    if abs(red["lg"]["open"] - sum(z[1] for z in kd.values()) / n) > 1e-9 or any(abs(red["lg"]["openk"][k] - z[1] / z[0]) > 1e-9 for k, z in kd.items()):
+        out.append("the league's openness doesn't add up")
+    for i, m in red["men"].items():
+        t = tot.get(i)
+        if t is None or (m["read"], m["settled"]) != (t[0], t[1]) or abs(m["share"] - t[2] / t[0]) > 6e-5 \
+                or abs(m["mix"] - sum(c * kd[k][1] / kd[k][0] for k, c in t[3].items()) / t[0]) > 6e-5 \
+                or any([yes, no] != prs.get((i, p, k), [0, 0]) for p, k, yes, no in m["pairs"]):
+            out.append(f"the second count disagrees on passer {i}'s openness")
+    return out
+
+
+RED = {"schema", "season", "through", "missing", "days", "untracked", "lg", "men"}
+MAN = {"read", "settled", "share", "mix", "kinds", "pairs"}
+
+
+def read_totals(path, season):
+    """The Mac's upload -> open_totals()'s dict, or None when there is no file. Anything else in it, the NBA's own counts
+    above all, is refused: this is what stands between a slip on the Mac and the public site."""
+    if not path or not os.path.exists(path):
+        return None
+    d = json.load(open(path))
+    if set(d) != RED or d["schema"] != 2 or d["season"] != season or any(set(m) != MAN for m in d["men"].values()):
+        raise ValueError("not the season's openness totals")
+    return d
+
+
+def published(root, season):
+    """The openness totals already on the site, read back from the published files: what a night without the Mac's upload
+    goes on showing, with its date. None when the site has none for this season."""
+    try:
+        idx = json.load(open(os.path.join(root, "index.json")))
+        if idx["season"] != season or not idx["open"]:
+            return None
+        men = {}
+        for i in idx["players"]:
+            pg = json.load(open(os.path.join(root, "p", i + ".json")))
+            if pg["open"]:       # a share already withheld (OPEN_MIN) stays None: he only gets more assists
+                men[i] = dict({k: pg["open"][k] for k in ("read", "settled", "share", "mix", "kinds")},
+                              pairs=[[pg["mates"][m][0], idx["kinds"][k], yes, no] for m, k, _, _, yes, no in pg["pairs"] if yes + no])
+        return dict(idx["open"], schema=2, season=season, lg={k: idx["lg"][k] for k in ("open", "settled", "openk")}, men=men)
+    except (OSError, KeyError, ValueError, TypeError):
+        return None
+
+
+def fits(red, s):
+    """The totals held against tonight's assists: a man whose openness covers more than he has is left out. (totals, how many)"""
+    n, prs = {}, {}
+    for w, p, k in zip(s.who, s.pid, s.kind):
+        if w:
+            n[str(w)] = n.get(str(w), 0) + 1
+            prs[(str(w), p, k)] = prs.get((str(w), p, k), 0) + 1
+    ok = {i: m for i, m in red["men"].items()
+          if m["settled"] <= m["read"] <= n.get(i, 0) and all(v is None or 0 <= v <= 1 for v in (m["share"], m["mix"], *m["kinds"].values()))
+          and all(yes + no <= prs.get((i, p, k), 0) for p, k, yes, no in m["pairs"])}
+    return dict(red, men=ok), len(red["men"]) - len(ok)
+
+
 # ----------------------------------------------------------------------------------- every passer
 POOL = 100           # assists it takes to be ranked, on the card, the leaderboard and in the Lab
 SHOW = 25            # under this there is a map and counts, and no grade at all
 MIN_POOL = 20        # ranked passers it takes for a percentile to mean anything
-OPEN_LAB, TIGHT_LAB = (2, 3, 9), (0, 1, 8)      # the labels that settle the side of 4 feet
 PAIRS, PAIR_MIN = 5, 3   # setups listed on a card, and the assists one needs
 OPEN_MIN = 0.9       # the share of his assists on days the Mac has read before `open` is given
 
 
-def score(df, od=None, league=None, seed=None):
+def facts(df):
+    """What openness needs of the shot chart, and no model: who shot, who passed, when, for how much, what kind."""
+    df = df.reset_index(drop=True)
+    three = df.SHOT_TYPE.astype(str).str.startswith("3")
+    return pd.DataFrame(dict(
+        pid=df.PLAYER_ID.astype(int).values, made=df.SHOT_MADE_FLAG.astype(int).values, value=np.where(three, 3, 2),
+        kind=kinds(df.ACTION_TYPE, three, df.SHOT_ZONE_BASIC), period=df.PERIOD.astype(int).values,
+        date=pd.to_datetime(df.GAME_DATE.astype(str), format="%Y%m%d").dt.strftime("%Y-%m-%d").values,
+        gid=df.GAME_ID.astype(str).values, who=pd.to_numeric(df.ASSIST_ID).fillna(0).astype(int).values))
+
+
+def score(df, league=None, seed=None):
     """The season's shot chart (SHOT columns plus ASSIST_ID, the passer's NBA id or None) -> one scored row per shot."""
     import joblib
     league = league or joblib.load(LEAGUE)
@@ -166,14 +312,11 @@ def score(df, od=None, league=None, seed=None):
     s = score_league(df, league)
     s["ps"] = predict(features(s, seed, seed["half"], seed["K"]), s.kind.values, seed["fits"])
     s["pts"] = s.value * s.ps
-    s["period"] = df.PERIOD.astype(int).values
-    s["date"] = pd.to_datetime(df.GAME_DATE.astype(str), format="%Y%m%d").dt.strftime("%Y-%m-%d").values
-    s["gid"] = df.GAME_ID.astype(str).values
+    f = facts(df)
+    for c in ("period", "date", "gid", "who"):
+        s[c] = f[c].values
     s["seq"] = pd.to_numeric(df.GAME_EVENT_ID).astype(int).values
     s["x"], s["y"] = df.LOC_X.astype(float).values, df.LOC_Y.astype(float).values
-    s["who"] = pd.to_numeric(df.ASSIST_ID).fillna(0).astype(int).values
-    s["lab"], s["op"], bad = open_labels(s, od)
-    s.attrs["open_bad"] = bad
     return s
 
 
@@ -208,24 +351,26 @@ def _examples(a):
                 continue
             seen.add(i)
             out.append(dict(tag=tag, p=int(r.pid), d=r.date, q=int(r.period), k=r.kind, v=int(r.value), s=round(float(r.spot), 3),
-                            l=round(float(r.p0), 3), c=round(float(r.ps), 3), o=int(r.lab)))
+                            l=round(float(r.p0), 3), c=round(float(r.ps), 3)))
             break
     return out
 
 
-def _pairs(x, ix):
+def _pairs(x, ix, o):
     """His most common setups: which teammate on which kind of shot, as [teammate's place in `mates`, kind, assists,
-    average worth, surely open, surely guarded]. A shot whose range could be either side of 4 feet, or was not tracked, is
-    in the assists and in neither of the last two."""
+    average worth, surely open, surely guarded]. The last two are the Mac's (open_totals): a shot whose range could be
+    either side of 4 feet, or was not tracked, is in the assists and in neither. Both are 0 where the Mac sent none."""
+    sure = {(p, k): (yes, no) for p, k, yes, no in (o or {}).get("pairs", [])}
     out = []
     for (p, k), g in x.groupby(["pid", "kind"]):
         if len(g) >= PAIR_MIN:
-            out.append([ix[int(p)], KINDS.index(k), len(g), float(g.pts.mean()), int(g.lab.isin(OPEN_LAB).sum()), int(g.lab.isin(TIGHT_LAB).sum())])
+            out.append([ix[int(p)], KINDS.index(k), len(g), float(g.pts.mean()), *sure.get((int(p), k), (0, 0))])
     return sorted(out, key=lambda r: (-r[2], -r[3], r[0], r[1]))[:PAIRS]
 
 
-def summarize(s, names=None):
-    """Scored shots -> (doc for the season, {passer id: his page})."""
+def summarize(s, red=None):
+    """Scored shots, and the Mac's openness totals (open_totals) or None -> (doc for the season, {passer id: his page})."""
+    men = (red or {}).get("men", {})
     base = float(s.pts.mean())
     # what each shooter's average shot is worth, leaning on the league until he has taken a few
     u = s.groupby("pid").pts.agg(["sum", "size"])
@@ -234,19 +379,16 @@ def summarize(s, names=None):
     a["good"] = (a.pts > base).astype(int)
     a["usual"] = a.pid.map(usual)
     a["gain"] = a.pts - a.usual
-    read = a[a.lab >= 0]
     lg = dict(look=float(a.pts.mean()), good=float(a.good.mean()), gain=float(a.gain.mean()), shot=base, steps=_steps(a, base), n=len(a),
               kinds={k: [float((a.kind == k).mean()), float(a.pts[a.kind == k].mean())] for k in KINDS if (a.kind == k).any()})
-    if len(read):
-        lg["open"] = float(read.op.mean())
-        lg["settled"] = float((read.lab != 7).mean())
-        lg["openk"] = {k: float(read.op[read.kind == k].mean()) for k in KINDS if (read.kind == k).any()}
+    if red:
+        lg.update(open=red["lg"]["open"], settled=red["lg"]["settled"], openk=red["lg"]["openk"])
     rows, pages = {}, {}
     for w, x in a.groupby("who"):
         r = dict(n=len(x), g=int(x.gid.nunique()), look=float(x.pts.mean()), good=float(x.good.mean()), gain=float(x.gain.mean()))
-        rd = x[x.lab >= 0]
-        r["on"], r["os"] = len(rd), int((rd.lab != 7).sum())
-        r["open"] = float(rd.op.mean()) if len(rd) >= OPEN_MIN * len(x) else None
+        o = men.get(str(int(w)))
+        r["on"], r["os"] = (o["read"], o["settled"]) if o else (0, 0)
+        r["open"] = o["share"] if o and o["read"] >= OPEN_MIN * len(x) else None
         rows[int(w)] = r
     pool = {i: r for i, r in rows.items() if r["n"] >= POOL}
     ranked = len(pool) >= MIN_POOL
@@ -265,16 +407,13 @@ def summarize(s, names=None):
         ix = {int(p): i for i, p in enumerate(mates.pid)}
         pages[w] = dict(id=w, n=r["n"], g=r["g"], look=r["look"], good=r["good"], gain=r["gain"], pct=r["pct"], rank=r.get("rank"),
                         rng=_range(x, "good", w), steps=_steps(x, base),
-                        open=dict(read=r["on"], settled=r["os"], share=r["open"],
-                                  # what the league's assists on his mix of shots come to: threes are left open far more than
-                                  # layups, so the plain share says as much about what he sets up as about who he finds
-                                  mix=float(x.kind[x.lab >= 0].map(lg["openk"]).mean()),
-                                  kinds={k: [int(((x.kind == k) & (x.lab >= 0)).sum()), float(x.op[x.kind == k].mean())]
-                                         for k in KINDS if ((x.kind == k) & (x.lab >= 0)).any()}) if r["on"] else None,
+                        # `mix`: what the league's assists on his mix of shots come to. Threes are left open far more than
+                        # layups, so the plain share says as much about what he sets up as about who he finds
+                        open=dict(read=r["on"], settled=r["os"], share=r["open"], mix=men[str(w)]["mix"], kinds=men[str(w)]["kinds"]) if r["on"] else None,
                         kinds={k: [int((x.kind == k).sum()), float(x.pts[x.kind == k].mean())] for k in KINDS if (x.kind == k).any()},
                         mates=[[int(m.pid), int(m.n), m.look, m.usual] for m in mates.itertuples()],
-                        pairs=_pairs(x, ix),
-                        shots=[[int(v.x), int(v.y), ix[int(v.pid)], int(round(100 * v.pts)), KINDS.index(v.kind), int(v.lab)]
+                        pairs=_pairs(x, ix, men.get(str(w))),
+                        shots=[[int(v.x), int(v.y), ix[int(v.pid)], int(round(100 * v.pts)), KINDS.index(v.kind)]
                                for v in x.sort_values(["date", "gid", "seq"]).itertuples() if v.x == v.x and v.y == v.y],
                         ex=_examples(x) if r["n"] >= SHOW else [])
     return dict(lg=lg, pool=dict(min=POOL, n=len(pool), ranked=ranked), rows=rows), pages
@@ -283,8 +422,6 @@ def summarize(s, names=None):
 # ----------------------------------------------------------------------------------- the checks
 KEYS = ("pmgood", "pmlook", "pmgain", "pmopen")
 WHY = {}             # {season: {key: why the stat is blank}}, read by refresh_current for the season file
-GAME_OFF = 0.5       # a game the NBA's ranges miss more than this share of was not tracked
-EXTRA = 0.002        # makes the NBA has and ESPN doesn't, as a share of ESPN's: over this no openness is used at all
 
 
 def recount(s):
@@ -299,45 +436,19 @@ def recount(s):
         o[1] += 1
     avg = tot[0] / tot[1]
     out = {}
-    for who, p, v, lab, op in zip(s.who, s.pid, s.pts, s.lab, s.op):
+    for who, p, v in zip(s.who, s.pid, s.pts):
         if not who:
             continue
-        r = out.setdefault(int(who), dict(n=0, look=0.0, good=0, gain=0.0, on=0, op=0.0))
+        r = out.setdefault(int(who), dict(n=0, look=0.0, good=0, gain=0.0))
         r["n"] += 1
         r["look"] += v
         r["good"] += v > avg
         r["gain"] += v - (own[p][0] + SHRINK * avg) / (own[p][1] + SHRINK)
-        if lab >= 0:
-            r["on"] += 1
-            r["op"] += op
     return out
 
 
 def logloss(y, p):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
-
-
-def untracked_games(s, od):
-    """Games on the days read where the NBA's ranges cover under half of ESPN's makes: its cameras missed the game (six
-    of 481 through Dec 28 2026: five nearly whole, one two thirds). The few player-quarters of such a game that do match
-    are left out too. In any other game a shot is used only where the NBA's makes for that player, quarter and two or
-    three equal ESPN's exactly (open_labels)."""
-    m = s[(s.made == 1) & s.date.isin(od["days"])]
-    off = (m.lab < 0).groupby(m.gid).mean()
-    return {g: float(v) for g, v in off.items() if v > GAME_OFF}
-
-
-def extra_makes(s, od):
-    """Makes the NBA's ranges have that ESPN does not. ESPN has every basket, so more than a stray one means the two are
-    not talking about the same games."""
-    have = s[(s.made == 1) & s.date.isin(od["days"])].groupby(["date", "period", "pid", "value"]).size().to_dict()
-    n = 0
-    for d, qs in od["days"].items():
-        for q, ps in qs.items():
-            for p, r in ps.items():
-                for v, c in ((2, 0), (3, 1)):
-                    n += max(0, sum(b[c] for b in r) - have.get((d, int(q), int(p), v), 0))
-    return n
 
 
 def check(s, doc, pages, box=None):
@@ -357,12 +468,9 @@ def check(s, doc, pages, box=None):
         out.append(f"the second count has {len(two)} passers, the first {len(rows)}")
     for i in set(two) & set(rows):
         a, b = rows[i], two[i]
-        if a["n"] != b["n"] or a["on"] != b["on"] or any(abs(a[k] - b[k] / b["n"]) > 1e-9 for k in ("look", "good", "gain")) \
-                or (a["open"] is not None and abs(a["open"] - b["op"] / b["on"]) > 1e-9):
+        if a["n"] != b["n"] or any(abs(a[k] - b[k] / b["n"]) > 1e-9 for k in ("look", "good", "gain")):
             out.append(f"the second count disagrees on passer {i}")
         pg = pages[i]
-        if a["on"] and abs(pg["open"]["mix"] - sum(n * doc["lg"]["openk"][k] for k, (n, _) in pg["open"]["kinds"].items()) / a["on"]) > 1e-9:
-            out.append(f"passer {i}'s openness for his mix of shots doesn't add up")
         for m, k, n, _, yes, no in pg["pairs"]:
             if n > pg["mates"][m][1] or n > pg["kinds"][KINDS[k]][0] or yes + no > n:
                 out.append(f"passer {i}'s setups count more than his assists")
@@ -391,31 +499,29 @@ class Live:
     out/ext-playmaking/ for cloud_publish.stage and gives the leaderboard its values. A failed check publishes nothing
     new: the last files stay, dated, and the run's alarm goes off."""
 
-    def __init__(self, shots, box, names, tracking, alarm, warn=print, out="out"):
+    def __init__(self, shots, box, names, tracking, alarm, warn=print, out="out", site=None):
         self.shots, self.box, self.names, self.alarm, self.warn, self.out = shots, box, names, alarm, warn, out
-        self.dir = tracking
+        self.dir, self.site = tracking, site      # the Mac's upload; the site's own savant-ext/playmaking
 
     def __call__(self, season):
         df = self.shots()
         WHY.pop(season, None)
         if df is None or not len(df) or not df.ASSIST_ID.notna().any():
             return None
-        od = None
+        s, red = score(df), None
         try:
-            od = read_open(os.path.join(self.dir, "openness", season + ".json.gz")) if self.dir else None
+            red = read_totals(os.path.join(self.dir, "openness", season + ".json") if self.dir else None, season)
         except Exception as e:  # noqa: openness is one line of the section, never the reason the rest is missing
-            self.warn(f"playmaking: the openness file could not be read ({repr(e)[:80]}); shown as not tracked")
-        s = score(df, od)
-        if od:
-            extra, makes = extra_makes(s, od), int(((s.made == 1) & s.date.isin(od["days"])).sum())
-            if extra > EXTRA * max(makes, 1000):
-                self.warn(f"playmaking: the NBA's openness ranges have {extra} makes ESPN doesn't ({makes} in all), so they are not "
-                          "about the same games; openness shown as not tracked")
-                od, m = None, s.date.notna()
-            else:
-                m = s.gid.isin(untracked_games(s, od))
-            s.loc[m, "lab"], s.loc[m, "op"] = -1, np.nan
-        doc, pages = summarize(s)
+            self.warn(f"playmaking: the openness totals could not be used ({repr(e)[:80]}); the last published ones stay")
+        old = published(self.site, season) if self.site else None
+        if old and (red is None or old["through"] > red["through"]):
+            red = old
+        if red:
+            red, out = fits(red, s)
+            if out > .02 * max(len(red["men"]) + out, 50):
+                self.warn(f"playmaking: openness covers more assists than {out} passers have, so it is not about the same games; shown as not tracked")
+                red = None
+        doc, pages = summarize(s, red)
         problems = check(s, doc, pages, self.box())
         if problems:
             self.alarm(f"playmaking {season}: {len(problems)} check(s) failed, nothing new published: " + "; ".join(problems[:3]))
@@ -423,17 +529,14 @@ class Live:
             return None
         if not any(r["n"] >= POOL and r["open"] is not None for r in doc["rows"].values()):
             WHY[season] = {"pmopen": f"not tracked yet: the NBA's {season} defender ranges have not been read for enough days"}
-        self.write(season, doc, pages, s, od)
+        self.write(season, doc, pages, s, red)
         return doc
 
-    def write(self, season, doc, pages, s, od):
+    def write(self, season, doc, pages, s, red):
         d = os.path.join(self.out, "ext-playmaking")
         os.makedirs(os.path.join(d, "p"), exist_ok=True)
         through = str(s.date.max())
-        read = sorted(set(od["days"]) & set(s.date)) if od else []
-        missing = sorted(set(s.date) - set(read)) if od else []
-        off = int((s[(s.made == 1) & s.date.isin(read)].groupby("gid").lab.max() < 0).sum()) if read else 0
-        head = dict(schema=1, season=season, through=through, open=dict(through=read[-1], days=len(read), missing=missing, untracked=off) if read else None)
+        head = dict(schema=2, season=season, through=through, open={k: red[k] for k in ("through", "days", "missing", "untracked")} if red else None)
         idx = dict(head, lg=doc["lg"], pool=doc["pool"], kinds=KINDS,
                    cols=["n", "g", "good", "look", "gain", "open", "settled", "rank", "pgood", "plook", "pgain", "popen"],
                    players={str(i): [r["n"], r["g"], r["good"], r["look"], r["gain"], r["open"], r["os"], r.get("rank")]

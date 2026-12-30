@@ -121,7 +121,7 @@
     return '<h3 class="group-h">The kinds of shots</h3><p class="pmk-say2"><b>' + pc(share) + '</b> of his assists become set threes, shots at the rim, or lobs and dunks. The league is at <b>' + pc(ls) + '</b>.</p>'
       + IDX.kinds.slice().sort(function (a, b) { return (d.kinds[b] || [0])[0] - (d.kinds[a] || [0])[0]; }).map(function (k) {
         var x = d.kinds[k] || [0], s = x[0] / d.n;
-        return '<div class="pmk-k"><div><span>' + KIND[k] + '</span><b>' + pc(s) + '</b></div>' + navy(94 * s / max, 94 * lk[k][0] / max) + '<div class="pmk-sub"><span>League ' + pc(lk[k][0]) + '</span><span>' + (x[0] ? f2(x[1]) + ' points' + (k !== 'lob' && IDX.open && d.open && d.open.kinds && d.open.kinds[k] ? ', ' + pc(d.open.kinds[k][1]) + ' open' : '') : 'none yet') + '</span></div></div>';
+        return '<div class="pmk-k"><div><span>' + KIND[k] + '</span><b>' + pc(s) + '</b></div>' + navy(94 * s / max, 94 * lk[k][0] / max) + '<div class="pmk-sub"><span>League ' + pc(lk[k][0]) + '</span><span>' + (x[0] ? f2(x[1]) + ' points' + (k !== 'lob' && IDX.open && d.open && d.open.kinds && d.open.kinds[k] != null ? ', ' + pc(d.open.kinds[k]) + ' open' : '') : 'none yet') + '</span></div></div>';
       }).join('') + '<p class="pmk-sub">The black line is the league.</p>';
   }
   function open(d, r, sz) {

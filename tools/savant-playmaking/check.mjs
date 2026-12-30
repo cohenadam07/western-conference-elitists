@@ -87,18 +87,36 @@ test('his most common setups, counted again off the map, shot by shot', () => {
   for (const id of Object.keys(idx.players)) {
     const p = json(`p/${id}.json`), by = {}
     if (p.shots.length !== p.n) continue
-    for (const [, , m, pts, k, lab] of p.shots) {
-      const o = by[`${m}|${k}`] ||= { n: 0, pts: 0, yes: 0, no: 0 }
-      o.n++; o.pts += pts / 100; o.yes += [2, 3, 9].includes(lab); o.no += [0, 1, 8].includes(lab)
+    for (const [, , m, pts, k] of p.shots) {
+      const o = by[`${m}|${k}`] ||= { n: 0, pts: 0 }
+      o.n++; o.pts += pts / 100
     }
     for (const [m, k, n, look, yes, no] of p.pairs) {
       const o = by[`${m}|${k}`]
-      assert.deepEqual([o.n, o.yes, o.no], [n, yes, no], id); assert.ok(Math.abs(o.pts / o.n - look) < .0052, id); seen++
+      assert.equal(o.n, n, id); assert.ok(yes + no <= n, id); assert.ok(Math.abs(o.pts / o.n - look) < .0052, id); seen++
     }
     const want = Object.values(by).map((o) => o.n).filter((n) => n >= 3).sort((a, b) => b - a).slice(0, 5)
     assert.deepEqual(p.pairs.map((x) => x[2]), want, id)
   }
   assert.ok(seen > 1000)
+})
+
+// The repo and the site are public and the NBA's defender counts are not ours to publish (Adam, Dec 30 2026: "keep them
+// private"). Only a passer's season totals are, so no shot may carry how open it was.
+test('nothing published says how open any one shot was', () => {
+  const lob = idx.kinds.indexOf('lob')
+  assert.deepEqual(Object.keys(idx.open).sort(), ['days', 'missing', 'through', 'untracked']); assert.equal(typeof idx.open.days, 'number')
+  for (const id of Object.keys(idx.players)) {
+    const p = json(`p/${id}.json`)
+    for (const s of p.shots) assert.equal(s.length, 5, id)
+    for (const e of p.ex) assert.deepEqual(Object.keys(e), ['tag', 'p', 'd', 'q', 'k', 'v', 's', 'l', 'c'], id)
+    if (p.open) assert.deepEqual(Object.keys(p.open).sort(), ['kinds', 'mix', 'read', 'settled', 'share'], id)
+    if (p.n < 25) assert.equal(p.open, null, id)
+    for (const v of Object.values(p.open?.kinds || {})) assert.equal(typeof v, 'number', id)
+    assert.ok(p.pairs.every((x) => x[1] !== lob || (x[4] === 0 && x[5] === 0)), id)
+  }
+  const raw = execFileSync('git', ['ls-files', 'pipeline', 'public', 'research', 'data', 'tools'], { cwd: ROOT, maxBuffer: 1 << 28 }).toString().split('\n')
+  assert.deepEqual(raw.filter((f) => /openness/i.test(f)), ['pipeline/basketball/openness_days.py'])
 })
 
 test('the setups on a card are the ones in his file', async () => {

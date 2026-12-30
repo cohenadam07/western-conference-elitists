@@ -783,7 +783,7 @@ def main():
     XE.RAPM_SOURCE = rapm_live.Live(tables, alarm, stale=E.STALE_USED)
 
     # How good the shots each man's assists made were (playmaking.py): ESPN's passer on every basket, and the Mac's
-    # openness counts when there are any.
+    # openness totals, or the site's own last ones when the upload has none.
     import playmaking as PM
     import ball_screens as BSW
 
@@ -795,7 +795,8 @@ def main():
                 if nid is not None and r.get("ast"):
                     out[nid] = out.get(nid, 0) + int(r["ast"])
         return out
-    XE.PLAYMAKING_SOURCE = PM.Live(shim.shot_rows, _box_ast, lambda: tables.names, tracking, alarm, warn=BSW.warn)
+    XE.PLAYMAKING_SOURCE = PM.Live(shim.shot_rows, _box_ast, lambda: tables.names, tracking, alarm, warn=BSW.warn,
+                                    site=os.path.join(a.public, "savant-ext", "playmaking"))
 
     import refresh_current as R
     rc = R.main(season)

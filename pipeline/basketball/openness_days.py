@@ -6,7 +6,11 @@ openness_days.py: how open each player's makes and misses were, one game day at 
 
 WHY. NBA.com counts a player's shots by how far the closest defender was, for a season or any run of dates, never shot
 by shot. Asked for one day, one quarter and one range, the counts are so small that most shots can be told apart:
-playmaking.open_labels does that in the cloud, for assists. stats.nba.com refuses cloud servers, so only the Mac can ask.
+playmaking.open_labels does that, for assists. stats.nba.com refuses cloud servers, so only the Mac can ask.
+
+PRIVATE (Adam, Dec 30 2026: "keep them private"). The repo and its tracking-data branch are public, so the counts never
+leave the SSD. The Mac does the matching itself, against ESPN's plays, and uploads only the season totals the page shows
+(playmaking.open_totals: what is in them and what is not).
 
 THE ASK. LeagueDashPlayerPtShot, the same table the card's Closest defender split comes from: every player, one day x one
 quarter x four ranges, overtime included. 16 requests for a day, 4 more for each overtime (and 4 to learn there was
@@ -14,25 +18,29 @@ none). Asked through tracking_games.ask: one at a time, spaced out, and when NBA
 says so. It never tries to get around a refusal.
 
 WHERE. <root>/<season>/<YYYY-MM-DD>.json on the WCE SSD, beside the other day tables; the newest REDO game days are asked
-again each night, because NBA.com corrects its tracking after a game. `nightly` then writes every saved day into
-<out>/openness/<season>.json.gz, which publish_tracking.sh uploads with the rest:
+again each night, because NBA.com corrects its tracking after a game. ESPN's games are kept in <root>/espn. `nightly` then
+writes <out>/openness/<season>.json, the totals, which publish_tracking.sh uploads with the rest. A saved day is
+{quarter: {player id: [[2PM, 3PM, 2PA, 3PA] x 4 ranges]}}.
 
-    {"schema", "season", "through", "generated", "days": {day: {quarter: {player id: [[2PM, 3PM, 2PA, 3PA] x 4 ranges]}}}}
+A NEW DISK. With no day saved and more than FIRST to read, `nightly` asks for none: the season so far is about 1,100
+requests. Put the saved season on the SSD with `add`, or ask for it on purpose with --all.
 
 Ranges, in order: 0-2 feet, 2-4, 4-6, 6 or more. A day is written only when every request for it was answered.
 """
 import argparse
 import datetime as dt
-import gzip
 import json
 import os
 import sys
+import types
 
 import tracking_games as TG
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("WCE_OPENNESS", "/Volumes/WCE/wce-data/nba-openness")
 RANGES = ["0-2 Feet - Very Tight", "2-4 Feet - Tight", "4-6 Feet - Open", "6+ Feet - Wide Open"]
 REDO = 3
+FIRST = 10
 MAX_OT = 6
 COLS = ("FG2M", "FG3M", "FG2A", "FG3A")
 
@@ -74,20 +82,40 @@ def save(root, season, date, day):
     os.replace(p + ".tmp", p)
 
 
-def bundle(root, season, out):
+def saved(root, season):
     d = os.path.join(root, season)
-    dates = sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
-    if not dates:
+    return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+
+
+def espn_shots(root, season):
+    """The season's shot chart with the passer on every assisted basket, by the cloud's own code from ESPN's plays."""
+    import espn_shim as SH
+    import espn_source as S
+    import espn_tables as T
+    ids = {e: int(n) for e, n in json.load(open(os.path.join(HERE, "seed", "espn_ids.json"))).items()}
+    games = S.fetch_season(season, os.path.join(root, "espn", season), log=TG.log)
+    parsed = [dict(T.parse_game(g), g=g) for g in games]
+    return SH.Shim(season, types.SimpleNamespace(parsed=parsed, idmap=ids, names={}, team_ids={}), HERE).shot_rows()
+
+
+def totals(root, season, out, shots=espn_shots):
+    """Every saved day against ESPN's plays -> <out>/openness/<season>.json. Nothing is written unless the second count agrees."""
+    import playmaking as PM
+    od = {"days": {x: json.load(open(_path(root, season, x))) for x in saved(root, season)}}
+    if not od["days"]:
         return 0
-    doc = {"schema": 1, "season": season, "through": dates[-1], "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "days": {x: json.load(open(_path(root, season, x))) for x in dates}}
+    s = PM.label(PM.facts(shots(root, season)), od)
+    red = PM.open_totals(s, od, season)
+    bad = PM.open_check(s, red)
+    if bad:
+        raise ValueError("; ".join(bad[:3]))
     os.makedirs(os.path.join(out, "openness"), exist_ok=True)
-    with gzip.open(os.path.join(out, "openness", season + ".json.gz"), "wt") as g:
-        json.dump(doc, g, separators=(",", ":"))
-    return len(dates)
+    with open(os.path.join(out, "openness", season + ".json"), "w") as g:
+        json.dump(red, g, separators=(",", ":"))
+    return red["days"]
 
 
-def nightly(root, season, out, days=None, today=None):
+def nightly(root, season, out, days=None, today=None, shots=espn_shots, everything=False):
     if not os.path.isdir(os.path.dirname(root.rstrip("/"))):
         TG.log(f"openness: the SSD folder {os.path.dirname(root.rstrip('/'))} is not there; not updated")
         return 2
@@ -95,14 +123,20 @@ def nightly(root, season, out, days=None, today=None):
     try:
         days = [d for d in (days if days is not None else TG.game_days(season)) if d < today]
         todo = [d for d in days if d in days[-REDO:] or not os.path.exists(_path(root, season, d))]
+        if len(todo) > FIRST and not saved(root, season) and not everything:
+            TG.log(f"openness: no day of {season} is saved here and {len(todo)} would be read; put the saved season on the SSD first (add), or run with --all")
+            return 2
         for d in todo:
             save(root, season, d, fetch_day(season, d))
         TG.log(f"openness: {len(todo)} game days read, {len(days)} in all")
-    except Exception as e:  # noqa: the days already saved still go up; the page says how far they reach
+    except Exception as e:  # noqa: the days already saved still count; the page says how far they reach
         TG.log(f"openness: stopped ({repr(e)[:200]})")
         rc = 3
-    n = bundle(root, season, out)
-    TG.log(f"openness: {n} days in the upload")
+    try:
+        TG.log(f"openness: totals from {totals(root, season, out, shots)} days in the upload (the counts stay here)")
+    except Exception as e:  # noqa: the site goes on showing its last totals, with their date
+        TG.log(f"openness: no totals in the upload ({repr(e)[:200]})")
+        rc = 3
     return rc
 
 
@@ -129,8 +163,9 @@ if __name__ == "__main__":
     ap.add_argument("--season", default="2026-27")
     ap.add_argument("--root", default=ROOT)
     ap.add_argument("--out")
+    ap.add_argument("--all", action="store_true", help="read every day, even with none saved")
     a = ap.parse_args()
     if a.cmd == "add":
         print(add(a.root, a.season, a.file), "days added")
         sys.exit(0)
-    sys.exit(nightly(a.root, a.season, os.path.abspath(a.out)))
+    sys.exit(nightly(a.root, a.season, os.path.abspath(a.out), everything=a.all))

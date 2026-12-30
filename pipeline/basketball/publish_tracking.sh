@@ -76,8 +76,9 @@ PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/export_tr
 PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/tracking_games.py" nightly --out "$OUT" \
   || echo "tracking games: not updated this run (see above)"
 
-# How open each shot was, by day, quarter and range (openness_days.py), for the assist-quality section. The same deal:
-# with no SSD or no answer the upload goes without it, and the card says how far its openness reaches.
+# How open each passer's shooters were (openness_days.py), for "Shots he sets up". The NBA's defender counts stay on the
+# SSD: this branch is public, so only season totals go in the upload. With no SSD or no answer it goes without them, and
+# the site keeps its last ones, with their date.
 PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/openness_days.py" nightly --out "$OUT" \
   || echo "openness: not updated this run (see above)"
 
