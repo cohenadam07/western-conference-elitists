@@ -69,11 +69,17 @@ class Built(unittest.TestCase):
         # asset from the holdings themselves
         import facts
         import gm5
-        for v in facts.VACANT:
-            d, t = f"{v['from'][:4]}-07-01", PAGE.get(v['team'], v['team'])
-            if v['from'] <= d <= v['to'] and (t, d) not in cls.books:
-                H = gm5.held(gm5.holdings([(d, v['team'])])[(d, v['team'])], d, v['team'])
-                each = {a: sum(x / 1.05 ** (y - gm5.GR.season_of(d)) for y, x in gm5.beyond(gm5.weighted(a, d, v['team'])[0], a, d, v['team'])) for a in H}
+        gaps = [(f"{v['from'][:4]}-07-01", v['team'], v['from'], v['to']) for v in facts.VACANT]
+        # and a team between GMs today (credit.py names it; tests_pickledger.py checks that it is a real vacancy, B643): today, and
+        # any July 1 since he left
+        for v in load('index.json.gz')['meta']['open_vacancies']:
+            t = CODE.get(v['team'], v['team'])
+            gaps += [(d, t, v['since'], cls.today) for d in {f"{y}-07-01" for y in range(int(v['since'][:4]), int(cls.today[:4]) + 1)} | {cls.today}]
+        for d, team, since, to in gaps:
+            t = PAGE.get(team, team)
+            if since <= d <= to and (t, d) not in cls.books:
+                H = gm5.held(gm5.holdings([(d, team)])[(d, team)], d, team)
+                each = {a: sum(x / 1.05 ** (y - gm5.GR.season_of(d)) for y, x in gm5.beyond(gm5.weighted(a, d, team)[0], a, d, team)) for a in H}
                 cls.books[(t, d)] = sum(x for a, x in each.items() if x > 0.5 or x < -0.5 and a.startswith('owe:'))      # the chart lists no asset under zero but a debt
 
     def test_every_tenure_has_its_seasons(self):

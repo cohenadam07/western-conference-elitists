@@ -871,6 +871,10 @@ def main():
         return worth_on[(d, team)]
     SEASON_ROWS = season_ranking(floor, {(t, d): round(sum(v for v, a in valued(d, t)), 1) for d, t in edge_days})
     PICKS = pick_ledger({t: H[(GR.TODAY, t)] for t in gm5.TEAMS_NOW})
+    owned = lambda t: [dict(asset_ref(a), value=v) for v, a in value_of(H[(GR.TODAY, t)], GR.TODAY, t, whole=True) if a.startswith('pick:')]
+    # all thirty teams' books, for tests_pickledger.py: a team between GMs has no card to carry them (B643, Milwaukee in December 2026)
+    json.dump(nba_codes({TCODE.canon(t): {'pick_ledger': v, 'picks_owned': owned(t)} for t, v in PICKS.items()}, 'pick_ledgers.json'), open(os.path.join(OUT, 'pick_ledgers.json'), 'w'), default=str)
+    VACANT_NOW = json.load(open(os.path.join(OUT, 'credit_gate.json')))['vacant_now']
     # What if: each move's part of the score (whatif.py); the best and worst of them open his page and his line on the boards
     words = {d['decision_id']: (move_short(d), decision_label(d)) for d in D if d.get('decision_id')}
     what = whatif.pages(words, lambda r: f"{TCODE.canon(r['team'])}|{shown_start(r)}")
@@ -1062,6 +1066,7 @@ def main():
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'apron_cost': {k: round(v, 1) for k, v in apron_cost.main().items()}, 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each on what it has done, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
+                    'open_vacancies': VACANT_NOW,        # teams between GMs today: no card is in office there, and the checks expect none (B643)
                     'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made, less what the contracts he signed cost above the league\'s average (from 2005-06)',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
