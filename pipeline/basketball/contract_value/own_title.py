@@ -18,7 +18,7 @@ season, from tonight: how often does it win the title as things stand, and how o
   5. each team again         with -4 to +16 points a game taken away, the same luck in every run. The page reads a player's number off that curve.
                              A team's best man has a curve of his own (`first`): without him the next best is its best.
 
-No fit, no roster moves, no tiebreakers. Tested on every season since 2005-06 after 28 and 55 games (own_tests.json).
+No fit, no trades still to come, no tiebreakers. Tested on every season since 2005-06 after 28 and 55 games (own_tests.json).
 
   python3 pipeline/basketball/contract_value/own_title.py            tonight (gate.py runs it), about 30 seconds
   python3 pipeline/basketball/contract_value/own_title.py schedule   what is left of the schedule, again from ESPN (tonight does it once a week)
@@ -112,9 +112,32 @@ def missed_for(v, a):
     return (GAME * v + MINUTES) * a[0] / a[1] / 48
 
 
-def strengths(games, men, now, before, back=None):
+def moves(men, teams):
+    """Who has changed teams, by the team on his card tonight (teams: {player id: team}): ({team: who has left it}, {team: {who has joined it: his line for
+    the team he left}}, {player id: team} for those nobody counts yet). A man is counted from his second game for a team, or on the word of the team he
+    left; until B623 (Dec 30 2026) a traded man stayed with the old team until his second game for the new one, and his card read the new one's chance."""
+    left, came, new = collections.defaultdict(set), collections.defaultdict(dict), {}
+    for i, t in teams.items():
+        his = [(a[2], q, a) for q, own in men.items() if (a := own.get(i))]
+        for _, q, _ in his:
+            if q != t and t in men:
+                left[q].add(i)
+        if men.get(t, {}).get(i, (0, 0))[1] >= 2:
+            continue
+        a = max((h for h in his if h[1] != t), default=(0, 0, (0, 0)))[2]
+        if a[1] >= 2 and t in men:
+            came[t][i] = a
+        else:
+            new[i] = t
+    return left, came, new
+
+
+def strengths(games, men, now, before, back=None, left=None, came=None):
     """({team: points a game with everyone who is playing}, {team: [(day he is due, points a game he brings)]}).
-    back: {player id: the day ESPN expects him} for everyone listed out; without it (the tests), a man who missed his team's last three games is out."""
+    back: {player id: the day ESPN expects him} for everyone listed out; without it (the tests), a man who missed his team's last three games is out.
+    left, came: moves(). Who has left takes along what he brought to the games he played, and who has joined brings it to all of them. In 19 seasons, stopped
+    before the week with the most trades, a point moved like this was worth 1.10 of a point a game over the rest of the season (give or take .23), and the 324
+    teams it touched were missed by 3.68 points a game instead of 3.80."""
     m, days, base, due = margins([(*g[:3], max(-BLOWOUT, min(BLOWOUT, g[3])), *g[4:]) for g in games]), collections.defaultdict(list), {}, {}
     for d, h, a, *_ in games:
         days[h].append(d)
@@ -129,23 +152,34 @@ def strengths(games, men, now, before, back=None):
             if a[0] / a[1] < OFTEN or a[1] < 2:
                 continue
             lost, share = missed_for(now.get(i, NEW), a), min(a[1] / n, 1)
-            if i in (back or {}):
+            if i in (left or {}).get(t, ()):
+                s -= lost * share
+            elif i in (back or {}):
                 s -= lost * share
                 later.append((back[i], w * lost))
             elif a[2] >= days[t][-3]:
                 s += lost * (1 - share)
+        for i, a in (came or {}).get(t, {}).items():
+            if a[0] / a[1] < OFTEN:
+                continue
+            lost = missed_for(now.get(i, NEW), a)
+            if i in (back or {}):
+                later.append((back[i], w * lost))
+            else:
+                s += lost
         base[t], due[t] = w * s + (1 - w) * TALENT * talent, sorted(later)
     mean = np.mean(list(base.values()))
     return {t: v - mean for t, v in base.items()}, due
 
 
-def leaders(games, men, now, back=None, end=""):
+def leaders(games, men, now, back=None, end="", left=None, came=None):
     """{team: [(points a game he brings, player id)]}, its best two in the playoffs: everyone who is playing, or due by the day `end`."""
     days, out = collections.defaultdict(list), {}
     for d, h, a, *_ in games:
         days[h].append(d)
         days[a].append(d)
     for t, own in men.items():
+        own = {**{i: a for i, a in own.items() if i not in (left or {}).get(t, ())}, **(came or {}).get(t, {})}
         here = [(missed_for(now.get(i, NEW), a), i) for i, a in own.items() if a[0] / a[1] >= OFTEN and a[1] >= 2 and (back[i] <= end if i in (back or {}) else back is not None or a[2] >= days[t][-3])]
         out[t] = (sorted(here, reverse=True) + [(0.0, None)] * 2)[:2]
     return out
@@ -295,7 +329,8 @@ PLAYED = None
 
 def tonight(today=None):
     global PLAYED
-    y = int(F.load("public", "savant-current.json")["seasons"][0][:4])
+    cards = F.load("public", "savant-current.json")
+    y = int(cards["seasons"][0][:4])
     games = played(y)
     day = games[-1][0]
     head = {"season": F.season(y), "through": day}
@@ -307,14 +342,17 @@ def tonight(today=None):
         return {**head, "over": 1}
     men, now, before = rotation(y, day), rated(y), rated(y - 1)
     back = {int(i): d for i, d in F.load("pipeline", "basketball", "contract_value", "injuries.json").get("back", {}).items() if d > day}
-    base, due = strengths(games, men, now, before, back)
+    gone, came, new = moves(men, {p["id"]: p["team"] for p in cards["data"][F.season(y)]["players"]})
+    base, due = strengths(games, men, now, before, back, gone, came)
     won = collections.Counter(g[1] if g[3] > 0 else g[2] for g in games)
     end = (dt.date.fromisoformat(max(g[0] for g in left)) + dt.timedelta(14)).isoformat()
-    top = leaders(games, men, now, back, end)
+    top = leaders(games, men, now, back, end, gone, came)
     s = Season(sorted(base), won, left, base, due, best={t: [v for v, _ in q] for t, q in top.items()})
     odds = s.without(s.teams[0], 0)
     on = {i: t for t in s.teams for i, a in sorted(men[t].items(), key=lambda q: q[1][2]) if a[2] == max(men[q][i][2] for q in men if i in men[q])}
-    out = {**head, "left": len(left), "runs": RUNS, "from": float(TAKEN[0]), "step": float(TAKEN[1] - TAKEN[0]), "game": GAME, "minutes": MINUTES, "teams": {}, "back": {}}
+    out = {**head, "left": len(left), "runs": RUNS, "from": float(TAKEN[0]), "step": float(TAKEN[1] - TAKEN[0]), "game": GAME, "minutes": MINUTES, "teams": {}, "back": {},
+           "new": {str(i): t for i, t in sorted(new.items())}}
+    on |= {i: t for t, q in came.items() for i in q}
     jobs = {(t, "", False) for t in s.teams} | {(t, back.get(q[0][1], ""), True) for t, q in top.items() if q[0][1]}
     for i, d in back.items():
         if i in on:

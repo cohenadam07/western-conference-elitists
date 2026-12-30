@@ -75,24 +75,39 @@ def main():
     for r in table("rotation", season):
         if r["kind"] == "RS" and r["date"] <= last:
             his[r["team"]][str(r["pid"])].append((r["date"], sum(b - a for a, b in r["intervals"]) / 60))
+    # B623: his team is the one on his card tonight, not the one of his last game. Until his second game there he is counted on the nights he had where he was
+    card = {str(p["id"]): p["team"] for p in second.read("savant-current.json")["data"][season]["players"]}
+    fresh, unread = defaultdict(dict), {}
+    for i, t in card.items():
+        if len(his[t].get(i, [])) > 1:
+            continue
+        nights = max((his[q][i] for q in list(his) if q != t and i in his[q]), key=lambda a: max(d for d, _ in a), default=[])
+        if len(nights) > 1:
+            fresh[t][i] = nights
+        else:
+            unread[i] = t
     margin, good, due, stars = even(games), {}, defaultdict(list), defaultdict(list)
     for t in {g["team"] for g in games}:
         days = [g["date"] for g in games if t in (g["team"], g["opp"])]
         n, w = len(days), len(days) / (len(days) + SETTLE)
         total = sum(m for a in his[t].values() for _, m in a)
         known, seen = 5 * sum(m * before.get(i, NEW) for i, a in his[t].items() for _, m in a) / total, margin[t]
-        for i, a in his[t].items():
+        for i, a in [*his[t].items(), *fresh[t].items()]:
+            new = fresh[t].get(i) is a
             night = sum(m for _, m in a) / len(a)
             if night < OFTEN or len(a) < 2:
                 continue
-            cost, played = (H["game"] * now.get(i, NEW) + H["minutes"]) * night / 48, min(1, len(a) / n)
+            cost, played = (H["game"] * now.get(i, NEW) + H["minutes"]) * night / 48, 0 if new else min(1, len(a) / n)
+            if card.get(i, t) != t:               # traded away: the games he played for them carried him
+                seen -= cost * played
+                continue
             if i in H["back"] and H["back"][i] and H["back"][i] <= end or i not in H["back"]:
                 stars[t].append((cost, i))
             if i in H["back"]:                    # out now: the games he played carried him
                 seen -= cost * played
                 if H["back"][i]:
                     due[t].append((H["back"][i], w * cost))
-            elif max(d for d, _ in a) >= days[-3]:
+            elif new or max(d for d, _ in a) >= days[-3]:
                 seen += cost * (1 - played)
         good[t] = w * seen + (1 - w) * TALENT * known
     teams = sorted(good)
@@ -150,6 +165,7 @@ def main():
     out = {"runs": RUNS, "teams": {t: [float(odds[k[t]]), good[t] - mean + sum(p for d, p in due[t] if d <= end)] for t in teams},
            "without": {f"{t} {less}": float(play(t, less)[k[t]]) for t in best for less in (4, 8)},
            "first": {t: [stars[t][0][1], stars[t][0][0], stars[t][1][0], float(play(t, 4, True)[k[t]]) if t in best else None] for t in teams}}
+    out["new"] = unread
     print(json.dumps(out))
 
 

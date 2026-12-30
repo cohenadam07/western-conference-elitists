@@ -470,19 +470,21 @@
   /* What he adds to HIS OWN team's title chance, this season, from tonight (contract_value/own_title.py). H is
      /contract-value/own.json: each team's odds as things stand, and again with so many points a game taken away. Taken away is
      what a team has lost when a man like him sat, over the minutes he plays. Championship value (title, above) is the same
-     player on a contender instead. Sets r.home on every row, once: null with no games on his team's books.
+     player on a contender instead. Sets r.home on every row, once: null with no games on his team's books,
+     and while his team's chance doesn't count him yet (H.new: just traded, B623).
      A team's best man has a line of his own (first): in the playoffs he counts for more than his points, and the next man is no match.
        now, without  the team's chance as things stand, and with him out for the rest of it     odds  the difference
        lo, hi        the same at the ends of his likely range      back  the day he is due, when he is out now
        gone          out for the season: nothing of the chance is his */
   var CITY = {ATL: 'Atlanta', BKN: 'Brooklyn', BOS: 'Boston', CHA: 'Charlotte', CHI: 'Chicago', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State', HOU: 'Houston', IND: 'Indiana', LAC: 'the Clippers', LAL: 'the Lakers', MEM: 'Memphis',
     MIA: 'Miami', MIL: 'Milwaukee', MIN: 'Minnesota', NOP: 'New Orleans', NYK: 'New York', OKC: 'Oklahoma City', ORL: 'Orlando', PHI: 'Philadelphia', PHX: 'Phoenix', POR: 'Portland', SAC: 'Sacramento', SAS: 'San Antonio', TOR: 'Toronto', UTA: 'Utah', WAS: 'Washington'};
+  function justJoined(H, r) { return !!(H && H.new && r.p && r.p.team && H.new[r.id] === r.p.team); }
   function homeTitles(S, H) {
     if (S._home && S._home.H === H) return S._home;
     var by = {}, list = [], ok = H && H.teams && H.season === S.season;
     S.all.forEach(function (r) {
       var T = ok && r.level && r.p && H.teams[r.p.team], back = T && H.back[r.id], gone = back === null, mine = T && T.first && T.first.id === String(r.id), C = T && (mine ? T.first : T).without[back || ''];
-      r.home = null; if (!T || (!gone && !C)) return;
+      r.home = null; if (!T || (!gone && !C) || justJoined(H, r)) return;
       var left = function (game) {
         var x = Math.max(0, Math.min(C.length - 1, (H.game * game + H.minutes * r.level.minutes / 48 - H.from) / H.step)), i = Math.min(Math.floor(x), C.length - 2);
         return C[i] + (x - i) * (C[i + 1] - C[i]);
@@ -910,7 +912,7 @@
   }
 
   var api = {CALL: CALL, CALLED: CALLED, step: step, call: call, STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    marketOdds: marketOdds, titleNow: titleNow, statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    marketOdds: marketOdds, justJoined: justJoined, titleNow: titleNow, statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
