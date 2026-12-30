@@ -72,6 +72,8 @@ LEAGUES = {
         "key": "aba", "name": "ABA League", "short": "ABA", "region": "Adriatic",
         "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
         "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "ABA League's index rating",
+        # a man in the EuroLeague or EuroCup the same season still opens there from a search, as he did before (Dec 30 2026)
+        "yields": True,
         "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
         # 2001-02 is on the site too, but its calendar and box scores disagree in 15 of 135 games: not used
         "seasons": {"first": 2002, "last": 2026},

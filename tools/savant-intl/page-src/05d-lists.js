@@ -14,7 +14,7 @@ function vPlayers(){
     var rows=d.players.filter(function(p){return pos==='all'||p.pos===pos;});
     var get=function(p,k){if(k==='name')return p.name;if(k==='team')return teamName(tm,p.team,true);if(k==='min')return minsOf(p);if(k==='gp'||k==='age'||k==='poss')return p[k];var i=ix(k);return i<0?null:valOf(p,i,m);};
     rows=sortBy(rows,srt,get);
-    var buckets=bucketsOf(l.seasons.filter(function(x){return x.season===sn;})[0]);
+    var buckets=bucketsOf(l,l.seasons.filter(function(x){return x.season===sn;})[0]);
     var cols=['pts','ts','ast','reb','usg','pir'].filter(function(k){return ix(k)>=0;});
     var h='<div class="wrap"><h1 class="vtitle">Players</h1><p class="vsub">'+esc(l.name+' '+sn+': '+d.players.length+' players, through '+dshort((seasonInfo(lk,sn)||{}).through))+'. Select a name for his card.</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+(buckets.length?ctlWrap('Position',seg('lpos',[['all','All']].concat(buckets.map(function(b){return [b,b];})),pos,'Position')):'')+perCtl()+
@@ -76,7 +76,7 @@ function vTeam(){
     h+='</section>';
     // lineups, pair matrix, With/Without
     h+='<section class="sec">'+sh('Lineups, pairs and With/Without','Rebuilt from substitutions · from '+l.pbp_from);
-    h+=tf.lineups?lineupsBlock(tf.lineups,by,lk,sn):'<p class="empty">'+(sn<l.pbp_from?'Not tracked in '+esc(sn)+': the play-by-play starts '+esc(l.pbp_from)+'.':'Not published for '+esc(sn)+' yet. Lineups of two to five, the pair matrix and With/Without arrive with the lineup build.')+'</p>';
+    h+=tf.lineups?lineupsBlock(tf.lineups,by,lk,sn):'<p class="empty">'+(noShots(l)&&sn<l.pbp_from?'Not tracked in '+esc(sn)+': the play-by-play starts '+esc(l.pbp_from)+'.':'Not published for '+esc(sn)+' yet. Lineups of two to five, the pair matrix and With/Without arrive with the lineup build.')+'</p>';
     h+='</section>';
     // results
     if(g&&g.games){var gc={};(g.cols||[]).forEach(function(k,i){gc[k]=i;});
@@ -139,7 +139,7 @@ function vLeaders(){
     var avail=d.stats.filter(function(k){return BYK[k]&&!(d.tracked&&d.tracked[k]===false);});
     var key=avail.indexOf(S.stat)>=0?S.stat:(avail.indexOf('pts')>=0?'pts':avail[0]),i=d.stats.indexOf(key),s=BYK[key];
     var pos=S.lpos||'all',lmin=S.lmin||'q';
-    var buckets=bucketsOf(seasonInfo(lk,sn));
+    var buckets=bucketsOf(l,seasonInfo(lk,sn));
     var rows=d.players.filter(function(p){if(pos!=='all'&&p.pos!==pos)return false;if(lmin==='q')return p.q;return ok(p.n[i])&&p.n[i]>=+lmin;}).filter(function(p){return ok(valOf(p,i,m));});
     rows.sort(function(a,b){var x=valOf(a,i,m),y=valOf(b,i,m);return s.lower?x-y:y-x;});
     var all=rows.length,show=S.sort==='all'?rows:rows.slice(0,50);

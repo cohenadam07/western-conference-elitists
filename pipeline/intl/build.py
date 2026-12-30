@@ -668,6 +668,12 @@ def drops_of(sf):
 
 # ------------------------------------------------------------------ cross-season files
 
+def opens_on(seasons):
+    """The season a search opens: his latest; in a season with two leagues, not the one that yields (leagues.py)."""
+    now = [s for s in seasons if s["season"] == seasons[-1]["season"]]
+    return ([s for s in now if not L.LEAGUES[s["league"]].get("yields")] or now)[-1]
+
+
 def careers_and_people(pubs):
     car = defaultdict(lambda: {"seasons": []})
     for (league, lbl), out in pubs.items():
@@ -675,7 +681,9 @@ def careers_and_people(pubs):
         ix = {k: i for i, k in enumerate(keys)}
         for p in out["players"]:
             c = car[p["id"]]
-            c["name"], c["nat"], c["iso"], c["minor"] = p["name"], p["nat"], p["iso"], p["minor"] or c.get("minor", False)
+            if "name" not in c or not L.LEAGUES[league].get("yields"):
+                c["name"], c["nat"], c["iso"] = p["name"], p["nat"], p["iso"]
+            c["minor"] = p["minor"] or c.get("minor", False)
             c["links"] = p["links"]
             c["seasons"].append({"league": league, "season": lbl, "team": p["team"], "pos": p["pos"], "gp": p["gp"],
                                  "min": p["min"], "min_all": p.get("min_all"), "poss": p["poss"], "age": p["age"], "q": p["q"],
@@ -689,7 +697,7 @@ def careers_and_people(pubs):
         write(f"careers/{i:02d}", shards.get(i, {}))
     idx = []
     for pid, c in car.items():
-        last = c["seasons"][-1]
+        last = opens_on(c["seasons"])
         idx.append([pid, c["name"], c["iso"], last["league"], last["season"], last["team"], int(bool(c.get("minor"))), last["pos"],
                     sorted({s["league"] for s in c["seasons"]})])
     idx.sort(key=lambda r: r[1])

@@ -389,6 +389,18 @@ class Registered(unittest.TestCase):
                          ("box", "full", "box"))
 
 
+class OpensOn(unittest.TestCase):
+    def test_a_search_opens_the_card_it_always_did(self):
+        from intl import build as B
+        s = lambda *x: [{"league": l, "season": y} for l, y in x]  # noqa: E731
+        two = s(("aba", "2025-26"), ("euroleague", "2026-27"), ("aba", "2026-27"))
+        self.assertEqual(B.opens_on(two), two[1])
+        one = s(("euroleague", "2024-25"), ("aba", "2025-26"))
+        self.assertEqual(B.opens_on(one), one[1])                          # his latest season is only in the ABA League
+        old = s(("euroleague", "2026-27"), ("nextgen", "2026-27"))
+        self.assertEqual(B.opens_on(old), old[1])                          # the others as before
+
+
 class NotTracked(unittest.TestCase):
     """B617: older box scores print no starters and 0 for every man's plus-minus."""
     def test_a_season_with_no_starters_has_none_and_not_zero(self):

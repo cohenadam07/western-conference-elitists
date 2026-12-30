@@ -59,7 +59,7 @@ function bar(r,label){
   if(r.tick!=null)h+='<i class="k" style="left:'+r.tick+'%" title="'+esc(ord(r.tick)+' before the schedule adjustment')+'"></i>';
   if(r.likelyPct!=null)h+='<i class="d" style="left:'+r.likelyPct+'%" title="'+esc('Likely to settle near the '+ord(r.likelyPct))+'"></i>';
   if(!r.settling&&a>=14){var e=a;if(r.tick!=null&&r.tick<a&&a-r.tick<10)e=Math.min(e,r.tick-1);h+='<i class="n" style="right:calc('+(100-e)+'% + 6px);color:'+inkOn(c)+'">'+a+'</i>';}
-  else{var o=a;[r.tick,r.likelyPct].forEach(function(x){if(x!=null&&x>=a&&x-a<10)o=Math.max(o,x+1);});h+='<i class="n" style="left:min(calc('+o+'% + 7px),calc(100% - 20px))">'+a+'</i>';}
+  else{var o=a;[r.tick,r.likelyPct].forEach(function(x){if(x!=null&&x>=a&&x-a<10)o=Math.max(o,x+1);});h+='<i class="n" style="left:calc('+o+'% + 7px)">'+a+'</i>';}
   return h+'</span>';
 }
 function explainer(r,d,p,l,m,sn,id){
@@ -204,7 +204,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   var rows=d.stats.map(function(k,i){return rowOf(d,p,i,m,l,sn);}).filter(Boolean);
   var groups=REG.groups.map(function(g){
     var rs=rows.filter(function(r){return r.s.group===g;});if(!rs.length)return '';
-    var since=rs.some(function(r){return r.s.family==='box';})?l.box_from:l.pbp_from;   // the group's first; a later stat says so on its own row
+    var late=rs.some(function(r){return r.s.family!=='box';}),since=late&&!(noShots(l)&&rs.some(function(r){return r.s.family==='box';}))?l.pbp_from:l.box_from;   // the ABA League: the group's first, and a later stat says so on its own row
     var ctx=rs[0].ctx;
     return '<div class="grp"><h3>'+esc(ctx?'CONTEXT':g.toUpperCase())+'<small>'+esc((ctx?'how much, not how good · ':'')+'from '+since)+'</small></h3>'+rs.map(function(r){return prow(r,d,p,l,m,sn);}).join('')+'</div>';
   }).join('');
@@ -234,7 +234,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   else{
     var phase={regular:'RS',playin:'PI',playoffs:'PO',finalfour:'FF'},fixed={home:'Home',away:'Away',second:'Second stage',vs_top_half:'Against top-half teams'};
     var order=['home','away','regular','second','playin','playoffs','finalfour','vs_top_half'].filter(function(k){return sp[k];}).concat(Object.keys(sp).filter(function(k){return /^m\d{4}-\d{2}$/.test(k);}).sort());
-    var lab=function(k){if(fixed[k])return fixed[k];if(phase[k])return (l.phases&&l.phases[phase[k]])||(k==='playoffs'?'Playoffs':k);var mm=k.slice(1).split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][+mm[1]-1]+' '+mm[0];};
+    var lab=function(k){if(fixed[k])return fixed[k];if(phase[k])return k==='playoffs'&&noShots(l)?'Playoffs':(l.phases&&l.phases[phase[k]])||k;var mm=k.slice(1).split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][+mm[1]-1]+' '+mm[0];};
     var pr=function(v,x){var f=perF(m.per,x.poss,x.min);return ok(v)&&f!=null?(v*f).toFixed(1):'—';};
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Split</th><th class="r">G</th><th class="r">Min</th><th class="r">Pts</th><th class="r">Ast</th><th class="r">Reb</th><th class="r">TS%</th><th class="r">eFG%</th><th class="r">3P%</th><th class="r">FT%</th><th class="r">TOV%</th><th class="r">USG%</th><th class="r">STL%</th><th class="r">BLK%</th><th class="r">'+esc(l.pir_label)+'</th><th class="r">On/off</th></tr></thead><tbody>'+
       order.map(function(k){var x=sp[k];return '<tr><td class="pin">'+esc(lab(k))+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td><td class="r">'+pr(x.pts,x)+'</td><td class="r">'+pr(x.ast,x)+'</td><td class="r">'+pr(x.reb,x)+'</td><td class="r">'+fx(x.ts,1)+'</td><td class="r">'+fx(x.efg,1)+'</td><td class="r">'+fx(x.fg3,1)+'</td><td class="r">'+fx(x.ft,1)+'</td><td class="r">'+fx(x.tov_pct,1)+'</td><td class="r">'+fx(x.usg,1)+'</td><td class="r">'+fx(x.stl_pct,1)+'</td><td class="r">'+fx(x.blk_pct,1)+'</td><td class="r">'+fx(x.pir,1)+'</td><td class="r">'+sgn(x.onoff,1)+'</td></tr>';}).join('')+
