@@ -132,7 +132,11 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   yet official, or one product is behind. Red: a check failed and nothing was changed, or a difference is three days old;
   the line names the player. A trade Hoops Rumors' list still marks as agreed (`trade_list.py`) stays amber however old it is, and
   the three days start when it is official. "Official and not in GM Savant" with the Mac away: read the linked story and add the
-  trade, with its sources, to `PRESS_TRADES` in `gm/facts.py`. No script enters picks: their conditions need reading. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
+  trade, with its sources, to `PRESS_TRADES` in `gm/facts.py`. No script enters picks: their conditions need reading. "GM Savant's
+  picks differ from Hoops Rumors' trade list" (B653): an official trade there gives a team another number of picks, by year and
+  round, than GM Savant has. Read the linked story; when ours is wrong, correct it with its sources in `TRADE_PICKS` in
+  `gm/facts.py`; when it is only the list's wording, add the day and team to `WORDING` in `trade_list.py` with the reason.
+  Amber at once, red on the third day. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
 - **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
   second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
   Value numbers for the season and says why, and the next run that passes brings them back by itself. In the

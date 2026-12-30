@@ -71,6 +71,7 @@ class TradeList(unittest.TestCase):
             + P.format('d', 'davisan02', 'Anthony Davis') + '</strong>.</em></li>\n<li><em><strong>Wizards</strong> to acquire ' + P.format('g', 'greendr01', 'Draymond Green')
             + ' and the Warriors\u2019 2032 first-round pick.</em></li>\n</ul>\n<p><strong><a href="https://x/dunn.html">December 16</a></strong></p>\n<ul><li><strong>Nuggets</strong> acquire '
             + P.format('d', 'dunnkr01', 'Kris Dunn') + '.</li><li><strong>Clippers</strong> acquire ' + P.format('g', 'gordoaa01', 'Aaron Gordon') + '.</li></ul>')
+    AT = 'https://www.hoopsrumors.com/2026/11/2026-27-in-season-nba-trades.html'
     BR = {203076: 'davisan02', 1627739: 'dunnkr01', 3: 'someone01'}
 
     def diff(self, i, team, where='gm', says='XXX'):
@@ -78,20 +79,20 @@ class TradeList(unittest.TestCase):
 
     def test_reads_official_and_agreed(self):
         import trade_list as L
-        t = L.read(self.PAGE)
+        t = L.read(self.PAGE, self.AT)
         self.assertEqual([(x['day'], x['official'], x['url']) for x in t], [('TBD', False, 'https://x/davis.html'), ('December 16', True, 'https://x/dunn.html')])
         self.assertEqual(t[0]['to'], {'GSW': {'davisan02'}, 'WAS': {'greendr01'}})
         dated = self.PAGE.replace('<em>TBD</em>', 'December 29')                # agreed trades have also been listed under a day, in italics
-        self.assertFalse(L.read(dated)[0]['official'])
+        self.assertFalse(L.read(dated, self.AT)[0]['official'])
 
     def test_a_page_it_cannot_read_is_an_error_not_an_empty_list(self):
         import trade_list as L
         with self.assertRaises(ValueError):
-            L.read('<p>Just a moment...</p>')
+            L.read('<p>Just a moment...</p>', self.AT)
 
     def test_agreed_never_red_and_the_count_starts_the_day_it_is_official(self):
         import trade_list as L
-        t = L.read(self.PAGE)
+        t = L.read(self.PAGE, self.AT)
         d = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), [], '2026-12-30')
         later = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), d, '2027-01-09')
         self.assertEqual((later[0]['since'], T.verdict(later, OK, '2027-01-09')[0]), ('2026-12-30', 2))
@@ -105,10 +106,78 @@ class TradeList(unittest.TestCase):
 
     def test_only_his_own_trade_to_that_team_excuses_him(self):
         import trade_list as L
-        t = L.read(self.PAGE)
+        t = L.read(self.PAGE, self.AT)
         d = L.explain([self.diff(203076, 'LAL'), self.diff(3, 'GSW'), self.diff(1627739, 'DEN'), self.diff(99, 'GSW')], t, self.BR)
         self.assertEqual([x.get('trade') for x in d], [None, None, 'official', None])
         self.assertEqual(T.verdict(T.dated(d[:1], [], '2026-12-30'), OK, '2027-01-02')[0], 1)
+
+
+class Picks(unittest.TestCase):
+    """How many picks each team got, the list against GM Savant (B653). The sentences are the list's own."""
+
+    def test_counts_by_year_and_round(self):
+        import trade_list as L
+        for text, want in (
+            ('Miles Bridges, either the Hornets\u2019, Jazz\u2019s, Timberwolves\u2019 (top-five protected), or Cavaliers\u2019 2029 first-round pick (whichever is least favorable), and either the '
+             'Celtics\u2019 or Magic\u2019s 2027 second-round pick (whichever is least favorable).', {(2029, 1): 1, (2027, 2): 1}),
+            ('Dejounte Murray, the Pelicans\u2019 2033 second-round pick, and the right to swap either the Rockets\u2019 or Suns\u2019 2032 second-round pick (whichever is least favorable) for either the '
+             'Pelicans\u2019 2032 second-round pick or the most favorable of the Grizzlies\u2019, Sixers\u2019, or Jazz\u2019s 2032 second-round pick (whichever is least favorable).', {(2033, 2): 1, (2032, 2): 1}),
+            ('the right to swap their 2028 first-round pick for the Timberwolves\u2019 2028 first-round pick, the right to swap their 2029 first-round pick for the Timberwolves\u2019 2029 first-round pick '
+             '(6-30 protected), and a 2030 first-round pick swap (from Timberwolves).', {(2028, 1): 1, (2029, 1): 1, (2030, 1): 1}),
+            ('Paul George, a 2028 first-round pick or pick swap (details below) and the Sixers\u2019 2031 first-round pick', {(2028, 1): 1, (2031, 1): 1}),
+            ('Duop Reath and the Hawks\u2019 2027 second-round pick. Note: The Hawks\u2019 2027 second-round pick was previously traded to the Trail Blazers.', {(2027, 2): 1}),
+            ('the draft rights to Bruce Thornton (No. 31 pick), the No. 35 pick in the 2026 draft, and cash ($2.5MM).', {}),
+            ('Rob Dillingham; and either the Timberwolves\u2019 or Warriors\u2019 2031 pick (whichever is most favorable)', {(2031, 0): 1})):
+            self.assertEqual(dict(L.picks(text)), want, text)
+
+    def test_the_lists_address_says_the_year(self):
+        import trade_list as L
+        season, summer = '/2025/11/2025-26-in-season-nba-trades.html', '/2026/06/2026-nba-offseason-trades.html'
+        self.assertEqual([L.day_of('December 15', season), L.day_of('February 5', season), L.day_of('July 13', summer), L.day_of('June 24', summer)],
+                         ['2025-12-15', '2026-02-05', '2026-07-13', '2026-06-24'])
+
+    @staticmethod
+    def trade(date, official=True, **got):
+        import collections
+        return {'date': date, 'official': official, 'url': f'https://x/{date}', 'to': {}, 'picks': {t: collections.Counter(c) for t, c in got.items()}}
+
+    @staticmethod
+    def ev(date, asset, frm, to, kind='trade'):
+        return {'date': date, 'asset': asset, 'from': frm, 'to': to, 'kind': kind}
+
+    def gaps(self, trades, events):
+        import trade_list as L
+        return [(g['date'], g['team'], g['missing'], g['extra'], g['no_trade']) for g in L.pick_gaps(trades, events)]
+
+    def test_july_13_a_first_round_pick_left_out(self):
+        """GM Savant had Phoenix getting Miles Bridges and a 2027 second; the list also has a 2029 first."""
+        ev = [self.ev('2026-07-13', 'player:bridgmi02', 'CHO', 'PHO'), self.ev('2026-07-13', 'pick:2027:2:NOP', 'CHO', 'PHO'), self.ev('2026-07-13', 'pick:2033:1:PHO', 'PHO', 'CHO')]
+        t = [self.trade('2026-07-13', PHX={(2029, 1): 1, (2027, 2): 1}, CHA={(2033, 1): 1})]
+        self.assertEqual(self.gaps(t, ev), [('2026-07-13', 'PHX', [[2029, 1]], [], False)])
+        self.assertEqual(self.gaps(t, ev + [self.ev('2026-07-13', 'pick:2029:1:CLE', 'CHO', 'PHO')]), [])
+
+    def test_a_pick_too_many_and_a_trade_not_on_file(self):
+        ev = [self.ev('2026-07-06', 'pick:2033:2:HOU', 'CHO', 'HOU'), self.ev('2026-07-06', 'player:finnedo01', 'HOU', 'CHO')]
+        t = [self.trade('2026-07-06', HOU={}, CHA={}), self.trade('2026-12-30', GSW={}, WAS={(2032, 1): 1}), self.trade(None, official=False, BOS={(2030, 1): 1})]
+        self.assertEqual(self.gaps(t, ev), [('2026-07-06', 'HOU', [], [[2033, 2]], False), ('2026-12-30', 'GSW', [], [], True), ('2026-12-30', 'WAS', [[2032, 1]], [], True)])
+
+    def test_what_is_the_same_trade_told_another_way(self):
+        ev = [self.ev('2026-06-23', 'pick:2032:2:SAC', 'SAC', 'CLE'),                                                                           # dated a day apart on draft night
+              self.ev('2026-07-19', 'pick:2031:2:ATL', 'ATL', 'OKC'), self.ev('2026-07-19', 'swap:2031:2:HOU/ATL:tx', 'ATL', 'OKC'),             # "either Houston's or Atlanta's"
+              self.ev('2026-02-05', 'swap:2031:2:MIN/CHI:tx', 'MIN', 'CHI'),                                                                    # its round left out
+              self.ev('2026-08-20', 'player:manntr01', 'CHO', 'WAS'), self.ev('2026-08-20', 'pick:2027:2:CHO', 'LAC', 'WAS'),                  # kept as two trades
+              self.ev('2026-07-01', 'pick:2030:1:LAL', 'LAL', 'UTA', 'sign'), self.ev('1981-10-01', 'pick:?:None:NYK:tx', 'NYK', 'UTA')]
+        t = [self.trade('2026-06-24', CLE={(2032, 2): 1}), self.trade('2026-07-19', OKC={(2031, 2): 1}), self.trade('2026-02-05', CHI={(2031, 0): 1}), self.trade('2026-08-20', WAS={(2027, 2): 1})]
+        self.assertEqual(self.gaps(t, ev), [])
+
+    def test_amber_then_red_and_first_in_the_line(self):
+        import trade_list as L
+        g = T.dated_gaps(L.pick_gaps([self.trade('2026-07-13', PHX={(2029, 1): 1})], [self.ev('2026-07-13', 'player:bridgmi02', 'CHO', 'PHO')]), [], '2026-12-31')
+        rc, line = T.verdict([], OK, '2026-12-31', g)
+        self.assertEqual(rc, 2)
+        self.assertTrue(line.startswith("GM Savant's picks differ from Hoops Rumors' trade list (1): 2026-07-13 PHX lacks 2029 first https://x/2026-07-13. every player"), line)
+        self.assertEqual(T.verdict([], OK, '2027-01-03', T.dated_gaps(g, g, '2027-01-03'))[0], 1)
+        self.assertEqual(T.verdict([], OK, '2027-01-03', [])[0], 0)
 
 
 class Step(unittest.TestCase):
