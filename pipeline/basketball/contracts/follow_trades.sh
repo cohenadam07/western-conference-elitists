@@ -9,7 +9,16 @@ export FOLLOW_DETAIL="$(mktemp)" TEAMS_DETAIL="$(mktemp)"
 CT=pipeline/basketball/contracts
 FILES="public/contracts $CT/data data/teams-agree.json"
 pushed=ok
-[ -n "${FOLLOW_NO_PUSH:-}" ] || git -c rebase.autoStash=true pull -q --rebase origin main || { git rebase --abort 2> /dev/null; pushed=stale; }
+# catch_up <commit>: puts what was committed after <commit> on main's newest, changed files kept. GitHub checks out main's
+# newest commit alone, and a plain pull after a PR merged fetched every commit behind the PR's branch: 7 of this step's 15
+# minutes on Dec 30, 2026 (B646). There it fetches the newest commit alone; a full clone stays full.
+catch_up() {
+  local depth=; [ "$(git rev-parse --is-shallow-repository)" = true ] && depth=--depth=1
+  git fetch -q $depth origin main && git -c rebase.autoStash=true rebase -q --onto FETCH_HEAD "$1" && return 0
+  git rebase --abort 2> /dev/null; return 1
+}
+# GM Savant's own commit is on main by now: nothing here to replay
+[ -n "${FOLLOW_NO_PUSH:-}" ] || catch_up HEAD || pushed=stale
 if [ $pushed = ok ]; then
   python3 -W ignore $CT/follow_trades.py; follow=$?
   python3 -W ignore pipeline/basketball/teams_agree.py; agree=$?
@@ -24,7 +33,7 @@ if [ -z "${FOLLOW_NO_PUSH:-}" ] && [ $pushed = ok ]; then
     for _ in 1 2 3; do
       git push -q origin HEAD:main && { pushed=ok; break; }
       # the Mac's refresh may have pushed newer contracts meanwhile: those win, and the next run looks again
-      git -c rebase.autoStash=true pull -q --rebase origin main || { git rebase --abort 2> /dev/null; break; }
+      catch_up HEAD~1 || break
     done
     [ -n "$pushed" ] || echo "not pushed: main's contracts changed meanwhile, the next run looks again. $(cat "$FOLLOW_DETAIL")" > "$FOLLOW_DETAIL.x"
     [ -n "$pushed" ] || mv "$FOLLOW_DETAIL.x" "$FOLLOW_DETAIL"
