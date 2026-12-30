@@ -1504,6 +1504,7 @@ test('own title gate: every team, played out again on other random numbers', asy
     const p = Object.values(f.without)[0][(4 - HOME.from) / HOME.step]; if (left != null && !HOME.back[id] && far(p, left)) bad.push(`${k} with 4 points of its best man's gone ${p} against ${left}`)
   }
   assert.deepEqual(bad, [])
+  assert.deepEqual(HOME.new, two.new, 'who his team\'s chance doesn\'t count yet')
 })
 test('own title gate: the chances add to one, less is never better, and each man reads his own team', async (t) => {
   if (noTitles(t)) return
@@ -1542,6 +1543,8 @@ test('his own team, by hand', () => {
   // the best man reads his own line, and nobody else does
   { const first = { id: 'a', game: 3, next: 1, without: { '': [0.6, 0.45, 0.3, 0.1, 0.05, 0.02, 0, 0, 0, 0, 0] } }, T = { season: 'x', all: [man('a', 3), man('g', 3)] }; SP.homeTitles(T, { ...H, teams: { AAA: { ...H.teams.AAA, first } } })
     near(T.all[0].home.without, 0.1 - 0.05 * 0.57125); near(T.all[1].home.without, 0.2 - 0.1 * 0.57125) }
+  // nobody counts him there yet: no share of his. Once the card's team is another, he is read again
+  { const T = { season: 'x', all: [man('a', 3), man('b', 3)] }; SP.homeTitles(T, { ...H, new: { a: 'AAA', b: 'BBB' } }); assert.equal(T.all[0].home, null); near(T.all[1].home.now, 0.3); assert.equal(T.all[1].home.of, 1) }
   for (const bad of [null, { season: 'x', hold: 'no' }, { ...H, season: 'y' }]) { const T = { season: 'x', all: [man('a', 3)] }; SP.homeTitles(T, bad); assert.equal(T.all[0].home, null) }
 })
 test('own_title.py by hand: who is missed, who is out, a schedule cut short, and a season with one team left standing', () => {
@@ -1557,6 +1560,13 @@ print(json.dumps(round(O.missed_for(4, [320, 10, '']), 6)))                     
 days = [str(dt.date(2026, 11, 1) + dt.timedelta(2 * n)) for n in range(20)]
 g = [(d, *('AB' if n % 2 else 'BA'), 0, False, str(n)) for n, d in enumerate(days)]
 men = {'A': {1: [600.0, 20, days[-1]], 2: [300.0, 10, days[-1]], 3: [300.0, 10, days[9]]}, 'B': {4: [600.0, 20, days[-1]]}}
+# B623: 1 went from A to B yesterday, 2 has one game for B, 5 has none for anybody, 6 is on no team we know
+two = {**men, 'B': {**men['B'], 2: [30.0, 1, days[-1]]}}; card = {1: 'B', 2: 'B', 3: 'A', 4: 'B', 5: 'A', 6: 'C'}; gone, came, new = O.moves(two, card)
+print(json.dumps([sorted(gone['A']), sorted(came['B']), came['B'][1][:2], new]))
+v = {1: 4, 2: 4, 3: 4, 4: 0}; none = {i: 0 for i in v}; one = {1: 'B', 2: 'A', 3: 'A', 4: 'B'}; gone, came, _ = O.moves(men, one); was, now = O.strengths(g, men, v, none, {})[0], O.strengths(g, men, v, none, {}, gone, came)[0]
+c = 20 / 42 * O.missed_for(4, men['A'][1]); print(json.dumps([round(now['B'] - was['B'] - c, 9), round(now['A'] - was['A'] + c, 9)]))      # he played all 20 for A: it loses all he brings, B gains it
+print(json.dumps([O.leaders(g, men, {1: 9, 2: 4}, {}, '2027-04-20', gone, came)[t][0][1] for t in 'AB']))
+hurt = O.strengths(g, men, v, none, {1: '2027-03-01'}, gone, came); print(json.dumps([round(hurt[0]['B'] - was['B'] - c / 2, 9), hurt[1]['B'][0][0], round(hurt[1]['B'][0][1] - c, 9)]))      # out until March: B waits for him; A has lost him either way
 s, due = O.strengths(g, men, {1: 0, 2: 4, 3: 4, 4: 0}, {1: 0, 2: 0, 3: 0, 4: 0}, {3: '2027-03-01'})
 cost, w = O.missed_for(4, [300.0, 10, '']), 20 / 42
 print(json.dumps([round(s['A'] - s['B'] - (w * cost * .5 - w * cost * .5), 9), due['A'][0][0], round(due['A'][0][1] - w * cost, 9)]))
@@ -1584,8 +1594,8 @@ try: O.schedule(y, real[1:]); print(json.dumps('took it'))
 except ValueError as e: print(json.dumps(str(e)[:46]))`
   const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
-  const got = r.stdout.trim().split('\n').filter((x) => /^[[\d"]/.test(x)).map((x) => JSON.parse(x))
-  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [0, '2027-03-01', 0], [1, 0, 1, 1], [4.2, -7.2, -3], [3, 2, 2, 1], [1.54, 1.92, 1.92], 1230, 'the schedule does not give every team 82 games'])
+  const got = r.stdout.trim().split('\n').filter((x) => /^[[{\d"]/.test(x)).map((x) => JSON.parse(x))
+  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [[1, 2], [1, 2], [600, 20], { 5: 'A', 6: 'C' }], [0, 0], [2, 1], [0, '2027-03-01', 0], [0, '2027-03-01', 0], [1, 0, 1, 1], [4.2, -7.2, -3], [3, 2, 2, 1], [1.54, 1.92, 1.92], 1230, 'the schedule does not give every team 82 games'])
 })
 /* Two stretches of one game, 720 to 600 and 600 to 480 on the clock; home man 5 gives way to 6. From mid-range home man 1 goes 3 for 4 in the first, the last on
    the very second of the change, and 2 goes 0 for 2 in the second: the league shoots 50%, 1 is (3 + 30) / 64 = .5156, 2 is 30 / 62 = .4839. How often each shoots,

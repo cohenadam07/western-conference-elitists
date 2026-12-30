@@ -399,7 +399,8 @@
   /* His own team's title chance this season, kept apart from championship value: that one puts everybody on the same contender. */
   function homeLine(S, r) {
     if (S.live && HOME && HOME.hold) return '<p class="pv-pool">His own team’s title chance failed a check overnight, so it is held back until it passes.</p>';
-    var o = S.live && r.home; if (!o) return '';
+    var o = S.live && r.home; if (!o && S.live && HOME && HOME.season === S.season && SP.justJoined(HOME, r)) return '<p class="pv-pool">' + esc(cap1(SP.CITY[r.p.team] || r.p.team)) + '’s title chance doesn’t count him yet. It does from his second game there.</p>';
+    if (!o) return '';
     var T = esc(cap1(SP.CITY[o.team] || o.team)), pc = function (x) { return share(100 * x); }, day = o.back && dayOf(o.back), n = SP.titleNow(o.now, MARKET, o.team, S.season, Date.now()), mk = n.market;
     var h = '<div class="pv-crown pv-home"><div class="pv-l"><span>' + T + (/s$/.test(T) ? '’' : '’s') + ' title chance this season</span><b>' + pc(n.odds) + '</b></div><p class="pv-pool">'
       + (mk ? 'The plain average of two numbers. <b>Our simulation: ' + pc(o.now) + '.</b> <b>Betting markets: ' + pc(mk.odds) + '</b>, the middle of ' + esc(mk.books.join(', ')) + ' on ' + dayOf(mk.day) + ', with the bookmakers’ cut taken out, from <a href="' + esc(mk.url) + '" target="_blank" rel="noopener">' + esc(mk.source) + '</a>. The markets are in this one number only, and in none of his others.</p><p class="pv-pool">' : '');

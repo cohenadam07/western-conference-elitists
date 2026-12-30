@@ -342,7 +342,7 @@ def home(season, men, level):
     xs, out = [h["from"] + n * h["step"] for n in range(11)], {}
     for i, (g, lo, hi, minutes, place) in level.items():
         t = h["teams"].get(men[i].team)
-        if t is None:
+        if t is None or (h.get("new") or {}).get(i) == men[i].team:
             continue
         due = h["back"].get(i, "")
         if due is None:
