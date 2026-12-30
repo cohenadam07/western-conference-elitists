@@ -40,9 +40,23 @@
   /* His age on Feb 1, or null where nobody has his birthdate. T-Rank's file, which most ages come from, fills a missing birthdate with
      October 15 of the year his class suggests, so those men are all exactly .30 past a birthday: 23 of 1,040 ages in 2017-18, 3,477 of
      4,895 in 2025-26, against about 1 in 100 in the seasons before. A stand-in says his class again, not his age, and is not shown as
-     one. The few men really born that week read as not on file. */
+     one. The few men really born that week get a rough age like everyone else without a birthday. */
   const AGE_STANDIN_FROM = '2017-18'
   const ageOf = (p, season) => (!ok(p[COL.age]) || (season >= AGE_STANDIN_FROM && Math.round(100 * p[COL.age]) % 100 === 30) ? null : p[COL.age])
+  /* A rough age where his birthday isn't on file (Adam, Dec 30, 2026: "we don't need the exact birth date. Like, can we do roughly age?"):
+     19 as a freshman and a year older for every year in college. The years are the most his record shows: his class, the seasons since his
+     first here (`career`: his rows, {s: season, c: class}), or the class T-Rank's stand-in was made from. On 4,171 men whose birthdays we
+     do have, 2021-22 to 2026-27, it is his age 53% of the time and within a year 94%; a miss by two or more is nearly always a man older
+     than it says. It says his class again, so it is only ever shown, marked "about": no pool, filter or stat reads it. */
+  const YEARS = ['Fr', 'So', 'Jr', 'Sr', 'Gr'], ROUGH_FRESHMAN = 19, YEARS_MOST = 7
+  const roughAge = (p, season, career) => {
+    if (ageOf(p, season) !== null) return null
+    const y = (s) => +String(s).slice(0, 4)
+    const first = (career || []).filter((r) => YEARS.includes(r.c) && r.s <= season).sort((a, b) => (a.s < b.s ? -1 : 1))[0]
+    const seen = [YEARS.indexOf(p[COL.cls]), first ? YEARS.indexOf(first.c) + y(season) - y(first.s) : -1, ok(p[COL.age]) ? Math.round(p[COL.age] - 19.3) : -1]
+    const most = Math.max(...seen)
+    return most < 0 ? null : ROUGH_FRESHMAN + Math.min(most, YEARS_MOST)
+  }
   const plural = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' } // Big: tables from before Dec 2026
 
   /* The qualified players a percentile is against. A pool under the floor widens, and says so. */
@@ -509,5 +523,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, LOG_STATS, onOffMargin, ageOf, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

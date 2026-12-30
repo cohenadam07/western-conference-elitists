@@ -2830,13 +2830,13 @@
   },
   {
    "id": "cbb.age (CBB Savant): a man's age, and when it is not on file",
-   "definition": "Age on February 1 of the season, from T-Rank's file. From 2017-18 on, an age of exactly .30 is a stand-in (October 15 of the year his class suggests) and shows as not on file, never as an age. The few men born that week read the same way",
+   "definition": "Age on February 1 of the season, from T-Rank's file. From 2017-18 on, an age of exactly .30 is a stand-in (October 15 of the year his class suggests) and is never shown as his age. The few men born that week read the same way. With no birthday on file the card says About N: 19 as a freshman, a year older for each year in college (the most his record shows: class, seasons since his first here, or the class the stand-in was made from). The rough age is shown only; no pool, filter or stat reads it",
    "covers": "every season; most of this season's newcomers have none",
-   "inputs": "public/cbb/s/<season>.json, age. Read on the page (public/savant-cbb.js, ageOf)",
-   "second_calc": "tools/savant-cbb/notes.mjs counts the .30s of every season: about 1 in 100 through 2017-18, 9% in 2018-19, 45% in 2022-23, 71% in 2025-26. If they thin out, the check fails and the rule should go",
+   "inputs": "public/cbb/s/<season>.json, age. Read on the page (public/savant-cbb.js, ageOf and roughAge)",
+   "second_calc": "tools/savant-cbb/notes.mjs counts the .30s of every season: about 1 in 100 through 2017-18, 9% in 2018-19, 45% in 2022-23, 71% in 2025-26. If they thin out, the check fails and the rule should go. It also works out the rough age a second way for every birthday on file since 2021-22 (11,421 seasons, 4,171 men): the same age 53% of the time, within a year 94%, at least 90% every season",
    "totals": "a missing age is never zero",
-   "cases": "19.30 in 2025-26 (stand-in), 19.31 in 2025-26, 19.30 in 2010-11, none on file",
-   "outside": "ESPN's player records carry no birthdate for 61 of 61 men sampled",
+   "cases": "19.30 in 2025-26 (stand-in), 19.31 in 2025-26, 19.30 in 2010-11, none on file; rough: a freshman, a senior, a redshirt, a sixth-year man, an old season, a stand-in, a real age, no class",
+   "outside": "ESPN lists a birthdate for 215 of 7,233 men checked Dec 30, 2026, and agrees with T-Rank on 208 of the 215 it can be compared on. Of 36 men with no T-Rank date whose birthday ESPN or our draft page has, the rough age is within a year for 32",
    "gate": "npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/notes.mjs"

@@ -78,8 +78,10 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **On/off is a card, not a percentile** (Dec 29, 2026). The top 100 men by player rating have a median of 201 possessions off the floor so far this season, 33 of the 100 have a
   negative on/off, and two halves of a season agree at about .08. The card says what happened and how far luck alone could move it (`onOffMargin`: 90%, 1.17 points a possession,
   measured on 759,390 of them; resampling whole games of 919 men gave the same width), and sends the reader to RAPM. The parts of on/off get no bars either.
-- **Ages.** T-Rank's file has no birthdate for most newcomers, and many of the ages on file since 2018-19 are stand-ins: exactly .30, an October 15 birthday, for 9% that season, 45% in 2022-23 and 71% in 2025-26. The page
-  calls those "Not on file" (`ageOf`). ESPN's records have none. "Same class" replaced "Same age" as a pool.
+- **Ages.** T-Rank's file has no birthdate for most newcomers, and many of the ages on file since 2018-19 are stand-ins: exactly .30, an October 15 birthday, for 9% that season, 45% in 2022-23 and 71% in 2025-26.
+  `ageOf` leaves those out. Where no birthday is on file the profile says "About 19" (`roughAge`): 19 as a freshman, a year older for every year in college, with a tiny icon that says so (`ageLine`; a real age has none). On 4,171 men whose birthdays are on file it is within a
+  year 94% of the time (Dec 30, 2026). It is his class again, so it is only shown: no pool, filter or stat may read it, and `notes.mjs` fails if one does. ESPN lists birthdates for about 3% of players, school rosters for
+  none, and the sites with more forbid copying them. "Same class" replaced "Same age" as a pool.
 - **Teams** is one wide table on a computer, its columns in named groups; a phone shows one group at a time, picked from the title (`TC`, `TV` in
   `05i-teams.js`). A check fails if a number is in no group. **Gap** is how many places higher we have a team than the betting market does
   (`withMarketGap`, `public/savant-cbb.js`), among teams with a closing line. It is in places because the market's ratings sit closer to the middle (their

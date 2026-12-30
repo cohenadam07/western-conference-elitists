@@ -287,6 +287,21 @@ test('CBB: values and percentiles equal the CBB Savant card (M.row), position an
   assert.ok(n > 500000, `only ${n} CBB percentiles checked`)
 })
 
+test('CBB: the Lab shows only real ages, never a stand-in made from his class, and has no age filter', () => {
+  const cm = J(path.join(dist, 'lab-data/cbb/meta.json')).entities.player
+  assert.ok(!cm.filters.includes('age') && cm.filters.includes('exp'))
+  let real = 0
+  for (const s of cm.seasons) {
+    const d = J(path.join(dist, `lab-data/cbb/player/${s}.json.gz`)), P = J(path.join(PUB, 'cbb/s', `${s}.json.gz`)).players
+    P.forEach((p, i) => {
+      const a = p[5], fake = a === null || a === undefined || (s >= '2017-18' && Math.round(a * 100) % 100 === 30)
+      assert.equal(d.age[i], fake ? null : Math.round(a * 10) / 10, `${s} ${p[1]}`)
+      if (!fake) real++
+    })
+  }
+  assert.ok(real > 30000, `${real} real ages`)
+})
+
 // ---- CFB: within slot (widened as the page widens), return stats against every returner ----
 
 test('CFB: values and percentiles equal the CFB Savant card (M.row), returners included', () => {
