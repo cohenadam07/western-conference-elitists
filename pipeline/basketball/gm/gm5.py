@@ -63,13 +63,13 @@ TID = {t['tenure_id']: t for t in T}
 # Read when first asked for, not when this module is imported: holding.py, draftstyle.py and titles_ref.py import it before
 # pickluck.py and day_grades.py have made these two (B634).
 @lru_cache(maxsize=None)
-def pick_luck():
+def luck_file():
     """pickluck.py's {decision: what the lottery and an obvious pick gave}."""
     return json.load(open(os.path.join(OUT, 'gm_pick_luck.json')))
 
 
 @lru_cache(maxsize=None)
-def day_grades():
+def day_file():
     """day_grades.py's {decision: the move as our models had it on the day}."""
     return json.load(open(os.path.join(OUT, 'day_grades.json')))['grades']
 
@@ -584,7 +584,7 @@ def pick_luck(team, segs, decs, left=None):
     last = min(GR.season_of(segs[-1][1]), GR.NOW_SEASON)
     pts, lot, by, whose = {r: 0.0 for r in RATES}, {r: 0.0 for r in RATES}, collections.Counter(), collections.Counter()
     for d, wt in decs:
-        L = pick_luck().get(d.get('decision_id'))
+        L = luck_file().get(d.get('decision_id'))
         for k in ('pick', 'lottery') if L else ():
             cost, net = dict(map(tuple, L[k + '_pay'])), dict(map(tuple, L[k + '_beyond']))
             end = max(int(d['date'][:4]) + ROOKIE, PR.through('player:' + d['player_br'], team, left or GR.TODAY) if k == 'pick' else 0)
@@ -667,7 +667,7 @@ def on_the_day(decs):
     see on the day; past NO_DAY of his moves he is not ranked on this."""
     by, titles, n, blind = collections.Counter({'draft': 0.0, 'trades': 0.0, 'signings': 0.0, 'kept': 0.0}), 0.0, 0.0, 0.0
     for d, wt in decs:
-        g = day_grades().get(d['decision_id'])
+        g = day_file().get(d['decision_id'])
         if not g:
             continue
         n += wt

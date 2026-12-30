@@ -209,6 +209,14 @@ class StateFiles(unittest.TestCase):
         self.assertTrue(any('pay_buys.json' in x for x in missing(['holding.py', 'pay_buys.py'])))
         self.assertEqual([x for x in missing(['pick_owner.py', 'pay_buys.py', 'holding.py']) if 'pay_buys.json' in x or 'pick_luck' in x], [])
 
+    def test_no_function_is_defined_twice(self):
+        """The second silently replaces the first. No other check on a pull request runs gm5.py on real data, so only a full rehearsal saw it."""
+        twice = set()
+        for s in run_scripts():
+            names = [n.name for n in ast.parse(Path(HERE, s).read_text()).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+            twice |= {f'{s}: {n}' for n in names if names.count(n) > 1}
+        self.assertEqual(sorted(twice), [])
+
     def test_nothing_in_the_list_is_left_out_of_the_bundle(self):
         self.assertFalse(STATE & SB.LEAVE_OUT)
 
