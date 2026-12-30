@@ -2846,6 +2846,22 @@
     "bugs": [
      "B537"
     ]
-   }
+   },
+    {
+     "id": "intl ABA League player and team seasons (not published yet)",
+     "definition": "Every box, per-75, rating and lineup stat of International Savant for the ABA League, by the same formulas as the EuroLeague's, from the league's own box scores and play-by-play. Percentiles are inside one ABA season and position (guard, wing, big).",
+     "covers": "2017-18 to 2026-27 with play-by-play. Shot locations are not tracked: the league closes those files to automated readers. publish is False: nothing shows on the site",
+     "inputs": "aba-liga.com calendar, game and roster pages, read at one request every 2.5 seconds",
+     "second_calc": "each player-game's box rebuilt from the play-by-play against the printed box: 99% or better in every season, all of them in five; possessions against the box formula within 0.5% in every season",
+     "totals": "calendar score, box score and points in the play-by-play must agree or the game is left out (2017-18 game 28) or gives a box score only; five men on the floor in 97.9% of team-games or better",
+     "cases": "pipeline/intl/manual/aba_cases.json: five men's season lines, 20 numbers each",
+     "outside": "the league's own player pages (all 100 numbers equal) and 15 final scores in outside reports",
+     "gate": "pipeline/intl/season.py season gates; cases.py stops the build; crosswalk.py asks rather than joins two men",
+     "checks": [
+      "pipeline/intl/test_aba.py",
+      "tools/savant-intl/check.mjs"
+     ],
+     "bugs": ["B600"]
+    }
   ]
 }

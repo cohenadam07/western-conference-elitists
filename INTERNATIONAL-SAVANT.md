@@ -432,20 +432,36 @@ so the nightly job, the page and the connector don't see it.
    coming in at the tip.
 5. **A game is left out**, by name, when the calendar's score, the box score and the points in the
    play-by-play disagree. The score at each play is added up from the shots, since the printed one can slip.
-6. **Checked on all 248 games of 2025-26** (Dec 29 2026). Play-by-play matches the box on 5,169 of 5,169
-   player-games, five on the floor in 495 of 496 team-games, minutes within one on 5,166 of 5,169, possessions
-   99.9% of the box formula's. Game 112 fails its own gate and gives no lineups. The league's own season totals
-   agree for two players checked by hand: Mihailović (27 games, 546 points, 108 rebounds, 88 assists) and
-   B. Marković (24, 440, 218, 59). So do 15 final scores in outside reports.
-   **All 142 games of 2017-18**, the first with play-by-play, pass the season gates too: box 2,872 of 2,896, five
-   on the floor 276 of 282, minutes 2,886 of 2,896. Eight early games fail their own gate (entries missing from the
-   league's log) and game 28 is left out. The first 35 games of 2026-27 pass. The seasons between are not run yet.
-7. **Before it could go live:** Adam's yes; positions, heights and birthdates from the player pages (percentiles are
-   by position); club names tied to their EuroLeague and EuroCup codes, and players to their `el` ids; the nightly job
-   (`cloud_intl.py` still calls the EuroLeague reader by name); a ledger row; and every season through `season.py`.
+6. **All ten seasons with play-by-play pass the season gates** (Dec 30 2026), each through the same gates as the EuroLeague:
 
-    INTL_RAW=<private folder> python3 pipeline/intl/sources/aba.py 2025      # about 13 minutes a season
-    INTL_RAW=<private folder> INTL_OUT=<private folder> python3 pipeline/intl/season.py aba 2025-26
+   | Season | Games | Box matches the play-by-play | Five on the floor | Games with lineups |
+   |---|---|---|---|---|
+   | 2017-18 | 141 of 142 | 2,872 of 2,896 | 276 of 282 | 133 |
+   | 2018-19 | 143 | 3,073 of 3,081 | 283 of 286 | 140 |
+   | 2019-20 | 125 | 2,645 of 2,645 | 249 of 250 | 124 |
+   | 2020-21 | 166 | 3,463 of 3,463 | 332 of 332 | 166 |
+   | 2021-22 | 197 | 4,024 of 4,024 | 392 of 392 | 196 |
+   | 2022-23 | 202 | 4,112 of 4,112 | 398 of 398 | 199 |
+   | 2023-24 | 198 | 4,066 of 4,079 | 394 of 396 | 196 |
+   | 2024-25 | 259 | 5,320 of 5,321 | 512 of 516 | 255 |
+   | 2025-26 | 248 | 5,169 of 5,169 | 495 of 496 | 247 |
+   | 2026-27 so far | 115 | 2,416 of 2,419 | 226 of 228 | 112 |
+
+   2017-18 game 28 is left out: the calendar says 83 points, the box score 81. A game whose play-by-play misses a
+   basket while its box and the calendar agree keeps its box score and gives no lineups.
+7. **Held to the league's own totals.** `manual/aba_cases.json` has five men's season lines as the league prints them
+   (Gordic 2017-18, B. Jones and LeDay 2021-22, Mihailovic and B. Markovic 2025-26): games and 19 stats each, all equal.
+   `cases.py` stops the build on any difference. 15 final scores in outside reports match too.
+8. **Who the men are.** Positions, heights, birthdates and countries come from the club rosters. `crosswalk.py` ties a man
+   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 747 of 1,159. A shared surname
+   with another first name is asked, never joined; the rulings and the reason for each are in `manual/aba_same.csv`. New men
+   are matched to NBA and Draft Savant. Team ids are the league's three-letter codes.
+9. **Not tracked:** shot locations, and every stat that needs them.
+10. **The nightly update is written and off.** `cloud_intl.py` runs a league only when `publish` is True. A refusal by the
+    league's site stops that league alone and turns the freshness alarm red. Going live needs Adam's yes.
+
+        INTL_RAW=<private folder> python3 pipeline/intl/sources/aba.py 2025      # about 13 minutes a season
+        INTL_PREVIEW=aba INTL_RAW=... INTL_OUT=... bash pipeline/intl/league_build.sh aba 2025-26    # in a throwaway worktree
 
 ### 10. Judgment calls
 

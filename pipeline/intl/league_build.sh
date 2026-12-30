@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 lg="$1"
 have() { python3 -c "import sys;sys.path.insert(0,'.');from intl import leagues as L, aggregate as A;print(' '.join(s for s in L.season_labels('$lg') if A.load('$lg',s,'$1')))"; }
 python3 intl/season.py "$lg" "${@:2}"
+[ ! -f "intl/manual/${lg}_cases.json" ] || python3 intl/cases.py "$lg"
 [ "$lg" != aba ] || python3 intl/crosswalk.py "$lg"
 python3 intl/identity.py --league "$lg"
 python3 intl/positions.py "$lg" $(have rows)

@@ -351,5 +351,20 @@ class Registered(unittest.TestCase):
                          ("box", "full", "box"))
 
 
+class LeagueTotals(unittest.TestCase):
+    def test_a_total_that_moves_stops_the_build(self):
+        from intl import cases as K
+        men, cols = K.load("aba")
+        self.assertGreaterEqual(len(men), 5)
+        self.assertTrue(all(len(m[3]) == len(cols) for m in men))
+        season, code, name, want = men[0]
+        rows = [dict({k: 0 for k in cols[1:]}, eid=code, min=20.0) for _ in range(want[0])]
+        rows[0].update(zip(cols[1:], want[1:]))
+        self.assertEqual(K.wrong(men[:1], cols, lambda s: rows), (1, []))
+        rows[1]["ast"] = 1
+        self.assertEqual(len(K.wrong(men[:1], cols, lambda s: rows)[1]), 1)
+        self.assertEqual(K.wrong(men[:1], cols, lambda s: None), (0, []))
+
+
 if __name__ == "__main__":
     unittest.main()

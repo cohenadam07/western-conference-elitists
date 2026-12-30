@@ -16,7 +16,10 @@ Nothing from International Savant may feed Edge Lab or any betting feature.
 | `config.py` | The stat registry. A stat missing here does not exist |
 | `net.py` | The one polite door to every source: rate, retries, honest User-Agent, gzip cache in `~/Basketball-Savant/intl-raw/` |
 | `sources/euroleague.py` | The EuroLeague engine (EuroLeague, EuroCup, Next Gen, SuperCup): fetch, and normalize one game |
-| `sources/aba.py` | The ABA League's public game pages: polite fetch, and normalize one game. Registered, `publish` False |
+| `sources/aba.py` | The ABA League's public game pages: polite fetch, and normalize one game; rosters and birthdates. Registered, `publish` False |
+| `crosswalk.py` | A man of another league's site to the WCE id he already has: `seed/xwalk_<league>.csv`, rulings in `manual/<league>_same.csv` |
+| `cases.py` | A league's build held to season totals its own site prints: `manual/<league>_cases.json` |
+| `league_build.sh` | One league on its own, for a preview (`INTL_PREVIEW`); the other leagues are read back from `public/intl` |
 | `sources/fibalivestats.py` | Dormant. The seam test on three sample games; publishes nothing |
 | `pull.py` | Steps 2–3: competitions, seasons, game lists, every game's files, bios |
 | `rebuild.py` | One game: lineups, stints, possessions, box from play-by-play, shots, garbage time, tags |
