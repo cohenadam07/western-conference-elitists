@@ -132,6 +132,9 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 /* small print, behind the i beside a card's title (05h-lists.js, tuck) */
 .card:not(.notes) .fine{display:none}
 .card.notes .fine{font-size:13px;line-height:1.45}
+/* the note in one bold line, first */
+.card.notes .fine.in1{flex:0 0 100%;margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}
+b.in1{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
 /* the i itself is drawn once for the whole site (<wce-i>, public/wce-why.js); here is its button. .ib stands by a card's title, .agei by a rough age */
 .ib,.agei{position:relative;grid-template:100%/100%;padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .ib{flex:none;align-self:center;display:grid;width:19px;height:19px;margin-right:auto}

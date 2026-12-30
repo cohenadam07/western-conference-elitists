@@ -151,6 +151,16 @@ test('small print is behind the i, and what a reader must not miss is not', () =
   assert.ok(!/class="pool-n"[^>]*>'\+esc\(sn\)\+' is a box-score season/.test(html), 'what a season did not track stays out')
 })
 
+test('the i on every player and team card opens with one bold line', () => {
+  assert.ok(html.includes(`'<p class="fine in1">'+esc(in1(k))+'</p>'`))
+  const lines = [...html.slice(html.indexOf('var IN1=['), html.indexOf('function in1(t)')).matchAll(/^  \['(.+?)','(.+)'\],?$/gm)].map((m) => [m[1], m[2]])
+  assert.ok(lines.length >= 28)
+  for (const [t, l] of lines) { assert.ok(l.length <= 110, `${t}: too long for one line`); assert.match(l, /\.$/, t); assert.ok(html.includes(`<h2>${t}`) || /^(What changed since|Shot chart: where|Team shot chart|Where does the)/.test(t), `${t}: no card is called that any more`) }
+  // a card on these pages that hides small print needs a line: its title is written in the page, with its notes beside it
+  const src = readFileSync(path.join(ROOT, 'tools/savant-cbb/page-src/05a-page.js'), 'utf8')
+  for (const [, t] of src.matchAll(/<h2>([A-Z][^<'+]{3,})<\/h2><span class="meta">/g)) assert.ok(lines.some(([s]) => t.startsWith(s)), `${t}: its i has no bold first line (IN1, 05h-lists.js)`)
+})
+
 test('no player is featured above a list: any row opens on his own places', () => {
   assert.ok(!html.includes('One player, three answers'))
   assert.ok(html.match(/listRow\(\{/g).length >= 3, 'the lists share one row')

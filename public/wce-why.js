@@ -33,6 +33,7 @@
     'nba.rapm': {
       keys: ['nba.rapm3', 'nba.orapm3', 'nba.drapm3'], name: '3-year RAPM', kind: 'ahead',
       ask: 'Does he make his team better, or does he just play with stars?',
+      tldr: 'Above zero, it’s him: his team does better with him out there, whoever he plays with.',
       why: 'Plus-minus gives all five men on the floor the same credit, so a role player beside a superstar looks great. RAPM goes through every stretch of every game, looks at the other nine players out there, and works out how much of the score was him.',
       read: '+5 means an average lineup would do about 5 points better per 100 possessions, roughly one game, with him in it.',
       proof: { title: 'Guessing how lineups would do in games it had not seen', rows: [['3-year RAPM', '.096', 1], ['One-season RAPM', '.082', 1], ['BPM, last season', '.081'], ['On/off, this season', '.049']],
@@ -42,6 +43,7 @@
     'nba.rapm1': {
       keys: ['nba.rapm1', 'nba.orapm1', 'nba.drapm1'], name: 'Season RAPM', kind: 'back',
       ask: 'How much has he helped this season alone?',
+      tldr: 'By about this many points, though one season of it is still partly luck.',
       why: 'The same idea as 3-year RAPM: take out the teammates and the opponents and see what is left. This one only looks at this season, so it notices a player who just got a lot better or worse. The price is more luck in the number.',
       read: 'Give it about 2,450 possessions, around 35 games for a starter. Before that it is more luck than player.',
       proof: { title: 'How well each one matches the same player three seasons later', rows: [['3-year RAPM', '.51', 1], ['One-season RAPM', '.33', 1]],
@@ -51,6 +53,7 @@
     'nba.value': {
       keys: ['nba.allsavant'], name: 'Savant value', kind: 'back',
       ask: 'How much would his team miss him?',
+      tldr: 'By about this many points a season, next to a back-end rotation player at his position.',
       why: 'Points per game only counts what he scores. Savant value adds up the scoring, the passing, the rebounding, the defense and how often he plays, and compares it with a back-end rotation player at his position. The answer is in points, so you can put any two seasons side by side.',
       read: '+300 means he has been worth 300 more points to his team this season than a back-end rotation player at his position would have been.',
       proof: { title: 'How much worse NBA teams were without him', unit: ' pts a game', rows: [['Worth 0 to 2 a game', '1.3', 1], ['Worth 2 to 4', '2.5', 1], ['Worth 4 to 6', '3.7', 1], ['Worth more than 6', '6.7', 1]],
@@ -60,6 +63,7 @@
     'nba.onoff': {
       keys: ['nba.onoffadj'], name: 'Luck-adjusted on/off', kind: 'back',
       ask: 'Is his team really better with him, or did the other team just go cold?',
+      tldr: 'Well above zero, his team really has been better with him. It may still be his teammates.',
       why: 'On/off compares the score with him on the floor and with him on the bench. The trouble is that opponents sometimes just miss their threes, and he gets the credit. This version gives every opponent average shooting from three and at the line, so one cold month doesn’t make him a stopper.',
       read: '+6 means his team has been 6 points per 100 possessions better with him on the floor than without him.',
       proof: { title: 'Guessing how lineups would do in games it had not seen', rows: [['3-year RAPM', '.096', 1], ['Luck-adjusted on/off', '.049', 1]],
@@ -69,6 +73,7 @@
     'nba.shotq': {
       keys: ['nba.xefg'], name: 'Shot quality', kind: 'context',
       ask: 'Is he getting good looks, or living on hard shots?',
+      tldr: 'The higher the number, the better his looks. A low one means he lives on hard shots.',
       why: 'Two players can both shoot 50% when one gets layups and the other takes contested jumpers. This says how an average NBA shooter would do on exactly the shots he takes, so you can see how hard his job is before you judge how well he does it.',
       read: '55% means an average shooter would have an effective field goal percentage of 55% on his shots. Read it next to shot-making.',
       proof: { text: 'We trained it on 2013-14 to 2024-25 and graded it on 2025-26, a season it had never seen. Whatever chance it gave a group of shots, they went in within 2 points of that.' },
@@ -77,6 +82,7 @@
     'nba.shotmk': {
       keys: ['nba.shotmk'], name: 'Shot-making', kind: 'back',
       ask: 'Is he a great shooter, or does he just take easy ones?',
+      tldr: 'Above zero, it’s him: he shoots better than an average player would on the same shots.',
       why: 'A center who only dunks can lead the league in field goal percentage. Shot-making takes out how easy the shots were and leaves the part that is his touch.',
       read: '+5 means he shoots 5 points better, in effective field goal percentage, than an average player would on the same shots.',
       proof: { title: 'How much of the number to believe', unit: '%', rows: [['After 100 shots', '16', 1], ['After 530', '50', 1], ['After 1,200', '69', 1]],
@@ -86,6 +92,7 @@
     'nba.matchup': {
       keys: ['nba.mtchc', 'nba.mtchc_score', 'nba.mtchc_create', 'nba.mtch'], name: 'Matchup difficulty', kind: 'context',
       ask: 'Does he guard the stars, or hide from them?',
+      tldr: 'The higher he ranks, the more often he guards the other team’s most dangerous players.',
       why: 'Holding a bench player to 8 points is not the same as holding a superstar to 25. This looks at who he actually guards, possession by possession, and how dangerous those players are.',
       read: 'A high percentile means his coach keeps giving him the hardest jobs.',
       proof: { text: 'Coaches decide this one, and that is why it is worth a look: it shows who they trust. It settles after about 1,500 to 1,700 matchup possessions.' },
@@ -94,6 +101,7 @@
     'nba.ddiff': {
       keys: ['nba.ddiff'], name: 'Defender difficulty', kind: 'context',
       ask: 'Is he doing this against good defenders?',
+      tldr: 'A high rank means yes: he is usually guarded by some of the better defenders.',
       why: 'Stars draw the other team’s best defender every night, and role players get the ones left over. This is how good the men guarding him are, weighted by how long each one was on him.',
       read: 'A high percentile next to good scoring numbers means the scoring was earned the hard way.',
       proof: { text: 'It takes about 2,700 matchup possessions to settle, so early in a season it mostly tells you who he has happened to play.' },
@@ -102,6 +110,7 @@
     'nba.hunted': {
       keys: ['nba.mhunt', 'nba.mhunt_exp'], name: 'Isolation targeting', kind: 'context',
       ask: 'Do other teams go looking for him on defense?',
+      tldr: 'Above zero, yes. They go at him more than the men he guards would explain.',
       why: 'In the playoffs you hear that a player is being hunted. This counts it: how often he gets isolated, compared with how often the men he guards isolate anyone.',
       read: 'Above zero, teams pick on him more than his assignments explain. Below zero, they stay away.',
       proof: { text: 'It holds up from season to season, so it is a real habit of the teams he faces. But being picked on did not mean a worse defense when we tested it.' },
@@ -110,6 +119,7 @@
     'nba.syn': {
       keys: ['nba.syn'], name: 'Shot-making by play type', kind: 'back',
       ask: 'Is he good at the plays he actually runs?',
+      tldr: 'Above 50, yes: he scores better than an ordinary player on the same mix of plays.',
       why: 'An isolation is a harder way to score than a cut to the rim, so comparing raw points between the two isn’t fair. This grades him against everyone else who runs each kind of play, then counts the ones he runs most the most.',
       read: '50 is an ordinary scorer on his mix of plays. Higher is better.',
       proof: { text: 'We haven’t tested it as a forecast, so we don’t call it one. Use it to see where his points come from and whether he is good at it.' },
@@ -118,6 +128,7 @@
     'nba.wpa': {
       keys: ['nba.wpa'], name: 'Win probability added', kind: 'back',
       ask: 'Does he do it when the game is on the line?',
+      tldr: 'The higher the number, the more his team’s chances rose with him out there in big moments.',
       why: 'A basket in a tie game with a minute left matters more than one when you are up 25. This adds up how much his team’s chance of winning moved while he was on the floor, so the big moments count the most.',
       read: 'It is in wins. +2 means his team’s chances rose by two wins’ worth, over the season, with him out there.',
       proof: { text: 'It is a running total of what happened, and everyone on the floor shares it. We haven’t tested it as a forecast, so we don’t call it one.' },
@@ -126,6 +137,7 @@
     'nba.projections': {
       keys: ['nba.projections'], name: 'Projections', kind: 'ahead',
       ask: 'What will he do from here?',
+      tldr: 'About this much a game. It has come closer than just using last season’s average.',
       why: 'Last season’s average is the guess everybody makes. Ours looks at three seasons, trusts each stat only as much as it has earned, allows for his age, and folds in this season a little more with every game.',
       read: 'It is his likely average per game, not his best night. Start with it when you set a lineup or make a trade.',
       proof: { title: 'Typical miss on points per game', unit: ' pts', low: 1, rows: [['Our preseason projection', '2.39', 1], ['Same as last season', '2.52'], ['Ours after 10 games', '1.90', 1], ['Season average after 10 games', '2.27']],
@@ -135,6 +147,7 @@
     'nba.vers': {
       keys: ['nba.vers'], name: 'Positional versatility', kind: 'context',
       ask: 'Can his coach put him on anybody?',
+      tldr: 'The closer to 100, the more yes: he guards guards, forwards and centers about equally.',
       why: 'A defender who can take a guard on one play and a center on the next lets a team switch everything. This measures how evenly his time is split between guards, forwards and centers.',
       read: '100 means he guards all three equally. Near 0 means one position only.',
       proof: { text: 'It settles after about 1,100 matchup possessions.' },
@@ -143,6 +156,7 @@
     'nba.settle': {
       keys: ['nba.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',
+      tldr: 'Probably not all of it. Until he has played enough, believe the diamond and not the bar.',
       why: 'A player who hits half his threes for two weeks is almost never a 50% shooter. We measured how many shots, possessions or games each stat needs before it tells you more about the player than about luck. Until then you see a diamond on the bar: our best guess at where he ends up.',
       read: 'Trust the diamond over the bar while there is one. Stripes mean there is too little to go on yet.',
       proof: { title: 'How much of a three-point percentage to believe', unit: '%', rows: [['After 25 threes', '16', 1], ['After 50', '27', 1], ['After 133', '50', 1], ['After 300', '69', 1]],
@@ -153,6 +167,7 @@
     'nfl.adjqb': {
       keys: ['nfl.epadbx'], name: 'Adjusted EPA, quarterbacks', kind: 'ahead',
       ask: 'How good is he without all the help?',
+      tldr: 'Above zero, he adds points even after his teammates and his schedule are taken out.',
       why: 'Great receivers, a great line and a soft schedule make any quarterback look better. Adjusted EPA goes play by play and takes out the defense, the receivers, the blocking, the down and distance, the play call and the weather. What is left is much closer to him.',
       read: 'It is in points per dropback. A starting quarterback drops back about 35 times a game, so +0.10 is about 3.5 points a game.',
       proof: { title: 'Telling you how a quarterback will do on a new team', rows: [['Adjusted EPA', '.31', 1], ['Plain EPA', '.23']],
@@ -162,6 +177,7 @@
     'nfl.adjrb': {
       keys: ['nfl.epacarx'], name: 'Adjusted EPA, running backs', kind: 'back',
       ask: 'Is it the back, or is it the blocking?',
+      tldr: 'Above zero, it’s the back: he does more than an average one would in the same spots.',
       why: 'Put an average back behind a great line and he looks like a star. This takes out the defenses he faced, his line, everyone else who blocks for him and how many men were waiting near the line, and keeps the part that is his.',
       read: 'It is in points per carry, and zero is an average back in the same spots.',
       proof: { text: 'We made up seasons where we already knew how good every back was, and had the number find them. It landed 9% closer to the truth than plain EPA.' },
@@ -170,6 +186,7 @@
     'nfl.adjrec': {
       keys: ['nfl.epasnx'], name: 'Adjusted EPA, receivers', kind: 'back',
       ask: 'How much does he really give the offense?',
+      tldr: 'About this many points per pass play, with some of his quarterback still in it.',
       why: 'Yards don’t tell you if a catch was on third and 12 or in garbage time. This counts what each throw to him did for his team’s chances of scoring, takes out the defense and the situation, and spreads it over every pass play he ran, not just the ones that came his way.',
       read: 'It is in points per pass play. Getting open and being thrown to counts, because a receiver nobody targets adds nothing.',
       proof: { text: 'One season matches the next at .33 for wide receivers and .38 for tight ends, where 1 would be a perfect match. Part of it is the player and a good part is luck.' },
@@ -178,6 +195,7 @@
     'nfl.adjdef': {
       keys: ['nfl.covepa', 'nfl.rushepa', 'nfl.rsepa'], name: 'Points a defender saves', kind: 'back',
       ask: 'How many points does he take off the board?',
+      tldr: 'About this many per play. In coverage, below zero is the good side.',
       why: 'Sacks and interceptions are rare and tackles can mean anything. This turns what a defender does, the hurries, the hits, the throws at him, the runs he stops, into points the offense didn’t get, for every play he was out there.',
       read: 'For pass rush and run stops, higher is better. For coverage, lower is better, and below zero means throwing at him cost the offense.',
       proof: { title: 'How well one season matches the next', rows: [['Pass rush', '.43', 1], ['Run stops', '.33', 1], ['Coverage', '.11', 1]],
@@ -187,6 +205,7 @@
     'nfl.adjkick': {
       keys: ['nfl.fgpax', 'nfl.fgoe', 'nfl.pepax'], name: 'Kicking over expected', kind: 'back',
       ask: 'Is he good, or were the kicks easy?',
+      tldr: 'Above zero, he has been good: he beat what an average leg does on the same kicks.',
       why: 'A kicker who only tries from 30 yards indoors can go a season without a miss. This compares every kick with what an average leg does from the same spot, so the long ones into the wind count for what they are.',
       read: 'Above zero, he is giving his team more than an average kicker or punter would.',
       proof: { title: 'How well one season matches the next', rows: [['Punters', '.13', 1], ['Kickers', '.10', 1]],
@@ -196,6 +215,7 @@
     'nfl.adjsched': {
       keys: ['nfl.epadbadj', 'nfl.epacaradj'], name: 'Opponent-adjusted EPA', kind: 'back',
       ask: 'Did he do it against anybody good?',
+      tldr: 'If this is higher than his plain EPA, yes: his schedule was harder than most.',
       why: 'Football seasons are short, so one player can see five bad defenses while another sees five great ones. This moves his number up or down for who he faced.',
       read: 'If it is higher than his plain EPA, his schedule was harder than most.',
       proof: { text: 'It is the simplest fix we make, and the fairest one early in a season, when schedules are most lopsided.' },
@@ -204,6 +224,7 @@
     'nfl.value': {
       keys: ['nfl.sav', 'nfl.allsavant'], name: 'NFL Savant value', kind: 'back',
       ask: 'Who has really had the best season?',
+      tldr: 'Whoever is highest here. He has added the most points over a replacement at his position.',
       why: 'All-Pro votes lean on names and highlights. Savant value adds up what a man has done at his own job, in points, and holds him to the men who play the same position. A guard gets the same fair look as a quarterback.',
       read: 'It is the points he has been worth this season above a replacement at his position. More plays and better plays both push it up.',
       proof: { title: 'Our picks who made the AP All-Pro first or second team', unit: '%', rows: [['Savant value', '54', 1], ['Our old method', '38']],
@@ -213,6 +234,7 @@
     'nfl.faced': {
       keys: ['nfl.sosp', 'nfl.sosr', 'nfl.sospr', 'nfl.soso'], name: 'Who he has faced', kind: 'context',
       ask: 'Has he had it easy?',
+      tldr: 'For a man on offense, a high number means yes. For a defender, a low one does.',
       why: 'Football seasons are short, so schedules are never even. This is how good the teams he has played were in all their other games. Check it before you believe a hot start or give up on a cold one.',
       read: 'For a man on offense, lower means tougher defenses. For a defender, higher means tougher offenses.',
       proof: { text: 'It says nothing about how he played, and it isn’t meant to. For the version that has already fixed his number for it, use Adjusted EPA.' },
@@ -221,6 +243,7 @@
     'nfl.line': {
       keys: ['nfl.linescore'], name: 'His line’s grade', kind: 'back',
       ask: 'How good is the line he plays on?',
+      tldr: 'Above 50 is better than an average line, and the closer to 100 the better.',
       why: 'Linemen don’t have points or yards, so most sites say nothing about them. This grades the five of them together: how often the quarterback goes down, how often he gets hit, and how often the runs work.',
       read: '50 is an average line, and 100 is the best in the league at all three.',
       proof: { text: 'It is an average of three things that happened. We haven’t tested it as a forecast, so we don’t call it one.' },
@@ -229,6 +252,7 @@
     'nfl.settle': {
       keys: ['nfl.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',
+      tldr: 'Probably not all of it. Until he has played enough, believe the mark and not the bar.',
       why: 'Three big games can make anyone look like a star. We measured how much of each stat a player needs before it tells you more about him than about luck. Until then a mark on the bar shows where he is likely to end up.',
       read: 'Trust the mark over the bar while there is one. Stripes mean there is too little to go on yet.',
       proof: { text: 'Some numbers tell the truth fast and some don’t. A receiver’s share of the targets settles in two games. What he does with each target, in EPA, takes about 300, and nobody has seen more than 203 in a season since 2013.' },
@@ -238,6 +262,7 @@
     'cbb.rating': {
       keys: ['cbb.prtg', 'cbb.prtg_o', 'cbb.prtg_d'], name: 'Player rating', kind: 'ahead',
       ask: 'Who actually makes his team better?',
+      tldr: 'The man with the higher rating. It picks next season’s better team more often than scoring does.',
       why: 'Twenty points a game on a bad team and twelve on a great one are hard to compare. The rating puts every player in Division I on one scale: how many points he adds per 100 possessions, whoever he plays with and against.',
       read: '+8 means his team is 8 points per 100 possessions better with him than with an average Division I player in his place.',
       proof: { title: 'Picking the better of two teams, a season ahead', unit: '%', rows: [['Player ratings', '84.7', 1], ['Last season’s team', '80.9'], ['Points per game', '79.5']],
@@ -248,6 +273,7 @@
     'cbb.value': {
       keys: ['cbb.value'], name: 'Savant value', kind: 'back',
       ask: 'Who is having the best season?',
+      tldr: 'Whoever is highest here. He has added the most points over an average Division I player.',
       why: 'All-American teams are voted on. This isn’t. Savant value takes how good a man has been, adjusted for who he played, and multiplies it by how much he has played. No votes, and his high school ranking doesn’t count.',
       read: '100 means he has added 100 more points this season than an average Division I player would have in the same playing time.',
       proof: { title: 'Real All-Americans in the top 15 by each number', rows: [['Savant value', '134', 1], ['Total points', '70']],
@@ -258,6 +284,7 @@
     'cbb.value_pos': {
       keys: ['cbb.value_pos'], name: 'Savant value at his position', kind: 'back',
       ask: 'Who is the best at each position?',
+      tldr: 'The man at the top of each list. He has added the most points over an average man there.',
       why: 'A great center and a great guard help in different ways, and the average center rates higher than the average wing. This counts each man from the average player at his own position, so a wing is measured against wings. The best at each position make our All-Savant teams. Nobody votes.',
       read: '80 means he has added 80 more points this season than an average man at his position would have in the same playing time.',
       proof: { title: 'Real All-Americans on three teams of five', rows: [['Savant value at his position', '127', 1], ['Total points', '80']],
@@ -268,6 +295,7 @@
     'cbb.rapm': {
       keys: ['cbb.rapm', 'cbb.rapm_o', 'cbb.rapm_d'], name: 'RAPM', kind: 'back',
       ask: 'Is it him, or is it his teammates?',
+      tldr: 'Above zero points to him, but one college season is only a hint.',
       why: 'A walk-on can have a great plus-minus on a great team. RAPM looks at everybody else on the floor, on both sides, and works out how much of the score was him.',
       read: '+5 means his team does about 5 points better per 100 possessions because he is out there.',
       proof: { text: 'On stretches of play it had never seen, it guessed the score better than plain on/off or the box score alone. The gap is small.' },
@@ -276,6 +304,7 @@
     'cbb.box': {
       keys: ['cbb.bi'], name: 'Box impact', kind: 'back',
       ask: 'What does his box score say he is worth?',
+      tldr: 'About this many points per 100 possessions, where zero is an average player.',
       why: 'Points, rebounds, assists, steals and turnovers don’t all count the same. This turns the whole box score into one number: points added per 100 possessions.',
       read: 'Zero is an average player. Higher is better.',
       proof: { text: 'It matches from one season to the next at .48, where 1 would be a perfect match. It reads offense far better than defense, because box scores do too.' },
@@ -284,6 +313,7 @@
     'cbb.onoff': {
       keys: ['cbb.onoff_luck'], name: 'Luck-adjusted on/off', kind: 'back',
       ask: 'Is his team really better with him, or did the other team just go cold?',
+      tldr: 'It can’t tell you yet: one college season of this is mostly luck. Trust his player rating first.',
       why: 'On/off compares the score with him on the floor and with him on the bench. Opponents sometimes just miss their threes, and he gets the credit. This version evens that out.',
       read: '+10 means his team has been 10 points per 100 possessions better with him on the floor than without him.',
       proof: { text: 'It is the easiest impact number to picture, and the one that jumps around most. That is why the player rating and RAPM sit next to it.' },
@@ -292,6 +322,7 @@
     'cbb.shots': {
       keys: ['cbb.xefg', 'cbb.shotmk'], name: 'Shot quality and shot-making', kind: 'context',
       ask: 'Is he a great shooter, or does he just take easy ones?',
+      tldr: 'Look at shot-making. Above average, it’s him and not just easy looks.',
       why: 'Shot quality is how an average player would do on the shots he takes. Shot-making is how much better he does than that. Together they split a shooting percentage into the looks and the touch.',
       read: 'High shot quality means good looks. High shot-making means he makes the hard ones too.',
       proof: { text: 'We graded it on 2025-26. Whatever chance it gave a group of shots, they went in within about 1 point of that.' },
@@ -300,6 +331,7 @@
     'cbb.faced': {
       keys: ['cbb.sos', 'cbb.def_faced'], name: 'Who he has faced', kind: 'context',
       ask: 'Has he played anybody yet?',
+      tldr: 'The longer the bar, the tougher the teams he has played.',
       why: 'One team opens with five easy home games and another flies to a tournament full of ranked teams. This is how good his opponents have been, by our own team ratings, so you know what his numbers are worth.',
       read: 'A longer bar means a tougher schedule.',
       proof: { text: 'It says nothing about how he played, and it isn’t meant to. The other bars on his card are already adjusted for it. This one shows how much there was to adjust.' },
@@ -308,6 +340,7 @@
     'cbb.settle': {
       keys: ['cbb.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',
+      tldr: 'Probably not all of it. Until he has played enough, believe the mark and not the bar.',
       why: 'A college season is short, so one good week can carry a stat line for a month. We measured how much of each stat a player needs before it tells you more about him than about luck. Until then a mark on the bar shows where he is likely to end up.',
       read: 'Trust the mark over the bar while there is one.',
       proof: { title: 'How much of a three-point percentage to believe', unit: '%', rows: [['After 50 threes', '12', 1], ['After 100', '22', 1], ['After 200', '36', 1], ['After 355', '50', 1]],
@@ -317,6 +350,7 @@
     'cbb.predictions': {
       keys: ['cbb.predictions'], name: 'Predictions', kind: 'ahead',
       ask: 'Who wins tonight, and by how much?',
+      tldr: 'The team we give the better chance, by about the margin shown. Upsets still happen.',
       why: 'Every coming Division I game gets a score and a win chance, locked before tip and graded in public. It knows who is on each roster, who has been playing, home court, travel, and how much of a hot run was just threes going in.',
       read: 'A 75% favorite should lose one game in four. When it says 75, that is about what happens.',
       proof: { title: 'Typical miss on the final margin, 2025-26', unit: ' pts', low: 1, rows: [['Our predictions', '11.19', 1], ['The betting line', '11.17']],
@@ -328,6 +362,7 @@
     'cbb.march': {
       keys: ['cbb.march'], name: 'March odds', kind: 'ahead',
       ask: 'Is my team going to make it?',
+      tldr: 'The percentage is our answer: how often they get in when we play the season out.',
       why: 'A record in December hides who you played and who is left. We play the rest of the season out thousands of times, league tournaments and Selection Sunday included, and count how often each team gets in.',
       read: '60% means they got in 6 times out of 10. It isn’t a promise: a 60% team misses out plenty.',
       proof: { title: 'At-large teams picked right, of 507 in 14 tournaments', unit: '', rows: [['Wins above bubble', '459', 1], ['Our team rating', '431'], ['Plain wins', '326']],
@@ -337,6 +372,7 @@
     'cbb.game': {
       keys: ['cbb.game'], name: 'Game score', kind: 'back',
       ask: 'Was that really the best game anyone has had?',
+      tldr: 'The higher the number, the better the night, with the opponent and the building counted in.',
       why: 'Forty points on 35 shots against a bad team isn’t the same as thirty on 15 against a great one. This puts everything in his box score into one number, then adjusts for the opponent and the building.',
       read: '+15 means he was 15 points better than an average Division I player would have been that night.',
       proof: { title: 'How closely a team’s men add up to how well it played', unit: '', rows: [['Our game score', '.822', 1], ['The usual game score', '.788']],
@@ -346,6 +382,7 @@
     'cbb.nba': {
       keys: ['cbb.nba'], name: 'NBA chance', kind: 'ahead',
       ask: 'Is he a pro?',
+      tldr: 'The two percentages are our answer: his chance to play in the NBA, and his chance to stick.',
       big: ['71%', 'of the 100 players it liked most each year went on to play in the NBA. When it gave a player 75% or better, it said 88% on average, and 87% of them made it.'],
       why: 'Scorers get the headlines, but most top college scorers never play a minute in the NBA. This looks at every college player since 2009-10 and asks which of them made it, and what they looked like when they were here.',
       read: 'Two numbers: the chance he ever gets in an NBA game, and the chance he sticks for 1,000 minutes.',
@@ -356,6 +393,7 @@
     'cbb.nextseason': {
       keys: ['cbb.nextseason'], name: 'Next season', kind: 'ahead',
       ask: 'How good will he be a year from now?',
+      tldr: 'Most likely about where the dot is. The band shows how far off that could be.',
       why: 'Freshmen usually jump, seniors barely move, and a hot start usually cools. This puts his age, his class, his past seasons and this one together. The roster builder uses the same number.',
       read: 'The dot is our best guess and the band is where he most likely lands. Wide bands are honest: college players change a lot.',
       proof: { title: 'Typical miss on next season’s rating, looking ahead from December', unit: '', low: 1, rows: [['Our forecast', '1.83', 1], ['This season so far, pulled toward average', '1.95'], ['This season so far, as it is', '1.99']],
@@ -365,6 +403,7 @@
     'cbb.translate': {
       keys: ['cbb.translate'], name: 'In another league', kind: 'ahead',
       ask: 'He scores 18 in a small league. What is that worth in the SEC?',
+      tldr: 'Usually a good deal less. Pick a league to see his likely numbers there.',
       why: 'Every spring coaches pay for numbers put up against weaker teams. Of 294 men who scored 15 or more and then moved up into a top league, 14% did it again.',
       read: 'Pick a league. You get his likely line there and the range around it.',
       proof: { title: 'Typical miss on points a game after a move', unit: '', low: 1, rows: [['Ours', '3.3', 1], ['The same, pulled toward average', '4.0'], ['The same as now', '4.4']],
@@ -374,6 +413,7 @@
     'cbb.form': {
       keys: ['cbb.form'], name: 'Last five games', kind: 'ahead',
       ask: 'Is he heating up, or just hot?',
+      tldr: 'If it’s the shooting, just hot. If it’s more minutes, some of it should last.',
       why: 'Everyone notices a hot streak. Few ask what is behind it. More minutes usually last, because that is a coach’s decision. Hot shooting doesn’t.',
       read: '“Up 2” means expect about two more a game than before the streak, not the whole jump.',
       proof: { title: 'Three-point % in the next five games', unit: '%', rows: [['The hottest shooters', '34.1', 1], ['The coldest shooters', '34.4', 1]],
@@ -383,6 +423,7 @@
     'cbb.madeof': {
       keys: ['cbb.madeof'], name: 'Where a team’s rating comes from', kind: 'context',
       ask: 'What happens if they lose their best player?',
+      tldr: 'The longer his bar, the more it hurts, though whoever replaces him wins a little of it back.',
       why: 'A team rating is one number for a dozen men. This splits it up: how good each man is, times how much he plays. A team with half its rating in one man is one ankle from trouble.',
       read: 'A bar of +8 means he accounts for 8 of the points per 100 possessions his team is better than average.',
       proof: { note: 'Added up, the men usually land within 2 points of our team rating. When they miss by more, the last row shows how much. The biggest single part we have: 13.8, Zach Edey in 2023-24. Cameron Boozer’s 13.7 in 2025-26 is next.' },
@@ -391,6 +432,7 @@
     'cbb.homecourt': {
       keys: ['cbb.homecourt'], name: 'Home court', kind: 'context',
       ask: 'Is it really that hard to win there?',
+      tldr: 'At most schools, no harder than anywhere else. Only a few are clearly tougher than average.',
       why: 'Every arena claims to be the toughest. We compared each school’s home games with what its rating said should happen, over every season we have.',
       read: '4 points means they play about 4 points better at home than on a neutral floor.',
       proof: { note: 'The average is 3.1 points, and most schools sit close to it. Real differences between schools are about 1.1 either way, so the range matters as much as the number.' },
@@ -399,6 +441,7 @@
     'cbb.wins': {
       keys: ['cbb.wins'], name: 'Wins they need', kind: 'ahead',
       ask: 'How many wins gets us in?',
+      tldr: 'The “safe” number should do it. The “coin flip” number is about an even chance.',
       why: 'Twenty wins means one thing in the Big Ten and another in a small league. We play the rest of your team’s own schedule out thousands of times and look at which win totals got it in.',
       read: '“Coin flip” is the first total that got them in at least half the time. “Safe” is the first that did 9 times in 10.',
       proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '100%', 1], ['On our “coin flip” number', '63%']],
@@ -408,6 +451,7 @@
     'cbb.stakes': {
       keys: ['cbb.stakes'], name: 'Big games', kind: 'ahead',
       ask: 'Does tonight actually matter?',
+      tldr: 'The bigger the gap between winning and losing, the more it matters.',
       why: 'Some big names are playing for nothing and some quiet games decide a season. This shows each team’s chance of making the tournament if it wins, and if it loses.',
       read: 'Win 80%, lose 61% means tonight is worth 19 points of their odds.',
       proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.10 times as much as we said they would, where 1 is exact.' },
@@ -416,6 +460,7 @@
     'cbb.winchance': {
       keys: ['cbb.winchance'], name: 'Win chance', kind: 'ahead',
       ask: 'Is this game over?',
+      tldr: 'Only when one team’s chance is almost all of it. The number shows how close it is to that.',
       big: ['83%', 'of the teams we gave an 85% chance went on to win. Of the teams we gave 15%, 16% did.'],
       why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock, who has the ball and who’s better into one number.',
       read: '92% means teams in that spot win about 92 times out of 100.',
@@ -426,6 +471,7 @@
     'cbb.freshmen': {
       keys: ['cbb.freshmen'], name: 'Freshmen, re-ranked', kind: 'ahead',
       ask: 'Which freshmen did everyone miss?',
+      tldr: 'The ones ranked far higher here than they were as recruits.',
       why: 'Recruiting rankings are made before anyone plays a college game. By Christmas there is something better to go on: what they have done. This lines up the two.',
       read: '4th, and 172nd as a recruit, means only three freshmen have done more this season and 171 were ranked ahead of him in high school.',
       proof: { title: 'How well each one matched the final order (1 is perfect)', rows: [['Our ranking at Christmas', '.85', 1], ['The recruiting ranking', '.44']],
@@ -435,6 +481,7 @@
     'cbb.improved': {
       keys: ['cbb.improved'], name: 'Most improved', kind: 'back',
       ask: 'Did he get better, or just get more shots?',
+      tldr: 'The men on this list got better at each possession, not just busier.',
       big: ['8 of 25', 'names on a Christmas list are usually still on it at the end, so the order moves. As a group they are real: a year later, 63% of the gain was still there.'],
       why: 'Scoring jumps when a bench player starts. This asks something harder: per possession, how much better is he than players like him usually are a year later?',
       read: '+5 means we think he will finish 5 points per 100 possessions better than we would have expected. The lucky part of a hot start is already taken off.',
@@ -444,6 +491,7 @@
     'cbb.portal': {
       keys: ['cbb.portal'], name: 'The portal class', kind: 'back',
       ask: 'Did we win the portal?',
+      tldr: 'The higher your number, the more your transfers have given you so far.',
       why: 'Portal rankings come out before anyone has played. This adds up what the transfers have done since they arrived, and sets it beside what they did before and what we expected of them.',
       read: '+10 means the transfers account for 10 of the points per 100 possessions their team is better than average.',
       proof: { note: 'Tested on 7,494 moves. Our guess for each man missed by .92 points, against 1.04 for assuming he does the same as at his old school.' },
@@ -452,8 +500,9 @@
     'cbb.real3': {
       keys: ['cbb.real3'], name: 'Real three-point percentage', kind: 'ahead',
       ask: 'He’s shooting 57% from three. Is he really that good?',
+      tldr: 'Almost certainly not. Expect him to make about this share from here.',
       big: ['1.8 points', 'is how far off we usually are on a shooter’s true percentage at Christmas. His own percentage is off by 7.4.'],
-      why: 'Almost certainly not. A few dozen threes are mostly luck. This is the percentage to expect from here, using his earlier seasons, his free throws and his role as well as this season.',
+      why: 'A few dozen threes are mostly luck. This number uses his earlier seasons, his free throws and his role as well as this season.',
       read: '38% means: from today on, expect him to make about 38 of every 100.',
       proof: { title: 'Typical miss on the rest of his season, in points', rows: [['Real three-point percentage', '1.8', 1], ['His percentage so far', '7.4']], less: 1, note: 'Nine seasons, as of December 23. Men at 45% or better on 30 or more tries had been shooting 48.5%. The rest of the way they shot 36.5%.' },
       limit: 'It doesn’t know who was guarding him, or that he changed his shot over the summer.'
@@ -461,6 +510,7 @@
     'cbb.slow': {
       keys: ['cbb.slow'], name: 'Who a defense slows down', kind: 'ahead',
       ask: 'Is he about to face a team that shuts down big men?',
+      tldr: 'The further below zero, the more that defense takes away from men at his position.',
       big: ['10% less', 'is what centers went on to score against the defenses we expected to be hardest on them. We had said 12% less.'],
       why: 'Some defenses really do take shots away from one position. This compares every player with his own usual, so a team that only faced weak scorers gets no credit for it.',
       read: '−13% for centers means: expect a center to score about 13% less than he usually does.',
@@ -470,6 +520,7 @@
     'cbb.roster': {
       keys: ['cbb.roster'], name: 'Next season’s roster', kind: 'ahead',
       ask: 'If this transfer comes here, how good are we?',
+      tldr: 'Add him and watch the team rating. The change is our rough guess at what he is worth to you.',
       why: 'Every spring the whole roster is up for grabs. This adds up what each man should give next season, shares out the minutes, and turns it into a team rating. Change a name and see what moves.',
       read: '+15 means 15 points per 100 possessions better than an average D1 team.',
       proof: { title: 'Typical miss on next season’s team rating, looking ahead from December', rows: [['The roster builder', '4.8', 1], ['This season’s rating alone', '6.1']], less: 1, note: '3,573 teams over 10 seasons. The rating alone is pulled toward average first, which helps it.' },
@@ -481,6 +532,7 @@
         'cfb.rb_epa_rush', 'cfb.rb_rec_value', 'cfb.rb_shot_epa', 'cfb.rb_uc_epa', 'cfb.wr_epa_tdb', 'cfb.wr_epa_tgt', 'cfb.wr_epa_short', 'cfb.wr_epa_deep', 'cfb.te_epa_tdb', 'cfb.te_epa_tgt', 'cfb.te_epa_short', 'cfb.te_epa_deep'],
       name: 'EPA, points added', kind: 'back',
       ask: 'Did those yards actually help his team score?',
+      tldr: 'Above zero, yes: his plays moved his team closer to scoring.',
       why: 'Five yards on third and 4 keeps a drive alive. Five yards on third and 15 gets you a punt. The box score calls them the same. EPA asks how many points his team could expect before the play and after it, and gives him the difference.',
       read: 'It is in points. Above zero, his plays moved his team closer to scoring.',
       proof: { title: 'How well one season matches the next, same school', rows: [['Receivers, per team dropback', '.41', 1], ['Quarterbacks, per dropback', '.37', 1], ['Running backs, per rush', '.26', 1]],
@@ -491,6 +543,7 @@
       keys: ['cfb.off_epa', 'cfb.def_epa', 'cfb.off_epa_db', 'cfb.def_epa_db', 'cfb.off_epa_rush', 'cfb.def_epa_rush', 'cfb.off_twomin', 'cfb.def_twomin', 'cfb.off_mid8', 'cfb.def_mid8', 'cfb.shot_epa', 'cfb.uc_epa', 'cfb.def_run_l', 'cfb.def_run_m', 'cfb.def_run_r', 'cfb.def_qb', 'cfb.def_rb', 'cfb.def_wr', 'cfb.def_te', 'cfb.off_expl', 'cfb.def_expl'],
       name: 'EPA, team', kind: 'ahead',
       ask: 'Are they good, or have they just had good bounces?',
+      tldr: 'Above zero on offense and below zero on defense, they are good, however the scores bounced.',
       why: 'Final scores swing on a tipped ball or a long punt return. EPA grades every play by how much it helped a team score, so a team that wins ugly and a team that loses close get judged on the whole game.',
       read: 'It is in points per play. High is good for an offense and low is good for a defense.',
       proof: { title: 'What a team’s first eight weeks say about its later games', rows: [['EPA, adjusted for opponents', '.54', 1], ['EPA, not adjusted', '.48', 1]],
@@ -500,6 +553,7 @@
     'cfb.cpoe': {
       keys: ['cfb.qb_cpoe'], name: 'Completion % over expected', kind: 'back',
       ask: 'Is he accurate, or does he just throw it short?',
+      tldr: 'Above zero, he’s accurate: he completes more than an average passer would on the same throws.',
       why: 'A quarterback can complete 70% by dumping it off all day. This works out how often an average college passer would complete each throw he tries, from how far, which side and what down, and keeps the difference.',
       read: '+3 means he completes 3 more passes in every 100 than an average passer would on the same throws.',
       proof: { text: 'We checked the model on games it had not seen. Whatever chance it gave a group of throws, they were caught within 2 points of that.' },
@@ -508,6 +562,7 @@
     'cfb.yacoe': {
       keys: ['cfb.wr_yacoe', 'cfb.te_yacoe'], name: 'YAC over expected', kind: 'back',
       ask: 'Is he hard to bring down, or was he just wide open?',
+      tldr: 'Above zero, he has gained more after the catch than an average receiver would have.',
       why: 'A screen pass comes with free yards and a sideline fade comes with none. This works out how far an average receiver would run after each catch and keeps what he did beyond that.',
       read: 'It is in yards per catch. Above zero, he makes more out of the ball than most.',
       proof: { title: 'Typical miss when guessing the yards after a catch', unit: ' yds', low: 1, rows: [['Our model', '7.14', 1], ['Guessing the average', '7.27']],
@@ -517,6 +572,7 @@
     'cfb.tdoe': {
       keys: ['cfb.qb_tdoe', 'cfb.rb_tdoe', 'cfb.wr_tdoe', 'cfb.te_tdoe'], name: 'Touchdowns over expected', kind: 'back',
       ask: 'Is he a scorer, or does he get the easy ones?',
+      tldr: 'Above zero, he scored more than an average player with the same chances. It is often a hot year.',
       why: 'A back who gets every carry from the 1 will pile up touchdowns. This counts how many an average player would have scored from the same spots, and shows you the difference.',
       read: '+4 means four more touchdowns than an average player with the same chances.',
       proof: { text: 'Fitted on 2014 to 2024. After we allowed for a small league-wide change in 2025, every group of plays scored within 1 in 100 of what it said.' },
@@ -525,6 +581,7 @@
     'cfb.wpa': {
       keys: ['cfb.qb_wpa', 'cfb.rb_wpa', 'cfb.wr_wpa', 'cfb.te_wpa'], name: 'Win probability added', kind: 'back',
       ask: 'Who showed up when it mattered?',
+      tldr: 'Whoever is highest here: his plays moved his team’s chance of winning the most.',
       why: 'A touchdown up 40 changes nothing. A third-down catch in a tie game changes everything. This adds up how much each of his plays moved his team’s chance of winning.',
       read: 'It is in wins. +1 means his plays added up to one whole win.',
       proof: { text: 'The win chances behind it hold up: on 2025, a season it had not seen, every group came true within 3 points of what it said.' },
@@ -533,6 +590,7 @@
     'cfb.disrupt': {
       keys: ['cfb.dl_disrupt_epa', 'cfb.lb_disrupt_epa', 'cfb.db_disrupt_epa', 'cfb.dl_sack_epa', 'cfb.lb_sack_epa', 'cfb.dl_int_epa', 'cfb.lb_int_epa', 'cfb.db_int_epa', 'cfb.dl_cov_epa', 'cfb.lb_cov_epa', 'cfb.db_cov_epa'], name: 'Points a defender takes away', kind: 'back',
       ask: 'How many points did he take off the board?',
+      tldr: 'About this many. On throws he was covering, a lower number is the good one.',
       why: 'Tackles pile up for players on bad defenses. This counts the plays that hurt an offense, sacks, tackles for loss, break-ups and interceptions, and turns them into points it didn’t get.',
       read: 'More is better, except on throws he was credited with covering, where lower is better.',
       proof: { title: 'How steady a lineman’s disruption value is within a season', rows: [['Every sack counts the same', '.56', 1], ['Each sack at its own value', '.46', 1]],
@@ -542,6 +600,7 @@
     'cfb.kicks': {
       keys: ['cfb.k_fgoe', 'cfb.k_ko_epa', 'cfb.p_poe', 'cfb.ret_epa', 'cfb.st_epa', 'cfb.st_ko', 'cfb.st_kr', 'cfb.st_pu', 'cfb.st_pr', 'cfb.st_fg'], name: 'Kicking game over expected', kind: 'back',
       ask: 'Is he good, or were the kicks easy?',
+      tldr: 'Above zero, he did better than average on the same kicks. One season is still mostly luck.',
       why: 'Making ten in a row from 25 yards is not the same as making eight of ten from 45. This compares every kick, punt and return with what usually happens from the same spot.',
       read: 'Above zero is better than average. The team rows are in points a game.',
       proof: { text: 'Be careful with it. A typical college kicker tries 17 field goals a season, and it takes about 133 before his number is as much him as luck.' },
@@ -550,6 +609,7 @@
     'cfb.fourth': {
       keys: ['cfb.fd4_goe', 'cfb.fd4_follow', 'cfb.fd4_eplost'], name: 'Fourth-down calls', kind: 'back',
       ask: 'Is the coach giving points away?',
+      tldr: 'Check points given up: the lower it is, the less his choices have cost his team.',
       why: 'Punting on fourth and 1 feels safe, and often it isn’t. For every fourth down we work out what going for it, kicking and punting are each worth, then look at what the coach did.',
       read: 'Points given up is the one to check: how much his choices cost his team a game, against the best call each time.',
       proof: { text: 'Another public model and ours agree on 74% of 2025’s fourth downs. The rest are close calls or places where reasonable people differ, mostly in field-goal range.' },
@@ -558,6 +618,7 @@
     'cfb.proe': {
       keys: ['cfb.qb_proe', 'cfb.proe'], name: 'Pass rate over expected', kind: 'style',
       ask: 'Do they throw because they want to, or because they are losing?',
+      tldr: 'Above zero, they want to: they pass more than most teams would in the same spots.',
       why: 'Teams that are behind throw a lot, so a plain pass rate mostly tells you the score. This compares every call with what an average team does in the same spot, and leaves the coach’s taste.',
       read: 'Above zero, they pass more than the situation asks for. Below zero, they would rather run.',
       proof: { text: 'It doesn’t say who is good. It is there so you can read the rest: a quarterback in a run-first offense gets fewer chances to pile up numbers.' },
@@ -566,6 +627,7 @@
     'cfb.value': {
       keys: ['cfb.value', 'cfb.allsavant'], name: 'College Savant value', kind: 'back',
       ask: 'Who has earned it?',
+      tldr: 'Whoever is highest here. He has added the most points over a replacement at his position.',
       why: 'All-America votes lean on famous schools and highlights. Savant value adds up what a man has done at his own position, in points, after allowing for who he played. It has no idea what helmet he wears.',
       read: 'It is points above a replacement at his position. More plays and better plays both push it up.',
       proof: { title: 'Major position-award winners we had on our own teams', unit: '%', rows: [['On our first team', '44', 1], ['On one of our three', '71', 1]],
@@ -575,6 +637,7 @@
     'cfb.heisman': {
       keys: ['cfb.heisman'], name: 'Savant Heisman', kind: 'back',
       ask: 'Who would win it if nobody voted?',
+      tldr: 'The man at the top: he has had the most valuable season in the country so far.',
       why: 'The real Heisman goes to the best story on a winning team. This one is only the numbers: who has added the most points above a replacement at his position, against the schedule he actually played.',
       read: 'First on this list has had the most valuable season in the country so far.',
       proof: { text: 'It isn’t built to guess the vote. The real winner was first here in four of the last 10 seasons, and in the top five in seven of them.' },
@@ -583,6 +646,7 @@
     'cfb.power': {
       keys: ['cfb.power'], name: 'Power rating', kind: 'ahead',
       ask: 'Who would win if they played tomorrow?',
+      tldr: 'The team with the higher rating, by about the difference between the two.',
       why: 'Records lie. An 8-1 team that beat nobody can be worse than a 6-3 team that played everybody. The power rating is how many points better than an average team they are, after allowing for the schedule.',
       read: 'Take one team’s rating away from the other’s and you have our guess at the score on a neutral field.',
       proof: { title: 'Typical miss on the final margin', unit: ' pts', low: 1, rows: [['Our rating', '12.90', 1], ['ESPN’s FPI', '12.65'], ['The betting line', '12.34']],
@@ -592,6 +656,7 @@
     'cfb.playoff': {
       keys: ['cfb.playoff'], name: 'Playoff odds', kind: 'ahead',
       ask: 'Is this team going to make the playoff?',
+      tldr: 'The percentage is our answer: how often they get in when we play the season out.',
       why: 'Everybody argues about who is in. We play out the rest of the season thousands of times with our power ratings, build the bracket by the real rules each time, and count how often a team gets there.',
       read: '65% means the team made the field in 65 of every 100 seasons we played out.',
       proof: { title: 'We said 60 to 70%. How often did it happen?', unit: '%', rows: [['What we said', '65', 1], ['What happened', '72']],
@@ -601,6 +666,7 @@
     'cfb.resume': {
       keys: ['cfb.resume'], name: 'Résumé ranking', kind: 'back',
       ask: 'Who has earned a playoff spot?',
+      tldr: 'The teams at the top. A bubble team would have the hardest time matching their records.',
       why: 'The best team and the most deserving team are not always the same one. This asks a single question about every team: would a team on the edge of the playoff have won as many games against that schedule?',
       read: 'A lower percentage is better. 3% means a bubble team would match that record 3 times in 100.',
       proof: { text: 'It doesn’t guess future games, so there is no forecast to grade. It counts wins and schedule only. Running up the score never helps.' },
@@ -609,6 +675,7 @@
     'cfb.adjust': {
       keys: ['cfb.adjust'], name: 'Adjusting for opponents', kind: 'ahead',
       ask: 'Did he do it against anybody good?',
+      tldr: 'Leave it on Adjusted and that is already counted: every number allows for who he faced.',
       why: 'One college team opens with three easy home games while another plays three ranked teams. Without a fix, you are comparing schedules, not players. This moves every number up or down for who was on the other side.',
       read: 'Leave it on Adjusted. Raw is there if you want to see what the box score said.',
       proof: { title: 'What a team’s first eight weeks say about its later games', rows: [['Adjusted for opponents', '.54', 1], ['Raw', '.48']],
@@ -618,6 +685,7 @@
     'cfb.faced': {
       keys: ['cfb.faced'], name: 'Schedule faced', kind: 'context',
       ask: 'Has he played anybody yet?',
+      tldr: 'The higher his team’s schedule ranks, the more yes.',
       why: 'College schedules are wildly uneven. This is how good his team’s opponents have been, by our own ratings, so you know what his numbers are worth.',
       read: 'A higher rank means a harder schedule.',
       proof: { text: 'It says nothing about how he played, and it isn’t meant to. The bars are already adjusted for it. This shows how much there was to adjust.' },
@@ -626,6 +694,7 @@
     'cfb.settle': {
       keys: ['cfb.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',
+      tldr: 'Probably not all of it. Until he has played enough, believe the diamond and not the bar.',
       why: 'Three big Saturdays can make anyone look like a star. We measured how much of each stat a player needs before it tells you more about him than about luck. Until then a diamond on the bar shows where he is likely to end up.',
       read: 'Trust the diamond over the bar while there is one. Stripes mean there is too little to go on yet.',
       proof: { title: 'How much of a quarterback’s EPA per dropback to believe', unit: '%', rows: [['After 50 dropbacks', '18', 1], ['After 100', '31', 1], ['After 224', '50', 1], ['After 400', '64', 1]],
@@ -636,6 +705,7 @@
     'intl.rapm': {
       keys: ['intl.rapm', 'intl.rapm_o', 'intl.rapm_d'], name: 'RAPM', kind: 'ahead',
       ask: 'Does he make his team better, or does he just play with stars?',
+      tldr: 'Above zero, it’s him: his team does better with him out there, whoever he plays with.',
       why: 'EuroLeague teams share the ball, so the best player often doesn’t lead anyone in scoring. RAPM goes through every stretch of every game, looks at the other nine players out there, and works out how much of the score was him.',
       read: '+5 means his team does about 5 points better per 100 possessions because he is out there.',
       proof: { text: 'We kept part of 2026-27 out of it, then had it guess the score of each stretch of play. In the EuroLeague and the EuroCup it came closer than the box score did, and closer than on/off.' },
@@ -644,6 +714,7 @@
     'intl.box': {
       keys: ['intl.bi'], name: 'Box impact', kind: 'back',
       ask: 'What does his box score say he is worth?',
+      tldr: 'Above zero, more than an average player. It sees offense far better than defense.',
       why: 'Europe’s official number, PIR, adds up the good and takes away the bad, one point each. But a steal is worth more than a rebound. This weighs each thing by how much it helped teams outscore people.',
       read: 'Zero is about average. Higher is better.',
       proof: { title: 'How much of a player’s real impact the box score can see', unit: '%', rows: [['Offense', '44', 1], ['Defense', '16', 1]],
@@ -653,6 +724,7 @@
     'intl.onoff': {
       keys: ['intl.onoff_luck'], name: 'Luck-adjusted on/off', kind: 'back',
       ask: 'Is his team really better with him, or did the other team just go cold?',
+      tldr: 'One season of this can’t tell you. It is mostly luck, so look at RAPM instead.',
       why: 'On/off compares the score with him on the floor and with him on the bench. Opponents sometimes just miss their threes, and he gets the credit. This version evens that out.',
       read: '+6 means his team has been 6 points per 100 possessions better with him on the floor than without him.',
       proof: { text: 'Don’t lean on it. Early-season on/off told us almost nothing about a player’s last 10 games (.05 in the EuroLeague, where 1 would be a perfect match). It would take more than 10,000 possessions to settle, and nobody plays that many in a season.' },
@@ -661,6 +733,7 @@
     'intl.shotmk': {
       keys: ['intl.shotmk'], name: 'Shot-making', kind: 'back',
       ask: 'Is he a great shooter, or does he just take easy ones?',
+      tldr: 'Above zero, it’s him: he makes more than an average player would on the same shots.',
       why: 'A center who only dunks can lead the league in field goal percentage. This works out how an average player in the same competition would do on exactly his shots, and keeps the difference.',
       read: '+5 means he makes 5 more shots in every 100 than an average player would.',
       proof: { text: 'Whatever chance it gave a group of shots, they went in within about 1 point of that.' },
@@ -669,6 +742,7 @@
     'intl.faced': {
       keys: ['intl.sos'], name: 'Opponent strength', kind: 'context',
       ask: 'Has he played anybody yet?',
+      tldr: 'Above zero, yes: his opponents have been tougher than average.',
       why: 'Schedules are uneven until everyone has played everyone, and EuroCup groups never do. This is how good his opponents have been, by our own team ratings.',
       read: 'Above zero means a harder schedule than average.',
       proof: { text: 'It says nothing about how he played, and it isn’t meant to. The other bars are already adjusted for it. We tested that adjustment on 1,635 pairs of seasons, and it helped with all 16 stats we tried.' },
@@ -677,6 +751,7 @@
     'intl.team': {
       keys: ['intl.team'], name: 'Adjusted team ratings', kind: 'ahead',
       ask: 'Who is actually the best team?',
+      tldr: 'The one rated highest here, after allowing for who each team played and where.',
       why: 'A team that has played the bottom half at home will look better than it is. This allows for who each team played and where, and puts what is left in points.',
       read: '+8 means 8 points better than an average team in the competition per 100 possessions.',
       proof: { title: 'Typical miss on EuroLeague games it had not seen', unit: ' pts', low: 1, rows: [['Adjusted rating', '9.19', 1], ['Plain net rating', '9.38']],
@@ -686,6 +761,7 @@
     'intl.settle': {
       keys: ['intl.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',
+      tldr: 'Probably not all of it. Until he has played enough, believe the diamond and not the bar.',
       why: 'EuroLeague players take fewer shots than NBA players, so one good month can carry a stat line. We measured how much of each stat a player needs before it tells you more about him than about luck. Until then a diamond on the bar shows where he is likely to end up.',
       read: 'Trust the diamond over the bar while there is one.',
       proof: { title: 'How many he needs before it is as much him as luck, EuroLeague', rows: [['Free throws, for free-throw %', '34', 1], ['Threes, for three-point %', '316', 1]],
@@ -696,6 +772,7 @@
     'bcs.talent': {
       keys: ['bcs.w_talent'], name: 'Wins above talent', kind: 'back',
       ask: 'Did he win with what he was given?',
+      tldr: 'Above zero, yes: he won more games than his roster looked good for.',
       why: 'Anyone can win 55 games with three All-Stars. Before each season we work out how many games his roster should win from what those players did the year before. This is how many more, or fewer, he won.',
       read: '+5 means five more wins over 82 games than the roster looked good for.',
       proof: { title: 'Typical miss when guessing a team’s net rating', unit: ' pts', low: 1, rows: [['From the roster’s talent', '3.52', 1], ['From last season’s team', '3.94']],
@@ -705,6 +782,7 @@
     'bcs.market': {
       keys: ['bcs.w_market', 'bcs.w_spread'], name: 'Wins above the market', kind: 'back',
       ask: 'Did his team surprise the people with money on it?',
+      tldr: 'Above zero, yes. But doing it one season says nothing about the next.',
       why: 'Betting lines are the hardest expectation in sports to beat. They already know about the stars and the injuries. This counts how many more games he won than they said he would.',
       read: '+5 means five more wins over 82 games than the sportsbooks expected.',
       proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: the match is about zero. That is what you would expect if the market learns fast.' },
@@ -713,6 +791,7 @@
     'bcs.net': {
       keys: ['bcs.adj_net'], name: 'Luck-adjusted net', kind: 'back',
       ask: 'How good was his team once you take out the shooting luck?',
+      tldr: 'This many points better than the other team per 100 possessions. Below zero is worse.',
       why: 'Opponents who miss open threes make any coach look like a defensive genius. This gives them average shooting from three and at the line, and looks at what is left.',
       read: '+5 means 5 points better than the other team per 100 possessions, with that luck evened out.',
       proof: { text: 'Some of what it takes out is real. Defenses have a little say in how opponents shoot, so look at it next to the plain net rating, not in place of it.' },
@@ -721,6 +800,7 @@
     'bcs.script': {
       keys: ['bcs.stability', 'bcs.chosen_dev'], name: 'Sticking to the rotation', kind: 'style',
       ask: 'Does he trust his plan, or change it every night?',
+      tldr: 'High stability means he trusts his plan. High chosen deviation means he keeps changing it.',
       why: 'Fans can tell when a coach has a short leash. We learn when each player usually checks in and out, then count how often the coach goes off that script when no injury, foul trouble or blowout made him.',
       read: 'High stability means you can set your watch by his substitutions. High chosen deviation means he experiments.',
       proof: { text: 'It is partly him. Going off script matches from one season to the next at .23 with the same team, where 1 would be a perfect match.' },
@@ -729,6 +809,7 @@
     'bcs.lineups': {
       keys: ['bcs.closes_best', 'bcs.overplay', 'bcs.left_table'], name: 'Using his best players', kind: 'back',
       ask: 'Were the right five on the floor?',
+      tldr: 'The closer to zero, the more often he had his best players out there.',
       why: 'It is the argument after every loss. We rate every player he had available, then check who closed the close games, who played more than he had earned, and how much time went to weaker groups.',
       read: 'Lower is better on all three. Zero would mean he always used the best he had.',
       proof: { title: 'How well one season matches the next, same team', rows: [['Overplayed minutes', '.51', 1], ['Closing-five talent gap', '.47', 1], ['Lineups left on the table', '.24', 1]],
@@ -738,6 +819,7 @@
     'bcs.adjust': {
       keys: ['bcs.halftime', 'bcs.run_stop', 'bcs.ato_vs'], name: 'In-game adjustments', kind: 'back',
       ask: 'Do his halftime talks and timeouts actually work?',
+      tldr: 'Some nights, but almost none of it carries over to the next season.',
       why: 'TV loves a halftime adjustment. This compares his team after the break, or after a timeout, with what usually happens at that point in a game, because runs cool off by themselves.',
       read: 'For stopping runs, lower is better. For the other two, higher is better.',
       proof: { title: 'How well one season matches the next, same team', rows: [['After timeouts', '.08', 1], ['Stopping runs', '.06', 1], ['Halftime', '.02', 1]],
@@ -747,6 +829,7 @@
     'bcs.aging': {
       keys: ['bcs.aging', 'bcs.aging_young'], name: 'Beating the aging curve', kind: 'back',
       ask: 'Do players get better when he coaches them?',
+      tldr: 'Above zero, they did better than their age said they would. It usually doesn’t carry over.',
       why: 'A 21-year-old should improve and a 34-year-old should slip. We know about how much, from every player before them. This shows whether his players did better than their age said they would.',
       read: 'Above zero, his players came out ahead of what is normal for their age.',
       proof: { text: 'It doesn’t carry over. A year above the curve is usually followed by a slightly worse one (-.15, where 1 would be a perfect match). Use it to see where a good year came from, not to guess the next.' },
@@ -755,6 +838,7 @@
     'bcs.tempo': {
       keys: ['bcs.tempo_ctl'], name: 'Tempo control', kind: 'style',
       ask: 'Who decides how fast the game goes?',
+      tldr: 'The closer to 100, the more it’s him. The closer to 0, the more it’s the other team.',
       why: 'When a fast team plays a slow one, somebody gets their way. This looks at every game and asks whose usual pace it ended up closer to.',
       read: '100 means the game was played at his pace. 0 means it was played at the other team’s.',
       proof: { text: 'It is a style number and it is tied to matchups. We haven’t tested it as a forecast, so we don’t call it one.' },
@@ -764,6 +848,7 @@
     'cbcs.roster': {
       keys: ['cbcs.w_roster', 'cbcs.net_roster', 'cbcs.w_resources'], name: 'Wins above the roster', kind: 'back',
       ask: 'Did he win with what he had?',
+      tldr: 'Above zero, yes: his team got past what the roster looked good for.',
       why: 'Some coaches get five-star recruits and some get whoever is left. Before each season we work out how good his roster should be, from what those players did the year before and how highly his freshmen were rated. This is how far he got past that.',
       read: '+3 means three more wins than the roster looked good for, against the schedule he played.',
       proof: { title: 'Typical miss when guessing how good a team will be', unit: ' pts', low: 1, rows: [['From the roster', '6.27', 1], ['From last season’s team', '7.04']],
@@ -773,6 +858,7 @@
     'cbcs.market': {
       keys: ['cbcs.w_spread'], name: 'Wins above the spread', kind: 'back',
       ask: 'Did his team surprise the people with money on it?',
+      tldr: 'Above zero, yes. But doing it one season says nothing about the next.',
       why: 'Betting lines are the hardest expectation in sports to beat. This counts how many more games he won than they said he would.',
       read: '+3 means three more wins than the lines expected.',
       proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: over 3,453 pairs of seasons the match is about zero.' },
@@ -781,6 +867,7 @@
     'cbcs.net': {
       keys: ['cbcs.net', 'cbcs.ortg', 'cbcs.drtg'], name: 'Adjusted team rating', kind: 'back',
       ask: 'How good are his teams, whoever they play?',
+      tldr: 'The higher the number, the better. Zero is an average Division I team.',
       why: 'A 25-win team in a small league and an 18-win team in the SEC are hard to compare. This is how many points better than the other team they were per 100 possessions, after allowing for every opponent.',
       read: 'Zero is an average Division I team. The best team in the country usually ends up around +30 or higher.',
       proof: { title: 'How well one season matches the next', rows: [['Same school', '.85', 1], ['New school', '.51', 1]],
@@ -790,6 +877,7 @@
     'cbcs.script': {
       keys: ['cbcs.stability', 'cbcs.chosen_dev'], name: 'Sticking to the rotation', kind: 'style',
       ask: 'Does he trust his plan, or change it every night?',
+      tldr: 'High stability means he trusts his plan. High chosen deviation means he keeps changing it.',
       why: 'We learn when each player usually checks in and out, then count how often the coach goes off that script when no injury, foul trouble or blowout made him.',
       read: 'High stability means you can set your watch by his substitutions. High chosen deviation means he experiments.',
       proof: { text: 'It is a loose habit so far. Going off script matches from one season to the next at .17 at the same school, where 1 would be a perfect match. Full lineups only start in 2023-24, so there isn’t much to go on yet.' },
@@ -798,6 +886,7 @@
     'cbcs.lineups': {
       keys: ['cbcs.closes_best', 'cbcs.overplay', 'cbcs.left_table'], name: 'Using his best players', kind: 'back',
       ask: 'Were the right five on the floor?',
+      tldr: 'The closer to zero, the more often he had his best players out there.',
       why: 'It is the argument after every loss. We rate every player he had, then check who closed the close games, who played more than he had earned, and how much time went to weaker groups.',
       read: 'Lower is better on all three. Zero would mean he always used the best he had.',
       proof: { title: 'Overplayed minutes: how well one season matches the next', rows: [['Same school', '.51', 1], ['New school', '.42', 1]],
@@ -807,6 +896,7 @@
     'cbcs.adjust': {
       keys: ['cbcs.halftime', 'cbcs.run_stop', 'cbcs.ato_vs'], name: 'In-game adjustments', kind: 'back',
       ask: 'Do his halftime talks and timeouts actually work?',
+      tldr: 'Some nights, but almost none of it carries over to the next season.',
       why: 'TV loves a halftime adjustment. This compares his team after the break, or after a timeout, with what usually happens at that point in a game, because runs cool off by themselves.',
       read: 'For stopping runs, lower is better. For the other two, higher is better.',
       proof: { title: 'How well one season matches the next, same school', rows: [['After timeouts', '.05', 1], ['Stopping runs', '.04', 1], ['Halftime', '.04', 1]],
@@ -816,6 +906,7 @@
     'cbcs.dev': {
       keys: ['cbcs.dev', 'cbcs.dev_young', 'cbcs.dev_hs', 'cbcs.dev_tr'], name: 'Player development', kind: 'back',
       ask: 'Do players get better when they play for him?',
+      tldr: 'Above zero, they improved more than normal. Look for it over several seasons, not one.',
       why: 'Every recruit is told he will improve. Most sophomores do, wherever they go. This compares how much his players improved with how much players of the same class and level usually do.',
       read: 'Above zero, his players improved more than normal. It is in points per 100 possessions.',
       proof: { text: 'Be careful with it. One season matches the next at .08, where 1 would be a perfect match. One big year is not proof of a system; look for the coach who does it over and over.' },
@@ -824,6 +915,7 @@
     'cbcs.portal': {
       keys: ['cbcs.portal_hit', 'cbcs.recruit_hit'], name: 'Portal and recruit hit rate', kind: 'back',
       ask: 'Do the players he brings in work out?',
+      tldr: 'Above zero, yes: they did better than players like them usually do.',
       why: 'Every coach wins the press conference in April. This checks back: how did his new players do, next to what players with the same numbers or the same ranking usually do?',
       read: 'Above zero, his additions beat what was expected of them.',
       proof: { title: 'How well one season matches the next, same school', rows: [['Transfers', '.11', 1], ['Freshmen', '.02', 1]],
@@ -833,6 +925,7 @@
     'cbcs.march': {
       keys: ['cbcs.t_seed', 'cbcs.t_prob'], name: 'March, against expectations', kind: 'back',
       ask: 'Is he a March coach?',
+      tldr: 'Above zero, he has won more in March than expected. For most, it’s only a handful of games.',
       why: 'A 1 seed in the Sweet 16 did its job. A 12 seed there is a story. This counts his tournament wins against what his seed, or our own odds for each game, said he should get.',
       read: '+1 means one more win every trip than expected.',
       proof: { text: 'It is worth a look because it is fair to small schools. But most coaches have played a handful of tournament games, and one buzzer-beater can move it.' },
@@ -841,6 +934,7 @@
     'cbcs.tempo': {
       keys: ['cbcs.tempo_ctl'], name: 'Tempo control', kind: 'style',
       ask: 'Who decides how fast the game goes?',
+      tldr: 'The closer to 100, the more it’s him. The closer to 0, the more it’s the other team.',
       why: 'When a fast team plays a slow one, somebody gets their way. This looks at every game and asks whose usual pace it ended up closer to.',
       read: '100 means the game was played at his pace. 0 means it was played at the other team’s.',
       proof: { text: 'It is a style number and it is tied to matchups. We haven’t tested it as a forecast, so we don’t call it one.' },
@@ -850,6 +944,7 @@
     'nflc.waa': {
       keys: ['nflc.waa', 'nflc.mov_oe'], name: 'Wins above expectation', kind: 'back',
       ask: 'Did he win more than he should have?',
+      tldr: 'Above zero, yes: he won more than the betting lines expected.',
       why: 'The betting line already knows how good his quarterback is. So we add up the wins the lines expected of him, and see how many he really got. It is the fairest way we have to compare a coach with a star roster and one without.',
       read: '+10 means ten more wins over his career than the lines expected.',
       proof: { text: 'We checked if a coach who beats it one season beats it the next. Over 617 pairs of seasons the match is about zero. A long career above the line is an achievement. One good year is mostly a good year.' },
@@ -858,6 +953,7 @@
     'nflc.fourth': {
       keys: ['nflc.go_oe', 'nflc.d4_follow', 'nflc.d4_follow_p', 'nflc.d4_lost_g', 'nflc.d4_rash'], name: 'Fourth-down calls', kind: 'style',
       ask: 'Is he brave, or is he giving games away?',
+      tldr: 'The less win probability he gives away, the better his calls, brave or not.',
       why: 'Every coach on TV is either gutsy or crazy, depending on whether it worked. This ignores how it worked out. It asks what the numbers said to do at the time, and what he did.',
       read: 'Win probability given away is the cost of his choices each game, so lower is better.',
       proof: { title: 'Fourth-down aggression: how well one season matches the next', rows: [['Same team', '.40', 1], ['New team', '.11', 1]],
@@ -867,6 +963,7 @@
     'nflc.tells': {
       keys: ['nflc.pred_own', 'nflc.tell'], name: 'Tells', kind: 'style',
       ask: 'Can the defense guess what is coming?',
+      tldr: 'The higher the number, the easier his plays are to guess.',
       why: 'If a team only runs when the tight end lines up on the left, somebody will notice. We play the other side: guess run or pass on every snap from nothing but how he lined up on all his other ones.',
       read: 'Lower is harder to read. His own tells is the part that is only him, not something the whole league does.',
       proof: { text: 'Every guess is made without peeking at the play itself. We haven’t tested whether being easy to read costs points, so we don’t say it does.' },
@@ -927,6 +1024,7 @@
     'draft.signals': {
       keys: ['draft.signals'], name: 'Predictive signals', kind: 'ahead', test: 'Checked against the NBA careers that followed',
       ask: 'Which college numbers actually matter?',
+      tldr: 'Box Plus/Minus and age, read together. Steals, blocks and length tell you much less.',
       why: 'Draft night is full of numbers, and most of them say nothing about the NBA. We took every first-round pick from 2010 to 2021, added up how much he gave his team over his first five seasons, and checked which numbers saw it coming.',
       read: 'Start with Box Plus/Minus and age, together. Two prospects with the same numbers? Take the younger one.',
       proof: { title: 'How well each one lined up with the NBA career', rows: [['Box Plus/Minus, among men the same age', '.35', 1], ['Where he was picked', '.31'], ['Being young, at the same Box Plus/Minus', '.25', 1], ['Steals', '.11', 1], ['Blocks', '.09', 1], ['Standing reach', '.04', 1], ['Wingspan', '.01', 1]],
@@ -936,6 +1034,7 @@
     'draft.faced': {
       keys: ['draft.sos'], name: 'Schedule strength', kind: 'context',
       ask: 'Who did he do it against?',
+      tldr: 'The higher the percentile, the tougher his college team’s opponents were.',
       why: 'Twenty points a game in the Big 12 and twenty in a small league are different things. This is how hard his college team’s schedule was, by our own team ratings.',
       read: 'A higher percentile means tougher opponents.',
       proof: { text: 'It says nothing about how he played, and it isn’t meant to. Look at it before you compare two prospects from different leagues.' },
@@ -945,6 +1044,7 @@
     'ufc.elo': {
       keys: ['ufc.elo'], name: 'Savant rating', kind: 'ahead', test: 'Tested on fights it had not seen',
       ask: 'A real contender, or fed easy fights?',
+      tldr: 'The higher the rating, the better the wins. It is a rough guide to who wins next.',
       why: 'Two fighters can both be 8-1, one against contenders and one against beginners. The rating goes up more for beating someone good and more for a finish, so it knows the difference.',
       read: 'Everybody starts at 1500. A 100-point gap makes the better fighter about a 64% favorite.',
       proof: { title: 'Picking the winner when both had 3 or more UFC fights', unit: '%', rows: [['The better UFC record', '57.9'], ['Our rating', '55.3', 1], ['A coin flip', '50']],
@@ -954,6 +1054,7 @@
     'ufc.faced': {
       keys: ['ufc.sos'], name: 'Opponent rating', kind: 'context',
       ask: 'Who were those wins against?',
+      tldr: 'The higher the average, the better the fighters on the other side.',
       why: 'A highlight reel against beginners looks the same as one against champions. This is the average rating of everyone a fighter has faced, as they were on the night.',
       read: 'Everybody starts at 1500, so an average well above that means the opponents were good.',
       proof: { text: 'It says nothing about how those fights went, and it isn’t meant to. Look at it before you believe the striking numbers.' },
@@ -998,6 +1099,7 @@
     + '.in{overflow:auto;overscroll-behavior:contain;padding:4px 22px 24px}'
     + 'h2{margin:0;font:600 25px/1.16 var(--w-disp);letter-spacing:-.005em;text-wrap:balance}h2:focus{outline:0}'
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
+    + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'p{margin:0 0 14px;text-wrap:pretty}'
     + '.big{margin-bottom:16px;padding:12px 14px;border-radius:12px;background:var(--w-track);font-weight:500}.big b{display:block;font:700 32px/1.1 var(--w-disp);color:var(--w-main);margin-bottom:3px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'
@@ -1020,7 +1122,7 @@
   };
   function card(e, how) {
     var k = KIND[e.kind], p = e.proof;
-    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.big ? '<p class="big"><b>' + esc(e.big[0]) + '</b> ' + esc(e.big[1]) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
+    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '') + (e.big ? '<p class="big"><b>' + esc(e.big[0]) + '</b> ' + esc(e.big[1]) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
       + '<section class="pf"><p class="k"><b>' + esc(k[0]) + '</b><span>' + esc(e.test || k[1]) + '</span></p>'
       + (p.text ? '<p>' + esc(p.text) + '</p>' : (p.rows ? '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) : '') + '<p class="n">' + esc(p.note) + '</p>')
       + (e.more ? '<a class="more" href="' + esc(e.more[0]) + '">' + esc(e.more[1]) + '</a>' : '')

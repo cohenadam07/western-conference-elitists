@@ -133,6 +133,38 @@ function bigPick(id,label,opts){return '<label class="ctl big" for="'+id+'"><spa
    keeps them behind the i beside its title. What a reader must not miss stays out (class keep): a small sample, a stat not tracked,
    the pool the percentiles are ranked in. The Predictions pages do their own. */
 var NOTES={};   // the cards a reader has opened, by title
+/* the first thing the i shows: the card in one bold line (Adam, Dec 30, 2026: "a bold, one line answer to the question at the top"). By the start of its title. */
+var IN1=[
+  ['Percentiles','How he ranks among D1 players at his position. 99 is the best and 50 is the middle.'],
+  ['What his rating is made of','Where the points in his player rating come from. Added together, they make the rating.'],
+  ['On and off the floor','One season of this is mostly luck, so don’t judge him by it.'],
+  ['Profile','Who he is, with his age on February 1 of that season.'],
+  ['Accolades','What he has won. Ours go by the numbers, the AP’s by votes.'],
+  ['Lineup spots','Our best guess at the positions he really plays, from who is out there with him.'],
+  ['Splits','How he does in different kinds of games. Most splits are too few games to lean on.'],
+  ['Game log','Every game he played, with the ones against non-D1 teams marked.'],
+  ['Shot chart: where','Where he shoots from, and whether he makes more or fewer than D1 does from there.'],
+  ['Shot chart, shot clock','Where and when he shoots, and how he does late in close games.'],
+  ['Shot clock','How well he shoots early, midway and late in a possession.'],
+  ['Clutch and after','How he does late in close games and right after a timeout. Usually it’s a small sample.'],
+  ['Season by season','His whole college career, a row a season. The small number is where he ranked.'],
+  ['Nearest players','The players his numbers look most like, at about the same age. It isn’t a forecast.'],
+  ['Coaches who used','Coaches who have used players like him. It doesn’t say he would play better for them.'],
+  ['What changed since','Which parts of his game moved his rating up or down since that season.'],
+  ['Where does the','Each man’s share of the team’s rating: how good he is, times how much he plays.'],
+  ['Roster','Who plays, how good he is, and how much he has added this season.'],
+  ['Results','How their latest games went.'],
+  ['Who do they slow down','The darker the square, the harder a night that position has against them.'],
+  ['Four factors','The four things that win games, for them and for the teams they play.'],
+  ['Play context','How well they score and defend, by how the possession started.'],
+  ['Team shot chart','Where they shoot from, and whether they make more or fewer than D1 does from there.'],
+  ['Most-used lineups','The groups that play together most, and how much they outscore the other team by.'],
+  ['Pairs','How the team does with both men out there, pulled toward its average when they have played little.'],
+  ['With / Without','How the team does with the players you pick, and without them.'],
+  ['Who assists whom','Which players set each other up, and how many points it has been worth.'],
+  ['Rotation map','When each man is usually on the floor, minute by minute.']
+];
+function in1(t){var r=IN1.filter(function(x){return t.indexOf(x[0])===0;})[0];return r?r[1]:'';}
 function tuck(root){
   root.querySelectorAll('section.card').forEach(function(c){
     var h=c.querySelector('.hd>h2'),n=0;if(!h)return;
@@ -143,6 +175,7 @@ function tuck(root){
     if(!n)return;
     var k=h.textContent,on=!!NOTES[k];c.classList.toggle('notes',on);
     h.insertAdjacentHTML('afterend','<button type="button" class="ib" data-notes="'+esc(k)+'" aria-expanded="'+on+'" aria-label="About these numbers: '+esc(k)+'"><wce-i>i</wce-i></button>');
+    if(in1(k))h.nextSibling.insertAdjacentHTML('afterend','<p class="fine in1">'+esc(in1(k))+'</p>');
   });
 }
 document.addEventListener('click',function(e){

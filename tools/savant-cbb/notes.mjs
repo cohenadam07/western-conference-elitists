@@ -100,7 +100,7 @@ test('a rough age is only for men with no birthday on file, by hand', () => {
   assert.equal(card(him('Fr', 21.62), '2026-27', []), '21.6')
   assert.equal(card(him(null, null), '2026-27', []), 'Not on file')
   const fresh = card(him('Fr', null), '2026-27', []), sixth = card(him('Sr', null), '2026-27', was(['2021-22', 'Fr'], ['2026-27', 'Sr']))
-  assert.match(fresh, /^About 19<button [^>]*aria-controls="agex"[^>]*><wce-i>i<\/wce-i><\/button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his 1st year\./)
+  assert.match(fresh, /^About 19<button [^>]*aria-controls="agex"[^>]*><wce-i>i<\/wce-i><\/button><small id="agex" hidden><b class="in1">It’s a guess: 19 as a freshman, and a year older each season after\.<\/b>This looks like his 1st year\./)
   assert.match(sixth, /^About 24<button .*his 6th year\./)
   // the i is drawn, not typed: a letter sits where its font puts it, off the middle of its circle (Adam, Dec 30, 2026: "It's like not even centered")
   assert.ok(!/>i<\/button>/.test(html) && html.split('<wce-i>i</wce-i></button>').length === 3, 'both icons use the shared drawing')
