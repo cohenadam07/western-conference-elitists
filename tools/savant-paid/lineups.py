@@ -22,6 +22,7 @@ HOLD = (10000, 6000)          # possessions of doubt before a man's lineups move
 LONG = 6                      # seasons of lineups
 BACK = 0.5                    # lineups: each season back counts half
 FEW = 400                     # possessions of what his minutes a game say of him, in with his own
+NEW = 800                     # possessions of a rookie's own forecast, in place of the 400
 POOR = -1.0                   # what a man with nothing on file is taken for, each end
 LEAN = 94                     # threes of league shooting in with his own
 LUCK = 0.5                    # of opponents' luck on twos away from the rim, out of defense
@@ -74,9 +75,17 @@ def by_minutes(table):
     return lines
 
 
-def box(y, start, looks, table, lines):
-    """{id: (offense, defense)}: his box scores of this season and before, at what a point of each is worth to a lineup, with FEW possessions of what his minutes a game say."""
-    his = {}
+def rookies(y):
+    """{id: how good he should be, points per 100}: the season's first-year men, forecast before they played (rookies.json, worked out again by rookies.py here)."""
+    with open(os.path.join(SET, "rookies.json"), encoding="utf-8") as h:
+        x = json.load(h)["seasons"].get(name(y))
+    return {i: v[0] for i, v in x["men"].items()} if x else {}
+
+
+def box(y, start, looks, table, lines, k=None):
+    """{id: (offense, defense)}: his box scores of this season and before, at what a point of each is worth to a lineup, with FEW possessions of what his minutes a game say.
+    k: what offense and defense count for, given when a rookie's forecast is to stand in for that (NEW possessions of it)."""
+    his, new = {}, rookies(y) if k else {}
     for back, w in enumerate(looks):
         for i, x in table(y - back).items():
             his.setdefault(i, []).append((w, x))
@@ -84,9 +93,16 @@ def box(y, start, looks, table, lines):
     for i, seasons in his.items():
         a_game = sum(w * m for w, (_, m, _, _) in seasons) / sum(w * g for w, (_, _, g, _) in seasons)
         said_of = []
-        for k, (level, slope) in enumerate(lines):
-            own = [(w * n, x[k]) for w, (n, _, _, x) in seasons if x[k] is not None]
+        for j, (level, slope) in enumerate(lines):
+            own = [(w * n, x[j]) for w, (n, _, _, x) in seasons if x[j] is not None]
             said_of.append((FEW * (level + slope * a_game) + sum(n * v for n, v in own)) / (FEW + sum(n for n, _ in own)))
+        if i in new:
+            # the forecast is one number: what is left of it after his minutes' three, split over offense, defense and (twice) the rate
+            u = [level + slope * a_game for level, slope in lines]
+            worth = [k[0] * start[0], k[1] * start[1], k[0] * start[2] + k[1] * start[3]]
+            step = (new[i] - sum(a * b for a, b in zip(worth, u))) / (worth[0] + worth[1] + 2 * worth[2])
+            w, (n, _, _, x) = seasons[0]
+            said_of = [(NEW * (q + step * m) + (0 if v is None else w * n * v)) / (NEW + (0 if v is None else w * n)) for q, m, v in zip(u, (1, 1, 2), x)]
         o, d, r = said_of
         out[i] = (start[0] * o + start[2] * r, start[1] * d + start[3] * r)
     return out
@@ -243,7 +259,7 @@ def rating(season, rows_of):
     lines = by_minutes(table)
 
     def both(years, looks):
-        b = box(y, START, looks, table, lines)
+        b = box(y, START, looks, table, lines, k if len(years) > 1 else None)       # this season alone has no forecast in it
         more = beyond(years, b)
         guards = at_centers(y, rows_of, (1, 0.5, 0.25) if len(years) > 1 else (1,))
         low = (POOR * (START[0] + 2 * START[2]), POOR * (START[1] + 2 * START[3]))

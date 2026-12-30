@@ -7,7 +7,8 @@ One number, in two steps, and two small ones (Adam, Dec 23, 2026: "lineup result
 
   1. His box score. What BPM and Savant value say of him, offense and defense apart: this season and the three before it, an
      earlier possession counting less (past.json). A man with few possessions is held toward what men who play his minutes a game
-     usually are, not toward a deep reserve: games missed say nothing of how good he is (Adam, Dec 23, 2026). Forecasts the same.
+     usually are, not toward a deep reserve: games missed say nothing of how good he is (Adam, Dec 23, 2026). Forecasts the same. A rookie is held toward
+     what men with his college or overseas record, slot and age turned out to be, from the class of 2026-27 on (rookies.py).
   2. What his lineups did beyond it. Every stretch of play of this season and the five before is asked how far its score ran past
      what the box scores of its ten men said it would, and each man gets his share: a ridge regression on what is left over, held
      toward nothing (harder on offense, which is noisier), so a man moves off his box score only as far as his lineups can show. The
@@ -55,6 +56,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import forecast as F  # noqa: E402
+import rookies  # noqa: E402
 import twos  # noqa: E402
 
 RATINGS = ("off", "def", "saves", "starts")
@@ -186,9 +188,17 @@ def usual():
     return np.linalg.solve(x.T @ x, x.T @ v[:, 3:]).T
 
 
-def baseline(y, weights):
+def parts_worth():
+    """What a point of each of the three raw ratings (BPM on offense, on defense, Savant value's rate) adds to his box score."""
+    m = F.load("pipeline", "basketball", "contract_value", "mix.json")
+    (oo, dd, os_, ds), w = m["start"], m["weights"]
+    return np.array([w["off"] * oo, w["def"] * dd, w["off"] * os_ + w["def"] * ds])
+
+
+def baseline(y, weights, ahead=False):
     """{id: [BPM on offense, on defense, Savant value's rate]} over this season and the ones before it, `weights` a possession, with THIN possessions
-    of what men who play his minutes a game usually are."""
+    of what men who play his minutes a game usually are. ahead: a rookie gets rookies.HOLD possessions of his own forecast instead (rookies.py), spread over the
+    three as evenly as they count."""
     out = {}
     for h, w in enumerate(weights):
         for i, v in raw(y - h).items() if y - h in book() else ():
@@ -197,7 +207,16 @@ def baseline(y, weights):
             a[:2] += w * v[1:3]
             a[2:5] += w * v[0] * np.nan_to_num(v[3:])
             a[5:] += w * v[0] * has
-    return {i: (a[2:5] + THIN * (usual() @ [1, a[0] / a[1]])) / (a[5:] + THIN) for i, a in out.items() if a[1] > 0}
+    first = rookies.men(F.season(y)) if ahead and y >= rookies.SINCE else {}
+    k = parts_worth() if first else None
+
+    def own(i, a):
+        his = usual() @ [1, a[0] / a[1]]
+        n = THIN
+        if i in first:
+            n, his = rookies.HOLD, his + (first[i] - his @ k) / (k @ [1, 1, 2]) * np.array([1, 1, 2])
+        return (a[2:5] + n * his) / (a[5:] + n)
+    return {i: own(i, a) for i, a in out.items() if a[1] > 0}
 
 
 def line(on):
@@ -293,7 +312,7 @@ def lifted(y, start, seasons=SEASONS, weights=None, pull=PULL, got=None):
         k = np.r_[k, n + k]
         a[np.ix_(k, k)] += w * m
         b[k] += w * np.column_stack(r)
-    v = baseline(y, weights or looks())
+    v = baseline(y, weights or looks(), weights is None)       # this season alone is what he did: no forecast in it
     v = np.array([v.get(i, (LOW, LOW, 2 * LOW)) for i in ids])
     box = np.r_[start[0] * v[:, 0] + start[2] * v[:, 2], start[1] * v[:, 1] + start[3] * v[:, 2]]
     more = np.linalg.solve(a + np.diag(np.repeat(np.array(pull, float), n)), b - (a @ box)[:, None])

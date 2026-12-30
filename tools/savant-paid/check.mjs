@@ -1789,6 +1789,80 @@ test('gate: model.json is what build.py writes, and no price tried suits a conte
   if (!MODEL.seasons[NOW]) assert.ok(season(NOW).all.every((r) => r.worth === undefined), `${NOW} has no price and shows a worth`)
 })
 
+/* A rookie's box scores are mixed with a forecast of him, read off his college or overseas record, slot and age (pipeline/basketball/contract_value/rookies.py). */
+const ROOKIES = json('..', 'pipeline', 'basketball', 'contract_value', 'rookies.json').seasons
+const again = (file, ...a) => new Promise((ok, no) => execFile('python3', ['-W', 'ignore', path.join(ROOT, 'tools', 'savant-paid', file), ...a], { maxBuffer: 1 << 26 }, (e, out, err) => (e ? no(new Error(err || e.message)) : ok(JSON.parse(out)))))
+let SECOND
+const forecastTwice = () => (SECOND ||= again('rookies.py', NOW))
+test('gate: every rookie has a forecast, and a second calculation lands on the same one', async () => {
+  const have = ROOKIES[NOW]?.men || {}, old = new Set(OLD.seasons.flatMap((s) => OLD.data[s].players.map((p) => p.id)))
+  const need = rowsOf(NOW).filter((p) => /^\d+$/.test(p.id) && !old.has(p.id) && p.m.pts?.season?.n)
+  assert.deepEqual(need.filter((p) => !have[p.id]).map((p) => p.name), [], 'rookies with no forecast')
+  assert.deepEqual(Object.values(have).filter(([v, from]) => !(v > -9 && v < 6) || !['college', 'overseas', 'nothing'].includes(from)), [], 'out of range')
+  if (!need.length) return
+  // a forecast is made once and kept, and a college season's numbers can be brought up to date after: so close, not the same to the last digit
+  const two = (await forecastTwice()).men, gap = Object.entries(have).map(([i, v]) => [Math.abs(v[0] - two[i]), v[2]]).sort((a, b) => b[0] - a[0])
+  assert.ok(gap.every(([d]) => d < 0.5) && gap.reduce((t, [d]) => t + d, 0) / gap.length < 0.1, JSON.stringify(gap.slice(0, 5)))
+})
+
+test("a rookie's forecast: closer than his slot on classes it had not seen, and what is on file is what was said", async () => {
+  const two = await forecastTwice(), was = ROOKIES['2026-27']
+  for (const k of ['early', 'later']) {
+    const a = was.tests[k], b = two.unseen[k]
+    assert.ok(a.forecast > a.slot + 0.15 && b.forecast > b.slot + 0.15, k)
+    if (NOW === '2026-27') { assert.equal(a.men, b.men, k); assert.ok(Math.abs(a.forecast - b.forecast) < 0.02 && Math.abs(a.slot - b.slot) < 0.02, `${k}: ${JSON.stringify([a, b])}`) }
+  }
+  // Dec 30, 2026: a class is forecast once, so these never move
+  for (const [i, v] of Object.entries({ 1643409: [0.8171, 'college', 'Cameron Boozer'], 1642865: [1.435, 'college', 'Yaxel Lendeborg'], 1643415: [-2.5258, 'college', 'Brayden Burries'], 1643547: [-3.7332, 'overseas', 'Sergio de Larrea'], 1642615: [-2.4208, 'nothing', 'Tyreke Key'] })) assert.deepEqual(was.men[i], v, i)
+})
+
+test("a rookie's rating by hand: 800 possessions of his forecast in with his own, where this season alone has 400 of what his minutes say", () => {
+  if (NOW !== '2026-27' && !ROOKIES[NOW]) return
+  const C = courtOf(NOW), rows = []
+  for (const p of rowsOf(NOW)) {
+    const f = ROOKIES[NOW].men[p.id]?.[0], c = C[p.id], n = p.m.pts?.season?.n
+    if (f == null || !c || !n || !p.m.mpg?.season) continue
+    // both are his own box score with something mixed in. Take the forecast out of the one, and what is left of the other is a straight line in minutes a game
+    rows.push([p.m.mpg.season.v, (c[3] * (400 + n) - c[0] * (800 + n) + 800 * f) / 400, p.name])
+  }
+  const mean = (k) => rows.reduce((t, r) => t + r[k], 0) / rows.length, x = mean(0), y = mean(1)
+  const step = rows.reduce((t, r) => t + (r[0] - x) * (r[1] - y), 0) / rows.reduce((t, r) => t + (r[0] - x) ** 2, 0)
+  if (rows.length < 20) return
+  assert.deepEqual(rows.filter((r) => Math.abs(r[1] - y - step * (r[0] - x)) > 0.12), [])
+  // nobody but a rookie has one, and no season before 2026-27 does
+  assert.deepEqual(Object.keys(ROOKIES).filter((s) => s < '2026-27'), [])
+})
+
+test("nothing from after the draft reaches a rookie's forecast: everything later turned to noise changes no number", async () => {
+  const got = await again('rookies_sealed.py', '2016', '2026')
+  for (const [y, [men, after, before]] of Object.entries(got)) assert.ok(men > 60 && after === 0 && before > men * 0.9, `${y}: ${[men, after, before]}`)
+})
+
+test('a rookie who turns up later gets the number he would have had, and one that makes no sense stops the run', () => {
+  const code = `import sys; sys.path.insert(0, 'pipeline/basketball/contract_value')
+import json, os, rookies as K
+x, season = K.saved(), sorted(K.saved()['seasons'])[-1]
+real, K.OUT = K.saved, sys.argv[1]
+K.saved = lambda: json.load(open(K.OUT))
+i, was = [(i, v) for i, v in x['seasons'][season]['men'].items() if v[1] == 'college'][0]
+del x['seasons'][season]['men'][i]
+K.put(x)
+a = [K.missing(season) == [i], K.tonight(season), abs(K.saved()['seasons'][season]['men'][i][0] - was[0]) < 0.5, len(K.saved()['seasons'][season]['men']), K.tonight(season)]
+x['seasons'][season]['level'] = 50
+K.put(x)
+try: K.tonight(season); a.append('went through')
+except ValueError as e: a.append('stopped')
+print(json.dumps(a + [i in K.saved()['seasons'][season]['men']]))`
+  const f = path.join(mkdtempSync(path.join(tmpdir(), 'rookies-')), 'rookies.json'), last = Object.keys(ROOKIES).sort().at(-1)
+  if (last !== NOW) return                              // before the first night of a season nobody is new
+  const r = spawnSync('python3', ['-W', 'ignore', '-c', code, f], { cwd: ROOT, encoding: 'utf8' })
+  assert.deepEqual(JSON.parse(r.stdout || '0'), [true, 1, true, Object.keys(ROOKIES[NOW].men).length, 0, 'stopped', false], r.stderr)
+  // and a night when it can't be made holds the tab back, as any other failure does
+  const gate = text('pipeline', 'basketball', 'contract_value', 'gate.py')
+  assert.ok(gate.indexOf('model = json.loads(build.text())') < gate.indexOf('rookies.tonight(season_now())') && gate.indexOf('rookies.tonight(season_now())') < gate.indexOf('mix.write(season_now())'))
+  assert.ok(/git add [^\n]*(\\\n[^\n]*)*contract_value\/rookies\.json/.test(text('pipeline', 'basketball', 'cloud_run.sh')), 'the bot commits the file')
+})
+
 test('the nightly gate: a failure holds the tab back, raises an alarm and is lifted by the next pass', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'paid-')), out = path.join(dir, 'model.json'), alarms = path.join(dir, 'alarms.txt')
   const code = `import sys; sys.path.insert(0, 'pipeline/basketball/contract_value')

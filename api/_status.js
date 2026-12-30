@@ -152,6 +152,11 @@ export const JOBS = [
     cadence: 'After every NBA Savant refresh, daily, and every 2 hours around the draft, free agency and the deadline. Amber when a transaction waits 48 hours for a second source.',
   },
   {
+    id: 'teams-agree', name: 'NBA teams match everywhere', lane: 'github', product: 'basketball',
+    workflow: 'gm-savant-cloud.yml', maxAgeH: 30, tz: 'UTC', cron: [], after: 'gm-savant',
+    cadence: 'After every NBA GM Savant refresh. Moves a traded player\'s contract once ESPN\'s transactions and two sets of rosters agree, then compares each player\'s team on cards, contracts and GM Savant. Amber while a trade is waiting or a team differs, red from the third day.',
+  },
+  {
     id: 'gm-front-office', name: 'NBA front-office news', lane: 'github', product: 'basketball',
     workflow: 'gm-front-office.yml', maxAgeH: 12, tz: 'UTC', cron: ['41 */2 * * *'],
     cadence: 'Every 2 hours. Reads GM hires and firings from the outlets\' feeds; two must agree. Amber when one report stands alone for 48 hours.',

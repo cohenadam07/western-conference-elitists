@@ -1809,45 +1809,65 @@ export const LAB_SPORTS = [
   ['intl', buildIntlLab],
 ]
 
-export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn }) {
-  const root = path.join(dist, LAB_BASE)
-  rmSync(root, { recursive: true, force: true })
-  const index = { schema: LAB_SCHEMA, sports: [] }
-  let bytes = 0
-  for (const [sport, build] of LAB_SPORTS) {
-    try {
-      const { meta, files } = build({ publicDir, dist })
-      for (const [key, extra] of LAB_EXTRAS[sport] || []) {
-        try {
-          const x = extra({ publicDir, dist })
-          // one builder may add several entities (International: one team table per competition)
-          if (x.entities) Object.assign(meta.entities, x.entities)
-          else meta.entities[key] = x.entity
-          for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
-        } catch (e) {
-          warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
-        }
+// The sports built from public/ alone. The others read the connector files this build wrote into dist/ a moment earlier.
+// The build does these beside the rest of its work (side-work.mjs).
+export const LAB_ALONE = ['cbb', 'cfb', 'intl']
+
+// One sport's files. Returns its line for the index and its size, or null when it could not be read (logged, never fatal).
+export function writeLabSport(sport, { publicDir, dist, log = console.log, warn = console.warn }) {
+  const build = LAB_SPORTS.find(([s]) => s === sport)[1]
+  try {
+    const { meta, files } = build({ publicDir, dist })
+    for (const [key, extra] of LAB_EXTRAS[sport] || []) {
+      try {
+        const x = extra({ publicDir, dist })
+        // one builder may add several entities (International: one team table per competition)
+        if (x.entities) Object.assign(meta.entities, x.entities)
+        else meta.entities[key] = x.entity
+        for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
+      } catch (e) {
+        warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
       }
-      try { addLabFaces({ sport, meta, files, publicDir }) } catch (e) { warn(`  lab-data/${sport}: photos SKIPPED — ${e.message}`) }
-      const dir = path.join(root, sport)
-      const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
-      for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])
-      for (const [name, buf] of out) {
-        mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
-        writeFileSync(path.join(dir, name), buf)
-        bytes += buf.length
-      }
-      index.sports.push({
+    }
+    try { addLabFaces({ sport, meta, files, publicDir }) } catch (e) { warn(`  lab-data/${sport}: photos SKIPPED — ${e.message}`) }
+    const dir = path.join(dist, LAB_BASE, sport)
+    rmSync(dir, { recursive: true, force: true })
+    const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
+    for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])
+    let bytes = 0
+    for (const [name, buf] of out) {
+      mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
+      writeFileSync(path.join(dir, name), buf)
+      bytes += buf.length
+    }
+    log(`  lab-data/${sport}: ${out.length} files`)
+    return {
+      bytes,
+      entry: {
         sport,
         name: meta.name,
         product: meta.product,
         page: meta.page,
         entities: Object.fromEntries(Object.entries(meta.entities).map(([k, e]) => [k, { label: e.label, seasons: e.seasons.length, open: e.open }])),
-      })
-      log(`  lab-data/${sport}: ${out.length} files`)
-    } catch (e) {
-      warn(`  lab-data/${sport}: SKIPPED, not written — ${e.message}`)
+      },
     }
+  } catch (e) {
+    warn(`  lab-data/${sport}: SKIPPED, not written — ${e.message}`)
+    return null
+  }
+}
+
+// `ready`: sports already written into dist/ by the side work, as { sport: what writeLabSport returned }.
+export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn, ready = {} }) {
+  const root = path.join(dist, LAB_BASE)
+  if (!Object.keys(ready).length) rmSync(root, { recursive: true, force: true })
+  const index = { schema: LAB_SCHEMA, sports: [] }
+  let bytes = 0
+  for (const [sport] of LAB_SPORTS) {
+    const r = sport in ready ? ready[sport] : writeLabSport(sport, { publicDir, dist, log, warn })
+    if (!r) continue
+    index.sports.push(r.entry)
+    bytes += r.bytes
   }
   mkdirSync(root, { recursive: true })
   writeFileSync(path.join(root, 'index.json'), JSON.stringify(index))
