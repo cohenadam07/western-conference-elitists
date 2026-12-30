@@ -332,6 +332,21 @@ for (const who of [nx.name, ...['LAC', 'BKN', 'OKC'].map((t) => inCharge.find((r
   ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('picksPanel').textContent), `and none reads null (${who})`);
 }
 
+// a team between GMs (Adam, Dec 30 2026): its picks show on the page of whoever left last, which says he is no longer in office; once the job is filled, neither does
+{
+  const I = w.eval('IDX').meta, was = I.open_vacancies, ledger = readJson(`http://x/gms/g/${nx.file}.json`).spells.find((s) => s.active).pick_ledger;
+  const ex = idx.people.find((p) => p.name === 'Jon Horst'), sp = readJson(`http://x/gms/g/${ex.file}.json`).spells[0], since = new Date(Date.parse(sp.end) + 864e5).toISOString().slice(0, 10);
+  await open(ex.name, '#skills .strip');
+  const at = (vac, L) => { I.open_vacancies = vac; w.eval('CUR').spells[0].pick_ledger = L; w.eval('card()'); return ['goneNote', 'picksPanel', 'pickGone'].map((k) => !d.getElementById(k).hidden && !d.getElementById(k).closest('#picksPanel[hidden]')); };
+  const rank = () => d.getElementById('place').textContent, plain = (at([], undefined), rank());
+  ok(String(at([{ team: 'MIL', since, left: ex.name }], ledger)) === 'true,true,true' && d.querySelectorAll('#picks .tk').length === ledger.rows.length, 'job open: the picks show on the page of the last one out');
+  ok(d.getElementById('goneNote').textContent === `Jon Horst is no longer in office. Milwaukee has had no GM since ${new Date(`${since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}.` && /no longer in office.*until the team names a GM/.test(d.getElementById('pickGone').textContent), `and it says so in words (${d.getElementById('goneNote').textContent})`);
+  ok(rank() === plain, 'the picks change nothing in the place or the score');
+  ok(String(at([], undefined)) === 'false,false,false', 'job filled: the note and the picks are gone from that page');
+  ok(String(at([{ team: 'MIL', since: '2027-01-05', left: 'Somebody Else' }], undefined)) === 'false,false,false', 'and a later vacancy at the same team is not that page\'s');
+  I.open_vacancies = was;
+}
+
 // Adam's walkthrough, Dec 29 2026: drafts by year, a trade as what was sent and received, the roster each season, the titles by season, the tree one person at a time
 await open('Sam Presti', '#skills .strip');
 const P1 = w.eval('CUR').spells[0], graded = w.eval('CUR').decisions.filter((x) => x.type === 'draft' && x.team === P1.team && x.turned_out != null), yearOf = (x) => +x.date.slice(0, 4);

@@ -169,6 +169,7 @@ table.t td.group{font-family:var(--disp);font-size:18px;font-weight:600;padding:
 .id-name{font-family:var(--disp);font-weight:600;font-size:clamp(32px,5vw,48px);line-height:1;letter-spacing:-.012em;margin:0}
 .id-meta{color:var(--muted);font-size:14.5px;margin-top:8px}
 .id-meta b{color:var(--ink);font-weight:600}
+.gone{font-size:14.5px;line-height:1.5;margin:8px 0 0;color:var(--ink)}
 .place b{font-family:var(--disp);font-weight:600;font-size:34px;line-height:1;letter-spacing:-.01em}
 .place p{margin:4px 0 10px;font-size:13px;line-height:1.4;color:var(--muted)}
 .photocredit{font-size:11.5px;color:var(--muted);margin:8px 0 0}.photocredit:empty{display:none}
@@ -773,7 +774,7 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
   <section id="card" hidden>
     <div class="id">
       <div class="id-head"><div class="id-mark" id="ini"></div>
-        <div><h1 class="id-name" id="name"></h1><div class="id-meta" id="meta"></div><p class="cap" id="missing" hidden></p><p class="photocredit" id="photoCredit"></p><div class="chips" id="spellChips" hidden></div></div>
+        <div><h1 class="id-name" id="name"></h1><div class="id-meta" id="meta"></div><p class="gone" id="goneNote" hidden></p><p class="cap" id="missing" hidden></p><p class="photocredit" id="photoCredit"></p><div class="chips" id="spellChips" hidden></div></div>
         <div class="place" id="place"></div></div>
       <div class="ctabs" id="ctabs" role="tablist" aria-label="This GM"></div>
     </div>
@@ -839,7 +840,7 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
         <div class="cbars" id="yearBars" role="group" aria-label="Pick a season"></div><div class="key" id="yearKey"></div>
         <h3 class="sh" id="yearH"></h3><p class="sub" id="yearSub"></p><div class="two" id="yearList" aria-live="polite"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
-      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?"><wce-i>i</wce-i></button><p class="lead" id="pickLead"></p>
+      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?"><wce-i>i</wce-i></button><p class="gone" id="pickGone" hidden></p><p class="lead" id="pickLead"></p>
         <p class="sub">Above the line, picks the team holds; below it, hollow, picks sent away or a swap it owes. The number is today's expected value in wins, and a taller tile is worth more. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
         <div id="picks" data-show="1"></div><div id="pickOne" aria-live="polite"></div>
@@ -2838,6 +2839,8 @@ function show(file, tab) {
 }
 const fact = (l, v, sub, k) => `<div class="tile"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
 const last = (n) => { const w = n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, '').split(' '); return w[w.length - 1]; };
+// the last one to run a team whose job is open: { team, since } from the index, or nothing
+const jobOpen = (s) => (s.active || !s.end ? null : (IDX.meta.open_vacancies || []).find((v) => code3(v.team) === code3(s.team) && Date.parse(v.since) - Date.parse(s.end) === 864e5));
 const inSpell = (s) => CUR.decisions.filter((d) => d.team === s.team && d.date >= (s.credited_from || s.start) && (!s.end || d.date <= s.end));
 const width = (el) => el.clientWidth || (el.parentNode && el.parentNode.clientWidth) || 900;
 function card() {
@@ -2850,6 +2853,9 @@ function card() {
   $('ini').classList.toggle('hasphoto', !!ph);
   $('photoCredit').textContent = ph && ph.credit ? `Photo: ${ph.credit}` : '';
   $('meta').innerHTML = `<b>${esc(s.team_name || team(s.team))}</b>, ${span(s)} · ${s.seasons.toFixed(1)} seasons${s.early_era ? ' · early era' : ''}${g.coach_id ? ` · also a head coach: <a class="pl" href="${COACH}${encodeURIComponent(g.coach_id)}">NBA Coaching Savant</a>` : ''}`;
+  const open = jobOpen(s);
+  $('goneNote').hidden = !open;
+  $('goneNote').innerHTML = open ? `<b>${esc(g.name)} is no longer in office.</b> ${esc(TEAM[code3(s.team)])} has had no GM since ${longDay(open.since)}, ${open.since.slice(0, 4)}.` : '';
   $('spellChips').hidden = g.spells.length < 2;
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const H = HOW0(), at = standing(CURFILE, s, H), now = s.active ? standing(CURFILE, s, H, 'active') : null, V = seen(s);
@@ -3310,9 +3316,11 @@ function pickRow(r, m, mine) {
   return more ? `<details class="pk ${r.kind.replace(' ', '-')}"><summary>${line}</summary><div class="pd">${more}</div></details>` : `<div class="pk"><div class="ps">${line}</div></div>`;
 }
 function ledger(s) {
-  const P = s.active && s.pick_ledger, mine = code3(s.team);
+  const open = jobOpen(s), P = (s.active || open) && s.pick_ledger, mine = code3(s.team);
   $('picksPanel').hidden = !P;
   if (!P) return;
+  $('pickGone').hidden = !open;
+  $('pickGone').innerHTML = open ? `<b>${esc(CUR.name)} is no longer in office.</b> These are ${esc(TEAM[mine])}’s picks today. They stay here until the team names a GM, then move to that GM’s page, and they count for nothing in the grades here.` : '';
   const of = (k, r) => P.rows.filter((x) => k.includes(x.kind) && x.round === r).length, held = ['own', 'from'], n = (k, w) => `${k || 'no'} ${w[k === 1 ? 0 : 1]}`, years = [...new Set(P.rows.map((r) => r.year))];
   const away = ['owed', 'taken'], a1 = P.rows.filter((r) => away.includes(r.kind) && r.round === 1 && (r.kind === 'owed' || r.team === mine)).length, a2 = of(['owed'], 2);
   $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} wins, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;
