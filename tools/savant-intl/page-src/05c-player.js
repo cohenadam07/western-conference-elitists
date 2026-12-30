@@ -204,7 +204,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   var rows=d.stats.map(function(k,i){return rowOf(d,p,i,m,l,sn);}).filter(Boolean);
   var groups=REG.groups.map(function(g){
     var rs=rows.filter(function(r){return r.s.group===g;});if(!rs.length)return '';
-    var since=rs.some(function(r){return r.s.family!=='box';})?l.pbp_from:l.box_from;
+    var since=rs.some(function(r){return r.s.family==='box';})?l.box_from:l.pbp_from;   // the group's first; a later stat says so on its own row
     var ctx=rs[0].ctx;
     return '<div class="grp"><h3>'+esc(ctx?'CONTEXT':g.toUpperCase())+'<small>'+esc((ctx?'how much, not how good · ':'')+'from '+since)+'</small></h3>'+rs.map(function(r){return prow(r,d,p,l,m,sn);}).join('')+'</div>';
   }).join('');

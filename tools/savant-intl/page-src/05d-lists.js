@@ -76,7 +76,7 @@ function vTeam(){
     h+='</section>';
     // lineups, pair matrix, With/Without
     h+='<section class="sec">'+sh('Lineups, pairs and With/Without','Rebuilt from substitutions · from '+l.pbp_from);
-    h+=tf.lineups?lineupsBlock(tf.lineups,by,lk,sn):'<p class="empty">Not published for '+esc(sn)+' yet. Lineups of two to five, the pair matrix and With/Without arrive with the lineup build.</p>';
+    h+=tf.lineups?lineupsBlock(tf.lineups,by,lk,sn):'<p class="empty">'+(sn<l.pbp_from?'Not tracked in '+esc(sn)+': the play-by-play starts '+esc(l.pbp_from)+'.':'Not published for '+esc(sn)+' yet. Lineups of two to five, the pair matrix and With/Without arrive with the lineup build.')+'</p>';
     h+='</section>';
     // results
     if(g&&g.games){var gc={};(g.cols||[]).forEach(function(k,i){gc[k]=i;});

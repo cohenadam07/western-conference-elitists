@@ -76,7 +76,8 @@ LEAGUES = {
         "seasons": {"first": 2001, "last": 2026},
         # no shot locations: the league's robots.txt closes the files behind its shooting chart (read Dec 29 2026)
         "box_from": 2001, "pbp_from": 2017, "shots_from": None,
-        "phases": {"RS": "Regular season", "TS": "Top 8", "PT": "Play-out", "PI": "Play-in", "QF": "Quarterfinals",
+        "phases": {"RS": "Regular season", "TS": "Top 8", "PT": "Play-out", "PI": "Play-in", "PO": "Preliminary playoffs",
+                   "QF": "Quarterfinals",
                    "SF": "Semifinals", "F": "Finals"},
         "pools": ["position", "raw", "all", "age"], "default_pool": "position",
         "age_band": None, "age_plausible": (14.5, 46.0), "publish": False, "minors": False,

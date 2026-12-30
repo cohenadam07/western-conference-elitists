@@ -210,6 +210,14 @@ class People(unittest.TestCase):
         self.assertEqual(got[0], {"code": "5", "name": "Uroš Example", "pos": "Forward", "ht": "205", "bdate": "2001-04-03", "nat": "SRB"})
         self.assertEqual(len(got), 1)                      # every column blank: the head coach
 
+    def test_every_stage_the_calendars_name(self):
+        for head, want in (("ROUND 26", "RS"), ("Semifinal", "SF"), ("Semifinal Round 5", "SF"), ("Semi-finals, Round 1", "SF"),
+                           ("Final Round 2", "F"), ("Finals Round 4", "F"), ("Quarter-Finals Round 3", "QF"),
+                           ("Preliminary Playoffs Round 2", "PO"), ("Top8 - R3", "TS"), ("Play-out - R7", "PT"), ("Play-in R1", "PI")):
+            self.assertEqual(aba._phase(head), want, head)
+        with self.assertRaises(ValueError):
+            aba._phase("Super Final Eight")
+
     def test_rounds(self):
         self.assertEqual([aba.round_of(x) for x in ("ROUND 13", "Top8 - R3", "Finals, Round 4", "")], [13, "Top8 - R3", "Finals, Round 4", None])
 

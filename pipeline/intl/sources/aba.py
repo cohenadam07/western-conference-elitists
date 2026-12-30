@@ -176,15 +176,18 @@ def games(comp, code, refresh=False):
     return parse_calendar(page or "", code)
 
 
-PHASES = (("Quarter-final", "QF"), ("Semi-final", "SF"), ("Final", "F"), ("Play-in", "PI"), ("Play-out", "PT"),
+PHASES = (("Round", "RS"), ("Preliminary Playoffs", "PO"), ("Quarter-final", "QF"), ("Quarterfinal", "QF"),
+          ("Semi-final", "SF"), ("Semifinal", "SF"), ("Final", "F"), ("Play-in", "PI"), ("Play-out", "PT"),
           ("Top8", "TS"), ("Top 8", "TS"), ("Top 16", "TS"), ("Top16", "TS"), ("Relegation", "PT"), ("Promotion", "PT"))
 
 
 def _phase(head):
+    """The stage a calendar heading names. The spelling moves ("Semifinal" to 2022-23, "Semi-finals" since), and a
+    playoff game read as the regular season would go unseen, so a heading not in the list stops the reader."""
     for k, v in PHASES:
         if (head or "").lower().startswith(k.lower()):
             return v
-    return "RS"
+    raise ValueError(f"aba: the calendar has a stage this reader doesn't know: {head!r}")
 
 
 def parse_calendar(page, code):
