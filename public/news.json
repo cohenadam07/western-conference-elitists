@@ -1,193 +1,73 @@
 {
-  "generated_at": "2026-12-27T04:34:45.399864+00:00",
+  "generated_at": "2026-12-30T04:34:25.600410+00:00",
   "headlines": [
     {
-      "id": "1367c0d9505aa622",
-      "title": "Gary Trent Jr. released by Bucks after NBA punishment, expected to sign with Blazers, per report",
-      "url": "https://www.cbssports.com/nba/news/gary-trent-jr-bucks-release-salary-cap-circumvention-trail-blazers/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-25T22:26:24+00:00",
+      "id": "1b0e4d7dccf2ab03",
+      "title": "Wizards To Trade Anthony Davis To Warriors",
+      "url": "https://www.hoopsrumors.com/2026/12/wizards-to-trade-anthony-davis-to-warriors.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-29T18:25:55+00:00",
       "also_covered_by": [
-        "Yahoo Sports NBA",
+        "RealGM",
         "ESPN NBA"
       ],
-      "wce_line": "Trent's release allows the Bucks to move on from a player who was underperforming and whose contract complicated their salary cap situation for multiple seasons.",
+      "wce_line": "Anthony Davis, averaging near-elite scoring and rebounding while maintaining a high usage rate, helps explain the Wizards' underwhelming start despite his strong performance.",
       "players": [
         {
-          "name": "Gary Trent Jr.",
-          "savant_url": "/nba-savant?p=1629018"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     },
     {
-      "id": "c6b8c282c9a1f49a",
-      "title": "Cade Cunningham Out At Least Two More Weeks",
-      "url": "https://basketball.realgm.com/wiretap/289115/Cade-Cunningham-Out-At-Least-Two-More-Weeks",
-      "outlet": "RealGM",
-      "published": "2026-12-26T22:14:15+00:00",
+      "id": "595f97d8b0600969",
+      "title": "2027 NBA All-Star Game voting: Victor Wembanyama, Giannis Antetokounmpo lead first round of fan vote",
+      "url": "https://www.cbssports.com/nba/news/2027-nba-all-star-game-voting-first-round/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-29T19:06:59+00:00",
       "also_covered_by": [
-        "Hoops Rumors",
-        "Yahoo Sports NBA"
+        "Yahoo Sports NBA",
+        "RealGM"
       ],
-      "wce_line": "Cunningham's absence has cost the Pistons seven victories in their last fourteen games.",
+      "wce_line": "Shai Gilgeous-Alexander's injury could impact his bid for a starting spot in the Western Conference All-Star voting.",
       "players": [
         {
-          "name": "Cade Cunningham",
-          "savant_url": "/nba-savant?p=1630595"
+          "name": "Victor Wembanyama",
+          "savant_url": "/nba-savant?p=1641705"
+        },
+        {
+          "name": "Giannis Antetokounmpo",
+          "savant_url": "/nba-savant?p=203507"
         }
       ]
     },
     {
-      "id": "b5f38a59b474b7c9",
-      "title": "Jazz Waive Kobe Bufkin; Set To Sign Chucky Hepburn",
-      "url": "https://basketball.realgm.com/wiretap/289113/Jazz-Waive-Kobe-Bufkin;-Set-To-Sign-Chucky-Hepburn",
-      "outlet": "RealGM",
-      "published": "2026-12-26T20:49:53+00:00",
-      "also_covered_by": [
-        "Hoops Rumors"
-      ],
-      "wce_line": "Chucky Hepburn will fill a role previously held by Kobe Bufkin, who ranked at the 5th percentile in Box Plus/Minute this season.",
-      "players": [
-        {
-          "name": "Kobe Bufkin",
-          "savant_url": "/nba-savant?p=1641723"
-        }
-      ]
-    },
-    {
-      "id": "c5428e3df9e2bb03",
-      "title": "Caleb Wilson Expected To Return For Bulls Saturday",
-      "url": "https://www.hoopsrumors.com/2026/12/caleb-wilson-expected-to-return-for-bulls-saturday.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-26T20:23:19+00:00",
+      "id": "ca958d6c26075464",
+      "title": "Anthony Davis: Guía de posibles traspasos, ¿76ers, Warriors?",
+      "url": "https://www.espn.com/basquetbol/nota/_/id/17683186/nba-anthony-davis-traspasos-76ers-warriors-hawks",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-28T18:26:39+00:00",
       "also_covered_by": [
         "RealGM"
       ],
       "wce_line": null,
       "players": [
         {
-          "name": "Caleb Wilson",
-          "savant_url": "/nba-savant?p=1643410"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     },
     {
-      "id": "2eb33c4c7bf8b93d",
-      "title": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
-      "url": "https://basketball.realgm.com/wiretap/289100/Karl-Anthony-Towns-Knicks-Agree-To-Four-Year-$220M-Extension",
-      "outlet": "RealGM",
-      "published": "2026-12-25T02:11:10+00:00",
+      "id": "ea3de894ec3a8e4c",
+      "title": "The Pistons should sign Draymond Green if he’s bought out",
+      "url": "https://sports.yahoo.com/nba/articles/pistons-sign-draymond-green-bought-210527144.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-29T21:05:27+00:00",
       "also_covered_by": [
-        "CBS Sports NBA"
+        "RealGM"
       ],
-      "wce_line": "Karl-Anthony Towns leads the NBA in rebounds per game at the 99th percentile, despite facing a tough stretch for the Knicks recently.",
-      "players": [
-        {
-          "name": "Karl-Anthony Towns",
-          "savant_url": "/nba-savant?p=1626157"
-        }
-      ]
-    },
-    {
-      "id": "fad9b165b4f2f463",
-      "title": "Gary Trent Jr Signs With Trail Blazers After Release From Bucks",
-      "url": "https://basketball.realgm.com/wiretap/289104/Gary-Trent-Jr-Signs-With-Trail-Blazers-After-Release-From-Bucks",
-      "outlet": "RealGM",
-      "published": "2026-12-25T21:21:25+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "Trent's addition provides depth in points and assists, filling gaps left by injuries to Lillard and Morant for the Trail Blazers.",
-      "players": [
-        {
-          "name": "Gary Trent Jr.",
-          "savant_url": "/nba-savant?p=1629018"
-        }
-      ]
-    },
-    {
-      "id": "f081db86ec31905b",
-      "title": "Cooper Flagg becomes youngest player in NBA history with at least 40 points, 15 assists in a game to lead Mavericks past Suns",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/cooper-flagg-becomes-youngest-player-in-nba-history-with-at-least-40-points-15-assists-in-a-game-to-lead-mavericks-past-suns-041344266.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T04:07:59+00:00",
-      "also_covered_by": [],
-      "wce_line": "Cooper Flagg's performance pushed his points per 75 possessions to the 98th percentile this season, showcasing his scoring prowess.",
-      "players": [
-        {
-          "name": "Cooper Flagg",
-          "savant_url": "/nba-savant?p=1642843"
-        }
-      ]
-    },
-    {
-      "id": "ba6aad44afdf11ec",
-      "title": "Nets beat Pelicans and returning Michael Porter Jr. in gutsy 113-110 win",
-      "url": "https://sports.yahoo.com/nba/articles/nets-beat-pelicans-returning-michael-015446659.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T01:54:46+00:00",
-      "also_covered_by": [],
-      "wce_line": "Michael Porter Jr. scored above the 84th percentile in points per 75 possessions during this game.",
-      "players": [
-        {
-          "name": "Michael Porter Jr.",
-          "savant_url": "/nba-savant?p=1629008"
-        }
-      ]
-    },
-    {
-      "id": "e2b5674356dfbac2",
-      "title": "LeBron James’ influencer friend shuts down affair rumors after post goes viral",
-      "url": "https://www.yahoo.com/entertainment/celebrity/articles/lebron-james-influencer-friend-shuts-013401217.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T01:34:01+00:00",
-      "also_covered_by": [],
-      "wce_line": "YesJulz's viral post about LeBron playing against his son sparked renewed rumors of an affair, despite her denials and past public support for the NBA superstar.",
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "1421d4dc36e179e6",
-      "title": "Michael Porter Jr.'s biggest adjustment since Pelicans trade? Finding food in New Orleans",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/michael-porter-jrs-biggest-adjustment-since-pelicans-trade-finding-food-in-new-orleans-012658129.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T01:26:58+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "Michael Porter Jr.",
-          "savant_url": "/nba-savant?p=1629008"
-        }
-      ]
-    },
-    {
-      "id": "bc20c637013185bf",
-      "title": "Cade Cunningham injury update: Pistons share status of leading scorer",
-      "url": "https://sports.yahoo.com/nba/articles/cade-cunningham-injury-pistons-share-011644050.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T01:16:44+00:00",
-      "also_covered_by": [],
-      "wce_line": "Cunningham, averaging 24.2 points per game, will miss at least two more weeks due to his right knee injury.",
-      "players": [
-        {
-          "name": "Cade Cunningham",
-          "savant_url": "/nba-savant?p=1630595"
-        }
-      ]
-    },
-    {
-      "id": "a0cba9db16dd1b89",
-      "title": "Draymond Green drops truth bomb after Warriors loss to Nuggets on Christmas",
-      "url": "https://sports.yahoo.com/nba/articles/draymond-green-drops-truth-bomb-010648347.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T01:06:48+00:00",
-      "also_covered_by": [],
-      "wce_line": "Draymond Green admits his performance has been among the worst in league history this season, with points per 75 ranked at just 2nd percentile.",
+      "wce_line": "The Pistons need bigs, ranking last in rebounds per game with 40.5.",
       "players": [
         {
           "name": "Draymond Green",
@@ -196,58 +76,53 @@
       ]
     },
     {
-      "id": "d2ced0b9db4cef06",
-      "title": "Michael Porter Jr. not holding ‘any grudges’ against Nets despite being ‘blindsided’ by trade timeline",
-      "url": "https://sports.yahoo.com/nba/articles/michael-porter-jr-not-holding-005211001.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T00:52:11+00:00",
-      "also_covered_by": [],
-      "wce_line": "Michael Porter Jr. — despite being in the 84th percentile for points per 75, he didn't secure a contract extension with the Nets.",
+      "id": "053db2e467e96942",
+      "title": "Anthony Davis trade grades for Warriors and Wizards after blockbuster deal for Draymond Green",
+      "url": "https://www.sbnation.com/nba/1141519/anthony-davis-trade-grades-for-warriors-and-wizards-after-blockbuster-deal-for-draymond-green",
+      "outlet": "SB Nation NBA",
+      "published": "2026-12-29T19:02:55+00:00",
+      "also_covered_by": [
+        "Yahoo Sports NBA"
+      ],
+      "wce_line": "Anthony Davis, with his 95th percentile points per 75 and 92nd percentile rebounds per 75, bolsters the Warriors' frontcourt significantly despite his mid-range shot reliance.",
       "players": [
         {
-          "name": "Michael Porter Jr.",
-          "savant_url": "/nba-savant?p=1629008"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        },
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
         }
       ]
     },
     {
-      "id": "a05ef7b955dbf907",
-      "title": "Spurs' Victor Wembanyama doubtful against Hawks with left ankle sprain after Christmas performance",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/spurs-victor-wembanyama-doubtful-against-hawks-with-left-ankle-sprain-after-christmas-performance-002331549.html",
+      "id": "e451fa9c25e4ce01",
+      "title": "Grade the Anthony Davis trade",
+      "url": "https://sports.yahoo.com/nba/articles/grade-anthony-davis-trade-212707324.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-27T00:23:31+00:00",
-      "also_covered_by": [],
-      "wce_line": "Wembanyama, who ranks in the 99th percentile for points and rebounds per 75 possessions, is doubtful for Sunday's game against the Hawks with a left ankle sprain.",
+      "published": "2026-12-29T21:27:07+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Anthony Davis's stint with the Wizards saw him posting above-average points and rebounds, though his true shooting percentage lagged behind league norms.",
       "players": [
         {
-          "name": "Victor Wembanyama",
-          "savant_url": "/nba-savant?p=1641705"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     },
     {
-      "id": "ee509e7fc6404bdd",
-      "title": "LeBron James torched by NBA fans for newest ad",
-      "url": "https://sports.yahoo.com/betting/articles/lebron-james-torched-nba-fans-234221357.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T23:42:21+00:00",
-      "also_covered_by": [],
-      "wce_line": "LeBron James faced backlash from fans for promoting a Polymarket ad on Christmas, despite his usual success in scoring and assisting this season.",
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "2f5e7ec90740359f",
-      "title": "Christmas loss exposes familiar problems for Stephen Curry, Warriors",
-      "url": "https://sports.yahoo.com/nba/articles/christmas-loss-exposes-familiar-problems-231727385.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T23:17:27+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Warriors committed 20 turnovers, leading to 26 points for Denver, highlighting their inconsistency despite Curry's usual stellar performance.",
+      "id": "77815998325db8cd",
+      "title": "Stephen Curry Day-To-Day With Bone Bruise In Right Knee",
+      "url": "https://basketball.realgm.com/wiretap/289135/Stephen-Curry-Day-To-Day-With-Bone-Bruise-In-Right-Knee",
+      "outlet": "RealGM",
+      "published": "2026-12-29T01:05:28+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Curry's absence could impact the Warriors' performance, given his high league percentiles in points and three-point shooting.",
       "players": [
         {
           "name": "Stephen Curry",
@@ -256,148 +131,15 @@
       ]
     },
     {
-      "id": "6f67372c4d571fbd",
-      "title": "Pistons push Cade Cunningham's return by at least another 2 weeks, eliminating him from NBA postseason awards",
-      "url": "https://sports.yahoo.com/nba/article/pistons-push-cade-cunninghams-return-by-at-least-another-2-weeks-eliminating-him-from-nba-postseason-awards-234520260.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T23:03:33+00:00",
-      "also_covered_by": [],
-      "wce_line": "Cunningham's injury will prevent him from playing in at least 65 games, eliminating his eligibility for NBA postseason awards.",
-      "players": [
-        {
-          "name": "Cade Cunningham",
-          "savant_url": "/nba-savant?p=1630595"
-        }
-      ]
-    },
-    {
-      "id": "6432f6991648f4b4",
-      "title": "Knicks appear primed to get much-needed Landry Shamet boost",
-      "url": "https://sports.yahoo.com/nba/articles/knicks-appear-primed-much-needed-225239624.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T22:52:39+00:00",
-      "also_covered_by": [],
-      "wce_line": "Landry Shamet, averaging 11.6 points on 45.1% three-point shooting, is questionable for Sunday's game after missing four with a calf strain.",
-      "players": [
-        {
-          "name": "Landry Shamet",
-          "savant_url": "/nba-savant?p=1629013"
-        }
-      ]
-    },
-    {
-      "id": "ddb65677fc40d3f4",
-      "title": "‘He seemed ready for the moment’ | John Ukomadu shines in Wizards’ win over Blazers",
-      "url": "https://sports.yahoo.com/nba/articles/seemed-ready-moment-john-ukomadu-221003979.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T22:10:03+00:00",
-      "also_covered_by": [],
-      "wce_line": "John Ukomadu's performance ranked in the 96th percentile for box plus/minus this season.",
-      "players": [
-        {
-          "name": "John Ukomadu",
-          "savant_url": "/nba-savant?p=1642578"
-        }
-      ]
-    },
-    {
-      "id": "10f5f6606bf89396",
-      "title": "Michael Olise hanging with Real Madrid star Eduardo Camavinga, NBA sensation Victor Wembanyama",
-      "url": "https://sports.yahoo.com/soccer/articles/michael-olise-hanging-real-madrid-213000614.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T21:30:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Michael Olise enjoyed meeting Victor Wembanyama, who leads the league in points and rebounds per 75.",
-      "players": [
-        {
-          "name": "Victor Wembanyama",
-          "savant_url": "/nba-savant?p=1641705"
-        }
-      ]
-    },
-    {
-      "id": "dcfadc5de70eddb5",
-      "title": "Karl-Anthony Towns' Extension Starts At Lowest Salary For Next Season",
-      "url": "https://basketball.realgm.com/wiretap/289114/Karl-Anthony-Towns-Extension-Starts-At-Lowest-Salary-For-Next-Season",
+      "id": "9e12bdb3618a0532",
+      "title": "DeMar DeRozan Gave Up Salary In Buyout From Nuggets",
+      "url": "https://basketball.realgm.com/wiretap/289142/DeMar-DeRozan-Gave-Up-Salary-In-Buyout-From-Nuggets",
       "outlet": "RealGM",
-      "published": "2026-12-26T21:26:57+00:00",
-      "also_covered_by": [],
-      "wce_line": "The extension starts at the lowest first-year salary of $49,107,145 to save the Knicks $12 million in the first season.",
-      "players": [
-        {
-          "name": "Karl-Anthony Towns",
-          "savant_url": "/nba-savant?p=1626157"
-        }
-      ]
-    },
-    {
-      "id": "2f03d35544077c5c",
-      "title": "Luka Doncic plays Santa Claus on Christmas Day, gifts Lakers fans special present",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-plays-santa-claus-202404337.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T20:24:04+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Doncic, despite being ill and injured, still managed to distribute 1,700 signed bobbleheads to Lakers employees as a thank-you gift.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "03f2c3b04a3bc76a",
-      "title": "LeBron James’ dig at Lakers fans goes viral as 76ers dominate on Christmas",
-      "url": "https://sports.yahoo.com/nba/articles/lebron-james-dig-lakers-fans-192255208.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T19:22:55+00:00",
-      "also_covered_by": [],
-      "wce_line": "James expressed dissatisfaction with Lakers fans, stating they were too cool for his taste after eight seasons in Los Angeles.",
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "8fd412e5a70b8d34",
-      "title": "Bulls rookie Caleb Wilson makes long-awaited return during loss to the Pistons",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/bulls-rookie-caleb-wilson-makes-long-awaited-return-during-loss-to-the-pistons-042438449.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T19:01:40+00:00",
-      "also_covered_by": [],
-      "wce_line": "Wilson's return marked his first game since November, nearly seven weeks after initially injuring his hand in a loss to San Antonio.",
-      "players": [
-        {
-          "name": "Caleb Wilson",
-          "savant_url": "/nba-savant?p=1643410"
-        }
-      ]
-    },
-    {
-      "id": "e11665d1cead8d50",
-      "title": "Knicks make it official, sign Karl-Anthony Towns to a big extension",
-      "url": "https://sports.yahoo.com/nba/articles/knicks-official-sign-karl-anthony-185858719.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T18:58:58+00:00",
-      "also_covered_by": [],
-      "wce_line": "Karl-Anthony Towns leads the league in rebounds per 75 possessions at the 99th percentile.",
-      "players": [
-        {
-          "name": "Karl-Anthony Towns",
-          "savant_url": "/nba-savant?p=1626157"
-        }
-      ]
-    },
-    {
-      "id": "4b68e5d25356b532",
-      "title": "DeMar DeRozan not with Nuggets, sides reportedly discussing future",
-      "url": "https://sports.yahoo.com/nba/articles/demar-derozan-not-nuggets-sides-184453665.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T18:44:53+00:00",
-      "also_covered_by": [],
-      "wce_line": "DeRozan's role and performance have shifted significantly since the Aaron Gordon trade, with his minutes and scoring opportunities decreasing.",
+      "published": "2026-12-29T15:00:15+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "DeRozan's buyout leaves the Nuggets with a $1.5 million cap and tax hit, reducing their overage to about $4.3 million.",
       "players": [
         {
           "name": "DeMar DeRozan",
@@ -406,28 +148,15 @@
       ]
     },
     {
-      "id": "dd2ccadb9a65e938",
-      "title": "Jazz Waive Kobe Bufkin",
-      "url": "https://www.hoopsrumors.com/2026/12/jazz-to-waive-kobe-bufkin.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-26T18:15:17+00:00",
-      "also_covered_by": [],
-      "wce_line": "Bufkin's box plus/minus ranks at the 5th percentile among NBA players this season.",
-      "players": [
-        {
-          "name": "Kobe Bufkin",
-          "savant_url": "/nba-savant?p=1641723"
-        }
-      ]
-    },
-    {
-      "id": "4ce389a50624e085",
-      "title": "Draymond Green admits he has been ‘f–king awful' amid Warriors' ongoing slump",
-      "url": "https://sports.yahoo.com/nba/articles/draymond-green-admits-f-king-174143851.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T17:41:43+00:00",
-      "also_covered_by": [],
-      "wce_line": "Green's shooting struggles have dropped his points per 75 possessions to the 2nd percentile this season.",
+      "id": "eb0d3e2c5cbd0dbd",
+      "title": "Draymond Green Cannot Return To Warriors This Season",
+      "url": "https://basketball.realgm.com/wiretap/289145/Draymond-Green-Cannot-Return-To-Warriors-This-Season",
+      "outlet": "RealGM",
+      "published": "2026-12-29T19:56:42+00:00",
+      "also_covered_by": [
+        "Yahoo Sports NBA"
+      ],
+      "wce_line": "Draymond Green's value is highlighted by his 92nd percentile assist rate, though he faces restrictions preventing a return to the Warriors this season.",
       "players": [
         {
           "name": "Draymond Green",
@@ -436,36 +165,332 @@
       ]
     },
     {
-      "id": "3fd437a435b0541b",
-      "title": "Nets vs. Pelicans: Trey Murphy III, Jordan Poole face former team for first time",
-      "url": "https://sports.yahoo.com/nba/articles/nets-vs-pelicans-trey-murphy-170537982.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T17:05:37+00:00",
-      "also_covered_by": [],
-      "wce_line": "Trey Murphy III and Jordan Poole, now key pieces for the Nets, averaged 15.8 points and shot 40.5% from three in their first five games with Brooklyn.",
+      "id": "107405b185f18f1b",
+      "title": "What's next for Draymond Green after blockbuster trade? Why veteran may not stick around long for the Wizards",
+      "url": "https://www.cbssports.com/nba/news/draymond-green-trade-wizards-warriors-whats-next/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-29T23:15:31+00:00",
+      "also_covered_by": [
+        "Yahoo Sports NBA"
+      ],
+      "wce_line": "Draymond Green, making $27.6 million, could be bought out by the Wizards if no trade materializes for him this season.",
       "players": [
         {
-          "name": "Trey Murphy III",
-          "savant_url": "/nba-savant?p=1630530"
-        },
-        {
-          "name": "Jordan Poole",
-          "savant_url": "/nba-savant?p=1629673"
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
         }
       ]
     },
     {
-      "id": "6a0bf7a49bee8a6e",
-      "title": "LeBron James defends Lakers’ bubble championship: ‘People forget how great we were’",
-      "url": "https://sports.yahoo.com/nba/articles/lebron-james-defends-lakers-bubble-164621950.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-26T16:46:21+00:00",
+      "id": "2991969a4c3a22c2",
+      "title": "Anthony Davis trade grades: Warriors give Stephen Curry one last shot; Wizards back to focusing on the future",
+      "url": "https://www.cbssports.com/nba/news/anthony-davis-trade-grades-warriors-wizards-draymond-green-kristaps-porzingis-moses-moody/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-29T20:21:09+00:00",
+      "also_covered_by": [
+        "Yahoo Sports NBA"
+      ],
+      "wce_line": "Draymond Green's historic tenure with the Warriors is coming to an end, as he is being traded in this deal.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        },
+        {
+          "name": "Stephen Curry",
+          "savant_url": "/nba-savant?p=201939"
+        }
+      ]
+    },
+    {
+      "id": "341e9d49a551a616",
+      "title": "Damian Lillard Upgraded To Questionable For Tuesday Matchup",
+      "url": "https://basketball.realgm.com/wiretap/289137/Damian-Lillard-Upgraded-To-Questionable-For-Tuesday-Matchup",
+      "outlet": "RealGM",
+      "published": "2026-12-29T05:47:56+00:00",
+      "also_covered_by": [
+        "Hoops Rumors"
+      ],
+      "wce_line": "Lillard's status as questionable could impact the Blazers' chances in their 17-15 season.",
+      "players": [
+        {
+          "name": "Damian Lillard",
+          "savant_url": "/nba-savant?p=203081"
+        }
+      ]
+    },
+    {
+      "id": "62b2dc01522a099d",
+      "title": "Heat Have Shown Interest In Aaron Nesmith",
+      "url": "https://basketball.realgm.com/wiretap/289141/Heat-Have-Shown-Interest-In-Aaron-Nesmith",
+      "outlet": "RealGM",
+      "published": "2026-12-29T13:49:33+00:00",
+      "also_covered_by": [
+        "Hoops Rumors"
+      ],
+      "wce_line": "The Miami Heat are interested in Aaron Nesmith for his 3-point shooting, which ranks at the 58th percentile league-wide this season.",
+      "players": [
+        {
+          "name": "Aaron Nesmith",
+          "savant_url": "/nba-savant?p=1630174"
+        }
+      ]
+    },
+    {
+      "id": "7b5bd4683f08c05d",
+      "title": "Jazz Not 'Discouraging' Trade Discussions Involving Lauri Markkanen",
+      "url": "https://basketball.realgm.com/wiretap/289125/Jazz-Not-Discouraging-Trade-Discussions-Involving-Lauri-Markkanen",
+      "outlet": "RealGM",
+      "published": "2026-12-28T05:53:57+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": "The Jazz have not officially opened trade talks for Lauri Markkanen, who is averaging 18.5 points and 6.1 rebounds while dealing with injuries this season.",
+      "players": [
+        {
+          "name": "Lauri Markkanen",
+          "savant_url": "/nba-savant?p=1628374"
+        }
+      ]
+    },
+    {
+      "id": "b8cc199cbc5a348b",
+      "title": "A holiday gift idea for every NBA team: Blockbuster trades, better health, a little luck and more",
+      "url": "https://www.cbssports.com/nba/news/nba-christmas-wish-list-2026/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-24T13:30:16+00:00",
+      "also_covered_by": [
+        "Hoops Rumors"
+      ],
+      "wce_line": "The Boston Celtics would benefit from continued good health, as their usual rotation players have missed only a few games this season.",
+      "players": []
+    },
+    {
+      "id": "d07f5bdcbcddea91",
+      "title": "Anthony Davis, Warriors Still Have To Negotiate Extension After Trade",
+      "url": "https://basketball.realgm.com/wiretap/289150/Anthony-Davis-Warriors-Still-Have-To-Negotiate-Extension-After-Trade",
+      "outlet": "RealGM",
+      "published": "2026-12-30T04:13:03+00:00",
       "also_covered_by": [],
-      "wce_line": "LeBron James led the Lakers to a 49-14 record before the bubble, ranking as the No. 1 team in the world.",
+      "wce_line": "The Warriors and Davis have not pre-negotiated an extension, which could make future negotiations challenging.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "d722b5b174a01780",
+      "title": "Wizards Could Retain Draymond Green If No Trade Emerges",
+      "url": "https://www.hoopsrumors.com/2026/12/wizards-could-retain-draymond-green-if-no-trade-emerges.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-30T04:08:32+00:00",
+      "also_covered_by": [],
+      "wce_line": "Draymond Green's high assist percentage (92nd percentile) suggests he could significantly enhance the Wizards' playmaking for young defensive prospects.",
+      "players": [
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
+        }
+      ]
+    },
+    {
+      "id": "5ae723a571101623",
+      "title": "Warriors become legitimate title contender after landing Anthony Davis in trade",
+      "url": "https://sports.yahoo.com/nba/articles/warriors-become-legitimate-title-contender-035343538.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T03:53:43+00:00",
+      "also_covered_by": [],
+      "wce_line": "Anthony Davis, averaging 24.2 points and 11.3 rebounds while playing in 27 of 33 games, brings elite interior defense and offensive versatility to the Warriors.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "65a50aa62be6fdf7",
+      "title": "Cooper Flagg injured late in Dallas Mavericks' win over Miami Heat",
+      "url": "https://sports.yahoo.com/nba/articles/cooper-flagg-injured-dallas-mavericks-035148005.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T03:51:48+00:00",
+      "also_covered_by": [],
+      "wce_line": "Flagg's injury occurred after he recorded his second career triple-double, scoring a game-high 39 points.",
+      "players": [
+        {
+          "name": "Cooper Flagg",
+          "savant_url": "/nba-savant?p=1642843"
+        }
+      ]
+    },
+    {
+      "id": "71bc9a7f63e7b2e4",
+      "title": "Cooper Flagg breakout continues with historic 39-point triple-double, but appears to sustain late injury",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/cooper-flagg-breakout-continues-with-historic-39-point-triple-double-but-appears-to-sustain-late-injury-040238391.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T03:49:19+00:00",
+      "also_covered_by": [],
+      "wce_line": "Flagg's historic triple-double marks the first in NBA history with at least 30 points, 10 rebounds, 10 assists, 3 blocks, 3 steals, and no turnovers.",
+      "players": [
+        {
+          "name": "Cooper Flagg",
+          "savant_url": "/nba-savant?p=1642843"
+        }
+      ]
+    },
+    {
+      "id": "8b5d0ad8b5a113e7",
+      "title": "Wizards Open To Keeping Draymond Green If No Third Team Joins Trade",
+      "url": "https://basketball.realgm.com/wiretap/289148/Wizards-Open-To-Keeping-Draymond-Green-If-No-Third-Team-Joins-Trade",
+      "outlet": "RealGM",
+      "published": "2026-12-30T03:48:59+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Wizards see Draymond Green as a potential mentor for young players, valuing his assist and block percentages despite his lower points and usage rates.",
+      "players": [
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
+        }
+      ]
+    },
+    {
+      "id": "4e2d2aba46e6e0bc",
+      "title": "Anthony Davis trade to Warriors had different timeline in surprise twist",
+      "url": "https://sports.yahoo.com/nba/articles/anthony-davis-trade-warriors-had-034539927.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T03:45:39+00:00",
+      "also_covered_by": [],
+      "wce_line": "The trade was initially planned for last season but got delayed, surprising fans and analysts with its timing.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "d7e068ac9901a363",
+      "title": "Damian Lillard vuelve tras temor por posible coágulo",
+      "url": "https://www.espn.com/basquetbol/nota/_/id/17685791/nba-blazers-damian-lillard-vuelve-tras-posible-coagulo",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-30T03:31:59+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Damian Lillard",
+          "savant_url": "/nba-savant?p=203081"
+        }
+      ]
+    },
+    {
+      "id": "f68d45dfc5061b45",
+      "title": "Austin Reaves da muestra de liderazgo con Lakers",
+      "url": "https://www.espn.com/basquetbol/nota/_/id/17683591/nba-lakers-austin-reaves-fiebre-muestra-liderazgo",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-30T03:31:59+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
+        }
+      ]
+    },
+    {
+      "id": "262acc566282d10b",
+      "title": "Caleb Wilson se adapta a rol de suplente",
+      "url": "https://www.espn.com/basquetbol/nota/_/id/17680365/nba-bulls-caleb-wilson-se-adapta-rol-suplente-lesion",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-30T03:31:59+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Caleb Wilson",
+          "savant_url": "/nba-savant?p=1643410"
+        }
+      ]
+    },
+    {
+      "id": "426279b455836500",
+      "title": "Anthony Davis trade: Winners and losers of the Warriors-Wizards blockbuster",
+      "url": "https://sports.yahoo.com/nba/article/anthony-davis-trade-winners-and-losers-of-the-warriors-wizards-blockbuster-025938579.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T02:59:38+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "ccfd6a1f6dc0d675",
+      "title": "Luka Doncic gets great news for Lakers-Rockets matchup",
+      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-gets-great-news-023240513.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T02:32:40+00:00",
+      "also_covered_by": [],
+      "wce_line": "Doncic, averaging league-leading 36 points per game, returns after missing two games due to a right quad contusion.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "125eea5972c631f7",
+      "title": "LeBron James defends family, puts marriage rumors to rest with NSFW statement",
+      "url": "https://www.yahoo.com/entertainment/celebrity/articles/lebron-james-defends-family-puts-022824762.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T02:28:24+00:00",
+      "also_covered_by": [],
+      "wce_line": "LeBron James' Christmas Day family photo showed Savannah smiling, contradicting earlier viral clips that suggested otherwise.",
       "players": [
         {
           "name": "LeBron James",
           "savant_url": "/nba-savant?p=2544"
+        }
+      ]
+    },
+    {
+      "id": "116c54c766e77654",
+      "title": "Rich Paul, agent for both Anthony Davis and Draymond Green, says Warriors trade nearly happened last season",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/rich-paul-agent-for-both-anthony-davis-and-draymond-green-says-warriors-trade-nearly-happened-last-season-022805388.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T02:27:30+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul mentioned that a similar trade was planned last year but didn't go through, delaying the swap until this season.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        },
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
+        }
+      ]
+    },
+    {
+      "id": "af7912a9840d6630",
+      "title": "No Anthony Davis vs. Rockets tomorrow, deal waiting to be completed",
+      "url": "https://sports.yahoo.com/nba/articles/no-anthony-davis-vs-rockets-014214866.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-30T01:42:14+00:00",
+      "also_covered_by": [],
+      "wce_line": "Anthony Davis's absence extends until Saturday, when he debuts for the Warriors against the Brooklyn Nets.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     }
@@ -492,7 +517,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Malaysian fans often choose games based on local time convenience rather than every game of the 82-game season.",
+      "wce_line": "Malaysian fans often choose which games to watch based on matchups rather than team standings, focusing on how styles clash or individual stars perform.",
       "source_type": "article"
     },
     {
@@ -504,7 +529,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Referee tendencies can significantly impact game outcomes, affecting free throw rates and overall pace.",
+      "wce_line": "Referee tendencies can significantly impact game statistics, with certain crews calling more fouls per 48 minutes than others.",
       "source_type": "article"
     },
     {
@@ -516,7 +541,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Efficiency matters more than raw points, as teams can score 120 in vastly different ways with varying levels of effectiveness.",
+      "wce_line": "The article tests whether points alone accurately reflect offensive performance, finding that pace and efficiency must be considered for a full understanding.",
       "source_type": "article"
     },
     {
@@ -528,7 +553,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how Boston implemented Wemby’s strategic framework for team improvement.",
+      "wce_line": "The article analyzes how Boston's recent strategies align with their past successful approaches.",
       "source_type": "article"
     },
     {
@@ -540,7 +565,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Victor Wembanyama's NBA 2K rating surged from 84 as a rookie to an elite 98, becoming the only player with that rating in the game.",
+      "wce_line": "Victor Wembanyama's rating surged from 84 as a rookie to an unprecedented 98, becoming the only player in the game with this top rating.",
       "source_type": "article"
     },
     {
@@ -564,7 +589,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article found that fans need apps with clear navigation, personalized alerts, and player analytics to manage their busy schedules while following NBA games remotely.",
+      "wce_line": "The NBA App offers personalized alerts and player analytics, helping fans understand game events even when they can't watch entire games.",
       "source_type": "article"
     },
     {
@@ -576,7 +601,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Western Conference's tight competition means San Antonio's strong performance doesn't guarantee it a top prediction market title price.",
+      "wce_line": "The crowded Western Conference means even a strong net rating like San Antonio's doesn't guarantee a high championship prediction market price.",
       "source_type": "article"
     },
     {
@@ -588,7 +613,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA Cup quarterfinals in December introduce unpredictable scheduling, forcing teams to adapt their preparation strategies amid back-to-back games and long travel.",
+      "wce_line": "The NBA Cup quarterfinals in December introduce single-elimination games that affect regular-season standings, adding pressure for teams to perform.",
       "source_type": "article"
     },
     {
@@ -600,7 +625,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article examines Cooper Flagg's potential as a defensive player in the NBA.",
+      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
       "source_type": "article"
     },
     {
@@ -624,7 +649,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article requires patrons to support Ben Taylor on Patreon with a minimum $1 donation to access the full content.",
+      "wce_line": "This article requires membership in Ben Taylor's $1+ Patreon for access.",
       "source_type": "article"
     },
     {
@@ -636,7 +661,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball handling and dribbling skills, showcasing his ability to manipulate defenders.",
+      "wce_line": "The article analyzes Luka Doncic's ball handling and scoring patterns against defensive strategies.",
       "source_type": "article"
     },
     {
@@ -648,7 +673,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article tests user engagement with a new TB stats app but requires patrons to support via Patreon.",
+      "wce_line": "The article discusses the development and features of a new TB Stats app.",
       "source_type": "article"
     },
     {
@@ -660,7 +685,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses Philadelphia's new basketball strategy but requires membership to read.",
+      "wce_line": "The article discusses the Philadelphia team's new strategy but requires membership to read further details.",
       "source_type": "article"
     },
     {

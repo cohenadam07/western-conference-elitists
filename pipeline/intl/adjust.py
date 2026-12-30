@@ -77,6 +77,18 @@ def mult_values(df, c, keys=None):
     return out, fac
 
 
+def level_at(rate, b, w):
+    """The level that makes the published rates, none below zero, average the league's own over everyone's chances (B569:
+    lifting the men under zero after the level was set raised the average, by 1.7% in an opening week of blocks and free throws)."""
+    lv = rate - float(np.average(b, weights=w))
+    for _ in range(200):
+        gap = rate - float(np.average(np.maximum(lv + b, 0.0), weights=w))
+        lv += gap
+        if abs(gap) < 1e-13:
+            break
+    return lv
+
+
 def reg_values(df, c, keys=None, damp=1.0):
     out = {}
     pl, op = pd.Categorical(df.eid.values), pd.Categorical(df.opp.values)
@@ -96,8 +108,31 @@ def reg_values(df, c, keys=None, damp=1.0):
         X = sp.csr_matrix((np.r_[w, w, w * home[m]], (np.r_[rows, rows, rows], np.r_[pc, np_ + oc, np.full(m.sum(), np_ + no)])),
                           shape=(m.sum(), np_ + no + 1))
         b = lsqr(X, w * (y - lg), damp=damp * float(np.sqrt(np.median(dd[m]))), iter_lim=120)[0]
-        out[key] = pd.Series(np.maximum(lg + b[:np_], 0.0) * SCALE.get(key, 1), index=pl.categories)
+        # B524 (Dec 2026): the fit splits the league's rate between the men, their opponents and the home court, and
+        # only the men's part was kept, so nearly everyone came out above his raw rate (2025-26 college scoring .189
+        # raw, .212 adjusted). The level is the league's own: over all chances the adjusted rates average the raw one.
+        # Over every game: free throws in a game with no shot count in the raw free-throw rate, and the fit has no row for them.
+        # A man with free throws and no shot all season has no free-throw rate, so his free throws are not in the average (B569).
+        rated = np.isin(pl.codes, pc)
+        level = level_at(nn[rated].sum() / dd[m].sum(), b[pc], dd[m])
+        out[key] = pd.Series(np.maximum(level + b[:np_], 0.0) * SCALE.get(key, 1), index=pl.categories)
     return out
+
+
+def level_gate(df, c, vals, tol=0.01):
+    """B524's check: over everyone's chances, the adjusted rates average what the raw ones do. -> [what is off]"""
+    bad = []
+    for key, s in vals.items():
+        n, d = RATE[key]
+        t = pd.DataFrame({"e": df.eid.values, "n": np.asarray(c[n], float), "d": np.asarray(c[d], float)}).groupby("e").sum()
+        t["a"] = s.reindex(t.index).astype(float) / SCALE.get(key, 1)
+        t = t[(t.d > 0) & t.a.notna()]
+        if t.d.sum() <= 0 or t.n.sum() <= 0:
+            continue
+        raw, adj = t.n.sum() / t.d.sum(), (t.a * t.d).sum() / t.d.sum()
+        if abs(adj / raw - 1) > tol:
+            bad.append(f"{key}: adjusted averages {adj:.4f}, raw {raw:.4f}")
+    return bad
 
 
 def values(league, lbl, method="mult", gt=True):
@@ -107,7 +142,11 @@ def values(league, lbl, method="mult", gt=True):
         return {}, {}
     c = A.counts(df, gt)
     if method == "reg":
-        return reg_values(df, c), {}
+        out = reg_values(df, c)
+        off = level_gate(df, c, out)
+        if off:
+            raise SystemExit(f"{league} {lbl}: the schedule adjustment moved the league average; nothing published. " + "; ".join(off))
+        return out, {}
     return mult_values(df, c)
 
 

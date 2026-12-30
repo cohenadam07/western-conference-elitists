@@ -87,13 +87,17 @@ function vTeam(){
     $('#view').innerHTML=h;
   });
 }
-/* Lineups (pipeline/intl/lineups.py, schema 1): ids are the league's person codes without the
-   site prefix; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
+/* Lineups (pipeline/intl/lineups.py, schema 1): the published file carries WCE ids (build.py _wce_ids), an older one
+   the league's bare person codes, so both are looked up; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
    free throws at the league rate), est = shrunk toward the team by NBA Savant's k for that size. */
+function lineupMan(e,by,team){
+  if(by[e])return by[e];
+  var id=Object.keys(by).filter(function(k){return k.replace(/^[a-z]+/,'')===e;})[0];
+  return id?by[id]:{id:null,name:(PBY[e]||{}).name||e,team:team};
+}
 function lineupsBlock(lu,by,lk,sn){
   if(!lu||lu.schema==null||!lu.lineups)return '<p class="empty">The lineup file for '+esc(sn)+' is not in the expected shape yet.</p>';
-  var suf={};Object.keys(by).forEach(function(id){suf[id.replace(/^[a-z]+/,'')]=by[id];});
-  var P=function(e){return suf[e]||{id:null,name:e,team:lu.team};};
+  var men0={},P=function(e){return men0[e]||(men0[e]=lineupMan(e,by,lu.team));};
   var nm=function(e){var p=P(e);return p.id?'<a href="'+esc(href({p:p.id,team:null,league:lk,season:sn}))+'">'+esc(p.name)+'</a>':esc(p.name);};
   var short=function(e){var n=P(e).name||e,w=String(n).split(' ');return w.length>1?w.slice(1).join(' '):n;};
   var C={};(lu.cols||[]).forEach(function(k,i){C[k]=i;});
@@ -101,7 +105,7 @@ function lineupsBlock(lu,by,lk,sn){
   var h='<p class="note" style="margin-top:0">'+esc(lu.games+' games rebuilt. Net is points per 100 possessions; luck-adjusted sets opponents’ threes and free throws to the league rate ('+(lu.lg.fg3*100).toFixed(1)+'% and '+(lu.lg.ft*100).toFixed(1)+'%); the estimate shrinks small samples toward the team (k = '+(lu.k[sz]||'—')+' possessions for '+sz+'-man units).')+'</p>';
   h+='<div class="ctls" style="margin-top:14px">'+ctlWrap('Unit size',seg('lsz',sizes.map(function(n){return [n,n+'-man'];}),sz,'Unit size'))+'</div>';
   h+=rows.length?'<div class="tw"><table class="tbl"><thead><tr><th class="pin">Players</th><th class="r">Poss</th><th class="r">Min</th><th class="r">ORtg</th><th class="r">DRtg</th><th class="r">Net</th><th class="r">Luck-adj</th><th class="r">Estimate</th></tr></thead><tbody>'+rows.map(function(r){
-    return '<tr><td class="pin">'+r[C.ids].map(nm).join(', ')+'</td><td class="r">'+r[C.poss]+'</td><td class="r">'+fx(r[C.min],0)+'</td><td class="r">'+fx(r[C.ortg],1)+'</td><td class="r">'+fx(r[C.drtg],1)+'</td><td class="r">'+sgn(r[C.net],1)+'</td><td class="r">'+sgn(r[C.adj],1)+'</td><td class="r">'+sgn(r[C.est],1)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No '+esc(sz)+'-man unit reached the possession floor.</p>';
+    return '<tr><td class="pin lu">'+r[C.ids].map(nm).join(', ')+'</td><td class="r">'+r[C.poss]+'</td><td class="r">'+fx(r[C.min],0)+'</td><td class="r">'+fx(r[C.ortg],1)+'</td><td class="r">'+fx(r[C.drtg],1)+'</td><td class="r">'+sgn(r[C.net],1)+'</td><td class="r">'+sgn(r[C.adj],1)+'</td><td class="r">'+sgn(r[C.est],1)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No '+esc(sz)+'-man unit reached the possession floor.</p>';
   // on/off
   if(lu.onoff&&lu.onoff.length)h+='<h3 class="subh">On and off the floor</h3><p class="note" style="margin-top:0">On/off does not settle inside a season: a player’s last ten games predict his earlier games’ on/off at a correlation near 0.05. Read it as what happened, not as how good he is; RAPM accounts for who else was on the floor.</p><div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th class="r">On poss</th><th class="r">Net on</th><th class="r">Off poss</th><th class="r">Net off</th><th class="r">On/off</th><th class="r">Luck-adj on/off</th></tr></thead><tbody>'+lu.onoff.map(function(r){var raw=ok(r[2])&&ok(r[5])?r[2]-r[5]:null;return '<tr><td class="pin">'+nm(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r">'+sgn(r[2],1)+'</td><td class="r">'+r[4]+'</td><td class="r">'+sgn(r[5],1)+'</td><td class="r">'+sgn(raw,1)+'</td><td class="r">'+sgn(r[7],1)+'</td></tr>';}).join('')+'</tbody></table></div>';
   // pair matrix: shrunk net together, colour on the value and the value printed; a ranked list on phones

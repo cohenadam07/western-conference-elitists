@@ -122,6 +122,9 @@ def every(F, now, two, sal, well=False):
     """Every contract, priced. `well`: with injuries ignored, this season and after it."""
     book, floor, out = contracts(now), second.read("contract-value", "model.json")["floor"], {}
     to_play = 1 - F["games"] / 82
+    # his return date is past the last game on the schedule: read from the injury and schedule files, not from forecast.json
+    last = max(g[1] for g in pipeline("contract_value", "schedule.json")["games"])
+    out_for_season = {i for i, day in pipeline("contract_value", "injuries.json").get("back", {}).items() if day > last}
     for i, (d, *_) in sal["players"].items():
         if not d or i not in two["worth"]:
             continue
@@ -137,6 +140,8 @@ def every(F, now, two, sal, well=False):
             caps.append(caps[-1] * growth)
         salary = [d] + [r[1] for r in rows[1:]]
         goes, rest = two["rest"][i]           # from today: this season's pay for the games his team has left, and his play in the ones he should be in
+        if not well and i in out_for_season:
+            goes = 0
         year = two["healthy"][i] if well else two["worth"][i][0]
         pay = [a / c * (1 if k else rest) for k, (a, c) in enumerate(zip(salary, caps))]
         worth = [year * (rest if well or goes is None else goes)] + [w[k] for k in range(len(rows) - 1)]

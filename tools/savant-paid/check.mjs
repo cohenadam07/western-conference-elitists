@@ -803,6 +803,8 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   const half_ = { ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 40, gp: 10 } } }, on = SP.wholeDeal(half_, F([[10], [15]]), 1)
   near(on.pay, 20, 'the pay still to come'); near(on.worth, 30, 'the games still to come'); near(on.net, 10, 'from today'); near(on.salary, 25, 'the contract says the same'); near(on.span, 1.5, 'a season and a half'); near(on.year, 20, 'all of this season'); near(on.years[0].rest, 0.5, 'half of it left')
   const out_ = SP.wholeDeal({ ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 10, gp: 10 } } }, F([[10], [15]]), 1); near(out_.net, -5, 'out for the year: paid 5 more for nothing')
+  // his team has ruled him out, whatever his games so far say of the rest; with injuries ignored he plays it
+  const said = { ...F([[10], [15]]), gone: { 1: '2027-10-01' } }; near(SP.wholeDeal(half_, said, 1).worth, 15, 'ruled out for the season: no more play this season'); near(SP.wholeDeal(half_, said, 1).pay, 20, 'and all of the pay')
   assert.deepEqual(SP.wholeDeal(S, { ...F([[10], [15]]), players: {} }, 1), { none: true, n: 2 })
   assert.equal(SP.wholeDeal({ ...S, live: false }, F([[10], [15]]), 1), null, 'the season under way only')
   assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')
@@ -1649,6 +1651,36 @@ test('gate: luck on twos away from the rim: tonight\'s shots counted again, and 
   const played = new Set(stints.rows.map((r) => r[gid])).size, hosted = process.env.DATAROOM_HOSTED && path.join(process.env.DATAROOM_HOSTED, 'nba', 'shots', NOW + '.json.gz')
   assert.ok(played - now[NOW].games <= 45, `${played} games on file, the luck on twos has ${now[NOW].games}: twos.py has not kept up`)
   if (hosted && fs.existsSync(hosted)) { const { men, most } = apart(NOW, hosted, now[NOW]); assert.ok(men > 300 && most < 0.02, `the two counts are ${most} points apart`) }
+})
+test('free throws are expected of the man who is fouled, not a fifth from each of the five (B611)', () => {
+  // by hand: four .800 shooters there once per 100 and a .500 shooter there 12 times: (4 x .8 + 12 x .5) / 16 = .575. A fifth each would say .74, and call his own misses bad luck.
+  // On the floor: the poor shooters who are fouled most, 2023-24 to 2025-26, must not make their lineups look unlucky at the line. Shared evenly they looked half a point per 100 unlucky, Giannis 1.7.
+  const code = `import sys, json, gzip, os, collections
+sys.path[:0] = ['pipeline/basketball/contract_value', 'tools/savant-paid']
+import mix, lineups
+men = [(0, .8, 2, 1)] * 4 + [(0, .5, 2, 12)]
+out, F = [mix.line(men), lineups.fouled(men)], mix.F
+for y in (2023, 2024, 2025):
+    at = [json.load(gzip.open(os.path.join(F.ROOT, 'public', 'bcs', 'data', k, F.season(y) + '.json.gz'), 'rt')) for k in ('stints', 'games')]
+    rows, games = ([dict(zip(t['columns'], r)) for r in t['rows']] for t in at)
+    regular = {g['gid'] for g in games if g['type'] == 'RS'}
+    m = {i: (0, .75 if v[4] is None else v[4] / 100, 0, max(100 * v[8] / mix.seen()[i, y][0], .5)) for i, v in mix.book()[y].items() if (i, y) in mix.seen()}
+    n, luck, even = collections.Counter(), collections.Counter(), collections.Counter()
+    for r in rows:
+        for s, u in (('h', 'home'), ('a', 'away')):
+            if r['gid'] in regular and len(r[u + '5'] or []) == 5 and r[s + '_fta']:
+                on = [m.get(i, (0, .75, 0, .5)) for i in r[u + '5']]
+                for i in r[u + '5']:
+                    luck[i] += r[s + '_ftm'] - mix.line(on) * r[s + '_fta']; even[i] += r[s + '_ftm'] - sum(q[1] for q in on) / 5 * r[s + '_fta']
+    for i, q in m.items():
+        p = mix.seen()[i, y][0]
+        if p >= 1500 and q[1] < .7 and q[3] >= 7: out.append([y, i, 100 * luck[i] / p, 100 * even[i] / p])
+print(json.dumps(out))`
+  const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr)
+  const [one, two, ...men] = JSON.parse(r.stdout), mean = (k) => men.reduce((a, m) => a + m[k], 0) / men.length
+  assert.ok(Math.abs(one - 0.575) < 1e-12 && Math.abs(two - 0.575) < 1e-12, `${one} ${two}`)
+  assert.ok(men.length >= 6 && men.some((m) => m[1] === 203507), `${men.length} men`)
+  assert.ok(Math.abs(mean(2)) < 0.25 && mean(3) < mean(2) - 0.3, `on average ${mean(2)} by who is fouled, ${mean(3)} shared evenly`)
 })
 test('own_title.py: tonight\'s ratings are read the way the nightly job reads them', () => {
   // one season of lineups in place of six, so it takes seconds: the road is the same one

@@ -513,10 +513,10 @@
     },
     {
       "id": "lab.contracts",
-      "definition": "WCE Lab (/lab) contract stats. Players: salary (his cap hit that season), share of the cap, years and dollars left, guaranteed dollars left, the whole contract's worth, its worth minus pay and the same for an extension that has not started, points added per game, worth, championship value, the title chance he adds to his own team, worth by VORP, worth on this season alone, worth over a full season, worth minus pay, the same for this season alone over a full season, yearly price of a new 1 to 5 year deal, forecast minutes and level next season, and every counted stat for each $1M paid (pm_ keys). They are NBA Savant's Value tab numbers, made by the page's own public/savant-paid.js when the site is built, so definitions are the nba.value rows. While a season is under way, per $1M is per $1M paid so far. A loss ranks behind every gain, by its size. Teams: payroll (every salary on the books, waived players still paid included), its share of the cap, payroll over the tax line, tax bill (finished seasons), dead money (this season) and payroll per win",
+      "definition": "WCE Lab (/lab) contract stats. Players, 14 numbers since Dec 29 2026 (29 before; Adam: \"there's no way we need them all\"): this season's worth minus pay (yearnet) and the whole contract's (dealnet) first, worth over a full season, points added per game, salary, share of the cap, years and dollars left, the whole contract's worth, this season and the whole contract against others paid like him, yearly price of a new 3-year deal, championship value, the title chance he adds to his own team, and every counted stat for each $1M paid (pm_ keys). They are NBA Savant's Value tab numbers, made by the page's own public/savant-paid.js when the site is built, so definitions are the nba.value rows. While a season is under way, per $1M is per $1M paid so far. A loss ranks behind every gain, by its size. Teams: payroll (every salary on the books, waived players still paid included), its share of the cap, payroll over the tax line, tax bill (finished seasons), dead money (this season) and payroll per win",
       "covers": "NBA players 1984-85 on for salary; worth from the first season the model covers; new deals and years left for the season in progress only; per $1M in seasons with enough salaries to compare. Salaries under the smallest full-season minimum are shown but get no worth or per $1M. NBA teams 2018-19 on. Percentiles use the Lab's pools (lab.percentile), not the Value tab's 40 closest salaries, so a percentile here can differ from the card's while the number is the same",
       "inputs": "public/contracts/s/<season>.json and p/<id>.json, public/contract-value/model.json, forecast.json and court/<season>.json, the season's cards and savant-ext files; pipeline/basketball/contracts/data/team_payroll_history.json and team_payroll_<season>.json, public/contracts/thresholds.json, savant-teams files; scripts/lib/lab-contracts.mjs",
-      "second_calc": "tools/lab/contracts.mjs: every salary against the salary files read straight, every season; worth, worth by VORP, this season alone and every per-$1M number in seven seasons (more than 200,000) against tools/savant-paid/second.py, a Python calculation that shares no code with the page; new deals added up from forecast.json; payrolls from the payroll files. It caught the build counting stats the card marks as a bound, fixed before release",
+      "second_calc": "tools/lab/contracts.mjs: every salary against the salary files read straight, every season; worth over a full season, worth minus pay and every per-$1M number in seven seasons (more than 200,000) against tools/savant-paid/second.py, a Python calculation that shares no code with the page; new deals added up from forecast.json; payrolls from the payroll files. It caught the build counting stats the card marks as a bound, fixed before release",
       "totals": "No salary on file means no number, never zero; a team whose payroll is missing a salary is blank; every column as long as its season's list of players; every loss carries a rank and no gain does",
       "cases": "2026-27: Nikola Jokic $59,033,114, 35.79% of a $164,961,000 cap; Stephen Curry $62,587,158, 37.94%. Golden State 2023-24: $206,814,776, $41,520,776 over the tax line, $4,495,973 a win, a $176.9M tax bill",
       "outside": "Dec 22 2026, 2026-27 salaries for 402 players on all 30 teams against ShamSports, a list our files do not use: 90% equal to the dollar, 93% within 1%, 97% within 5%. Found: seven maximum extensions priced off the projected $166.0M cap instead of $164,961,000 (Doncic, Adebayo, Fox, Embiid, Banchero, Holmgren, Jalen Williams, all under 1% high) and Jaylen Brown's trade bonus missing; being fixed in the contract files as B448",
@@ -651,18 +651,26 @@
       "bugs": ["B115"]
     },
     {
-      "id": "NBA Savant ball screens: player bars (bsh75, bshppp, bshrej, bshrs, bss75, bssppp, bssroll, bsspop, bssslip, bssghost, bsdhppp, bsdhov, bsdhun, bsdhsw, bsdsppp, bsdsdrop, bsdssw, bsdsbl), the card's Ball screens panel (bs) and the team page block (t.bs)",
-      "definition": "From the NBA's Ball Screen Actions (ball screens and dribble handoffs, by two-player pair). A player's screens in a role = BALL_SCREENS summed over the All-coverage rows of every pair he is in, in that role (handler, screener, the handler's defender, the screener's defender); a double screen counts once for each screener. A share = the action's count / those screens. Points per possession = summed PTS / summed POSS over the same pairs (a possession with screens from two teammates counts in both pairs). Per 75 = screens / his on-court possessions x 75. The panel lists up to six partners each way with 10+ screens, and the coverages on his screens as the handler (share of the coverage rows' screens). The team block is the NBA's team table as published: per 100 = 100 x BALL_SCREENS / TEAM_POSS, PPP = PTS / POSS, shares = count / BALL_SCREENS.",
-      "covers": "2025-26 on (the NBA's table starts there), regular season, season totals only; percentiles among qualified players (300 possessions for per 75, 150 screens or possessions for shares and PPP); team ranks among the 30 teams",
-      "inputs": "stats.nba.com ballscreensplayer (per TeamID) and ballscreensteam, typeGrouping offense and defense, PerMode Totals, pulled on Adam's Mac (export_tracking.py, espn_shim.UNAVAILABLE) and read in the cloud from the tracking-data branch; NBA Savant's on-court possessions",
-      "second_calc": "Separate JavaScript in the browser summed every All row league-wide (all 30 teams, 2026-27): Murray as handler 747 screens, 704 poss, 889 points, 63 rejected, 41 re-screens; Jokic as screener 916 screens, 864 poss, 1,047 points, 521 roll, 280 pop, 29 slip, 11 ghost; Jokic as the screener's defender 778 screens, 734 poss, 837 points, 530 drop, 88 switch, 49 blitz. ball_screens.role_sums matches every one exactly (tolerance 0).",
-      "totals": "Per pair: used + rejected + other, roll + pop + slip + ghost + other, the handler-defender actions and the screener-defender coverages each equal BALL_SCREENS; POSS never above screens; no duplicate pair, no negative count; coverage rows never above the All row and at most 2 screens short (77 of about 25,000 pairs are 1 or 2 short, Dec 18 2026). Per team: 30 rows, the same partitions, and pair sums 1.0 to 1.3 x the team's screens and 1.0 to 2.0 x its possessions (measured 1.03 to 1.17 and 1.13 to 1.50, both seasons, both sides). If a pair has more games than its own team row, the NBA's team table is behind (B510: frozen from Dec 18 2026; 0 of 30 teams in all of 2025-26): the upper limits are then held per game played (0.970 to 1.086 for screens, Dec 18-23 2026), the lower ones on the totals, with 0.9 per game beside them.",
-      "cases": "tools/savant-ballscreens/test_ball_screens.py with fixture_den_2026-27.json (real Denver rows): Murray's handler bars, Jokic's screener and screener-defense bars, the Murray-Jokic panel line (465 screens, 436 poss, 1.27, 7.7% rejected, 59.1% roll), the coverage table (Drop 281, 60.4%, 1.20), Denver's team block (69.0 per 100, 1.185 PPP, 52.1% roll; 55.0% drop, 1.177 allowed)",
-      "outside": "None: the NBA is the only publisher of ball-screen counts, so there is no outside source to compare with. The team block is the NBA's team table unchanged.",
-      "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red. A team table behind its player table raises the same alarm and withholds only the team block (the page gives the reason)",
-      "checks": ["tools/savant-ballscreens/test_ball_screens.py", "tools/savant-ballscreens/check.mjs", "pipeline/basketball/ball_screens.py"],
-      "bugs": ["B510"]
-    },
+    "id": "NBA Savant ball screens: player bars (bsh75, bshppp, bshrej, bshrs, bss75, bssppp, bssroll, bsspop, bssslip, bssghost, bsdhppp, bsdhov, bsdhun, bsdhsw, bsdsppp, bsdsdrop, bsdssw, bsdsbl), the card's Ball screens panel (bs) and the team page block (t.bs)",
+    "definition": "From the NBA's Ball Screen Actions (ball screens and dribble handoffs, by two-player pair). A player's screens in a role = BALL_SCREENS summed over the All-coverage rows of every pair he is in, in that role (handler, screener, the handler's defender, the screener's defender); a double screen counts once for each screener. A share = the action's count / those screens. Points per possession = summed PTS / summed POSS over the same pairs (a possession with screens from two teammates counts in both pairs). Per 75 = screens / his on-court possessions x 75. The panel lists up to six partners each way with 10+ screens, and the coverages on his screens as the handler (share of the coverage rows' screens). The team block is the NBA's team table as published: per 100 = 100 x BALL_SCREENS / TEAM_POSS, PPP = PTS / POSS, shares = count / BALL_SCREENS.",
+    "covers": "2025-26 on (the NBA's table starts there), regular season, season totals only; percentiles among qualified players (300 possessions for per 75, 150 screens or possessions for shares and PPP); team ranks among the 30 teams",
+    "inputs": "stats.nba.com ballscreensplayer (per TeamID) and ballscreensteam, typeGrouping offense and defense, PerMode Totals, pulled on Adam's Mac (export_tracking.py, espn_shim.UNAVAILABLE) and read in the cloud from the tracking-data branch; NBA Savant's on-court possessions",
+    "second_calc": "Separate JavaScript in the browser summed every All row league-wide (all 30 teams, 2026-27): Murray as handler 747 screens, 704 poss, 889 points, 63 rejected, 41 re-screens; Jokic as screener 916 screens, 864 poss, 1,047 points, 521 roll, 280 pop, 29 slip, 11 ghost; Jokic as the screener's defender 778 screens, 734 poss, 837 points, 530 drop, 88 switch, 49 blitz. ball_screens.role_sums matches every one exactly (tolerance 0). 2025-26 (Dec 28 2026): separate JavaScript over the 60 raw pair tables recounted all 18 stats for every player with a value (554 handlers, 575 screeners, 578 and 577 defenders); every one matches to the published rounding. Most screens in each role: Jalen Brunson 2,799 as handler, Donovan Clingan 2,370 as screener, Dyson Daniels 1,725 and Rudy Gobert 2,300 as the two defenders.",
+    "totals": "Per pair: used + rejected + other, roll + pop + slip + ghost + other, the handler-defender actions and the screener-defender coverages each equal BALL_SCREENS; POSS never above screens; no duplicate pair, no negative count; coverage rows never above the All row and at most 2 screens short (77 of about 25,000 pairs are 1 or 2 short, Dec 18 2026). Per team: 30 rows, the same partitions, and pair sums 1.0 to 1.3 x the team's screens and 1.0 to 2.0 x its possessions (measured 1.03 to 1.17 and 1.13 to 1.50, both seasons, both sides). If a pair has more games than its own team row, the NBA's team table is behind (B510: frozen from Dec 18 2026; 0 of 30 teams in all of 2025-26): the upper limits are then held per game played (0.970 to 1.086 for screens, Dec 18-23 2026), the lower ones on the totals, with 0.9 per game beside them.",
+    "cases": "tools/savant-ballscreens/test_ball_screens.py with fixture_den_2026-27.json (real Denver rows): Murray's handler bars, Jokic's screener and screener-defense bars, the Murray-Jokic panel line (465 screens, 436 poss, 1.27, 7.7% rejected, 59.1% roll), the coverage table (Drop 281, 60.4%, 1.20), Denver's team block (69.0 per 100, 1.185 PPP, 52.1% roll; 55.0% drop, 1.177 allowed)",
+    "outside": "None: the NBA is the only publisher of ball-screen counts, so there is no outside source to compare with. The team block is the NBA's team table unchanged.",
+    "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red. A team table behind its player table raises the same alarm and withholds only the team block (the page gives the reason). ext_guard.py: a finished season cannot be published with a stat blank for everyone unless a true reason was given (B517: 2025-26 was blank because its tables were not on ext-seed, and the site blamed the NBA)",
+    "checks": [
+     "tools/savant-ballscreens/test_ball_screens.py",
+     "tools/savant-ballscreens/check.mjs",
+     "pipeline/basketball/ball_screens.py",
+     "pipeline/basketball/tests_b517.py"
+    ],
+    "bugs": [
+     "B510",
+     "B517"
+    ]
+   },
     {
       "id": "Early reads on NBA and CBB Coaching Savant (career.stats[key].early and seasons[].early)",
       "definition": "Where a coach (or a stat) short of the ranked line would land among the coaches who are ranked: his average season placement (NBA careers), his career value (CBB careers) or his season value, placed with the page's midrank rule (1 to 99) in the ranked coaches' sorted figures. He is never added to the pool, so no ranked percentile, pool size or board moves. Drawn hatched and labelled an early read.",
@@ -1384,18 +1392,19 @@
    "definition": "epasnx: EPA of the throws that went to him, less what the defense, the situation, the play design and the weather were worth against an average target to his position that season, over the pass plays he was on the field for; his quarterback is not taken out. covepa: -.731 a target, +.503 a catch, +.073 a yard, +1.515 a touchdown, -2.933 an interception, on the targets he was charted on, less how good the passing games he faced were and the weather, over his pass snaps. rushepa: .16 a hurry, .40 a hit, 1.63 a sack, less how easily the offenses he faced give up pressure, over his pass snaps. rsepa: the EPA lost by the offense on the called runs he tackled that lost EPA, shared between the men credited, over his run snaps; nothing is taken out",
    "covers": "Regular season. Receivers, tight ends and backs 2016 on; coverage and pass rush 2018 on (when the charting starts); run stops 2016 on. Each man is ranked against his position. Not tracked for a season whose yearly state has not been built",
    "inputs": "nflverse play-by-play, participation, snap counts, FTN charting, Pro Football Reference advanced defense, draft, schedules; play_callers.py",
-   "second_calc": "adjepa/check.py works all four out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a snap. For 2013 to 2025 the counts and plain totals of every man were added up again from the raw files (research/nfl-adjusted-epa/positions/past.py)",
+   "second_calc": "adjepa/check.py works all four out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a snap. The coverage and pass rush numbers of 2023 to 2025 were built again on Dec 28 2026 without the 16 games nobody charted (B534): about 190 men a season move, the most .02 a snap, and three men who only played in such games have no number. For 2013 to 2025 the counts and plain totals of every man were added up again from the raw files (research/nfl-adjusted-epa/positions/past.py)",
    "totals": "The parts on each card add up to the number, and a receiver's parts average zero over the season's targets to his position. The event values explain 77% of what the targets were worth in EPA",
    "cases": "tests_adjepa.py (OtherPositions): a charted game worked by hand, a man the lineups miss, a game not charted yet, a shared tackle, a receiver's parts",
    "outside": "Nobody publishes these. The raw counts are Pro Football Reference's and nflverse's own",
    "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a player who differs, a missing kind of number, or a card that does not show the checked number stops the refresh and turns the Control Room red. tests_adjepa.py is in check:bug-squash",
    "checks": [
     "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_b534.py",
     "pipeline/football/tests_adjepa.py",
     "pipeline/football/adjepa/validate.py"
    ],
    "bugs": [
-    "none"
+    "B534"
    ]
   },
   {
@@ -1661,13 +1670,13 @@
   },
   {
     "id": "nba.value worth, worth minus pay and rank (Value tab, Leaderboard Builder)",
-    "definition": "Worth = how much likelier a title gets with him, at a price (Adam, Dec 24 2026: \"The goal is championships\"), and the price is a contender's, not what teams usually pay (Adam, Dec 26 2026: \"at what price players are worth it if they're trying to fit everyone into their salary cap and trying to build a contender\"). (a) His points a game over the average at his position (addpg below) and his minutes a game go on a contender for a full season in place of a man any team can have for nothing. An average starter, 34 minutes a game, is 2 points a game above that man, and fewer minutes are the same share of it. A man under the average gets less and less of the 2, in a straight line, and none of it from 2 points per 100 possessions under. Beside that a starter is .12 of a point a game further above him for each point of usage he is given credit for. Credit: usage over the average at his position x (1 + true shooting over the average there / .03), the bracket never under 0 or over 1, so extra shots count in full from average shooting up and not at all from three points of true shooting under it; usage under the average counts for nothing either way (forecast.carried). Both settled as the new-deal row says, up to eight seasons: usage a season back .25 of the next and 219 possessions of the average, true shooting .5 and 266 attempts. x = addpg + (.12 x credit + 2 x the part of it he gets) x minutes / 34, never under nothing. (b) A quarter titles: how much likelier a contender wins one with x - 2 points a game over an average starter there than with -2, on the title curve of the championship value row below. Three quarters wins: x at one price a point, the one where the two agree for a man 2 points over an average starter. (c) Times the part of 82 games he played (2019-20 on each team's own games). (d) Times 1.35, the share of the cap a sure title costs, the same in every season, never less than 0.77% of the cap if he played and zero if he didn't, times the season's cap (contract_value/point.json free, title_price.py). The price is what makes a contender's roster fit: put on it, the full seasons of the men on the three best teams of each of the last 21 seasons, by net rating, add up to the first apron (1.267 caps in 2026-27); on champions alone it would be 1.32 (contender.py, contender.json). What teams pay played no part in it. Until Dec 26 2026 it was the market's, 1.12, with a free man 6 points under an average starter and half titles. Until Dec 25 2026 each season set its own price so that worth added up to pay. Adam found the fault (\"There's no way Wemby's worth $200 million this year\"): part of every payroll goes to missed games and minutes that win nothing, and with those worth nothing the whole of it was handed to the good players, a fifth to a half over what the market pays. The 2 points a game and the quarter are picked on winning, over 1,760 playoff games, 21 champions and 630 team seasons since 2005-06 (contender.py): the gap in the two rosters' worth explains 9.2% of the difference in playoff margins against 7.5% at the market's numbers, says who wins the title better (a log loss of 37.7 against 42.0) and goes with team net ratings as closely (r .939 against .936). On the playoff games it was closer than the market's in every one of 400 redraws of the seasons, and in 16 of 21 of them. None of the 18 pairs tried was better at all three; from 1.4 to 3 it is about as good, and the page shows that range. The 2 under is about winning too, because teams overpay for minutes (Adam, Dec 24 2026: \"there's a huge survivorship bias issue with like grading heavily based on minutes\"): when a regular sat out with no other regular out, 1,761 cases from 2008-09 to 2025-26, the man behind him was 1.18 points per 100 under average, give or take .33 (star_wins.py missed); the 341 men signed for the minimum were forecast at 1.53 under, give or take .12; VORP's replacement is 2 under by definition; and when a man forecast under -1 who played 30 minutes or more sat (77 cases) his team lost .29, give or take .97. On signings, reported only, the nearer a minute is to paying the same whoever plays it the closer (2.95% of the cap at 2, 2.87% with no such line), which is teams paying to fill minutes: men forecast about average who signed with a bad team for 26 minutes or more were paid 5.1% of the cap over this price (29 of them, give or take 1.5), and 1.8% on good teams (29, give or take 2.8). Usage beyond his level won .05 per 100 a point, give or take .12, so at most .17, which is .12 a game. Usage under the average: when such men sat, what they did not carry cost -.12 a point, give or take .16, so nothing is taken off for it. By wins, kept as a check and in the tests, no longer shown: a rate per minute x his minutes + the price of a point x his points above a replacement, every point at one price. The points come from one rating, points per 100 possessions over the average at his position (contract_value/mix.py), built in two steps. (1) His box score: BPM on offense and on defense and Savant value's rate, each less the league's, pooled over this season and the three before it (a possession last season counts 0.3 of one now, two back 0.12, three 0.05) with 400 possessions of what men who play his minutes a game usually are, then .6628 x BPM offense + .2151 x Savant value on offense and .903 x BPM defense + .125 x Savant value on defense: what a point of each has been worth to a lineup. A man with nothing on file is -1 at each. (2) What his lineups did beyond it: every regular-season stretch of play of this season and the five before it (each one back at half), points per 100 less three-point and free-throw luck, less what the ten men's (1) said, solved for all men at once and held toward zero by 10,000 possessions on offense and 6,000 on defense. On defense half of the luck on opponents' twos away from the rim comes out as well (contract_value/twos.py: makes less what those five shooters usually make from there, each one's own share held toward the league's by 60 shots). Offense counts .8949 and defense 1.0682, and the share of his games he started adds .0033 a percentage point. A center also gets .1535 for each percentage point opponents shoot under their usual when he is the one defending, against the average center, this season and the two before it at 1, .5 and .25, held toward nothing by 300 shots. (1) and (2) are never both credited for the same points. Points added per game (addpg) = the rating x his minutes a game / 48, ranked from 800 minutes on an 82-game footing. The likely range of both is 1.2816 x 2.2 points per 100, how far a man really lands from his rating a season later (company_check.py off()), over his minutes. Replacement is the 25th percentile of the qualified players at his position, and the offense and defense weights are set so the whole spreads as Savant value does, because the price of a point is a price of Savant value. While a season is under way his VORP counts his last three seasons at the same weights as his box score, and his minutes and games are the season as it should end: the games played as they were, then the ones left. Of those he plays .302 + .528 x the share he has played so far - .1789 x how much of the season is gone + .2873 x the two together - .0082 for each year past 30, at a minutes a game that starts at last season's and moves to this one's over 5 games (past.py, learned on 2005-06 to 2014-15). Last season's games are not in it (Adam, Dec 23 2026: \"I don't think we can really predict games played\"): with them in, the rest of the season is missed by the same 6.6 minutes a team game, and a man back from a lost season by more. Checked on 2015-16 to 2025-26 against the blend of minutes used until Dec 23 2026: 6.59 minutes in place of 6.88, closer in 11 of 11 seasons; next contracts r .622 in place of .617 when worth was by wins. The page shows the share of the evidence each season is, and worth on this season alone beside it; once every game is played a season stands by itself. The price of a point, now only in the by-wins number, is this tab's own, one for each of four stretches of labor deals (contract_value/point.json): what teams paid in free agency for a point they expected, first fitted for GM Savant and fixed here on Dec 23 2026. The rate per minute is set so the by-wins numbers add up to the league's pay too. The second opinion swaps in VORP alone, scaled to spread the same way. The page gives both numbers when they are more than 5% of the cap apart or on opposite sides of his pay (one of them by more than the usual miss), and calls a gap even inside the usual miss at that level of worth (0.7% of the cap at the bottom to 5.4% at the top, from the validation). Rank is by worth minus pay among salaries of 0.77% of the cap or more.",
+    "definition": "Worth = how much likelier a title gets with him, at a price (Adam, Dec 24 2026: \"The goal is championships\"), and the price is a contender's, not what teams usually pay (Adam, Dec 26 2026: \"at what price players are worth it if they're trying to fit everyone into their salary cap and trying to build a contender\"). (a) His points a game over the average at his position (addpg below) and his minutes a game go on a contender for a full season in place of a man any team can have for nothing. An average starter, 34 minutes a game, is 2 points a game above that man, and fewer minutes are the same share of it. A man under the average gets less and less of the 2, in a straight line, and none of it from 2 points per 100 possessions under. Beside that a starter is .12 of a point a game further above him for each point of usage he is given credit for. Credit: usage over the average at his position x (1 + true shooting over the average there / .03), the bracket never under 0 or over 1, so extra shots count in full from average shooting up and not at all from three points of true shooting under it; usage under the average counts for nothing either way (forecast.carried). Both settled as the new-deal row says, up to eight seasons: usage a season back .25 of the next and 219 possessions of the average, true shooting .5 and 266 attempts. x = addpg + (.12 x credit + 2 x the part of it he gets) x minutes / 34, never under nothing. (b) A quarter titles: how much likelier a contender wins one with x - 2 points a game over an average starter there than with -2, on the title curve of the championship value row below. Three quarters wins: x at one price a point, the one where the two agree for a man 2 points over an average starter. (c) Times the part of 82 games he played (2019-20 on each team's own games). (d) Times 1.35, the share of the cap a sure title costs, the same in every season, never less than 0.77% of the cap if he played and zero if he didn't, times the season's cap (contract_value/point.json free, title_price.py). The price is what makes a contender's roster fit: put on it, the full seasons of the men on the three best teams of each of the last 21 seasons, by net rating, add up to the first apron (1.267 caps in 2026-27); on champions alone it would be 1.32 (contender.py, contender.json). What teams pay played no part in it. Until Dec 26 2026 it was the market's, 1.12, with a free man 6 points under an average starter and half titles. Until Dec 25 2026 each season set its own price so that worth added up to pay. Adam found the fault (\"There's no way Wemby's worth $200 million this year\"): part of every payroll goes to missed games and minutes that win nothing, and with those worth nothing the whole of it was handed to the good players, a fifth to a half over what the market pays. The 2 points a game and the quarter are picked on winning, over 1,760 playoff games, 21 champions and 630 team seasons since 2005-06 (contender.py): the gap in the two rosters' worth explains 9.2% of the difference in playoff margins against 7.5% at the market's numbers, says who wins the title better (a log loss of 37.7 against 42.0) and goes with team net ratings as closely (r .939 against .936). On the playoff games it was closer than the market's in every one of 400 redraws of the seasons, and in 16 of 21 of them. None of the 18 pairs tried was better at all three; from 1.4 to 3 it is about as good, and the page shows that range. The 2 under is about winning too, because teams overpay for minutes (Adam, Dec 24 2026: \"there's a huge survivorship bias issue with like grading heavily based on minutes\"): when a regular sat out with no other regular out, 1,761 cases from 2008-09 to 2025-26, the man behind him was 1.18 points per 100 under average, give or take .33 (star_wins.py missed); the 341 men signed for the minimum were forecast at 1.53 under, give or take .12; VORP's replacement is 2 under by definition; and when a man forecast under -1 who played 30 minutes or more sat (77 cases) his team lost .29, give or take .97. On signings, reported only, the nearer a minute is to paying the same whoever plays it the closer (2.95% of the cap at 2, 2.87% with no such line), which is teams paying to fill minutes: men forecast about average who signed with a bad team for 26 minutes or more were paid 5.1% of the cap over this price (29 of them, give or take 1.5), and 1.8% on good teams (29, give or take 2.8). Usage beyond his level won .05 per 100 a point, give or take .12, so at most .17, which is .12 a game. Usage under the average: when such men sat, what they did not carry cost -.12 a point, give or take .16, so nothing is taken off for it. By wins, kept as a check and in the tests, no longer shown: a rate per minute x his minutes + the price of a point x his points above a replacement, every point at one price. The points come from one rating, points per 100 possessions over the average at his position (contract_value/mix.py), built in two steps. (1) His box score: BPM on offense and on defense and Savant value's rate, each less the league's, pooled over this season and the three before it (a possession last season counts 0.3 of one now, two back 0.12, three 0.05) with 400 possessions of what men who play his minutes a game usually are, then .6628 x BPM offense + .2151 x Savant value on offense and .903 x BPM defense + .125 x Savant value on defense: what a point of each has been worth to a lineup. A man with nothing on file is -1 at each. (2) What his lineups did beyond it: every regular-season stretch of play of this season and the five before it (each one back at half), points per 100 less three-point and free-throw luck (what the five usually make, each man counted by how often he takes a three or is fouled; until Dec 30 2026 free throws were shared evenly, bug B611, and forecasts of 17 unseen seasons missed teams by 2.729, now 2.720), less what the ten men's (1) said, solved for all men at once and held toward zero by 10,000 possessions on offense and 6,000 on defense. On defense half of the luck on opponents' twos away from the rim comes out as well (contract_value/twos.py: makes less what those five shooters usually make from there, each one's own share held toward the league's by 60 shots). Offense counts .8949 and defense 1.0682, and the share of his games he started adds .0033 a percentage point. A center also gets .1535 for each percentage point opponents shoot under their usual when he is the one defending, against the average center, this season and the two before it at 1, .5 and .25, held toward nothing by 300 shots. (1) and (2) are never both credited for the same points. Points added per game (addpg) = the rating x his minutes a game / 48, ranked from 800 minutes on an 82-game footing. The likely range of both is 1.2816 x 2.2 points per 100, how far a man really lands from his rating a season later (company_check.py off()), over his minutes. Replacement is the 25th percentile of the qualified players at his position, and the offense and defense weights are set so the whole spreads as Savant value does, because the price of a point is a price of Savant value. While a season is under way his VORP counts his last three seasons at the same weights as his box score, and his minutes and games are the season as it should end: the games played as they were, then the ones left. Of those he plays .302 + .528 x the share he has played so far - .1789 x how much of the season is gone + .2873 x the two together - .0082 for each year past 30, at a minutes a game that starts at last season's and moves to this one's over 5 games (past.py, learned on 2005-06 to 2014-15). Last season's games are not in it (Adam, Dec 23 2026: \"I don't think we can really predict games played\"): with them in, the rest of the season is missed by the same 6.6 minutes a team game, and a man back from a lost season by more. Checked on 2015-16 to 2025-26 against the blend of minutes used until Dec 23 2026: 6.59 minutes in place of 6.88, closer in 11 of 11 seasons; next contracts r .622 in place of .617 when worth was by wins. The page shows the share of the evidence each season is, and worth on this season alone beside it; once every game is played a season stands by itself. The price of a point, now only in the by-wins number, is this tab's own, one for each of four stretches of labor deals (contract_value/point.json): what teams paid in free agency for a point they expected, first fitted for GM Savant and fixed here on Dec 23 2026. The rate per minute is set so the by-wins numbers add up to the league's pay too. The second opinion swaps in VORP alone, scaled to spread the same way. The page gives both numbers when they are more than 5% of the cap apart or on opposite sides of his pay (one of them by more than the usual miss), and calls a gap even inside the usual miss at that level of worth (0.7% of the cap at the bottom to 5.4% at the top, from the validation). Rank is by worth minus pay among salaries of 0.77% of the cap or more.",
     "covers": "2005-06 on, regular season. 2026-27 has no price of a point of its own yet and borrows the 2023-24 to 2025-26 one for the by-wins number, and says so. In a season under way there is no worth until every team has played 10 games.",
     "inputs": "public/savant-value.json and savant-value.js (Savant value), BPM on the cards, public/contract-value/court/<season>.json (his box score, what his lineups did beyond it, both again for this season alone, and % of games started, a center's shots defended inside his lineups, and his usage over his position's average: cut every night by mix.write from savant-ext, the cards and the lineups in public/bcs/data/stints and games), public/contracts/s, public/contract-value/model.json (built by pipeline/basketball/contract_value/build.py), contract_value/point.json; contract_value/twos.json and twos_now.json (luck on twos, from the Data Room's shots); in the season under way savant-data.json for the three seasons before; the past's weights from past.py on the Data Room's player_games, 2005-06 to 2025-26",
     "second_calc": "second.py: Savant value from its own fitter (tools/savant-value/value.py), the rating again by tools/savant-paid/lineups.py (each side of each stretch of play is its own row, solved step by step by conjugate gradients instead of from one table of men by men), starts and shots defended read straight from savant-ext; the luck on twos counted again shot by shot in tools/savant-paid/twos.mjs, on tonight's shots every night, the rate per minute solved in closed form; worth, both ends of its range, the VORP version, the blend with past seasons, this season alone, points added per game with its range and rank, and the rank equal within 0.00001% of the cap",
     "totals": "In every priced season worth adds up to 70 to 90% of the league's pay (nothing makes it: the check asks for over half of it and under all of it, because part of every payroll goes to games nobody played), and to 88 to 104% with every man on 82 games (the check: more than worth, under 115%); by wins it equals the pay within 0.001%; no worth below the floor, and the highest full season is 88% of the cap (LeBron James, 2009-10)",
-    "cases": "check.mjs: two made-up guards for the parts of the rating against their position, then a game of them; two men whose lineups ran 2 per 100 past their box scores for 6,000 possessions, by hand (0.75 on offense with 10,000 of doubt), offense and defense off their own right sides; ten made-up shots for the luck on twos, by both counts; two centers for shots defended; a cold start costs less with his past in; the parts shown on the page add up to the worth for every player of 2025-26 and the season under way; no worth without the court file; two made-up guards for the blend with past seasons",
-    "outside": "By titles and wins against by wins alone, on the salary signed after the season (point.py, 1,654 contracts since 2006): an average miss of 3.54% of the cap against 3.56% for a price by wins at its own best. Since Dec 26 2026 how far worth is from what players signed for is reported and stops nothing: Adam was asked, with the checks named, and chose \"Replace them for this change\". What holds the price instead is the test on playoff games, champions, team seasons and a contender's payroll (contender.py; the gate test on point.json). It is held to what players went on to be worth too (the whole contract row). Tried and left out on Dec 25 2026: marking down threes made beyond what a man usually makes, after Adam asked about Cam Spencer. Learned on 2005-06 to 2014-15 it was .07 of a point for each, helped in 8 of 11 seasons after that by next to nothing, and made the misses on the hottest and coldest starts slightly larger. Tried and dropped because it missed by more: starting from the replacement at each position instead of one level for everybody. contract_value/validate.py, 1,568 negotiated deals since 2006, no minimums or maximums, the season before's worth against the first year's pay: 55% within 2.5% of the cap; repeating his old share of the cap does 47%. For those worth over 10% of the cap the median miss is 4.8%. Players who got no deal are not counted. Does a real first star win more titles? 42 of the 47 champions since 1979-80 had one of that season's ten best players by BPM, and a third of teams do; but point for point a star wins no more than anyone else (22,417 games, star_wins.py), so nothing is added on top. The rating was never taught on pay. Learned on 660 team seasons, 7,100 player seasons and every lineup, and scored on 17 seasons by weights that had seen only earlier ones: the miss on a team's net rating the next season, given who played, is 2.729 points per 100, against 3.054 for Savant value alone (better in 14 of 17), 2.880 for BPM alone (13), 2.899 for RAPM alone (12) and 2.744 for the earlier version that weighed Savant value, BPM and RAPM side by side (8 of 17, but lineups are forecast better in 13 of 17; dropped Dec 23 2026 because it counted the box score twice). Two parts of defense went in on Dec 24 2026, after Adam asked for every part to be tried again: half the luck on opponents' twos away from the rim out of it (closer on the next season's lineups in 15 of 17 seasons, on defense) and shots defended, for centers only (13 of 17; for guards, wings and forwards it did not hold). Together the miss went from 2.740 to 2.729. Do men who play beside good players come out too high or too low? No: men who left teams of +6 or better came in .42 (give or take .17) under their rating the next season, men who left average teams .42 (.15). Lineup by lineup, 650,059 stretches of play since 2005-06 on the season before's numbers (company_check.py), a point of the box score is worth 1.00 (give or take .03) and a point of lineups beyond it .99 (.08); leaving the lineups out is worse in 14 of 16 seasons. The box score of a man who changes teams is worth .20 less (.06), his lineups are not (+.04, .19). Points a game: over 50,536 team games since 2005-06 a team's margin dropped by .87 of what the rating said, plus .71 for 48 minutes, when a man sat (.92 of it by the rating alone). Tested Dec 23 2026 against DARKO's published method (darko.app/about): six seasons of lineups in place of three with its harder pull on offense forecast lineups better in 11 of 17 seasons and each man's on/off in 12, whole teams the same (2.740 against 2.741): a small gain, kept. Longer memories (0.7 and 0.85 a season back, eight and ten seasons) helped lineups and hurt teams (2.762), and letting each stat of the box score fade at its own pace was worse in all 15 seasons by itself and no clear gain on top. Against other public ratings, on the test hoopimpactbench.org grades them by (ratings from before the season, minutes as played, root mean square miss on each team's opponent-adjusted margin per 100), worked out again here Dec 23 2026: over 2020-21 to 2025-26 the rating with age and newcomers' share, team weights from earlier seasons only, misses by 2.76 (90% range 2.53 to 2.99) beside its published 2.79 for the best there, 3.28 for DARKO and for LEBRON, 3.32 for EPM; the rating alone, unknown men at -2, 2.99. Our BPM and all-zero rows come out .07 and .06 under its own, so read that as level with the best, not ahead. Its box score weights were learned on all these seasons. On this season's first 437 games 3.70, sixth of eleven, where our BPM row matches its own (4.56 and 4.55); the best there is 2.85. Past seasons (contract_value/past.py): weights picked on 2005-06 to 2014-15, scored on 2015-16 to 2025-26. Stopped after 10, 28 and 55 games, the miss on the box-score part of his rate over the rest of the season falls from 2.416, 2.295 and 2.584 points per 100 to 2.066, 2.124 and 2.517. At 28 games worth against the next contract, 1,472 deals: correlation .594 alone, .611 with the past in, an average miss of 3.91% of the cap against 3.72%. The past's weights were picked on Savant value's rate and are used for BPM too; not tested at the time: BPM, luck-adjusted on/off (plain on/off stood in) and VORP",
+    "cases": "check.mjs: a five at the free-throw line by hand through both calculations, and the real lineups of the poor shooters fouled most, 2023-24 to 2025-26; two made-up guards for the parts of the rating against their position, then a game of them; two men whose lineups ran 2 per 100 past their box scores for 6,000 possessions, by hand (0.75 on offense with 10,000 of doubt), offense and defense off their own right sides; ten made-up shots for the luck on twos, by both counts; two centers for shots defended; a cold start costs less with his past in; the parts shown on the page add up to the worth for every player of 2025-26 and the season under way; no worth without the court file; two made-up guards for the blend with past seasons",
+    "outside": "By titles and wins against by wins alone, on the salary signed after the season (point.py, 1,654 contracts since 2006): an average miss of 3.54% of the cap against 3.56% for a price by wins at its own best. Since Dec 26 2026 how far worth is from what players signed for is reported and stops nothing: Adam was asked, with the checks named, and chose \"Replace them for this change\". What holds the price instead is the test on playoff games, champions, team seasons and a contender's payroll (contender.py; the gate test on point.json). It is held to what players went on to be worth too (the whole contract row). Tried and left out on Dec 25 2026: marking down threes made beyond what a man usually makes, after Adam asked about Cam Spencer. Learned on 2005-06 to 2014-15 it was .07 of a point for each, helped in 8 of 11 seasons after that by next to nothing, and made the misses on the hottest and coldest starts slightly larger. Tried and dropped because it missed by more: starting from the replacement at each position instead of one level for everybody. contract_value/validate.py, 1,568 negotiated deals since 2006, no minimums or maximums, the season before's worth against the first year's pay: 55% within 2.5% of the cap; repeating his old share of the cap does 47%. For those worth over 10% of the cap the median miss is 4.8%. Players who got no deal are not counted. Does a real first star win more titles? 42 of the 47 champions since 1979-80 had one of that season's ten best players by BPM, and a third of teams do; but point for point a star wins no more than anyone else (22,417 games, star_wins.py), so nothing is added on top. The rating was never taught on pay. Learned on 660 team seasons, 7,100 player seasons and every lineup, and scored on 17 seasons by weights that had seen only earlier ones: the miss on a team's net rating the next season, given who played, is 2.720 points per 100, against 3.054 for Savant value alone (better in 16 of 17), 2.880 for BPM alone (14), 2.899 for RAPM alone (13) and 2.744 for the earlier version that weighed Savant value, BPM and RAPM side by side (9 of 17, but lineups are forecast better in 15 of 17; dropped Dec 23 2026 because it counted the box score twice). Two parts of defense went in on Dec 24 2026, after Adam asked for every part to be tried again: half the luck on opponents' twos away from the rim out of it (closer on the next season's lineups in 15 of 17 seasons, on defense) and shots defended, for centers only (13 of 17; for guards, wings and forwards it did not hold). Together the miss went from 2.740 to 2.729, and expecting free throws of the man fouled (B611, Dec 30 2026) took it to 2.720. Do men who play beside good players come out too high or too low? No: men who left teams of +6 or better came in .42 (give or take .17) under their rating the next season, men who left average teams .42 (.15). Lineup by lineup, 650,059 stretches of play since 2005-06 on the season before's numbers (company_check.py), a point of the box score is worth 1.00 (give or take .03) and a point of lineups beyond it .99 (.08); leaving the lineups out is worse in 14 of 16 seasons. The box score of a man who changes teams is worth .20 less (.06), his lineups are not (+.04, .19). Points a game: over 50,536 team games since 2005-06 a team's margin dropped by .87 of what the rating said, plus .71 for 48 minutes, when a man sat (.92 of it by the rating alone). Tested Dec 23 2026 against DARKO's published method (darko.app/about): six seasons of lineups in place of three with its harder pull on offense forecast lineups better in 11 of 17 seasons and each man's on/off in 12, whole teams the same (2.740 against 2.741): a small gain, kept. Longer memories (0.7 and 0.85 a season back, eight and ten seasons) helped lineups and hurt teams (2.762), and letting each stat of the box score fade at its own pace was worse in all 15 seasons by itself and no clear gain on top. Against other public ratings, on the test hoopimpactbench.org grades them by (ratings from before the season, minutes as played, root mean square miss on each team's opponent-adjusted margin per 100), worked out again here Dec 23 2026: over 2020-21 to 2025-26 the rating with age and newcomers' share, team weights from earlier seasons only, misses by 2.76 (90% range 2.53 to 2.99) beside its published 2.79 for the best there, 3.28 for DARKO and for LEBRON, 3.32 for EPM; the rating alone, unknown men at -2, 2.99. Our BPM and all-zero rows come out .07 and .06 under its own, so read that as level with the best, not ahead. Its box score weights were learned on all these seasons. On this season's first 437 games 3.70, sixth of eleven, where our BPM row matches its own (4.56 and 4.55); the best there is 2.85. Past seasons (contract_value/past.py): weights picked on 2005-06 to 2014-15, scored on 2015-16 to 2025-26. Stopped after 10, 28 and 55 games, the miss on the box-score part of his rate over the rest of the season falls from 2.416, 2.295 and 2.584 points per 100 to 2.066, 2.124 and 2.517. At 28 games worth against the next contract, 1,472 deals: correlation .594 alone, .611 with the past in, an average miss of 3.91% of the cap against 3.72%. The past's weights were picked on Savant value's rate and are used for BPM too; not tested at the time: BPM, luck-adjusted on/off (plain on/off stood in) and VORP",
     "gate": "pipeline/basketball/contract_value/gate.py, run by the cloud refresh before it commits: a failed or missing check writes a hold into model.json (the page shows no Value numbers for the season), adds an alarm, and the job and /control turn red. The rest of NBA Savant publishes. The full suite also runs in bug-checks.yml",
     "checks": [
       "tools/savant-paid/check.mjs",
@@ -1676,7 +1685,7 @@
       "pipeline/basketball/contract_value/gate.py"
     ],
     "bugs": [
-      "none"
+      "B611"
     ]
   },
   {
@@ -1813,7 +1822,7 @@
   },
   {
     "id": "nba.value whole contract, worth minus pay and rank (Value tab, Leaderboard Builder, WCE Lab, connector)",
-    "definition": "Every season is read as a share of its own cap and put in this season's dollars, because salaries and the cap rise together (Adam, Dec 23 2026); guaranteed money, salaries and money left stay as the contract says them. Place among pay like his: the 40 contracts closest by pay a season (by ratio, ties in), ranked on worth minus pay a season, this one counting for the part of it left. What a contract gives or costs its team from the season under way to its last season, an extension that is signed and has not started included. The rest of this season is worth minus pay (the worth row). Each later season is the new-deal forecast for it (level x minutes, priced by titles, with age, growth under 27, aging past 30, no missed games forecast for anyone, and the chance he is out of the league) less that season's salary, both as shares of that season's cap. A season somebody can end early counts for less or more than that. A team option, or a season not fully guaranteed: the average of max(X, -G), X being worth minus pay plus what follows it and G the money owed if he is let go. A player option: the average of min(X, 0), its loss no bigger than G where the team could then let him go. An option both sides must agree to: nothing. The average is over a bell curve around the forecast, as wide as forecasts like his have moved by the summer the choice is made (forecast_model.json news; the square of it grows evenly between the seasons measured). An option already picked up, and one an extension was signed on top of, is a plain season; a declined one is not a season. Everything is counted from today on (Dec 24 2026): of the season under way only the pay his team still has to pay goes in (1 - its games / 82), and only the worth of the games he should still play, because games gone by and money paid are the same whoever holds him tomorrow. Until then his missed games so far counted against the contract. Seasons already played are left out, and the cap grows every year as the league projects it to next season, which only sets how much of it a later salary takes up. Its rank is against others paid like him (the row of that name), among salaries of 0.77% of the cap or more whose later seasons can all be priced. The likely range is the new-deal range over the seasons after this one, and for each later season by itself where 8 in 10 past forecasts like it landed; injuries ignored is the same sum on the forecast with his lost games played, this season at next season's worth for a man who has not played; too close to call is a gap inside the median miss at that level and length. Guaranteed money left is every season nobody can end plus the guaranteed part of the rest.",
+    "definition": "Every season is read as a share of its own cap and put in this season's dollars, because salaries and the cap rise together (Adam, Dec 23 2026); guaranteed money, salaries and money left stay as the contract says them. Place among pay like his: the 40 contracts closest by pay a season (by ratio, ties in), ranked on worth minus pay a season, this one counting for the part of it left. What a contract gives or costs its team from the season under way to its last season, an extension that is signed and has not started included. The rest of this season is worth minus pay (the worth row). For a man ruled out for the season (his return date in injuries.json is past the last game on the schedule: forecast.json `gone`) it is pay and no play. Each later season is the new-deal forecast for it (level x minutes, priced by titles, with age, growth under 27, aging past 30, no missed games forecast for anyone, and the chance he is out of the league) less that season's salary, both as shares of that season's cap. A season somebody can end early counts for less or more than that. A team option, or a season not fully guaranteed: the average of max(X, -G), X being worth minus pay plus what follows it and G the money owed if he is let go. A player option: the average of min(X, 0), its loss no bigger than G where the team could then let him go. An option both sides must agree to: nothing. The average is over a bell curve around the forecast, as wide as forecasts like his have moved by the summer the choice is made (forecast_model.json news; the square of it grows evenly between the seasons measured). An option already picked up, and one an extension was signed on top of, is a plain season; a declined one is not a season. Everything is counted from today on (Dec 24 2026): of the season under way only the pay his team still has to pay goes in (1 - its games / 82), and only the worth of the games he should still play, because games gone by and money paid are the same whoever holds him tomorrow. Until then his missed games so far counted against the contract. Seasons already played are left out, and the cap grows every year as the league projects it to next season, which only sets how much of it a later salary takes up. Its rank is against others paid like him (the row of that name), among salaries of 0.77% of the cap or more whose later seasons can all be priced. The likely range is the new-deal range over the seasons after this one, and for each later season by itself where 8 in 10 past forecasts like it landed; injuries ignored is the same sum on the forecast with his lost games played, this season at next season's worth for a man who has not played; too close to call is a gap inside the median miss at that level and length. Guaranteed money left is every season nobody can end plus the guaranteed part of the rest.",
     "covers": "The season under way only, once teams have played 10 games: every contract on file for it, up to five seasons after this one. A man with too little NBA time to forecast and more than this season left is named and not priced (4 on Dec 22 2026, 433 priced on Dec 24).",
     "inputs": "public/contracts/p (salaries and options), pipeline/basketball/contracts/data/contracts_current.json (when an extension starts, Basketball-Reference's guaranteed total), contract_value/terms_reported.json (50 options, guarantees and declined options the contract files leave blank, each from a Hoops Rumors page named beside it and used only while the salary it was read with is within 25%), public/contract-value/forecast.json",
     "second_calc": "tools/savant-paid/whole.py, separate code in Python from the pipeline's own contract file: options added up over a fine grid where the page uses a formula. Every contract's net, pay, worth, guaranteed money, each season's count, the chance an option is used, the extension's part, the usual miss and the rank, with injuries counted and ignored, and the likely range of each season, equal within $1,000 (0.004 for a chance)",
@@ -1830,7 +1839,7 @@
       "pipeline/basketball/contract_value/gate.py"
     ],
     "bugs": [
-      "none"
+      "B604"
     ]
   },
   {
@@ -3168,25 +3177,7 @@
     "tools/savant-cbb/predictions.mjs"
    ],
    "bugs": [
-    "none: a new measure"
-   ]
-  },
-  {
-   "id": "CBB Savant Predictions, other sites beside ours (public/cbb/predictions/rivals.json.gz, the card at the top of How accurate)",
-   "definition": "Typical miss, as on the scoreboard, for ours, ESPN's BPI margin and the closing line over the games all three have; and, for 2023-24 to 2025-26, ours beside the misses EvanMiya's blog published on Oct 6, 2026 for EvanMiya, KenPom and Torvik, ours by its rules (scores rounded to whole numbers). An ESPN margin counts only if it last changed before tip",
-   "covers": "D1 against D1. ESPN: 2026-27, the replayed games to Dec 23 and the locked games after, never added together. The published three: 17,157 games, ours 17,242. Not covered: ESPN before 2026-27; Haslametrics, COOPER, Macfax, Massey and TeamRankings (no published score for every game found)",
-   "inputs": "The graded games files; ESPN's predictor feed with its time stamps and tip times (bpi_pull.py); the text and pictures of the blog post. KenPom's and Torvik's are read off its charts",
-   "second_calc": "beside() adds up every miss twice, with pandas and without, and stops if they differ. KenPom and Torvik from two different charts: 11.432 and 11.430, 11.507 and 11.505. Ours by the blog's rules against the replay's own miss plus the 1/6 that rounding adds",
-   "totals": "At least 90% of the graded games once there are 100; ours on the shared games within .1 of ours on all of them",
-   "cases": "test_predictions.py Rivals: three games by hand, a number changed after tip, a missing one, sides swapped, a fifth of the games missing, a failed run",
-   "outside": "The published three are the outside source. ESPN's margins must follow the closing line (correlation over .8)",
-   "gate": "predictions.py rivals: a failure keeps the last comparison, with its dates, and turns cbb-predictions red in the Control Room",
-   "checks": [
-    "pipeline/college/test_predictions.py",
-    "tools/savant-cbb/predictions.mjs"
-   ],
-   "bugs": [
-    "none: a new measure"
+    "B622, Dec 30, 2026: ESPN corrected five box scores from Dec 15 and 16 (Southern at Oregon, 100-84, not 85) and the replay kept the old ones. The refresh now checks every replayed game against the season file and makes the replay again when one changed (outdated)"
    ]
   },
   {
@@ -3209,44 +3200,6 @@
     "B566"
    ]
   },
-   {
-    "id": "NBA Draft Savant: a card with no college numbers, or no games count",
-    "definition": "CBB Savant's own rates over all his minutes against Division I teams, points, rebounds and assists a game, and his games. Only where the card holds no shooting, usage or rebounding rate at all (or no games count), and only for the man the school gate already matched.",
-    "covers": "draft classes 2010 on, seasons CBB Savant holds",
-    "inputs": "public/cbb season files and game logs",
-    "second_calc": "the audit read the same five men's TS% from the connector: 60.3, 61.7, 59.6, 56.3 and 59.7, the values written here",
-    "totals": "10 men changed: 6 cards filled, 4 given a games count only. No number a card already had moved",
-    "cases": "tests_draft_sources.py: Nique Clifford blank and filled, one missing number on a full card left missing, a games count",
-    "outside": "none",
-    "gate": "tests_draft_sources.py: the published file passes every gate",
-    "checks": [
-     "pipeline/basketball/tests_draft_sources.py",
-     "tools/savant-draft/check.mjs"
-    ],
-    "bugs": [
-     "B528"
-    ]
-   },
-   {
-    "id": "nfl charted defensive rates: which games count (ctgt, ctgtsnap, ctgtcov, ycs, ycovsnap, prss, prsssnap, prsspass, hrry, qbkd, prod, blitz, blitzrate, ballrate, mtklpct, prsshr, covepa, rushepa)",
-    "definition": "PFR's charted counts over the games and snaps PFR has charted. A game is charted once any defender in it has a target, a hurry or a hit. A game missing from the file, or in it with sacks and tackles alone, is left out of the count and of what it is divided by.",
-    "covers": "the season in progress for every row; covepa and rushepa 2018 on once the past seasons are rebuilt; prsshr 2018 on",
-    "inputs": "nflverse advstats_week_def and _rec, stats_player_week, snap_counts",
-    "second_calc": "Counted again from the raw files with plain csv code: 1,968 card values of 2026 (ctgt, ctgtsnap, prss, prsssnap), 0 off. adjepa/check.py counts covepa and rushepa its own way: 920 men, largest gap 0.00001",
-    "totals": "Dec 22 2026 files: 224 games played, 204 charted, 5 in the file with sacks alone, 15 not in it. 310 qualified men's targets per 100 snaps rise by a median of 8.5%. The quietest charted game of 2018 to 2026 has 32 targets, hurries and hits",
-    "cases": "tests_b534.py (a made-up season: one charted game, one with sacks alone, one missing), tests_adjepa.py: a sacks-only game",
-    "outside": "finished seasons read PFR's own season file, and no 2018 to 2025 value of these rows but the pressure share moved",
-    "gate": "the refresh runs adjepa/check.py; the build names every uncharted game in its log",
-    "checks": [
-     "pipeline/football/tests_b534.py",
-     "pipeline/football/tests_adjepa.py",
-     "pipeline/football/adjepa/check.py"
-    ],
-    "bugs": [
-     "B534",
-     "B568"
-    ]
-   },
   {
    "id": "cbb.prtg, prtg_o, prtg_d (CBB Savant): player rating, offensive and defensive rating, the Player ratings page, Leaders, the card and the connector",
    "definition": "Points per 100 possessions better than an average D1 player, at any position; offense and defense add up to it. Savant value's ten opponent-adjusted box features, his team's net rating, his teammates' box, share of minutes, sample size, recruiting stars and position, weighted by a ridge fit of each season's line against every game of the next season by who played (64,926 games, 2013-14 to 2025-26); this season only, with one average game of doubt in his team's rating until game 13 instead of last season (ratings.own); then, from 2024-25, a ridge on clean stints for what the ten ratings miss (6,000 possessions of doubt); scaled so the men by minutes add up to the team's net rating, with zero for the average D1 possession. The percentile is among qualified players (30% of team minutes); the national rank is among those on at least half their team's minutes. Unsettled, and marked so, under 10 games: over nine seasons 77% of regulars were within 2 points of their final rating after 10.",
@@ -3301,23 +3254,221 @@
     "none"
    ]
   },
-  {
-   "id": "why.cards (every Savant): the numbers on the \"why you should care\" cards",
-   "definition": "What our own tests found about our own stats, quoted on the card behind the icon. Five were worked out for it. Team worse without him: a team's average margin with a regular minus without him, home court and opponents evened out, by the box-score part of his Savant value a game. One season matches the next: correlation of a man's stat with his own the season after, weighted by the smaller season's plays. A coach's number the next season: the same, against the season's average, for coaches who stayed and coaches who moved. UFC rating: how often the higher-rated fighter won, both with 3 or more UFC fights, beside the better UFC record. Draft signals: rank correlation of a college number with the points above replacement a first-rounder gave in his first five seasons",
-   "covers": "NBA absences: 2,920 regulars' seasons (one team, 20+ games at 24+ minutes) with 5 or more games missed, 1997-98 to 2025-26. NFL: seasons in a row with enough plays, 2013 to 2025. UFC: 3,361 fights since 2010. Draft: first-round picks from college, 2010 to 2021. Every other number quotes a test already written up in the repo",
-   "inputs": "Data Room NBA player games and public/savant-value.js; the finished cards in public/football-savant-data.json; the coaching files in public/; public/ufc-savant-data.json; Data Room draft and NBA season tables; the write-ups listed in tools/why/sources.mjs",
-   "second_calc": "NBA absences: a pandas script and tools/why/nba_absences.mjs share no code and give the same 2,920 absences, 52,330 games and averages. NFL: tools/why/nfl_repeat.mjs works out again what research/nfl-adjusted-epa/positions/cards.py did in pandas. Coaches, UFC and draft: research/why-care/second_look.py asks the same questions in pandas and scipy and agrees on all 94 coach numbers, the 3,361 fights and every draft signal",
-   "totals": "every number on a card is matched to its source each time check:why runs, and a source nobody quotes any more fails too",
-   "cases": "hand-worked team ratings, an absence worth 10 a game whatever the building, a man under 20 games, a straight and a reversed line, and men without two seasons in a row (tools/why/check.mjs)",
-   "outside": "NBA and college tests are set beside BPM, points, last season's team and the betting line, and the cards say where those did better",
-   "gate": "check:why fails on a number with no source or one its source no longer says, on a stat with no entry that nobody has marked as not ours, and on a card that says it looks ahead with nothing measured",
-   "checks": [
-    "tools/why/check.mjs"
-   ],
-   "bugs": [
-    "none"
-   ]
-  },
+   {
+    "id": "schedule-adjusted rates, their level (CBB Savant and International Savant)",
+    "definition": "His rate against a league-average opponent on a neutral court (regression on player, opponent and home). Over everyone's chances the adjusted rates average exactly what the raw ones do.",
+    "covers": "every adjusted stat of both products, every season once rebuilt",
+    "inputs": "player-game rows",
+    "second_calc": "three EuroLeague and EuroCup seasons and CBB 2025-26, old code and new, averaged by hand outside the build: CBB scoring .2164 raw, .2394 before, .2164 after; EuroLeague 2025-26 .2247, .2441, .2247. The order of the players is the same before and after",
+    "totals": "no stat's adjusted average is more than 1% from its raw one",
+    "cases": "a made-up league where every opponent is the same: the average equals the raw average and about half the men are above their raw rate (all of them were)",
+    "outside": "none",
+    "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published. The level is set after rates below zero are lifted to zero, so the published rates average the league's own (B569: blocks and free throw rate could sit up to 1.7% high in an opening week)",
+    "checks": [
+     "pipeline/college/test_bug_squash.py",
+     "pipeline/intl/test_intl.py"
+    ],
+    "bugs": [
+     "B524",
+     "B569"
+    ]
+   },
+   {
+    "id": "cbb play-by-play shots of a man ESPN has deleted",
+    "definition": "A shot belongs to the man the play's text names. Where ESPN lists fewer ids than the text has names, shooter and passer are looked up by name in that team's box score; a shooter who is not exactly one man there is unknown, and the assist is still the passer's.",
+    "covers": "every season with play-by-play once rebuilt; it matters in 2022-23 and 2023-24",
+    "inputs": "ESPN play text, participants and box score",
+    "second_calc": "69 real 2022-23 and 2023-24 games run through normalize() and compared with the text by separate code: shots of nobody 409 before, 12 after; shots matching the text 9,770 before, 10,225 after",
+    "totals": "455 plays changed, 306 of them Jamarius Burton's",
+    "cases": "test_bug_squash.B530DeletedShooter: passer not the shooter, a shot with no id, a deleted passer, a name nobody has, two men of one name",
+    "outside": "ESPN's own text",
+    "gate": "test_bug_squash.py runs in the college suites. audit_shotstats.py credit: publishing stops if more than 3 men with 20 made baskets have under 70% or over 115% of them in the plays of the games that count (0 men in 2022-23 to 2026-27; 31 on the tables before the fix)",
+    "checks": [
+     "pipeline/college/test_bug_squash.py"
+    ],
+    "bugs": [
+     "B530",
+     "B532"
+    ]
+   },
+   {
+    "id": "CBB shot diet: rim, mid-range and three shares, for a man, a team and a coach",
+    "definition": "Share of ALL shots in Division I games with full play-by-play. A two with no location and no rim play type counts as a shot in no zone. Where more than 10% of the twos have no location, the rim and mid-range shares are blank; the three share stands.",
+    "covers": "2022-23 on. Rebuilt numbers go live with the next past-season rebuild. In 2022-23 and 2023-24 about 14 and 21 teams, and 136 and 160 men with 100 or more shots, go blank; after that almost none.",
+    "inputs": "ESPN and CollegeBasketballData shot locations and play types (rebuild.py); placed.py holds the one rule",
+    "second_calc": "Dec 27 2026: each team's three share against its box scores in the same games, 2022-23 to 2026-27: largest gap 1.9 points, average 0.14 or less. Under the old count Hartford 2022-23 was 18.7 apart.",
+    "totals": "rim, paint and mid-range, three and unplaced add up to every shot",
+    "cases": "pipeline/college/test_bug_squash.py B531ShotDiet: Hartford 2022-23 (threes 40.7%, not 59.4%), Joel Soriano 2022-23",
+    "outside": "ESPN's box scores",
+    "gate": "build.diet_gate stops the build when any team's three share is more than 3 points from its box scores in the same games",
+    "checks": [
+     "pipeline/college/test_bug_squash.py"
+    ],
+    "bugs": [
+     "B531",
+     "B533"
+    ]
+   },
+   {
+    "id": "CBB Coaching Savant shot-zone shares (rim, mid, c3, o_rim, o_mid) and Starters' minutes (starters_min)",
+    "definition": "The five zone shares are published from 2022-23, the first season College Savant tracks shot zones; earlier seasons say not tracked. Starters' minutes add up the five starters' minutes, averaged over the games where ESPN's box flags exactly five starters.",
+    "covers": "zones: D1-against-D1 games with play-by-play, 2022-23 on. Starters' minutes: box-score games, 2013-14 on, only those with five flagged.",
+    "inputs": "College Savant's shot zones (rebuild.py); ESPN box scores (starter flag, minutes)",
+    "second_calc": "Dec 25 2026: D1 median corner share by season from the published coach pages (0.8% in 2021-22, 20.6% in 2022-23), and flagged starters counted per team-game from the Data Room's cbb.player_games (0 of Colorado's 30 games in 2019-20 has five)",
+    "totals": "no value of a stat before its declared first season (cts.tracked)",
+    "cases": "pipeline/college/coaching/test_b519.py: the zone boundary for all five, box rows with 0, 1, 4, 5 and 6 flagged",
+    "outside": "none publishes these by coach",
+    "gate": "cts.season drops any value before the stat's first season; the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B519",
+     "B520"
+    ]
+   },
+   {
+    "id": "CBB Coaching Savant: a season two head coaches shared",
+    "definition": "When a season's article names two head coaches, each has the games he coached: the split is where a source's record for one of them (the program's year table, ESPN's coach page, or \"first 9 games\" in the article) is exactly the record of the season's opening or closing games. Where no source gives it, or the games fit more than one split, the season stays with one man and is marked unconfirmed.",
+    "covers": "23 seasons from 2008-09 to 2024-25 are newly split, for example Wisconsin 2015-16, UCLA 2018-19 and Ohio State 2023-24. About 30 more name two men with no usable record and are not split.",
+    "inputs": "Wikipedia season articles (head_coach, head_coach2) and program year tables; ESPN coach pages; the season's game results",
+    "second_calc": "Dec 27 2026: the coach list built twice, with the old rule and the new, and compared season by season: 23 seasons differ and each is one of these. In all 23 the two records add up to the season's games.",
+    "totals": "registry.build(): one coach for every team-game (one_coach_per_team_game)",
+    "cases": "pipeline/college/coaching/test_b519.py TwoMen: Wisconsin 2015-16, Charlotte 2017-18, Kansas 2022-23, and the refusals Utah 2003-04 and Charleston Southern 2023-24",
+    "outside": "the records are the outside sources' own, matched to the games",
+    "gate": "two_men() returns nothing unless a record fits the games exactly; the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B163"
+    ]
+   },
+   {
+    "id": "CBB Coaching Savant career rank of transition share, transition allowed and what crashing costs",
+    "definition": "A coach's career percentile in these three stats ranks how far each of his seasons was from that season's own middle coach, then averages those. The value shown is still his plain career average.",
+    "covers": "every coach with a career rank in the three stats, all tracked seasons",
+    "inputs": "the coach season rows of the published seasons",
+    "second_calc": "pending the past-season rebuild: the old and new career ranks compared coach by coach",
+    "totals": "a coach exactly at every season's middle has a gap of 0 whichever seasons he coached",
+    "cases": "pipeline/college/coaching/test_b519.py AgainstHisYears",
+    "outside": "none publishes these by coach",
+    "gate": "the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B521"
+    ]
+   },
+   {
+    "id": "intl team rosters: minutes and games for the club",
+    "definition": "Everyone with a game for the club that season, with the minutes and games he played for it. A man who moved is on both clubs' rosters.",
+    "covers": "every International season, at its next build",
+    "inputs": "the league's box scores (rows), one man one id",
+    "second_calc": "Each club's published game logs added up, 76 finished-season files: the same minutes, but for 28 men of the Next Gen and EuroCup whose id was merged after this copy of the data was made",
+    "totals": "Trevion Williams 2024-25: 346.7 minutes for Berlin and 290.0 for Maccabi, 637 in all as on his card. Before, 173 rows showed a season total for one club and 163 men were missing",
+    "cases": "test_intl.py: a man who moved, a man under two feed ids, a man with no minutes on record",
+    "outside": "none",
+    "gate": "npm run check:savant-intl: every roster row against the club's game logs",
+    "checks": [
+     "pipeline/intl/test_intl.py",
+     "tools/savant-intl/check.mjs"
+    ],
+    "bugs": [
+     "B526"
+    ]
+   },
+   {
+    "id": "intl career table and Draft Savant card: the number beside a percentile",
+    "definition": "The number on his International card: schedule-adjusted where the stat has an adjusted form, as its percentile is.",
+    "covers": "every International season",
+    "inputs": "the season files",
+    "second_calc": "the season file's own adjusted value",
+    "totals": "26,426 of 26,964 player-seasons showed at least one number that was not the card's",
+    "cases": "test_intl.py: an adjusted value, none, and an adjusted zero",
+    "outside": "none",
+    "gate": "npm run check:savant-intl",
+    "checks": [
+     "pipeline/intl/test_intl.py"
+    ],
+    "bugs": [
+     "B525"
+    ]
+   },
+   {
+    "id": "CBB Savant Predictions, other sites beside ours (public/cbb/predictions/rivals.json.gz, the card at the top of How accurate)",
+    "definition": "Typical miss, as on the scoreboard, for ours, ESPN's BPI margin and the closing line over the games all three have; and, for 2023-24 to 2025-26, ours beside the misses EvanMiya's blog published on Oct 6, 2026 for EvanMiya, KenPom and Torvik, ours by its rules (scores rounded to whole numbers). An ESPN margin counts only if it last changed before tip",
+    "covers": "D1 against D1. ESPN: 2026-27, the replayed games to Dec 23 and the locked games after, never added together. The published three: 17,157 games, ours 17,242. Not covered: ESPN before 2026-27; Haslametrics, COOPER, Macfax, Massey and TeamRankings (no published score for every game found)",
+    "inputs": "The graded games files; ESPN's predictor feed with its time stamps and tip times (bpi_pull.py); the text and pictures of the blog post. KenPom's and Torvik's are read off its charts",
+    "second_calc": "beside() adds up every miss twice, with pandas and without, and stops if they differ. KenPom and Torvik from two different charts: 11.432 and 11.430, 11.507 and 11.505. Ours by the blog's rules against the replay's own miss plus the 1/6 that rounding adds",
+    "totals": "At least 90% of the graded games once there are 100; ours on the shared games within .1 of ours on all of them",
+    "cases": "test_predictions.py Rivals: three games by hand, a number changed after tip, a missing one, sides swapped, a fifth of the games missing, a failed run",
+    "outside": "The published three are the outside source. ESPN's margins must follow the closing line (correlation over .8)",
+    "gate": "predictions.py rivals: a failure keeps the last comparison, with its dates, and turns cbb-predictions red in the Control Room",
+    "checks": [
+     "pipeline/college/test_predictions.py",
+     "tools/savant-cbb/predictions.mjs"
+    ],
+    "bugs": [
+     "none: a new measure"
+    ]
+   },
+   {
+    "id": "NBA Draft Savant: a card with no college numbers, or no games count",
+    "definition": "CBB Savant's own rates over all his minutes against Division I teams, points, rebounds and assists a game, and his games. Only where the card holds no shooting, usage or rebounding rate at all (or no games count), and only for the man the school gate already matched.",
+    "covers": "draft classes 2010 on, seasons CBB Savant holds",
+    "inputs": "public/cbb season files and game logs",
+    "second_calc": "the audit read the same five men's TS% from the connector: 60.3, 61.7, 59.6, 56.3 and 59.7, the values written here",
+    "totals": "10 men changed: 6 cards filled, 4 given a games count only. No number a card already had moved",
+    "cases": "tests_draft_sources.py: Nique Clifford blank and filled, one missing number on a full card left missing, a games count",
+    "outside": "none",
+    "gate": "tests_draft_sources.py: the published file passes every gate",
+    "checks": [
+     "pipeline/basketball/tests_draft_sources.py",
+     "tools/savant-draft/check.mjs"
+    ],
+    "bugs": [
+     "B528"
+    ]
+   },
+   {
+    "id": "nfl charted defensive rates: which games count (ctgt, ctgtsnap, ctgtcov, ycs, ycovsnap, prss, prsssnap, prsspass, hrry, qbkd, prod, blitz, blitzrate, ballrate, mtklpct, prsshr, covepa, rushepa)",
+    "definition": "PFR's charted counts over the games and snaps PFR has charted. A game is charted once any defender in it has a target, a hurry or a hit. A game missing from the file, or in it with sacks and tackles alone, is left out of the count and of what it is divided by.",
+    "covers": "the season in progress for every row; covepa and rushepa 2018 on once the past seasons are rebuilt; prsshr 2018 on",
+    "inputs": "nflverse advstats_week_def and _rec, stats_player_week, snap_counts",
+    "second_calc": "Counted again from the raw files with plain csv code: 1,968 card values of 2026 (ctgt, ctgtsnap, prss, prsssnap), 0 off. adjepa/check.py counts covepa and rushepa its own way: 920 men, largest gap 0.00001",
+    "totals": "Dec 22 2026 files: 224 games played, 204 charted, 5 in the file with sacks alone, 15 not in it. 310 qualified men's targets per 100 snaps rise by a median of 8.5%. The quietest charted game of 2018 to 2026 has 32 targets, hurries and hits",
+    "cases": "tests_b534.py (a made-up season: one charted game, one with sacks alone, one missing), tests_adjepa.py: a sacks-only game",
+    "outside": "finished seasons read PFR's own season file, and no 2018 to 2025 value of these rows but the pressure share moved",
+    "gate": "the refresh runs adjepa/check.py; the build names every uncharted game in its log",
+    "checks": [
+     "pipeline/football/tests_b534.py",
+     "pipeline/football/tests_adjepa.py",
+     "pipeline/football/adjepa/check.py"
+    ],
+    "bugs": [
+     "B534",
+     "B568"
+    ]
+   },
+   {
+    "id": "why.cards (every Savant): the numbers on the \"why you should care\" cards",
+    "definition": "What our own tests found about our own stats, quoted on the card behind the icon. Five were worked out for it. Team worse without him: a team's average margin with a regular minus without him, home court and opponents evened out, by the box-score part of his Savant value a game. One season matches the next: correlation of a man's stat with his own the season after, weighted by the smaller season's plays. A coach's number the next season: the same, against the season's average, for coaches who stayed and coaches who moved. UFC rating: how often the higher-rated fighter won, both with 3 or more UFC fights, beside the better UFC record. Draft signals: rank correlation of a college number with the points above replacement a first-rounder gave in his first five seasons",
+    "covers": "NBA absences: 2,920 regulars' seasons (one team, 20+ games at 24+ minutes) with 5 or more games missed, 1997-98 to 2025-26. NFL: seasons in a row with enough plays, 2013 to 2025. UFC: 3,361 fights since 2010. Draft: first-round picks from college, 2010 to 2021. Every other number quotes a test already written up in the repo",
+    "inputs": "Data Room NBA player games and public/savant-value.js; the finished cards in public/football-savant-data.json; the coaching files in public/; public/ufc-savant-data.json; Data Room draft and NBA season tables; the write-ups listed in tools/why/sources.mjs",
+    "second_calc": "NBA absences: a pandas script and tools/why/nba_absences.mjs share no code and give the same 2,920 absences, 52,330 games and averages. NFL: tools/why/nfl_repeat.mjs works out again what research/nfl-adjusted-epa/positions/cards.py did in pandas. Coaches, UFC and draft: research/why-care/second_look.py asks the same questions in pandas and scipy and agrees on all 94 coach numbers, the 3,361 fights and every draft signal",
+    "totals": "every number on a card is matched to its source each time check:why runs, and a source nobody quotes any more fails too",
+    "cases": "hand-worked team ratings, an absence worth 10 a game whatever the building, a man under 20 games, a straight and a reversed line, and men without two seasons in a row (tools/why/check.mjs)",
+    "outside": "NBA and college tests are set beside BPM, points, last season's team and the betting line, and the cards say where those did better",
+    "gate": "check:why fails on a number with no source or one its source no longer says, on a stat with no entry that nobody has marked as not ours, and on a card that says it looks ahead with nothing measured",
+    "checks": [
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
    {
     "id": "cfb who can make an All-Savant team",
     "definition": "Only men the card ranks: the same minimum, in the same group, as the percentiles on the player's page. A back's carries and targets no longer add up to a looser minimum of their own.",

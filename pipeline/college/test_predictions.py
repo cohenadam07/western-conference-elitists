@@ -7,8 +7,11 @@ import copy
 import datetime as dt
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import pandas as pd
 
@@ -250,6 +253,43 @@ class Accuracy(unittest.TestCase):
                         self.assertEqual([d[k][i], d[k + "a"][i]], made[t, day[5:], pts])
                         seen += 1
             self.assertGreater(seen, 25)
+
+    def test_a_corrected_score_is_noticed(self):
+        """B622: ESPN corrects a box score weeks later. The refresh sees it, makes the replay again, and stops if the two still differ."""
+        d = P.load("games-replay-2026-27.json.gz")
+        self.assertEqual(P.outdated("2026-27"), [])
+        for k, v in (("ap", d["ap"][5] + 1), ("l", 990), ("a3a", d["a3a"][5] + 1)):
+            b = copy.deepcopy(d)
+            b[k][5] = v
+            with mock.patch.object(P, "load", lambda f, default=None: b):
+                self.assertEqual(P.outdated("2026-27"), [(d["days"][d["d"][5]], d["teams"][d["h"][5]][0], d["teams"][d["a"][5]][0])], k)
+        ran = []
+        with mock.patch.object(P, "outdated", lambda s: [("2026-12-16", "2483", "2582")]), mock.patch.object(P, "replay", ran.append), self.assertRaises(SystemExit):
+            P.refresh("2026-27", [], NOW)
+        self.assertEqual(ran, ["2026-27"])
+
+    def test_the_replay_is_made_before_the_model(self):
+        """Trees fitted in this process first can leave the replay's worker processes waiting for ever, and the nightly run with them."""
+        ran, wrong = [], [["a game"], []]
+        with mock.patch.object(P, "outdated", lambda s: wrong.pop(0)), mock.patch.object(P, "replay", lambda s: ran.append("replay")), \
+                mock.patch.object(P, "Model", lambda *a: ran.append("model") or 1 / 0), self.assertRaises(ZeroDivisionError):
+            P.refresh("2026-27", [], NOW)
+        self.assertEqual(ran, ["replay", "model"])
+
+    def test_worker_processes_start_after_a_fit(self):
+        """forecast.many after trees were fitted in the same process, with four threads. Forked workers never came back from this."""
+        code = """import sys; from functools import partial
+sys.path.insert(0, sys.argv[1])
+import forecast as F, numpy as np
+from sklearn.ensemble import HistGradientBoostingRegressor as Trees
+x = np.random.default_rng(1).normal(size=(3000, 5)); t = Trees(max_iter=3); t.fit(x, x[:, 0])
+print(len(F.many(partial(t.fit, x), [x[:, 1], x[:, 2]])))"""
+        r = subprocess.run([sys.executable, "-W", "ignore", "-c", code, P.HERE], env={**os.environ, "OMP_NUM_THREADS": "4"}, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.stdout.strip(), "2", r.stderr[-500:])
+
+    def test_a_game_is_locked_or_replayed_never_both(self):
+        f = [P.load(f"games-{k}-2026-27.json.gz") for k in ("replay", "locked")]
+        self.assertLess(f[0]["days"][-1], f[1]["days"][0])
 
 
 class Rivals(unittest.TestCase):

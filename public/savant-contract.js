@@ -235,7 +235,8 @@
       + list.map(function (s) {
         if (!by[s]) return '<div class="ct-yr none"><p><b>' + esc(s) + '</b>' + na(d.first_verified_season && s < d.first_verified_season ? 'before his first salary on file' : 'not on file') + '</p></div>';
         return by[s].map(function (r, i) { return season(d, r, {max: max, honors: !i, again: i > 0, now: s === cs && s !== d.season}); }).join('');
-      }).join('') + '<p class="ct-ln">What counted on the cap each season. Bonuses can make another site’s total differ a little.</p>');
+      }).join('') + (k.n > 1 ? '<p class="ct-sum ct-all"><span>Total career earnings' + (k.gone ? ', seasons on file' : '') + '</span><b>$' + Math.round(k.sum).toLocaleString('en-US') + '</b></p>' : '')
+      + '<p class="ct-ln">What counted on the cap each season. Bonuses can make another site’s total differ a little.</p>');
   }
   function deals(d) {
     if (!d.contracts.length) return '';

@@ -92,7 +92,7 @@ export const SOURCES = {
     1101: calc(() => json(FORE).tested.span.all.contracts)
   },
   'nba.addpg': {
-    say: ['+5', '100'], '2.7': near(() => json(MODEL).mix.tested.teams), '3.1': near(() => json(MODEL).mix.tested.alone), 14: calc(() => json(MODEL).mix.tested.better), 17: calc(() => json(MODEL).mix.tested.seasons)
+    say: ['+5', '100'], '2.7': near(() => json(MODEL).mix.tested.teams), '3.1': near(() => json(MODEL).mix.tested.alone), 16: calc(() => json(MODEL).mix.tested.better), 17: calc(() => json(MODEL).mix.tested.seasons)
   },
   'nba.titleodds': { say: ['12', '27', '15', '100'], ...all(['17', '21', '2005-06', '2025-26'], from(LEDGER, "17 of the 21 champions from 2005-06 to 2025-26 had one of that season's ten highest")) },
   'nba.homeodds': { say: ['16'], ...all(['20', '28', '10', '7', '8'], from('public/savant-paid-guide.js', 'In 20 past seasons, 28 games in, favorites won 10 titles where this said 7 or 8.')) },

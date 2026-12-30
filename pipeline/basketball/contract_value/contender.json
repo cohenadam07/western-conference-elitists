@@ -9,108 +9,108 @@
  "load": 0.12,
  "tried": {
   "0.7 0": {
-   "playoffs": 0.0952,
-   "champion": 37.44,
-   "season": 0.9154
+   "playoffs": 0.0956,
+   "champion": 37.7,
+   "season": 0.9145
   },
   "0.7 0.25": {
-   "playoffs": 0.0925,
-   "champion": 37.96,
-   "season": 0.9055
+   "playoffs": 0.0928,
+   "champion": 38.21,
+   "season": 0.9044
   },
   "0.7 0.5": {
-   "playoffs": 0.0891,
-   "champion": 38.7,
-   "season": 0.8941
+   "playoffs": 0.0894,
+   "champion": 38.94,
+   "season": 0.8927
   },
   "1.4 0": {
-   "playoffs": 0.0948,
-   "champion": 37.41,
-   "season": 0.9362
+   "playoffs": 0.0955,
+   "champion": 37.8,
+   "season": 0.9359
   },
   "1.4 0.25": {
-   "playoffs": 0.0936,
-   "champion": 37.45,
-   "season": 0.929
+   "playoffs": 0.0943,
+   "champion": 37.83,
+   "season": 0.9284
   },
   "1.4 0.5": {
-   "playoffs": 0.0907,
-   "champion": 38.07,
-   "season": 0.9185
+   "playoffs": 0.0913,
+   "champion": 38.44,
+   "season": 0.9176
   },
   "2 0": {
-   "playoffs": 0.0915,
-   "champion": 38.23,
-   "season": 0.9429
-  },
-  "2 0.25": {
-   "playoffs": 0.0923,
-   "champion": 37.69,
-   "season": 0.9393
-  },
-  "2 0.5": {
-   "playoffs": 0.0903,
-   "champion": 38.06,
-   "season": 0.9313
-  },
-  "3 0": {
-   "playoffs": 0.0832,
-   "champion": 40.53,
+   "playoffs": 0.0925,
+   "champion": 38.62,
    "season": 0.9433
   },
+  "2 0.25": {
+   "playoffs": 0.0932,
+   "champion": 38.1,
+   "season": 0.9391
+  },
+  "2 0.5": {
+   "playoffs": 0.0911,
+   "champion": 38.47,
+   "season": 0.9307
+  },
+  "3 0": {
+   "playoffs": 0.0846,
+   "champion": 40.84,
+   "season": 0.9445
+  },
   "3 0.25": {
-   "playoffs": 0.088,
-   "champion": 38.56,
-   "season": 0.9447
+   "playoffs": 0.0893,
+   "champion": 38.94,
+   "season": 0.945
   },
   "3 0.5": {
-   "playoffs": 0.0874,
-   "champion": 38.53,
-   "season": 0.9375
+   "playoffs": 0.0884,
+   "champion": 38.94,
+   "season": 0.9371
   },
   "4.5 0": {
-   "playoffs": 0.0701,
-   "champion": 44.73,
-   "season": 0.9343
+   "playoffs": 0.0717,
+   "champion": 45.01,
+   "season": 0.9362
   },
   "4.5 0.25": {
-   "playoffs": 0.08,
-   "champion": 40.79,
-   "season": 0.9436
+   "playoffs": 0.0814,
+   "champion": 41.19,
+   "season": 0.9444
   },
   "4.5 0.5": {
-   "playoffs": 0.0813,
-   "champion": 39.96,
-   "season": 0.939
+   "playoffs": 0.0824,
+   "champion": 40.46,
+   "season": 0.9389
   },
   "6 0": {
-   "playoffs": 0.0596,
-   "champion": 48.19,
-   "season": 0.9233
+   "playoffs": 0.061,
+   "champion": 48.47,
+   "season": 0.9257
   },
   "6 0.25": {
-   "playoffs": 0.0726,
-   "champion": 43.15,
-   "season": 0.9394
+   "playoffs": 0.0738,
+   "champion": 43.55,
+   "season": 0.9404
   },
   "6 0.5": {
-   "playoffs": 0.0746,
-   "champion": 41.97,
-   "season": 0.9358
+   "playoffs": 0.0754,
+   "champion": 42.49,
+   "season": 0.9357
   }
  },
  "closer_than_market": 1.0,
- "seasons_closer": 16,
+ "seasons_closer": 17,
  "seasons": 21,
  "apron": [
   "2026-27",
   1.2671
  ],
  "best_teams": 63,
- "price": 1.346,
- "price_if_champions": 1.316,
+ "price": 1.343,
+ "price_if_champions": 1.319,
  "behind": {
   "men": 920,
-  "rating": -0.98
+  "rating": -0.99
  }
 }

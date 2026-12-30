@@ -92,6 +92,12 @@ def box(y, start, looks, table, lines):
     return out
 
 
+def fouled(a):
+    """What five men make at the line, counting a man as often as he is the one fouled (B611: not a fifth each)."""
+    trips = [q[3] for q in a]
+    return sum(t / sum(trips) * q[1] for t, q in zip(trips, a))
+
+
 def stretches(y):
     """(men with the ball, men without it, possessions, points per 100 less the luck, home), one row a side of each stretch of a regular season."""
     if y in _ROWS:
@@ -112,16 +118,17 @@ def stretches(y):
     for i, c in cards(y).items():
         tries = val(c, "tp3", "n") or 0
         ft = val(c, "ft")
-        hand[i] = ((tries * (val(c, "tp3") or 0) / 100 + LEAN * three) / (tries + LEAN), free if ft is None else ft / 100, max(2, val(c, "tp3r") or 0))
+        poss, line = val(c, "pts", "n") or 0, val(c, "ft", "n") or 0       # how often he is at the line: the man fouled shoots them, not all five in turn
+        hand[i] = ((tries * (val(c, "tp3") or 0) / 100 + LEAN * three) / (tries + LEAN), free if ft is None else ft / 100, max(2, val(c, "tp3r") or 0), max(0.5, 100 * line / poss if poss else 0))
     ball, stop, n, pts, home = [], [], [], [], []
     for s in use:
         for side, us, them in (("h_", "home", "away"), ("a_", "away", "home")):
             p = s["poss_" + us] or 0
             if p > 0:
                 five = s[us + "5"]
-                a = [hand.get(str(i), (three, free, 2)) for i in five]
+                a = [hand.get(str(i), (three, free, 2, 0.5)) for i in five]
                 luck3 = (s[side + "fg3m"] or 0) - (s[side + "fg3a"] or 0) * sum(q[0] * q[2] for q in a) / sum(q[2] for q in a)
-                luck1 = (s[side + "ftm"] or 0) - (s[side + "fta"] or 0) * sum(q[1] for q in a) / 5
+                luck1 = (s[side + "ftm"] or 0) - (s[side + "fta"] or 0) * fouled(a)
                 ball.append([_MAN.setdefault(str(i), len(_MAN)) for i in five])
                 stop.append([_MAN.setdefault(str(i), len(_MAN)) for i in s[them + "5"]])
                 n.append(p)
