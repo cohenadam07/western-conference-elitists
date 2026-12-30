@@ -340,7 +340,7 @@ for (const who of [nx.name, ...['LAC', 'BKN', 'OKC'].map((t) => inCharge.find((r
   const at = (vac, L) => { I.open_vacancies = vac; w.eval('CUR').spells[0].pick_ledger = L; w.eval('card()'); return ['goneNote', 'picksPanel', 'pickGone'].map((k) => !d.getElementById(k).hidden && !d.getElementById(k).closest('#picksPanel[hidden]')); };
   const rank = () => d.getElementById('place').textContent, plain = (at([], undefined), rank());
   ok(String(at([{ team: 'MIL', since, left: ex.name }], ledger)) === 'true,true,true' && d.querySelectorAll('#picks .tk').length === ledger.rows.length, 'job open: the picks show on the page of the last one out');
-  ok(/^Jon Horst is no longer in office\. Milwaukee has had no GM since December 22, 2026\.$/.test(d.getElementById('goneNote').textContent) && /no longer in office.*until the team names a GM/.test(d.getElementById('pickGone').textContent), `and it says so in words (${d.getElementById('goneNote').textContent})`);
+  ok(d.getElementById('goneNote').textContent === `Jon Horst is no longer in office. Milwaukee has had no GM since ${new Date(`${since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}.` && /no longer in office.*until the team names a GM/.test(d.getElementById('pickGone').textContent), `and it says so in words (${d.getElementById('goneNote').textContent})`);
   ok(rank() === plain, 'the picks change nothing in the place or the score');
   ok(String(at([], undefined)) === 'false,false,false', 'job filled: the note and the picks are gone from that page');
   ok(String(at([{ team: 'MIL', since: '2027-01-05', left: 'Somebody Else' }], undefined)) === 'false,false,false', 'and a later vacancy at the same team is not that page\'s');
