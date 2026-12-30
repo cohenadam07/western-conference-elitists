@@ -1,0 +1,2022 @@
+{
+ "pick:1990:1:p=maystr01": [
+  {
+   "years": {
+    "1990": [
+     8,
+     30
+    ],
+    "1991": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 7 in 1990, unprotected in 1991",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1990.htm"
+  }
+ ],
+ "pick:1997:1:p=catoke01": [
+  {
+   "years": {
+    "1996": [
+     14,
+     30
+    ],
+    "1997": [
+     7,
+     30
+    ],
+    "1998": [
+     1,
+     30
+    ]
+   },
+   "says": "protected lottery in 1996, top 6 in 1997, unprotected in 1998",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1997.htm"
+  }
+ ],
+ "pick:1997:1:p=thomajo02": [
+  {
+   "years": {
+    "1997": [
+     6,
+     30
+    ]
+   },
+   "says": "protected top 5 in 1997",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1997.htm"
+  }
+ ],
+ "pick:1998:1:p=harprma01": [
+  {
+   "years": {
+    "1998": [
+     14,
+     30
+    ]
+   },
+   "says": "1998 first round pick (lottery protected)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1998.htm"
+  }
+ ],
+ "pick:1998:1:p=drewbr01": [
+  {
+   "years": {
+    "1998": [
+     14,
+     30
+    ]
+   },
+   "says": "1998 first round pick (from Knicks), lottery protected",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1998.htm"
+  }
+ ],
+ "pick:1998:1:p=garripa01": [
+  {
+   "years": {
+    "1998": [
+     11,
+     30
+    ]
+   },
+   "says": "1998 first round pick (protected top 10)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1998.htm"
+  }
+ ],
+ "pick:1999:1:p=poseyja01": [
+  {
+   "years": {
+    "1997": [
+     14,
+     30
+    ],
+    "1998": [
+     11,
+     30
+    ],
+    "1999": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 13 in 1997, top 10 in 1998, unprotected in 1999",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1999.htm"
+  }
+ ],
+ "pick:1999:1:p=lewisqu01": [
+  {
+   "years": {
+    "1999": [
+     16,
+     30
+    ],
+    "2000": [
+     15,
+     30
+    ],
+    "2001": [
+     14,
+     30
+    ],
+    "2002": [
+     3,
+     30
+    ],
+    "2003": [
+     3,
+     30
+    ],
+    "2004": [
+     3,
+     30
+    ],
+    "2005": [
+     3,
+     30
+    ]
+   },
+   "says": "protected top 15 in 1999, top 14 in 2000, top 13 in 2001, top 2 in 2002 and beyond",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1999.htm"
+  }
+ ],
+ "pick:1999:1:p=jonesju01": [
+  {
+   "years": {
+    "1999": [
+     5,
+     30
+    ]
+   },
+   "says": "protected top 4 (at 20-29 Portland could give a later second instead)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1999.htm"
+  }
+ ],
+ "pick:1999:1:p=millean02": [
+  {
+   "years": {
+    "1999": [
+     4,
+     30
+    ],
+    "2000": [
+     1,
+     30
+    ]
+   },
+   "says": "Cavaliers option of 1999 (protected top 3), 2000, 2001",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/1999.htm"
+  }
+ ],
+ "pick:2000:1:p=mihmch01": [
+  {
+   "years": {
+    "2000": [
+     4,
+     30
+    ],
+    "2001": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 3 in 2000; else an unprotected 2001 first",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2000.htm"
+  }
+ ],
+ "pick:2000:1:p=richaqu01": [
+  {
+   "years": {
+    "2000": [
+     14,
+     30
+    ]
+   },
+   "says": "lottery protected",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2000.htm"
+  }
+ ],
+ "pick:2001:1:p=brownke01": [
+  {
+   "years": {
+    "2001": [
+     6,
+     30
+    ],
+    "2002": [
+     4,
+     30
+    ],
+    "2003": [
+     2,
+     30
+    ],
+    "2004": [
+     1,
+     30
+    ]
+   },
+   "says": "top-5 protected in 2001, top-3 in 2002, top-1 in 2003, unprotected in 2004",
+   "source": "protections.json"
+  }
+ ],
+ "pick:2002:1:p=wilcoch01": [
+  {
+   "years": {
+    "2002": [
+     4,
+     30
+    ]
+   },
+   "says": "Clippers receive Atlanta's 2002 first-round pick (top 3 protected)",
+   "source": "https://www.nbadraft.net/2002-traded-picks/",
+   "also": "Pro Sports Transactions says top 4"
+  }
+ ],
+ "pick:2002:1:p=nachbbo01": [
+  {
+   "years": {
+    "2002": [
+     14,
+     30
+    ],
+    "2003": [
+     14,
+     30
+    ],
+    "2004": [
+     14,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     14,
+     30
+    ],
+    "2007": [
+     14,
+     30
+    ],
+    "2008": [
+     14,
+     30
+    ]
+   },
+   "says": "first round pick (lottery protected 2000-08)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2002.htm",
+   "also": "https://www.nbadraft.net/2002-traded-picks/"
+  }
+ ],
+ "pick:2002:1:p=rushka01": [
+  {
+   "years": {
+    "2001": [
+     14,
+     30
+    ],
+    "2002": [
+     14,
+     30
+    ]
+   },
+   "says": "first round pick (lottery protected)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2002.htm",
+   "also": "https://www.nbadraft.net/2002-traded-picks/"
+  }
+ ],
+ "pick:2002:1:p=jacobca01": [
+  {
+   "years": {
+    "2002": [
+     9,
+     30
+    ],
+    "2003": [
+     6,
+     30
+    ],
+    "2004": [
+     6,
+     30
+    ],
+    "2005": [
+     6,
+     30
+    ],
+    "2006": [
+     6,
+     30
+    ],
+    "2007": [
+     6,
+     30
+    ]
+   },
+   "says": "top 8 protected in 2002, top 5 protected in 2003-07",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2002.htm"
+  }
+ ],
+ "pick:2003:1:p=milicda01": [
+  {
+   "years": {
+    "2003": [
+     2,
+     30
+    ],
+    "2004": [
+     1,
+     30
+    ]
+   },
+   "says": "Detroit receives Memphis' first-round pick in 2003 (top 1 protected), or 2004 (no protection)",
+   "source": "https://www.nbadraft.net/2003-traded-picks/",
+   "also": "1998 to 2003, Memphis to choose the year"
+  }
+ ],
+ "pick:2003:1:p=fordtj01": [
+  {
+   "years": {
+    "2003": [
+     4,
+     30
+    ],
+    "2004": [
+     4,
+     30
+    ],
+    "2005": [
+     4,
+     30
+    ],
+    "2006": [
+     4,
+     30
+    ],
+    "2007": [
+     1,
+     30
+    ]
+   },
+   "says": "top 3 protected thru 2006",
+   "source": "https://www.nbadraft.net/2003-traded-picks/"
+  }
+ ],
+ "pick:2003:1:p=jonesda02": [
+  {
+   "years": {
+    "2003": [
+     14,
+     30
+    ],
+    "2004": [
+     14,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     14,
+     30
+    ],
+    "2007": [
+     14,
+     30
+    ]
+   },
+   "says": "lottery protected 2003-07",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2003.htm",
+   "also": "https://www.nbadraft.net/2003-traded-picks/"
+  }
+ ],
+ "pick:2003:1:p=diawbo01": [
+  {
+   "years": {
+    "2002": [
+     19,
+     30
+    ],
+    "2003": [
+     16,
+     30
+    ],
+    "2004": [
+     14,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     14,
+     30
+    ],
+    "2007": [
+     1,
+     30
+    ]
+   },
+   "says": "2003 first-round pick (top 15 protected) (2004-2006 top 13 protected, 2007 unprotected)",
+   "source": "https://www.nbadraft.net/2003-traded-picks/",
+   "also": "Pro Sports Transactions: top-18 protected at first"
+  }
+ ],
+ "pick:2003:1:p=perkike01": [
+  {
+   "years": {
+    "2003": [
+     14,
+     30
+    ],
+    "2004": [
+     14,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     14,
+     30
+    ]
+   },
+   "says": "2003 Sacramento first-round pick, lottery protected indefinitely",
+   "source": "https://www.nbadraft.net/2003-traded-picks/"
+  }
+ ],
+ "pick:2004:1:p=smithjo03": [
+  {
+   "years": {
+    "2004": [
+     16,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     14,
+     30
+    ],
+    "2007": [
+     14,
+     30
+    ],
+    "2008": [
+     14,
+     30
+    ]
+   },
+   "says": "2004 top 15 protected, 2005-indefinite top 13 protected",
+   "source": "https://www.nbadraft.net/2004-traded-picks/"
+  }
+ ],
+ "pick:2004:1:p=moniase01": [
+  {
+   "years": {
+    "2004": [
+     4,
+     30
+    ],
+    "2005": [
+     2,
+     30
+    ]
+   },
+   "says": "top-3 protected (else Memphis 2005 first unless No. 1)",
+   "source": "protections.json"
+  }
+ ],
+ "pick:2005:1:p=mayse01": [
+  {
+   "years": {
+    "1998": [
+     14,
+     30
+    ],
+    "1999": [
+     14,
+     30
+    ],
+    "2000": [
+     14,
+     30
+    ],
+    "2001": [
+     14,
+     30
+    ],
+    "2002": [
+     14,
+     30
+    ],
+    "2003": [
+     14,
+     30
+    ],
+    "2004": [
+     14,
+     30
+    ],
+    "2005": [
+     14,
+     30
+    ]
+   },
+   "says": "originally lottery protected",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm",
+   "also": "https://www.nbadraft.net/2005-traded-picks/"
+  },
+  {
+   "years": {
+    "2005": [
+     1,
+     30
+    ]
+   },
+   "says": "Cleveland was forced to remove all restrictions on the 05 pick",
+   "source": "https://www.nbadraft.net/2005-traded-picks/",
+   "from": "2004-06-22"
+  }
+ ],
+ "pick:2005:1:p=grahajo01": [
+  {
+   "years": {
+    "2005": [
+     9,
+     30
+    ],
+    "2006": [
+     6,
+     30
+    ],
+    "2007": [
+     1,
+     30
+    ]
+   },
+   "says": "Protected through No. 8 in 2005, No. 5 in 2006 and unprotected in 2007",
+   "source": "https://www.nbadraft.net/2005-traded-picks/",
+   "also": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm"
+  }
+ ],
+ "pick:2005:1:p=hodgeju01": [
+  {
+   "years": {
+    "2005": [
+     14,
+     30
+    ],
+    "2006": [
+     4,
+     30
+    ],
+    "2007": [
+     1,
+     30
+    ]
+   },
+   "says": "2005 top 13 protected, 2006 top 3 protected, 2007 no protection",
+   "source": "https://www.nbadraft.net/2005-traded-picks/",
+   "also": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm"
+  }
+ ],
+ "pick:2005:1:p=robinna01": [
+  {
+   "years": {
+    "2005": [
+     4,
+     30
+    ],
+    "2006": [
+     2,
+     30
+    ],
+    "2007": [
+     1,
+     30
+    ]
+   },
+   "says": "Protected through No. 3 in the 2005 NBA Draft, through No. 1 in 2006 and is unconditional after",
+   "source": "https://www.nbadraft.net/2005-traded-picks/",
+   "also": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm"
+  }
+ ],
+ "pick:2005:1:p=leeda02": [
+  {
+   "years": {
+    "2004": [
+     26,
+     30
+    ],
+    "2005": [
+     22,
+     30
+    ],
+    "2006": [
+     22,
+     30
+    ],
+    "2007": [
+     22,
+     30
+    ],
+    "2008": [
+     22,
+     30
+    ],
+    "2009": [
+     22,
+     30
+    ]
+   },
+   "says": "protected top 25 in 2004, top 21 in 2005-2009",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm"
+  }
+ ],
+ "pick:2006:1:p=simmoce01": [
+  {
+   "years": {
+    "2006": [
+     1,
+     30
+    ]
+   },
+   "says": "NO/Okla City receives Milwaukee's 2006 first round pick. (unprotected)",
+   "source": "https://www.nbadraft.net/2006-traded-picks/"
+  }
+ ],
+ "pick:2006:1:p=aldrila01": [
+  {
+   "years": {
+    "2006": [
+     1,
+     25
+    ]
+   },
+   "says": "2006 first round pick (no protection), unless it is pick 26-30 in which case it goes to Utah",
+   "source": "https://www.nbadraft.net/2006-traded-picks/"
+  }
+ ],
+ "pick:2006:1:p=willima03": [
+  {
+   "years": {
+    "2006": [
+     1,
+     30
+    ]
+   },
+   "says": "2006 (unprotected) LA Clippers first-round pick",
+   "source": "https://www.nbadraft.net/2006-traded-picks/"
+  }
+ ],
+ "pick:2006:1:p=collima01": [
+  {
+   "years": {
+    "2006": [
+     11,
+     30
+    ]
+   },
+   "says": "San Antonio's 2006 first round pick (top 10 protected)",
+   "source": "https://www.nbadraft.net/2006-traded-picks/"
+  }
+ ],
+ "pick:2006:1:p=freeljo01": [
+  {
+   "years": {
+    "2006": [
+     15,
+     30
+    ],
+    "2007": [
+     15,
+     30
+    ],
+    "2008": [
+     15,
+     30
+    ],
+    "2009": [
+     15,
+     30
+    ],
+    "2010": [
+     15,
+     30
+    ]
+   },
+   "says": "lottery protected 2006-10",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2005.htm",
+   "also": "https://www.nbadraft.net/2006-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=lawac01": [
+  {
+   "years": {
+    "2007": [
+     11,
+     30
+    ],
+    "2008": [
+     9,
+     30
+    ],
+    "2009": [
+     6,
+     30
+    ],
+    "2010": [
+     1,
+     30
+    ]
+   },
+   "says": "Top 10 protected in 2007, top 8 in 2008, top 5 in 2009, and unprotected in 2010",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=stuckro01": [
+  {
+   "years": {
+    "2007": [
+     6,
+     30
+    ],
+    "2008": [
+     1,
+     30
+    ]
+   },
+   "says": "Top 5 protected in 2007, unprotected after",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=cookda02": [
+  {
+   "years": {
+    "2007": [
+     2,
+     30
+    ]
+   },
+   "says": "Denver's 2007 first round pick. Top 1 protected in 2007",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=dudleja01": [
+  {
+   "years": {
+    "2007": [
+     16,
+     30
+    ],
+    "2008": [
+     15,
+     30
+    ],
+    "2009": [
+     1,
+     30
+    ]
+   },
+   "says": "Top 15 protected in 2007, lottery (top 14) protected in 2008. Unprotected in 2009",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=fernaru01": [
+  {
+   "years": {
+    "2007": [
+     11,
+     30
+    ],
+    "2008": [
+     11,
+     30
+    ],
+    "2009": [
+     11,
+     30
+    ],
+    "2010": [
+     11,
+     30
+    ],
+    "2011": [
+     1,
+     30
+    ]
+   },
+   "says": "top 10 protected through 2010 and unprotected after",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2007:1:p=koponpe01": [
+  {
+   "years": {
+    "2007": [
+     8,
+     30
+    ],
+    "2008": [
+     6,
+     30
+    ],
+    "2009": [
+     1,
+     30
+    ]
+   },
+   "says": "Top 7 protected in 2007, top 5 protected in 2008, and unprotected in 2009",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2008:1:p=lopezro01": [
+  {
+   "years": {
+    "2006": [
+     15,
+     30
+    ],
+    "2007": [
+     4,
+     30
+    ],
+    "2008": [
+     1,
+     30
+    ]
+   },
+   "says": "lottery protected in 2006, top 3 protected in 2007",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2008.htm"
+  }
+ ],
+ "pick:2008:1:p=anderry01": [
+  {
+   "years": {
+    "2008": [
+     15,
+     30
+    ]
+   },
+   "says": "2008 first round pick, lottery protected",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2008.htm"
+  }
+ ],
+ "pick:2008:1:p=greendo01": [
+  {
+   "years": {
+    "2008": [
+     4,
+     30
+    ],
+    "2009": [
+     4,
+     30
+    ],
+    "2010": [
+     4,
+     30
+    ],
+    "2011": [
+     4,
+     30
+    ],
+    "2012": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 3 2008-11, unprotected in 2012",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2008.htm"
+  }
+ ],
+ "pick:2009:1:p=flynnjo01": [
+  {
+   "years": {
+    "2009": [
+     4,
+     30
+    ]
+   },
+   "says": "Minnesota's 2009 first-round pick. Top 3 protected",
+   "source": "https://www.nbadraft.net/2007-traded-picks/"
+  },
+  {
+   "years": {
+    "2009": [
+     4,
+     30
+    ],
+    "2010": [
+     3,
+     30
+    ],
+    "2011": [
+     3,
+     30
+    ],
+    "2012": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 3 in 2009, top 2 in 2010, top 2 in 2011, unprotected in 2012",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2009.htm",
+   "from": "2007-07-31",
+   "also": "https://www.nbadraft.net/2009-outstanding-trades/"
+  }
+ ],
+ "pick:2009:1:p=ellinwa01": [
+  {
+   "years": {
+    "2009": [
+     4,
+     30
+    ]
+   },
+   "says": "Boston's 2009 first round pick (top 3 protected)",
+   "source": "https://www.nbadraft.net/2009-outstanding-trades/"
+  }
+ ],
+ "pick:2009:1:p=lawsoty01": [
+  {
+   "years": {
+    "2008": [
+     15,
+     30
+    ],
+    "2009": [
+     11,
+     30
+    ],
+    "2010": [
+     7,
+     30
+    ],
+    "2011": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2008, top 10 in 2009, top 6 in 2010, unprotected in 2011",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2009.htm",
+   "also": "https://www.nbadraft.net/2009-outstanding-trades/"
+  }
+ ],
+ "pick:2009:1:p=casspom01": [
+  {
+   "years": {
+    "2009": [
+     15,
+     30
+    ],
+    "2010": [
+     15,
+     30
+    ],
+    "2011": [
+     11,
+     30
+    ],
+    "2012": [
+     11,
+     30
+    ],
+    "2013": [
+     6,
+     30
+    ],
+    "2014": [
+     4,
+     30
+    ],
+    "2015": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2009-10, top 10 in 2011-12, top 5 in 2013, top 3 in 2014, unprotected in 2015",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2009.htm"
+  }
+ ],
+ "pick:2009:1:p=beaubro01": [
+  {
+   "years": {
+    "2009": [
+     16,
+     30
+    ],
+    "2010": [
+     11,
+     30
+    ],
+    "2011": [
+     6,
+     30
+    ],
+    "2012": [
+     4,
+     30
+    ],
+    "2013": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 15 in 2009, top 10 in [2010], top 5 in 2011, top 3 in 2012, unprotected in 2013",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2009.htm"
+  }
+ ],
+ "pick:2009:1:p=gibsota01": [
+  {
+   "years": {
+    "2009": [
+     21,
+     30
+    ],
+    "2010": [
+     16,
+     30
+    ],
+    "2011": [
+     11,
+     30
+    ],
+    "2012": [
+     6,
+     30
+    ],
+    "2013": [
+     4,
+     30
+    ],
+    "2014": [
+     2,
+     30
+    ],
+    "2015": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 20 in 2009, top 15 in 2010, top 10 in 2011, top 5 in 2012, top 3 in 2013, top 1 in 2014, unprotected in 2015",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2009.htm"
+  }
+ ],
+ "pick:2010:1:p=haywago01": [
+  {
+   "years": {
+    "2006": [
+     26,
+     30
+    ],
+    "2007": [
+     25,
+     30
+    ],
+    "2008": [
+     24,
+     30
+    ],
+    "2009": [
+     23,
+     30
+    ],
+    "2010": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 25 in 2006, top 24 in 2007, top 23 in 2008, top 22 in 2009, unprotected in 2010",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm",
+   "also": "https://www.nbadraft.net/2007-traded-picks/"
+  }
+ ],
+ "pick:2010:1:p=henryxa01": [
+  {
+   "years": {
+    "2008": [
+     20,
+     30
+    ],
+    "2009": [
+     17,
+     30
+    ],
+    "2010": [
+     15,
+     30
+    ],
+    "2011": [
+     15,
+     30
+    ],
+    "2012": [
+     15,
+     30
+    ],
+    "2013": [
+     13,
+     30
+    ]
+   },
+   "says": "top 19 in 2008, top 16 in 2009, top 14 in 2010-12, top 12 in 2013, else 2014 second round pick",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm",
+   "else_seconds": 1
+  }
+ ],
+ "pick:2010:1:p=babbilu01": [
+  {
+   "years": {
+    "2009": [
+     15,
+     30
+    ],
+    "2010": [
+     13,
+     30
+    ],
+    "2011": [
+     11,
+     30
+    ],
+    "2012": [
+     9,
+     30
+    ],
+    "2013": [
+     4,
+     30
+    ],
+    "2014": [
+     1,
+     30
+    ]
+   },
+   "says": "protected lottery in 2009, top 12 in 2010, top 10 in 2011, top 8 in 2012, top 3 in 2013, unprotected in 2014",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm"
+  }
+ ],
+ "pick:2010:1:p=booketr01": [
+  {
+   "years": {
+    "2009": [
+     23,
+     30
+    ],
+    "2010": [
+     18,
+     30
+    ],
+    "2011": [
+     16,
+     30
+    ],
+    "2012": [
+     17,
+     30
+    ],
+    "2013": [
+     17,
+     30
+    ]
+   },
+   "says": "protected top 22 in 2009, top 17 in 2010, top 15 in 2011, top 16 in 2012, top 16 in 2013",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm",
+   "else_seconds": 1,
+   "also": "https://www.nbadraft.net/2009-outstanding-trades/"
+  }
+ ],
+ "pick:2010:1:p=jonesdo02": [
+  {
+   "years": {
+    "2010": [
+     15,
+     30
+    ],
+    "2011": [
+     15,
+     30
+    ],
+    "2012": [
+     11,
+     30
+    ],
+    "2013": [
+     11,
+     30
+    ],
+    "2014": [
+     11,
+     30
+    ],
+    "2015": [
+     11,
+     30
+    ],
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2010-11, top 10 in 2012-15, unprotected in 2016",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm"
+  }
+ ],
+ "pick:2010:1:p=vasqugr01": [
+  {
+   "years": {
+    "2010": [
+     7,
+     30
+    ]
+   },
+   "says": "2010 first round pick (protected top 6)",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2010.htm"
+  }
+ ],
+ "pick:2011:1:p=valanjo01": [
+  {
+   "years": {
+    "2010": [
+     15,
+     30
+    ],
+    "2011": [
+     15,
+     30
+    ],
+    "2012": [
+     15,
+     30
+    ],
+    "2013": [
+     15,
+     30
+    ],
+    "2014": [
+     15,
+     30
+    ],
+    "2015": [
+     15,
+     30
+    ]
+   },
+   "says": "originally lottery protected 2010-15",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2011.htm"
+  }
+ ],
+ "pick:2011:1:p=harrito02": [
+  {
+   "years": {
+    "2011": [
+     8,
+     30
+    ],
+    "2012": [
+     9,
+     30
+    ],
+    "2013": [
+     9,
+     30
+    ],
+    "2014": [
+     9,
+     30
+    ]
+   },
+   "says": "protected top 7 in 2011, top 8 in 2012-14, else 2015 second round pick, 2016 second round pick",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2011.htm",
+   "else_seconds": 2
+  }
+ ],
+ "pick:2011:1:p=motiedo01": [
+  {
+   "years": {
+    "2011": [
+     15,
+     30
+    ],
+    "2012": [
+     13,
+     30
+    ],
+    "2013": [
+     11,
+     30
+    ],
+    "2014": [
+     10,
+     30
+    ],
+    "2015": [
+     10,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2011, top 12 in 2012, top 10 in 2013, top 9 in 2014-15, cash thereafter",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2011.htm"
+  }
+ ],
+ "pick:2011:1:p=johnsja02": [
+  {
+   "years": {
+    "2011": [
+     19,
+     30
+    ],
+    "2012": [
+     19,
+     30
+    ],
+    "2013": [
+     19,
+     30
+    ],
+    "2014": [
+     19,
+     30
+    ],
+    "2015": [
+     19,
+     30
+    ],
+    "2016": [
+     19,
+     30
+    ],
+    "2017": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 18 in 2011-16, unprotected in 2017",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2011.htm"
+  }
+ ],
+ "pick:2011:1:p=coleno01": [
+  {
+   "years": {
+    "2011": [
+     15,
+     30
+    ]
+   },
+   "says": "lottery protected in 2011, else cash",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2011.htm"
+  }
+ ],
+ "pick:2012:1:p=lillada01": [
+  {
+   "years": {
+    "2012": [
+     4,
+     30
+    ]
+   },
+   "says": "2012 first round pick, protected top 3",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm"
+  }
+ ],
+ "pick:2012:1:p=riverau01": [
+  {
+   "years": {
+    "2007": [
+     11,
+     30
+    ],
+    "2008": [
+     11,
+     30
+    ],
+    "2009": [
+     11,
+     30
+    ],
+    "2010": [
+     11,
+     30
+    ],
+    "2011": [
+     11,
+     30
+    ],
+    "2012": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 10 through 2011, unprotected in 2012",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm",
+   "also": "https://www.nbadraft.net/2009-outstanding-trades/"
+  }
+ ],
+ "pick:2012:1:p=whitero03": [
+  {
+   "years": {
+    "2012": [
+     6,
+     30
+    ],
+    "2013": [
+     6,
+     30
+    ],
+    "2014": [
+     6,
+     30
+    ],
+    "2015": [
+     6,
+     30
+    ]
+   },
+   "says": "protected top 5 in 2012-15, else 2015 and 2016 second round picks",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm",
+   "else_seconds": 2
+  }
+ ],
+ "pick:2012:1:p=melofa01": [
+  {
+   "years": {
+    "2012": [
+     11,
+     30
+    ],
+    "2013": [
+     11,
+     30
+    ],
+    "2014": [
+     11,
+     30
+    ],
+    "2015": [
+     11,
+     30
+    ],
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 10 in 2012-15, unprotected in 2016",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm"
+  }
+ ],
+ "pick:2012:1:p=cunnija01": [
+  {
+   "years": {
+    "2012": [
+     15,
+     30
+    ],
+    "2014": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2012, else 2014",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm"
+  }
+ ],
+ "pick:2012:1:p=ezelife01": [
+  {
+   "years": {
+    "2012": [
+     15,
+     30
+    ],
+    "2013": [
+     15,
+     30
+    ],
+    "2014": [
+     15,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2012-14",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2012.htm"
+  }
+ ],
+ "pick:2013:1:p=adamsst01": [
+  {
+   "years": {
+    "2013": [
+     4,
+     14
+    ],
+    "2014": [
+     3,
+     14
+    ],
+    "2015": [
+     3,
+     14
+    ],
+    "2016": [
+     2,
+     14
+    ],
+    "2017": [
+     2,
+     14
+    ],
+    "2018": [
+     1,
+     30
+    ]
+   },
+   "says": "top 3 and #15-30 in 2013; top 2 and #15-30 in 2014-15; top 1 and #15-30 in 2016-17; unprotected in 2018",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2013.htm"
+  }
+ ],
+ "pick:2013:1:p=larkish01": [
+  {
+   "years": {
+    "2012": [
+     15,
+     30
+    ],
+    "2013": [
+     15,
+     30
+    ],
+    "2014": [
+     15,
+     30
+    ],
+    "2015": [
+     15,
+     30
+    ],
+    "2016": [
+     15,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2012-16, else 2017 second round pick and cash",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2013.htm",
+   "else_seconds": 1
+  }
+ ],
+ "pick:2013:1:p=dienggo01": [
+  {
+   "years": {
+    "2012": [
+     8,
+     30
+    ],
+    "2013": [
+     8,
+     30
+    ],
+    "2014": [
+     7,
+     30
+    ]
+   },
+   "says": "protected top 7 in 2012-13, top 6 in 2014, else 2014 and 2016 second round picks",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2013.htm",
+   "from": "2009-09-29",
+   "else_seconds": 2
+  }
+ ],
+ "pick:2013:1:p=roberan03": [
+  {
+   "years": {
+    "2013": [
+     15,
+     30
+    ],
+    "2014": [
+     15,
+     30
+    ],
+    "2015": [
+     15,
+     30
+    ],
+    "2016": [
+     15,
+     30
+    ]
+   },
+   "says": "lottery-protected in 2013-16, else 2016 second round pick",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2013.htm",
+   "else_seconds": 1
+  }
+ ],
+ "pick:2013:1:p=nedovne01": [
+  {
+   "years": {
+    "2013": [
+     11,
+     30
+    ],
+    "2014": [
+     11,
+     30
+    ],
+    "2015": [
+     1,
+     30
+    ]
+   },
+   "says": "Heat 2013 first round pick, protected top 10 in 2013-14, unprotected in 2015",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2013.htm"
+  }
+ ],
+ "pick:2014:1:p=vonleno01": [
+  {
+   "years": {
+    "2013": [
+     15,
+     30
+    ],
+    "2014": [
+     9,
+     30
+    ],
+    "2015": [
+     2,
+     30
+    ],
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2013, top 8 in 2014, top 1 in 2015, unprotected in 2016",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2014:1:p=paytoel01": [
+  {
+   "years": {
+    "2014": [
+     6,
+     30
+    ],
+    "2015": [
+     6,
+     30
+    ],
+    "2016": [
+     6,
+     30
+    ],
+    "2017": [
+     6,
+     30
+    ],
+    "2018": [
+     6,
+     30
+    ],
+    "2019": [
+     6,
+     30
+    ]
+   },
+   "says": "protected top 5 in 2014-19, else 2019 second round pick, 2020 second round pick",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm",
+   "else_seconds": 2
+  }
+ ],
+ "pick:2014:1:p=nurkiju01": [
+  {
+   "years": {
+    "2012": [
+     15,
+     30
+    ],
+    "2013": [
+     13,
+     30
+    ],
+    "2014": [
+     11,
+     30
+    ],
+    "2015": [
+     9,
+     30
+    ],
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2012, top 12 in 2013, top 10 in 2014, top 8 in 2015, unprotected in 2016",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2014:1:p=ennisty01": [
+  {
+   "years": {
+    "2014": [
+     13,
+     30
+    ],
+    "2015": [
+     11,
+     30
+    ],
+    "2016": [
+     11,
+     30
+    ],
+    "2017": [
+     11,
+     30
+    ],
+    "2018": [
+     11,
+     30
+    ],
+    "2019": [
+     11,
+     30
+    ],
+    "2020": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 12 in 2014, top 10 in 2015-19, unprotected in 2020",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2014:1:p=mcgarmi01": [
+  {
+   "years": {
+    "2012": [
+     21,
+     30
+    ],
+    "2013": [
+     21,
+     30
+    ],
+    "2014": [
+     21,
+     30
+    ],
+    "2015": [
+     21,
+     30
+    ],
+    "2016": [
+     21,
+     30
+    ],
+    "2017": [
+     21,
+     30
+    ],
+    "2018": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 20 in 2012-17, unprotected in 2018",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2014:1:p=napiesh01": [
+  {
+   "years": {
+    "2013": [
+     13,
+     30
+    ],
+    "2014": [
+     13,
+     30
+    ],
+    "2015": [
+     13,
+     30
+    ],
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 12 in 2013-15, unprotected in 2016",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2014:1:p=bogdabo01": [
+  {
+   "years": {
+    "2014": [
+     15,
+     30
+    ],
+    "2015": [
+     15,
+     30
+    ],
+    "2016": [
+     15,
+     30
+    ],
+    "2017": [
+     15,
+     30
+    ],
+    "2018": [
+     15,
+     30
+    ],
+    "2019": [
+     15,
+     30
+    ],
+    "2020": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2014-19, unprotected in 2020",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2014.htm"
+  }
+ ],
+ "pick:2015:1:p=dekkesa01": [
+  {
+   "years": {
+    "2015": [
+     4,
+     19
+    ],
+    "2016": [
+     4,
+     19
+    ],
+    "2017": [
+     4,
+     19
+    ],
+    "2018": [
+     4,
+     19
+    ],
+    "2019": [
+     4,
+     24
+    ],
+    "2020": [
+     4,
+     24
+    ]
+   },
+   "says": "protected top 3 and 20-30 in 2015-18, top 3 and 25-30 in 2019-20, else 2020 second round pick and 2021 second round pick",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2015.htm",
+   "else_seconds": 2
+  }
+ ],
+ "pick:2015:1:p=nancela02": [
+  {
+   "years": {
+    "2015": [
+     15,
+     30
+    ],
+    "2016": [
+     11,
+     30
+    ],
+    "2017": [
+     11,
+     30
+    ],
+    "2018": [
+     6,
+     30
+    ],
+    "2019": [
+     6,
+     30
+    ],
+    "2020": [
+     4,
+     30
+    ],
+    "2021": [
+     1,
+     30
+    ]
+   },
+   "says": "protected top 14 in 2015, top 10 in 2016-17, top 5 in 2018-19, top 3 in 2020, unprotected in 2021",
+   "source": "https://www.prosportstransactions.com/basketball/DraftTrades/Years/2015.htm"
+  }
+ ],
+ "pick:2016:1:p=brownja02": [
+  {
+   "years": {
+    "2016": [
+     1,
+     30
+    ]
+   },
+   "says": "Nets to Celtics (unprotected)",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=labissk01": [
+  {
+   "years": {
+    "2016": [
+     11,
+     30
+    ]
+   },
+   "says": "Cavaliers to Suns (top-10 protected)",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=yabusgu01": [
+  {
+   "years": {
+    "2016": [
+     8,
+     30
+    ]
+   },
+   "says": "Mavericks to Celtics (top-7 protected)",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=hernaju01": [
+  {
+   "years": {
+    "2016": [
+     15,
+     30
+    ]
+   },
+   "says": "Rockets to Nuggets (top-14 protected)",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=beaslma01": [
+  {
+   "years": {
+    "2016": [
+     15,
+     30
+    ]
+   },
+   "says": "Trail Blazers to Nuggets (top-14 protected)",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=luwawti01": [
+  {
+   "years": {
+    "2016": [
+     11,
+     30
+    ]
+   },
+   "says": "Philadelphia gets Miami's pick if it falls outside the top 10",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=korkmfu01": [
+  {
+   "years": {
+    "2016": [
+     16,
+     30
+    ]
+   },
+   "says": "Philadelphia gets [Oklahoma City's] pick if it falls outside the top 15",
+   "source": "https://www.hoopsrumors.com/2015/08/likelihood-each-traded-2016-first-round-pick-changes-hands.html"
+  }
+ ],
+ "pick:2016:1:p=papagge01": [
+  {
+   "years": {
+    "2016": [
+     10,
+     30
+    ]
+   },
+   "says": "top-nine protected",
+   "source": "https://www.cbssports.com/nba/news/heres-every-trade-that-has-and-could-affect-the-2016-nba-draft/"
+  }
+ ]
+}

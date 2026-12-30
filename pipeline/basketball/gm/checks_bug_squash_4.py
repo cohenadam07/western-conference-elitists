@@ -178,13 +178,13 @@ spells = [(p['name'], s) for p in idx['people'] for s in p['spells']]
 key = lambda n, r: (n, r['team'], r['start'])
 un = idx.get('unranked') or []
 listed = {key(r['name'], r) for r in un}
-boards = {b: {key(r['name'], r) for r in idx['boards'][b]} for b in ('all', 'active', 'at_time')}
+boards = {b: {key(r['name'], r) for r in idx['boards'][b]} for b in ('all', 'active')}
 wrong = [n for n, c in cards if c['ranked'] != (c['seasons'] > 0.001 or c['n_decisions'] > 0)]
 check('B38 ranked exactly when in charge for a game or a move', not wrong, wrong[:5])
 wrong = [n for n, c in cards if c['short'] != (c['seasons_counted'] < 2)]
 check('B38 every job under two finished seasons is labelled short', not wrong and any(c['short'] for _, c in cards), wrong[:5])
 want = {key(n, s) for n, s in spells if s['ranked']}
-check('B38 every ranked job is on the full boards, every other listed apart', boards['all'] == boards['at_time'] == want and listed == {key(n, s) for n, s in spells} - want
+check('B38 every ranked job is on the full boards, every other listed apart', boards['all'] == want and listed == {key(n, s) for n, s in spells} - want
       and all(r['rank_note'] == 'no games or moves while in charge' for r in un), f"{len(want)} ranked, {len(un)} apart")
 now = {key(n, s) for n, s in spells if s['active']}
 check('B38 every GM in office is ranked', boards['active'] == now, sorted(now ^ boards['active'])[:5])
@@ -285,10 +285,52 @@ check('R08 no day split between a head whose exit was announced and the successo
       f"{len(moved)} handovers to the successor; still split: {split[:4]}")
 # Reply 08: "not retained" is a firing, flagged with what the source says
 nr = {d['coach_id']: d for d in dec if d['type'] == 'coach firing' and (d.get('coach_id'), d['date']) in (('brooksc01c', '2021-06-16'), ('silasst01c', '2023-04-10'))}
-check('R08 "not retained" graded as a firing, flagged as the source says (Brooks 2021, Silas 2023)',
+check('R08 "not retained" listed as a firing, flagged as the source says (Brooks 2021, Silas 2023)',
       set(nr) == {'brooksc01c', 'silasst01c'} and 'contract not renewed' in nr['brooksc01c']['low_confidence']
-      and 'option declined' in nr['silasst01c']['low_confidence'] and all(d['at_time'] is not None for d in nr.values()),
-      '; '.join(f"{k} {d['date']} {d['low_confidence']} at the time {d['at_time']}" for k, d in nr.items()) or 'missing')
+      and 'option declined' in nr['silasst01c']['low_confidence'] and all(d['turned_out'] is None and d['turned_out_note'] for d in nr.values()),
+      '; '.join(f"{k} {d['date']} {d['low_confidence']} {d.get('turned_out_note')}" for k, d in nr.items()) or 'missing')
+
+# B549: summer handovers dated from the press. Hand-checked: who made the move, and moves made while nobody had the job
+def who(kind, team, day, has):
+    d = [d for d in dec if d['type'] in kind and d['team'] == team and d['agreed'] == day and has(d)]
+    return [p['person'] for p in d[0]['credit']['people']] if len(d) == 1 else f'{len(d)} moves'
+
+
+DRAFTED, DEALT = ('draft',), ('trade', 'sign-and-trade')
+hand = [('Chris Paul, New Orleans 2005', DRAFTED, 'NOP', '2005-06-28', lambda d: d['player'] == 'Chris Paul', ['Allan Bristow']),
+        ('Karl-Anthony Towns, Minnesota 2015', DRAFTED, 'MIN', '2015-06-25', lambda d: d['player'] == 'Karl-Anthony Towns', ['Flip Saunders']),
+        ('Andrei Kirilenko, Utah 1999', DRAFTED, 'UTA', '1999-06-30', lambda d: d['player'] == 'Andrei Kirilenko', ['Scott Layden']),
+        ('Kwame Brown, Washington 2001', DRAFTED, 'WAS', '2001-06-27', lambda d: d['player'] == 'Kwame Brown', ['Michael Jordan']),
+        ('Mark Jackson, New York 1987', DRAFTED, 'NYK', '1987-06-22', lambda d: d['player'] == 'Mark Jackson', [])]
+off = [f'{n}: {got}, not {want}' for n, k, t, day, has, want in hand for got in [who(k, t, day, has)] if got != want]
+check('B549 five summer moves go to the head of that day (or nobody)', not off, '; '.join(off))
+
+# B550: a pick is the team's it was made for. Read here from the transactions alone: a drafted man traded within the summer, by the days between
+import datetime as _dt          # noqa: E402
+import facts                    # noqa: E402
+moves = {}
+for e in load(os.path.join(OUT, 'ledger_events.json')):
+    if e['kind'] in ('trade', 'sale') and e['asset'].startswith('player:'):
+        moves.setdefault(e['asset'][7:], []).append(e)
+days = lambda a, b: (_dt.date.fromisoformat(b) - _dt.date.fromisoformat(a)).days
+late = []
+for d in dec:
+    if d['type'] == 'draft':
+        for e in moves.get(d['player_br'], []):
+            if 25 < days(d['date'], e['date']) < 100 and e['to'] == d['team'] and not facts.RIGHTS_DEALS.get(('player:' + d['player_br'], e['date'], e['from']), (False,))[0]:
+                late.append(f"{d['player']} {d['date'][:4]} {d['team']}, traded there {e['date']}")
+check('B550 no pick is credited to a team that traded for him weeks later', not late, '; '.join(late[:5]))
+picks = {(d['date'][:4], d['slot']): d for d in dec if d['type'] == 'draft'}
+want = {('2014', 1): 'CLE', ('1999', 2): 'MEM', ('1982', 3): 'UTA', ('2004', 30): 'ORL', ('2023', 52): 'PHO', ('2022', 22): 'MIN', ('2019', 4): 'ATL', ('2021', 51): 'LAC',
+        ('1996', 13): 'LAL', ('1999', 5): 'IND', ('2020', 34): 'OKC', ('2008', 45): 'PHO', ('2020', 30): 'MEM'}
+off = [f"{y} No. {n} {picks[(y, n)]['player']}: {picks[(y, n)]['team']}, not {t}" for (y, n), t in want.items() if picks[(y, n)]['team'] != t]
+check('B550 thirteen picks by hand, late trades and draft-night deals', not off, '; '.join(off))
+# what he became moves with the later trade: Utah gave up the player Dominique Wilkins became, not the No. 3 slot
+nique = [d for d in dec if d['type'] == 'trade' and d['agreed'] == '1982-09-02' and d['team'] in ('UTA', 'ATL') and 'player:wilkido01' in d['in'] + d['out']]
+g = {d['team']: d['turned_out'] for d in nique}
+check('B550 the later trade carries what he became (Wilkins, 1982)', len(g) == 2 and g['ATL'] > 1000 > 0 > g['UTA'], str(g))
+# B551: one person, one spelling
+check('B551 no second Pete D\'Alessandro', not [t for t in ten if 'llesandro' in t['person']], '')
 
 print(f'\n{len(FAIL)} failed' if FAIL else '\nall passed')
 if FAIL and '--detail' in sys.argv:

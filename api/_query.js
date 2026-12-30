@@ -38,6 +38,7 @@ import * as nflMod from './_football.js'
 import { parsePosition as nflPosition } from './_football-lists.js'
 import { RANGE_NOTE, rangeOf, rangeText, AGE_RULE, extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
 import { salariesOf } from './_contract.js'
+import { meaningOf, valuesOf } from './_value.js'
 
 export const MAX_SEASONS = 10
 const LOAD_AT_ONCE = 4 // season files fetched in parallel
@@ -77,6 +78,14 @@ const nba = {
     min: { label: 'Minutes played', get: (r) => (miss(r.min) ? null : +r.min) },
     salary: { label: 'Salary that season, $ (cap hits, dead money left out; 1984-85 on, verification on the Contract tab)', get: (r) => r._salary ?? null },
     cap_share: { label: 'Salary as % of that season\'s cap', get: (r) => r._capShare ?? null },
+    // the Value tab's estimates (api/_value.js): read only when a question names one, and their meaning goes in the notes
+    worth: { label: 'Worth, $: what his play would cost at the going price of a point, a model\'s estimate (2005-06 on)', get: (r) => (r._value ? r._value.worth ?? null : null), money: 'worth' },
+    worth_minus_pay: { label: 'Worth minus salary, $ (2005-06 on)', get: (r) => (r._value ? r._value.surplus ?? null : null), money: 'surplus' },
+    points_added_per_game: { label: 'How good he is: points his team gains in a game he plays, over an average player at his position, a model\'s estimate (2005-06 on)', get: (r) => (r._value ? r._value.addpg ?? null : null), money: 'addpg' },
+    championship_value: { label: 'Championship value: points a contender\'s title chance would rise with him in an average player\'s place, a model\'s estimate (2005-06 on)', get: (r) => (r._value ? r._value.titleodds ?? null : null), money: 'titleodds' },
+    own_team_title_chance: { label: 'Title chance he adds to his own team this season, in points, a model\'s estimate (season under way only)', get: (r) => (r._value ? r._value.homeodds ?? null : null), money: 'homeodds' },
+    new_deal: { label: 'What a new 3-year deal would be worth, $ a year, a model\'s estimate (season under way only)', get: (r) => (r._value ? r._value.deal3 ?? null : null), money: 'deal3' },
+    whole_contract: { label: 'Whole contract, worth minus pay, $: every season left, signed extensions counted (season under way only)', get: (r) => (r._value ? r._value.dealnet ?? null : null), money: 'dealnet' },
   }),
   // what `sum` may add up: counts, never rates or grades
   summable: new Set(['gp', 'min', 'tech', 'salary']),
@@ -95,8 +104,10 @@ const nba = {
     if (!own(NBA_POS, q)) throw new SavantError('For nba_players, position is Guard, Wing, Forward or Center.')
     return { code: NBA_POS[q], match: new Set([NBA_POS[q]]), words: `${NBA_POS[q]}s` }
   },
-  async season(meta, season, metrics) {
+  async season(meta, season, metrics, fields = []) {
     const file = await nbaMod.loadSeason(season)
+    const priced = fields.some((k) => own(this.fields, k) && this.fields[k].money) ? await valuesOf(season) : null
+    if (priced) for (const r of file.players) r._value = priced.get(String(r.id)) || null
     // the Contract tab's salaries (one small file a season); if they do not load, only a question about them is refused
     let sal = null
     let salaryError = null
@@ -434,7 +445,9 @@ export async function query(args = {}) {
   const inProgress = []
   const thinStats = [...new Map([...where.filter((c) => c.metric).map((c) => c.metric), ...(!group && sortSpec.metric ? [sortSpec.metric] : [])].map((m) => [m.key, m])).values()]
   if (args.exclude_low_sample) notes.push(`Left out: player-seasons below the stabilization threshold on ${thinStats.length ? thinStats.map((m) => m.label).join(', ') : 'the stats filtered or sorted on (none here, so nothing was left out)'}.`)
-  const loaded = await loadAll(seasons, (season) => ds.season(meta, season, uniq))
+  const usedFields = [...new Set([...where, ...summarize, sortSpec].map((x) => x.field).filter(Boolean))]
+  const loaded = await loadAll(seasons, (season) => ds.season(meta, season, uniq, usedFields))
+  for (const k of usedFields) if (ds.fields[k].money) notes.push(await meaningOf(ds.fields[k].money))
   // salaries that did not load are not "no salary" (B254): no answer beats one with players missing from it
   const noSalaries = loaded.find((s) => s.salaryError)
   if (noSalaries && [...where, ...summarize, sortSpec].some((x) => x.field === 'salary' || x.field === 'cap_share')) throw noSalaries.salaryError

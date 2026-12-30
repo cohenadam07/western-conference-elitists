@@ -1,0 +1,25 @@
+{
+ "note": "Front-office changes from the outlets' headlines (fo_news.py, B459). One counts once 2 outlets report it. Headlines and links only.",
+ "changes": [
+  {
+   "team": "MIL",
+   "person": "Jon Horst",
+   "kind": "leaves",
+   "date": "2026-12-22",
+   "reports": [
+    {
+     "outlet": "Hoops Rumors",
+     "title": "Bucks Fire General Manager Jon Horst",
+     "url": "https://www.hoopsrumors.com/2026/12/bucks-firing-general-manager-jon-horst.html",
+     "at": "2026-12-22T22:49:00Z"
+    },
+    {
+     "outlet": "Yahoo Sports",
+     "title": "Bucks reportedly firing longtime GM Jon Horst after suspension, Gary Trent Jr. salary cap circumvention scandal",
+     "url": "https://sports.yahoo.com/nba/breaking-news/article/bucks-reportedly-firing-longtime-gm-jon-horst-after-suspension-gary-trent-jr-salary-cap-circumvention-scandal-225122558.html",
+     "at": "2026-12-22T22:51:22Z"
+    }
+   ]
+  }
+ ]
+}

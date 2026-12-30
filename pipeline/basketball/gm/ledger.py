@@ -372,20 +372,35 @@ def same_day_order(timeline):
             gives = collections.Counter((a, frm) for g in group for a, frm, to in moves_of(g[3]))
             order, placed = [], set()
             visiting = set()
+            def needs(k, seen):                               # the deals that hand k its players, and theirs
+                for a, frm, to in moves_of(group[k][3]):
+                    if a.startswith('player:') and frm not in (POOL, None) and not ((group[k][0], a, frm) in drafted and gives[(a, frm)] == 1):
+                        for dep in arrive.get((a, frm), ()):
+                            if dep != k and dep not in seen:
+                                seen.add(dep)
+                                needs(dep, seen)
+                return seen
             def place(k):
                 if k in placed or k in visiting:
                     return
                 visiting.add(k)
                 for a, frm, to in moves_of(group[k][3]):
                     if frm in (POOL, None):
-                        continue                      # a signing never waits for a waiver
+                        # a signing never waits for a waiver; it does wait for the trade that brings the same team his rights (his
+                        # contract is signed once they have him: De'Andre Hunter, July 7, 2019; three men in all, B550)
+                        for dep in arrive.get((a, to), ()):
+                            if dep != k and any(x == a and t == to and f not in (POOL, None) for x, f, t in moves_of(group[dep][3])):
+                                place(dep)
+                        continue
                     if (group[k][0], a, frm) in drafted and gives[(a, frm)] == 1:
                         continue
                     deps = set(arrive.get((a, frm), ()))
                     if a.startswith('pick:') and ':p=' in a:   # a named pick also waits for an unnamed one of its year
                         deps |= arrive.get((a.split(':p=')[0] + ':*', frm), set())
                     for dep in deps:
-                        if dep != k:
+                        # an unnamed pick only says "a 2022 second": it never puts a deal ahead of one that hands it a man (Brandon
+                        # Boston Jr., Memphis to New Orleans to the Clippers, August 7, 2021: the two deals each seemed to wait for the other)
+                        if dep != k and not (a.startswith('pick:') and k in needs(dep, set())):
                             place(dep)
                 placed.add(k)
                 order.append(k)
