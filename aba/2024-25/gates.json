@@ -1,0 +1,83 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 258,
+  "of": 258,
+  "share": 1.0,
+  "box_defects": [
+   "ABA24_137"
+  ]
+ },
+ "pbp_games": {
+  "have": 258,
+  "of": 259,
+  "share": 0.9961
+ },
+ "box": {
+  "match": 5320,
+  "of": 5321,
+  "share": 0.9998,
+  "diffs_by_stat": {
+   "pts": 1,
+   "fgm": 1,
+   "fga": 1,
+   "ftm": 1,
+   "fta": 1,
+   "oreb": 1,
+   "dreb": 1,
+   "ast": 1,
+   "tov": 1,
+   "pf": 1
+  }
+ },
+ "five": {
+  "ok": 512,
+  "of": 516,
+  "share": 0.9922
+ },
+ "minutes": {
+  "within": 5318,
+  "of": 5321,
+  "share": 0.9994
+ },
+ "shotfile": {
+  "ok": 0,
+  "of": 258,
+  "share": 0.0
+ },
+ "poss_from_box": [],
+ "whole_minutes": 0.0199,
+ "poss_ratio": {
+  "median": 0.9978,
+  "within_2pct_season": true,
+  "season": 0.9976
+ },
+ "pass_poss": true,
+ "assist_link": {
+  "linked": 9171,
+  "of": 9172,
+  "share": 0.9999
+ },
+ "clean_games": {
+  "clean": 255,
+  "of": 259
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": false,
+ "league": "aba",
+ "season": "2024-25",
+ "games": 259,
+ "missing_box": [],
+ "unknown_kinds": {
+  "(layup)": 1,
+  "(drivinglayup)": 2,
+  "(out)": 1,
+  "(in)": 1,
+  "(personal)": 3,
+  "headcoachchallenge (2pt)": 1,
+  "headcoachchallenge (violence)": 1
+ },
+ "id_remaps": {},
+ "built": "2026-12-30 03:40"
+}

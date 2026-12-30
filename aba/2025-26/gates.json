@@ -1,0 +1,62 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 248,
+  "of": 248,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 248,
+  "of": 248,
+  "share": 1.0
+ },
+ "box": {
+  "match": 5169,
+  "of": 5169,
+  "share": 1.0,
+  "diffs_by_stat": {}
+ },
+ "five": {
+  "ok": 495,
+  "of": 496,
+  "share": 0.998
+ },
+ "minutes": {
+  "within": 5166,
+  "of": 5169,
+  "share": 0.9994
+ },
+ "shotfile": {
+  "ok": 0,
+  "of": 248,
+  "share": 0.0
+ },
+ "poss_from_box": [],
+ "whole_minutes": 0.019,
+ "poss_ratio": {
+  "median": 0.9992,
+  "within_2pct_season": true,
+  "season": 0.9985
+ },
+ "pass_poss": true,
+ "assist_link": {
+  "linked": 8938,
+  "of": 8947,
+  "share": 0.999
+ },
+ "clean_games": {
+  "clean": 247,
+  "of": 248
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": false,
+ "league": "aba",
+ "season": "2025-26",
+ "games": 248,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-30 03:40"
+}

@@ -1,0 +1,75 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 198,
+  "of": 198,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 198,
+  "of": 198,
+  "share": 1.0
+ },
+ "box": {
+  "match": 4066,
+  "of": 4079,
+  "share": 0.9968,
+  "diffs_by_stat": {
+   "pts": 13,
+   "fgm": 12,
+   "fga": 13,
+   "oreb": 9,
+   "dreb": 13,
+   "ast": 11,
+   "stl": 8,
+   "tov": 8,
+   "pf": 13,
+   "fta": 5,
+   "blk": 2,
+   "ftm": 4
+  }
+ },
+ "five": {
+  "ok": 394,
+  "of": 396,
+  "share": 0.9949
+ },
+ "minutes": {
+  "within": 4062,
+  "of": 4079,
+  "share": 0.9958
+ },
+ "shotfile": {
+  "ok": 0,
+  "of": 198,
+  "share": 0.0
+ },
+ "poss_from_box": [],
+ "whole_minutes": 0.0181,
+ "poss_ratio": {
+  "median": 0.998,
+  "within_2pct_season": true,
+  "season": 0.9981
+ },
+ "pass_poss": true,
+ "assist_link": {
+  "linked": 7067,
+  "of": 7069,
+  "share": 0.9997
+ },
+ "clean_games": {
+  "clean": 196,
+  "of": 198
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": false,
+ "league": "aba",
+ "season": "2023-24",
+ "games": 198,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-30 03:40"
+}

@@ -1,0 +1,274 @@
+{
+ "box_mean": 2.5712508401319543,
+ "box_sd": 0.6125218089274019,
+ "ht_mean": 199.20269200316707,
+ "ht_sd": 8.5112561742413,
+ "trb_center": 15.351070914004552,
+ "col": "est",
+ "cut_guard_wing": -0.34931878846759457,
+ "cut_wing_big": 0.746406693807864,
+ "qual_poss": 300,
+ "shares_target": {
+  "Guard": 0.40041928721174,
+  "Wing": 0.3480083857442348,
+  "Big": 0.25157232704402516
+ },
+ "shares": {
+  "Guard": 0.4005,
+  "Wing": 0.3478,
+  "Big": 0.2517
+ },
+ "agree": 0.939,
+ "agree_raw": 0.939,
+ "agree_team_normalized": 0.9385,
+ "chosen": "est",
+ "listed_vs_bucket": {
+  "Center": {
+   "Big": 0.967,
+   "Guard": 0.0,
+   "Wing": 0.033
+  },
+  "Forward": {
+   "Big": 0.251,
+   "Guard": 0.008,
+   "Wing": 0.741
+  },
+  "Guard": {
+   "Big": 0.0,
+   "Guard": 0.883,
+   "Wing": 0.117
+  },
+  "none": {
+   "Big": 0.0,
+   "Guard": 0.344,
+   "Wing": 0.656
+  }
+ },
+ "borderline": [
+  [
+   "Danilo Nikolic",
+   "SPA",
+   206.0,
+   "Forward",
+   "Big",
+   0.016,
+   "Wing/Big"
+  ],
+  [
+   "Jure Zubac",
+   "SIR",
+   204.0,
+   "Forward",
+   "Wing",
+   0.016,
+   "Wing/Big"
+  ],
+  [
+   "Karlo Zganec",
+   "SIR",
+   206.0,
+   "Forward",
+   "Big",
+   0.029,
+   "Wing/Big"
+  ],
+  [
+   "Nikola Tanaskovic",
+   "PAR",
+   205.0,
+   "Forward",
+   "Wing",
+   0.041,
+   "Wing/Big"
+  ],
+  [
+   "Ranko Simovic",
+   "BOR",
+   203.0,
+   "Forward",
+   "Big",
+   0.043,
+   "Wing/Big"
+  ],
+  [
+   "Matej Bosnjak",
+   "SIR",
+   205.0,
+   "Center",
+   "Big",
+   0.048,
+   "Wing/Big"
+  ],
+  [
+   "Aleksandar Langovic",
+   "VIE",
+   206.0,
+   "Forward",
+   "Wing",
+   0.051,
+   "Wing/Big"
+  ],
+  [
+   "Ognjen Dobric",
+   "CZV",
+   200.0,
+   "Guard",
+   "Wing",
+   0.064,
+   "Guard/Wing"
+  ],
+  [
+   "David Kramer",
+   "CZV",
+   198.0,
+   "Guard",
+   "Wing",
+   0.068,
+   "Guard/Wing"
+  ],
+  [
+   "Vincent Mitchell",
+   "CIB",
+   206.0,
+   "Forward",
+   "Big",
+   0.068,
+   "Wing/Big"
+  ],
+  [
+   "Marko Radovanovic",
+   "BOR",
+   206.0,
+   "Forward",
+   "Wing",
+   0.085,
+   "Wing/Big"
+  ],
+  [
+   "Cole Alexander Hargrove",
+   "ILI",
+   203.0,
+   "Forward",
+   "Wing",
+   0.107,
+   "Wing/Big"
+  ],
+  [
+   "Lazar Stefanovic",
+   "IGO",
+   196.0,
+   "Forward",
+   "Wing",
+   0.111,
+   "Guard/Wing"
+  ],
+  [
+   "Anthony Leon Roy Jr",
+   "BOR",
+   196.0,
+   "Guard",
+   "Guard",
+   0.115,
+   "Guard/Wing"
+  ],
+  [
+   "Urban Kroflic",
+   "COL",
+   198.0,
+   "Guard",
+   "Guard",
+   0.118,
+   "Guard/Wing"
+  ],
+  [
+   "Ognjen Nikolic",
+   "MEG",
+   210.0,
+   "Forward",
+   "Big",
+   0.125,
+   "Wing/Big"
+  ],
+  [
+   "Dragan Milosavljevic",
+   "IGO",
+   198.0,
+   "Guard",
+   "Wing",
+   0.131,
+   "Guard/Wing"
+  ],
+  [
+   "Kahliel Leronne Spear",
+   "BOR",
+   202.0,
+   "Center",
+   "Wing",
+   0.132,
+   "Wing/Big"
+  ],
+  [
+   "Dalibor Ilic",
+   "SPA",
+   202.0,
+   "Forward",
+   "Big",
+   0.152,
+   "Wing/Big"
+  ],
+  [
+   "Javon Bess",
+   "CLU",
+   195.0,
+   "Guard",
+   "Guard",
+   0.155,
+   "Guard/Wing"
+  ],
+  [
+   "\u0110or\u0111e Bo\u017ei\u0107",
+   "KRK",
+   198.0,
+   "Guard",
+   "Wing",
+   0.158,
+   "Guard/Wing"
+  ],
+  [
+   "Dario Dre\u017enjak",
+   "ZAD",
+   206.0,
+   "Forward",
+   "Wing",
+   0.16,
+   "Wing/Big"
+  ],
+  [
+   "Kamaka Qapqan Hepa",
+   "CIB",
+   208.0,
+   "Forward",
+   "Big",
+   0.163,
+   "Wing/Big"
+  ],
+  [
+   "Filip Rebra\u010da",
+   "FMP",
+   206.0,
+   "Forward",
+   "Big",
+   0.166,
+   "Wing/Big"
+  ],
+  [
+   "Lian Boisa",
+   "ILI",
+   194.0,
+   "Guard",
+   "Guard",
+   0.171,
+   "Guard/Wing"
+  ]
+ ]
+}
