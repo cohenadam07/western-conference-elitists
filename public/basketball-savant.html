@@ -908,12 +908,13 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 .lbx-foot{margin-top:12px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#8B9099}
 @media(max-width:640px){.lb-title{font-size:24px}.lb{padding:16px 12px 80px}}
 
-/* Looks created (savant-playmaking.js) */
+/* Shots he sets up (savant-playmaking.js) */
 .pmk{margin-bottom:14px}.pmk *{min-width:0}.pmk p{margin:0}.pmk h3{font:600 19px/1.2 var(--disp);margin:0 0 4px}.pmk h3.gap{margin-top:22px}
 .pmk-sub{font-size:14px;color:var(--muted)}.pmk p.pmk-sub+p.pmk-sub{margin-top:7px}.pmk-sub b{color:var(--ink)}
 .pmk-lead{font:600 22px/1.2 var(--disp)}.pmk-lead b{display:block;font:600 58px/1 var(--mono);letter-spacing:-.04em;color:var(--navy);margin-bottom:4px}
-.pmk-gl{height:24px;background:var(--track);border-radius:5px;position:relative;margin-top:16px}.pmk-gl span,.pmk-t span{display:block;height:100%;background:var(--navy);border-radius:4px}
-.pmk-gl em{position:absolute;top:-5px;width:3px;height:34px;background:var(--ink)}.pmk-glx{position:relative;height:30px;font:500 13px var(--mono);color:var(--muted)}.pmk-glx span{position:absolute;top:9px;transform:translateX(-50%);white-space:nowrap}
+.pmk-t span{display:block;height:100%;background:var(--navy);border-radius:4px}
+.pmk-duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}.pmk p.pmk-big{font:600 46px/1 var(--mono);letter-spacing:-.04em;color:var(--navy);margin:6px 0 8px}.pmk-mark{font:500 13px/1.35 var(--mono);color:var(--muted)}.pmk p.pmk-mark{margin:7px 0}
+.pmk p.pmk-not{background:#F6F5F2;border-radius:10px;padding:11px 14px;margin:14px 0;font-size:15px}
 .pmk-tag{font:600 12px var(--mono);color:var(--ink);background:#F3E7CC;border-radius:4px;padding:2px 7px}
 .pmk-map{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .pmk-chips{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px 6px;scrollbar-width:none}
@@ -3896,7 +3897,7 @@ const CFG  = {
     },
     {
       "key": "pmgood",
-      "label": "Good looks %",
+      "label": "High-value shots set up %",
       "group": "off",
       "sub": "Passing",
       "layer": "ingredient",
@@ -3912,7 +3913,7 @@ const CFG  = {
     },
     {
       "key": "pmlook",
-      "label": "Points per look",
+      "label": "Value of shots set up",
       "group": "off",
       "sub": "Passing",
       "layer": "ingredient",
@@ -6061,9 +6062,9 @@ const EXPL={
  astpass:{"what": "Share of his passes that become assists, counting free-throw and secondary assists (the NBA's adjusted version).", "formula": "Assist-to-pass % = 100 × (AST + FT assists + secondary assists) ÷ passes made (AST_TO_PASS_PCT_ADJ)", "source": "NBA.com stats (stats.nba.com) player tracking (passing), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). The NBA's 2024-25 passing table is missing free-throw assists, which this stat counts, so that season is left blank.", "sample": "Settles around 500 passes: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 180 passes, where more of the number is noise than him."},
  astconv:{"what": "Share of his potential assists that teammates convert into assists. Mostly teammates' shooting, so it flags luck in assist totals: a high number is likely to come down.", "formula": "Conversion = 100 × AST ÷ potential assists", "source": "NBA.com stats (stats.nba.com) player tracking (passing), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 840 potential assists: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 340 potential assists, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  ptsc75:{"what": "His own points plus the points his assists created, per 75: total direct offense.", "formula": "(PTS + assist points created) ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) player tracking and box score, 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). The NBA's 2024-25 passing table is missing free-throw assists, which this stat counts, so that season is left blank.", "sample": "Settles around 470 possessions: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 170 possessions, where more of the number is noise than him."},
- pmgood:{"what": "Of his assists, the share that were good looks: a shot worth more than an average NBA shot for the player who took it.", "formula": "Good looks % = 100 × assists on shots whose expected points for that shooter beat the season's average shot ÷ his assists. Expected points = the shooter's chance × 2 or 3; the chance comes from the spot, the kind of shot and what that shooter has made on that kind of shot", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Half luck until about 85 assists."},
- pmlook:{"what": "What the average shot behind his assists was worth, for the players who took them.", "formula": "Points per look = the sum of each assisted shot's expected points for its shooter ÷ his assists", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Half luck until about 85 assists."},
- pmgain:{"what": "How much more the shots he set up were worth than the same shooters' usual shots.", "formula": "Average over his assists of (the look's expected points − the shooter's season average look, pulled toward the league by 30 shots)", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Hatched under 185 assists."},
+ pmgood:{"what": "Of his assists, the share that were high-value shots: worth more than an average NBA shot for the player who took it. That is about the shot, not how open he was.", "formula": "High-value shots set up % = 100 × assists on shots whose expected points for that shooter beat the season's average shot ÷ his assists. Expected points = the shooter's chance × 2 or 3; the chance comes from the spot, the kind of shot and what that shooter has made on that kind of shot", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Half luck until about 85 assists."},
+ pmlook:{"what": "What the average shot behind his assists was worth, for the players who took them.", "formula": "Value of shots set up = the sum of each assisted shot's expected points for its shooter ÷ his assists", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Half luck until about 85 assists."},
+ pmgain:{"what": "How much more the shots he set up were worth than the same shooters' usual shots.", "formula": "Average over his assists of (the shot's expected points − the shooter's season average shot, pulled toward the league by 30 shots)", "source": "ESPN play-by-play (who made the pass) and NBA.com shot charts, scored by WCE's shot model, 2026-27 on. Season totals only. Ranked among passers with 100+ assists.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Hatched under 185 assists."},
  pmopen:{"what": "Of his assists, the share that went to a shooter with no defender within four feet. Mostly a picture of what he sets up: nine in ten assisted set threes are open and one in four assisted shots at the rim.", "formula": "Open % = 100 × assists with the closest defender 4+ feet away ÷ assists the NBA's ranges cover. The NBA gives a range for each shooter, quarter and day, not for each shot: where a quarter's shots fall in more than one range, the assist counts by its odds", "source": "NBA.com stats (stats.nba.com) closest-defender ranges, matched to ESPN's play-by-play, 2026-27 on. Read on a home computer; blank until the NBA's ranges have been read.", "sample": "Only passers with 100+ assists get a number, and they are the pool. Hatched under 180 assists."},
  pga75:{"what": "Points his assists produced per 75, back to 1996-97 (a three-point assist counts 3). The long-history twin of assist points created.", "formula": "Points generated by assists (Basketball Reference's PGA) ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 530 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 190 possessions, where more of the number is noise than him."},
  scrast75:{"what": "Screens that directly free a teammate for a made shot, per 75. The screener's value the box score never sees.", "formula": "Screen assists ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) hustle stats, 2016-17 on. Charted by the NBA's arena scorekeepers. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 840 possessions: at that point his own record and the prior count equally (measured season to season on 10 seasons of our data, calibrated against the within-season method). Hatched under 300 possessions, where more of the number is noise than him."},
@@ -8249,7 +8250,7 @@ async function exportCard(){
    2003-04 on, each with its offense and defense and its 90% range; the RAPM breakdown panel shows the steps to the
    number, which add up exactly. Refit on every refresh (rapm_live.py), checked by a second calculation. Not in
    Savant value and not in the All-Savant Team.
-   2.16.0 (Dec 2026): Looks created (savant-playmaking.js, pipeline/basketball/playmaking.py) on every player's card:
+   2.16.0 (Dec 2026): Shots he sets up (savant-playmaking.js, pipeline/basketball/playmaking.py) on every player's card:
    how good the shots behind his assists were for the player who took them, who he finds and where, and how open they
    were; four stats in the Leaderboard Builder and the Lab for passers with 100+ assists. 2026-27 on. */
 var VERSION='2.16.0';
@@ -8669,7 +8670,7 @@ var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // show
 var LB_PRESETS=[
   {name:'Best Shooters',rankKey:'ts',cols:['ts','tp3','tp3a','ft','efg'],pos:'All'},
   {name:'Top Playmakers',rankKey:'ast',cols:['ast','ast75','usg','asttov','tov'],pos:'All'},
-  {name:'Looks Created',rankKey:'pmgood',cols:['pmgood','pmlook','pmgain','pmopen','ast'],pos:'All'},
+  {name:'Shots He Sets Up',rankKey:'pmgood',cols:['pmgood','pmlook','pmgain','pmopen','ast'],pos:'All'},
   {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Center'},
   {name:'3-and-D Wings',rankKey:'tp3',cols:['tp3','tp3a','stl','dreb','bpm'],pos:'Wing'}
 ];

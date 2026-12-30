@@ -85,12 +85,12 @@
       limit: 'It is not a forecast after a hot week. The bar is striped until he has 210 shots.'
     },
     'nba.looks': {
-      keys: ['nba.pmgood', 'nba.pmlook'], name: 'Looks created', kind: 'back',
+      keys: ['nba.pmgood', 'nba.pmlook'], name: 'High-value shots he sets up', kind: 'back',
       ask: 'Was it a great pass, or did someone bail him out?',
-      tldr: 'The higher his share of good looks, the less his teammates had to bail him out.',
+      tldr: 'The higher his share of high-value shots, the less his teammates had to bail him out.',
       why: 'An assist counts the same either way. This asks what the shot was worth for the man who took it: where he shot from, what kind of shot it was, and how often he makes that shot. A lob to a great finisher is worth more than the same lob to a small guard.',
-      read: 'A good look is worth more than an average NBA shot. If 70% of his assists were good looks, 3 in 10 needed a harder make.',
-      proof: { title: 'How well one half of a passer’s games matches the other half', rows: [['Good looks', '.48', 1], ['Points per look', '.49', 1], ['Better than their usual shot', '.30', 1]],
+      read: 'A high-value shot is worth more than an average NBA shot. If 70% of his assists were high-value shots, 3 in 10 were not. High-value doesn’t mean open: a lob in a crowd still counts.',
+      proof: { title: 'How well one half of a passer’s games matches the other half', rows: [['High-value shots', '.48', 1], ['Value per shot', '.49', 1], ['Better than their usual shot', '.30', 1]],
         note: '1 would be a perfect match. All 71 passers with 100 assists by Dec 28, 2026, games split at random. That is a moderate match, so half of what you see is luck until about 85 assists.' },
       limit: 'It only sees passes that became baskets. A perfect pass that was missed is not in here.'
     },
@@ -100,12 +100,12 @@
       tldr: 'Above zero, he makes them easier. Nearly everyone does, so compare him with other passers.',
       why: 'Some passers play with better shooters. This compares each shot he set up with what the same shooter’s average shot is worth, so the teammate is taken out and what is left is how much better the shot was.',
       read: '0.10 means the shots he sets up are worth a tenth of a point more than those shooters’ usual shots.',
-      proof: { title: 'How well one half of a passer’s games matches the other half', rows: [['Points per look', '.49', 1], ['Better than their usual shot', '.30', 1]],
+      proof: { title: 'How well one half of a passer’s games matches the other half', rows: [['Value per shot', '.49', 1], ['Better than their usual shot', '.30', 1]],
         note: '1 would be a perfect match. This is the shakiest of the three: it takes about 185 assists before half of it is the passer.' },
       limit: 'Assisted baskets are usually easier than a shooter’s own shots, so nearly every passer is above zero. Compare him with other passers, not with zero.'
     },
     'nba.looksopen': {
-      keys: ['nba.pmopen'], name: 'Assists to open shooters', kind: 'context',
+      keys: ['nba.pmopen'], name: 'Open shooters', kind: 'context',
       ask: 'Did he find the open man, or throw it into traffic?',
       tldr: 'He found the open man if his share beats an average passer’s on the same kinds of shots.',
       why: 'Two passers can have the same assists when one finds men standing alone and the other’s teammates score with a hand in their face. This is the share of his assists that went to a shooter with nobody within four feet. It depends on what he sets up, so his card also shows the average for his kinds of shots.',

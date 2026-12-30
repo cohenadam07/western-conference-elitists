@@ -1,4 +1,4 @@
-// tools/savant-playmaking/check.mjs: "Looks created" on NBA Savant (pipeline/basketball/playmaking.py).
+// tools/savant-playmaking/check.mjs: "Shots he sets up" on NBA Savant (pipeline/basketball/playmaking.py).
 //
 //   node --test tools/savant-playmaking/check.mjs      (npm run check:savant-playmaking; part of check:savant)
 //
@@ -75,8 +75,9 @@ const pick = (f) => Object.keys(idx.players).find((id) => f(row(id)))
 
 test('a ranked passer: his share, his rank, his pool and his range', async () => {
   const id = pick((r) => r.rank === 1), r = row(id), { text } = await draw(id, 'Test Passer')
-  assert.match(text, new RegExp(`${Math.round(r.good * 100)}% of Passer’s assists were good looks`))
+  assert.match(text, new RegExp(`High-value shots ${Math.round(r.good * 100)}% `))
   assert.match(text, new RegExp(`1st of ${idx.pool.n} passers with 100\\+ assists, ${idx.season}\\. Likely range \\d+% to \\d+%`))
+  assert.match(text, /Open shooters \d+% Average for his kinds of shots \d+%/); assert.match(text, /High-value doesn’t mean open/)
   assert.match(text, /Percentile among the/)
   assert.doesNotMatch(text, /undefined|NaN|null|—/)
 })
@@ -90,12 +91,13 @@ test('25 to 99 assists: a small sample, no rank and no percentile', async () => 
 test('under 25 assists: where they went, and no grade', async () => {
   const { text } = await draw(pick((r) => r.n > 3 && r.n < 25), 'Test Passer')
   assert.match(text, /too few to say how good his passes were/); assert.match(text, /What it can’t tell you/)
-  assert.doesNotMatch(text, /good looks|points a look|Percentile among|undefined|NaN|null/)
+  assert.doesNotMatch(text, /High-value shots|points a shot|Percentile among|undefined|NaN|null/)
 })
 
 test('openness that has not been read says so, and is never a zero', async () => {
   const id = pick((r) => r.rank === 1), { text } = await draw(id, 'Test Passer', { ...idx, open: null })
-  assert.match(text, /How open they were Not tracked yet/); assert.doesNotMatch(text, /0% of his assists went to/)
+  assert.match(text, /Open shooters Not tracked yet/); assert.match(text, /How open his shooters were Not tracked yet/)
+  assert.doesNotMatch(text, /% open|\d% Average for his kinds|His is/)
 })
 
 test('another season, or a man with no assists: no section', async () => {

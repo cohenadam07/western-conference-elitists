@@ -1,4 +1,4 @@
-/* Looks created: how good the shots behind a passer's assists were, for the player who took them.
+/* Shots he sets up: how good the shots behind a passer's assists were, for the player who took them.
 
    One section on every NBA player card, under his shot chart. The numbers come from
    pipeline/basketball/playmaking.py, once a night after the last game:
@@ -39,7 +39,7 @@
   }
   function size(n) { return n >= IDX.pool.min ? 'ranked' : n >= SHOW ? 'small' : 'few'; }
 
-  // Red is a good look, grey is the season's average shot, blue is a poor one: the map's own scale, in points.
+  // Red is a high-value shot, grey is the season's average shot, blue is a poor one: the map's own scale, in points.
   function tint(pts) {
     var a = IDX.lg.shot;
     return colorAt(100 * Math.max(0, Math.min(1, pts < a ? .5 * (pts - (a - .5)) / .5 : .5 + .5 * (pts - a) / .7)));
@@ -54,17 +54,17 @@
   function said(d, who, name) {
     if (who == null) {
       var usual = d.mates.reduce(function (t, m) { return t + m[2] * m[4]; }, 0) / d.n, look = d.mates.reduce(function (t, m) { return t + m[2] * m[3]; }, 0) / d.n;
-      return '<b>' + d.n + '</b> assists in ' + plural(d.g, 'game') + (d.n < SHOW ? '.' : ', worth <b>' + f2(look) + '</b> points a look. Those shooters’ usual shots are worth ' + f2(usual) + '.');
+      return '<b>' + d.n + '</b> assists in ' + plural(d.g, 'game') + (d.n < SHOW ? '.' : ', worth <b>' + f2(look) + '</b> points a shot. Those shooters’ usual shots are worth ' + f2(usual) + '.');
     }
     var m = d.mates[who];
-    return '<b>' + m[2] + '</b> ' + (m[2] === 1 ? 'assist' : 'assists') + ' to ' + esc(m[1]) + ', worth <b>' + f2(m[3]) + '</b> points a look. His usual shot is worth ' + f2(m[4]) + '.' + (m[2] < SHOW ? ' Small sample.' : '');
+    return '<b>' + m[2] + '</b> ' + (m[2] === 1 ? 'assist' : 'assists') + ' to ' + esc(m[1]) + ', worth <b>' + f2(m[3]) + '</b> points a shot. His usual shot is worth ' + f2(m[4]) + '.' + (m[2] < SHOW ? ' Small sample.' : '');
   }
 
   function step(name, hint, v) { return '<div class="pmk-st"><span>' + name + '<small>' + hint + '</small></span><b>' + pc(v) + '</b><div class="pmk-t"><span style="width:' + (v * 100) + '%"></span></div></div>'; }
   function example(d, i) {
     var e = d.ex[i], m = d.mates.find(function (x) { return x[0] === e.p; }), who = m ? m[1] : 'the shooter', pts = e.v * e.c, good = pts > IDX.lg.shot;
     return step('The spot', 'Average NBA player, from right there', e.s) + step('+ the kind of shot', ONE[e.k], e.l) + step('+ the shooter', 'What ' + esc(last(who)) + ' makes on shots like this', e.c)
-      + '<div class="pmk-res"><b>' + f2(pts) + '</b> points: a ' + pc(e.c) + ' chance on a ' + e.v + '-pointer. ' + (good ? 'A good look.' : 'Not a good look.')
+      + '<div class="pmk-res"><b>' + f2(pts) + '</b> points: a ' + pc(e.c) + ' chance on a ' + e.v + '-pointer. ' + (good ? 'A high-value shot.' : 'Not a high-value shot.')
       + '<p>' + esc(who) + ', ' + day(e.d) + ', ' + (e.q > 4 ? 'overtime' : ord(e.q) + ' quarter') + (ROOM[e.o] ? ', with ' + ROOM[e.o] : '') + '.</p></div>';
   }
   function bar(key, name, value, pct, n) {
@@ -82,64 +82,69 @@
     return best[1] > 0 ? 'What helps him most against the average passer is ' + best[0] + '.' : 'What costs him most against the average passer is ' + best[0] + '.';
   }
 
+  function duo(name, v, avg, mark, what) {
+    return '<div><h3>' + name + '</h3><p class="pmk-big">' + pc(v) + '</p><div class="pmk-t"><span style="width:' + (v * 100) + '%"></span><em style="left:' + (avg * 100) + '%"></em></div><p class="pmk-mark">' + mark + '</p><p class="pmk-sub">' + what + '</p></div>';
+  }
   function head(d, r, sz, name) {
     var g = IDX.lg.good, t;
     if (sz === 'few') return '<p class="pmk-lead">' + esc(name) + ' has ' + plural(d.n, 'assist') + ' this season.</p><p class="pmk-sub">That is too few to say how good his passes were. Here is where they went.</p>';
-    t = '<p class="pmk-lead"><b>' + pc(r.good) + '</b> of ' + esc(poss(last(name))) + ' assists were good looks</p>'
-      + '<div class="pmk-gl"><span style="width:' + (r.good * 100) + '%"></span><em style="left:' + (g * 100) + '%"></em></div><div class="pmk-glx"><span style="left:' + (g * 100) + '%">Average NBA assist ' + pc(g) + '</span></div>'
-      + '<p class="pmk-sub">A good look is a shot worth more than an average NBA shot (' + f2(IDX.lg.shot) + ' points this season) for the player who took it.</p>';
+    // The two numbers a reader mixes up, side by side: what the shot was worth, and how much room the shooter had.
+    var o = IDX.open && d.open && d.open.share != null ? d.open : null, lk = IDX.lg.kinds, ok = IDX.lg.openk;
+    t = '<div class="pmk-duo">' + duo('High-value shots', r.good, g, 'NBA average ' + pc(g), 'of his assists were worth more than an average NBA shot (' + f2(IDX.lg.shot) + ' points)')
+      + (o ? duo('Open shooters', o.share, o.mix, 'Average for his kinds of shots ' + pc(o.mix), 'of his assists went to a man with nobody within 4 feet')
+        : '<div><h3>Open shooters</h3><p class="pmk-sub">Not tracked yet.</p></div>') + '</div>'
+      + (o && ok ? '<p class="pmk-not"><b>High-value doesn’t mean open.</b> Lobs and dunks are worth ' + f2(lk.lob[1]) + ' points, but only ' + pc(ok.lob) + ' are open. Set threes are ' + pc(ok.set3) + ' open, but worth ' + f2(lk.set3[1]) + '.</p>' : '');
     if (sz === 'small') return t + '<p class="pmk-sub"><span class="pmk-tag">Small sample</span> ' + plural(d.n, 'assist') + '. He needs ' + IDX.pool.min + ' to be ranked, so read this as early.</p>';
     if (sz === 'early') return t + '<p class="pmk-sub">Nobody is ranked yet: too few passers have ' + IDX.pool.min + ' assists this season.</p>';
-    return t + '<p class="pmk-sub">' + ord(r.rank) + ' of ' + IDX.pool.n + ' passers with ' + IDX.pool.min + '+ assists, ' + esc(IDX.season) + '. Likely range ' + pc(d.rng[0]) + ' to ' + pc(d.rng[1]) + ', so passers near him are too close to call.</p>';
+    return t + '<p class="pmk-sub">High-value shots: ' + ord(r.rank) + ' of ' + IDX.pool.n + ' passers with ' + IDX.pool.min + '+ assists, ' + esc(IDX.season) + '. Likely range ' + pc(d.rng[0]) + ' to ' + pc(d.rng[1]) + ', so passers near him are too close to call.</p>';
   }
   function kinds(d) {
     var top = ['set3', 'rim', 'lob'], share = 0, ls = 0, max = 0, lk = IDX.lg.kinds;
     top.forEach(function (k) { share += (d.kinds[k] || [0])[0] / d.n; ls += lk[k][0]; });
     IDX.kinds.forEach(function (k) { max = Math.max(max, lk[k][0], (d.kinds[k] || [0])[0] / d.n); });
-    return '<h3>What he sets up</h3><p class="pmk-say2"><b>' + pc(share) + '</b> of his assists become set threes, shots at the rim, or lobs and dunks. The league is at <b>' + pc(ls) + '</b>.</p>'
+    return '<h3>The kinds of shots</h3><p class="pmk-say2"><b>' + pc(share) + '</b> of his assists become set threes, shots at the rim, or lobs and dunks. The league is at <b>' + pc(ls) + '</b>.</p>'
       + IDX.kinds.slice().sort(function (a, b) { return (d.kinds[b] || [0])[0] - (d.kinds[a] || [0])[0]; }).map(function (k) {
         var x = d.kinds[k] || [0], s = x[0] / d.n;
-        return '<div class="pmk-k"><div><span>' + KIND[k] + '</span><b>' + pc(s) + '</b></div><div class="pmk-t"><span style="width:' + (94 * s / max) + '%"></span><em style="left:' + (94 * lk[k][0] / max) + '%"></em></div><div class="pmk-sub"><span>League ' + pc(lk[k][0]) + '</span><span>' + (x[0] ? f2(x[1]) + ' points a look' : 'none yet') + '</span></div></div>';
+        return '<div class="pmk-k"><div><span>' + KIND[k] + '</span><b>' + pc(s) + '</b></div><div class="pmk-t"><span style="width:' + (94 * s / max) + '%"></span><em style="left:' + (94 * lk[k][0] / max) + '%"></em></div><div class="pmk-sub"><span>League ' + pc(lk[k][0]) + '</span><span>' + (x[0] ? f2(x[1]) + ' points' + (IDX.open && d.open && d.open.kinds && d.open.kinds[k] ? ', ' + pc(d.open.kinds[k][1]) + ' open' : '') : 'none yet') + '</span></div></div>';
       }).join('') + '<p class="pmk-sub">The black line is the league.</p>';
   }
   function open(d, r, sz) {
-    var o = IDX.open, h = '<h3>How open they were <wce-why k="nba.pmopen"></wce-why></h3>', late;
+    var o = IDX.open, h = '<h3>How open his shooters were <wce-why k="nba.pmopen"></wce-why></h3>', late;
     if (!o || !d.open || d.open.share == null) return h + '<p class="pmk-sub">Not tracked yet. The NBA’s defender distances have not been read for his games.</p>';
     late = o.through < IDX.through || (o.missing && o.missing.length);
     var gap = Math.round(100 * d.open.share) - Math.round(100 * d.open.mix);
-    return h + '<p class="pmk-say2"><b>' + pc(d.open.share) + '</b> of his assists went to a shooter with nobody within 4 feet. An average passer setting up the same kinds of shots would be at <b>' + pc(d.open.mix) + '</b>.</p>'
-      + '<div class="pmk-t"><span style="width:' + (d.open.share * 100) + '%"></span><em style="left:' + (d.open.mix * 100) + '%"></em></div>'
+    return h + '<p class="pmk-say2">A passer’s number depends on the shots he sets up. For this mix, the average is <b>' + pc(d.open.mix) + '</b>. His is <b>' + pc(d.open.share) + '</b>.</p>'
       + '<p class="pmk-sub">' + (sz === 'ranked' ? (Math.abs(gap) < 5 ? 'That is about average. ' : gap > 0 ? 'He finds open men more than most. ' : 'His shooters are guarded closer than most. ') : '')
-      + 'Compare him with that line, not with other passers: ' + pc(IDX.lg.openk.set3) + ' of assisted set threes are open and only ' + pc(IDX.lg.openk.rim) + ' of assisted shots at the rim.</p>'
+      + 'Across the NBA, ' + pc(IDX.lg.openk.set3) + ' of assisted set threes are open, and only ' + pc(IDX.lg.openk.rim) + ' of assisted shots at the rim.</p>'
       + '<p class="pmk-sub">The NBA gives a range, not feet. ' + d.open.settled + ' of ' + d.open.read + ' could be settled exactly; the rest count by their odds.'
       + (d.n > d.open.read ? ' ' + (d.n - d.open.read) + ' more ' + (d.n - d.open.read === 1 ? 'is' : 'are') + ' not tracked.' : '')
       + (late ? ' Read through ' + day(o.through) + (o.missing && o.missing.length ? ', ' + plural(o.missing.length, 'day') + ' missing' : '') + '.' : '') + '</p>';
   }
   function sums(d, name) {
     var w = d.steps, l = IDX.lg.steps;
-    return '<h3>Where the points come from</h3><p class="pmk-sub">Points an average look is worth, built up in three steps</p><div class="pmk-row"><span></span><span><b>' + esc(last(name)) + '</b><i>League</i></span></div>'
-      + [['An average NBA shot', f2(w[0]), f2(l[0])], ['+ his spots', sg(w[1] - w[0]), sg(l[1] - l[0])], ['+ his kinds of shots', sg(w[2] - w[1]), sg(l[2] - l[1])], ['+ his shooters', sg(w[3] - w[2]), sg(l[3] - l[2])], ['Average look', f2(w[3]), f2(l[3])]]
+    return '<h3>Where the points come from</h3><p class="pmk-sub">What the average shot he sets up is worth, in three steps</p><div class="pmk-row"><span></span><span><b>' + esc(last(name)) + '</b><i>League</i></span></div>'
+      + [['An average NBA shot', f2(w[0]), f2(l[0])], ['+ his spots', sg(w[1] - w[0]), sg(l[1] - l[0])], ['+ his kinds of shots', sg(w[2] - w[1]), sg(l[2] - l[1])], ['+ his shooters', sg(w[3] - w[2]), sg(l[3] - l[2])], ['Average shot he sets up', f2(w[3]), f2(l[3])]]
         .map(function (r, i) { return '<div class="pmk-row' + (i === 4 ? ' tot' : '') + '"><span>' + r[0] + '</span><span><b>' + r[1] + '</b><i>' + r[2] + '</i></span></div>'; }).join('') + '<p class="pmk-sub">' + edge(d) + '</p>';
   }
   function ranks(d, r) {
     return '<h3>Against other passers</h3><p class="pmk-sub">Percentile among the ' + IDX.pool.n + ' NBA passers with ' + IDX.pool.min + '+ assists, ' + esc(IDX.season) + '</p>'
-      + bar('good', 'Good looks', pc(r.good) + ' of assists', r.pgood, r.n) + bar('look', 'Points per look', f2(r.look), r.plook, r.n) + bar('gain', 'Better than the shooters’ usual shot', sg(r.gain) + ' points', r.pgain, r.n);
+      + bar('good', 'High-value shots', pc(r.good) + ' of assists', r.pgood, r.n) + bar('look', 'Value per shot', f2(r.look) + ' points', r.plook, r.n) + bar('gain', 'Better than the shooters’ usual shot', sg(r.gain) + ' points', r.pgain, r.n);
   }
   function limits() {
     return '<h3>What it can’t tell you</h3><p class="pmk-sub"><b>Good passes that were missed.</b> The passer is only named when the shot goes in, so every shot here was made. Passers on misses are not tracked yet.</p>'
-      + '<p class="pmk-sub"><b>Whether space changed the odds.</b> The worth of a look comes from the spot, the kind of shot and the shooter. How open he was is shown beside it, not mixed in.</p>'
+      + '<p class="pmk-sub"><b>Whether space changed the odds.</b> What a shot is worth comes from the spot, the kind of shot and the shooter. How open he was is shown beside it, not mixed in.</p>'
       + '<p class="pmk-sub">The model’s view, not a verdict. Through ' + day(IDX.through) + '. Sources: ESPN play-by-play, NBA.com shot and defender ranges.</p>';
   }
 
   function draw(el, d, r) {
     var name = cur.name, sz = size(d.n) === 'ranked' && r.rank == null ? 'early' : size(d.n), who = pick[d.id] === undefined ? null : pick[d.id], i = ex[d.id] || 0;
-    var h = '<h2 class="col-h">Looks created <wce-why k="nba.pmgood"></wce-why></h2>' + head(d, r, sz, name)
+    var h = '<h2 class="col-h">Shots he sets up <wce-why k="nba.pmgood"></wce-why></h2>' + head(d, r, sz, name)
       + '<div class="pmk-map"><div><h3>Who he finds, and where</h3><p class="pmk-sub">Every basket he assisted. Tap a teammate.</p><div class="pmk-chips"><button type="button" data-m="" aria-pressed="' + (who == null) + '">All</button>'
       + d.mates.map(function (m, j) { return '<button type="button" data-m="' + j + '" aria-pressed="' + (who === j) + '"><img alt="" loading="lazy" src="' + headURL(m[0]) + '" onerror="this.remove()">' + esc(last(m[1])) + ' ' + m[2] + '</button>'; }).join('') + '</div>'
       + '<div class="pmk-say" aria-live="polite">' + said(d, who) + '</div></div><div class="pmk-c">' + court(d, who)
-      + '<div class="pmk-leg"><span>' + f2(IDX.lg.shot - .5) + '</span><i></i><span>' + f2(IDX.lg.shot + .7) + ' points</span></div><p class="pmk-sub">What the shot was worth for that shooter. Gray is an average NBA shot. Red is a good look.</p></div></div>';
+      + '<div class="pmk-leg"><span>' + f2(IDX.lg.shot - .5) + '</span><i></i><span>' + f2(IDX.lg.shot + .7) + ' points</span></div><p class="pmk-sub">What the shot was worth for that shooter. Gray is an average NBA shot. Red is a high-value shot.</p></div></div>';
     if (sz !== 'few') h += '<div class="pmk-two"><div>' + kinds(d) + '</div><div>' + open(d, r, sz)
-      + (d.ex && d.ex.length ? '<h3 class="gap">What goes into one look</h3><p class="pmk-sub">Tap a real ' + esc(last(name)) + ' assist.</p><div class="pmk-ex">' + d.ex.map(function (e, j) {
+      + (d.ex && d.ex.length ? '<h3 class="gap">What one shot is worth</h3><p class="pmk-sub">Tap a real ' + esc(last(name)) + ' assist.</p><div class="pmk-ex">' + d.ex.map(function (e, j) {
         var m = d.mates.find(function (x) { return x[0] === e.p; });
         return '<button type="button" data-e="' + j + '" aria-pressed="' + (i === j) + '">' + ONE[e.k] + ', ' + esc(last(m ? m[1] : '')) + '</button>'; }).join('') + '</div><div class="pmk-one" aria-live="polite">' + example(d, i) + '</div>' : '') + '</div></div>'
       + '<div class="pmk-two"><div>' + sums(d, name) + '</div><div>' + (sz === 'ranked' ? ranks(d, r) : '') + limits() + '</div></div>';
@@ -170,8 +175,8 @@
       P[id] = 'loading';
       get('p/' + id + '.json?d=' + IDX.through, 0).then(function (j) { P[id] = j || 'missing'; if (curId === id) render(); });
     }
-    if (P[id] === 'loading') { el.innerHTML = '<h2 class="col-h">Looks created</h2><wce-loading size="sm" kind="court" label="Loading his assists">Loading…</wce-loading>'; return; }
-    if (P[id] === 'missing') { el.innerHTML = '<h2 class="col-h">Looks created</h2><p class="pmk-sub">His assists could not be loaded. Try again in a minute.</p>'; delete P[id]; return; }
+    if (P[id] === 'loading') { el.innerHTML = '<h2 class="col-h">Shots he sets up</h2><wce-loading size="sm" kind="court" label="Loading his assists">Loading…</wce-loading>'; return; }
+    if (P[id] === 'missing') { el.innerHTML = '<h2 class="col-h">Shots he sets up</h2><p class="pmk-sub">His assists could not be loaded. Try again in a minute.</p>'; delete P[id]; return; }
     draw(el, P[id], r);
   }
   window.pmkCard = render;

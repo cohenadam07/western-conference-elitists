@@ -1,5 +1,5 @@
 """
-tools/savant-playmaking/test_playmaking.py: "Looks created" on NBA Savant (pipeline/basketball/playmaking.py).
+tools/savant-playmaking/test_playmaking.py: "Shots he sets up" on NBA Savant (pipeline/basketball/playmaking.py).
 Run by check.mjs (npm run check:savant-playmaking).
 
 1. Hand-worked: six shots and three passers small enough to add up on paper: worth of a look, good looks, gain over the
