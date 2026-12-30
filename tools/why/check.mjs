@@ -15,7 +15,7 @@ import { pairs as nextSeason } from './team_luck.mjs'
 const win = { customElements: { get: () => null, define() {} } }
 new Function('window', 'customElements', 'HTMLElement', 'document', read('public/wce-why.js'))(win, win.customElements, class {}, {})
 const { entries, by } = win.wceWhy
-const words = (e) => [e.name, e.ask, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
+const words = (e) => [e.name, e.ask, e.tldr, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
 export const numbers = (t) => [...new Set((t.match(/\b(?:19|20)\d\d-\d\d\b|[+]?\d[\d,]*(?:\.\d+)?|\.\d+/g) || []).map((n) => n.replace(/,/g, '')))]
 const plain = (n) => String(n).replace(/,/g, '')
 /* the card may round its source, never bend it */
@@ -103,6 +103,17 @@ for (const [id, e] of Object.entries(entries)) {
     if (CLAIMS[id]) assert.ok(read(CLAIMS[id].file).includes(CLAIMS[id].text), `${CLAIMS[id].file} no longer says "${CLAIMS[id].text}"`)
   })
 }
+
+test('every card answers its own question in one bold line, right under it', () => {
+  for (const [id, e] of Object.entries(entries)) {
+    if (id.startsWith('gm.') && !e.tldr) continue   // GM Savant's come with its own branch (PR 319)
+    assert.ok(e.tldr, `${id}: no tldr, the one-line answer to "${e.ask}"`)
+    assert.ok(e.tldr.length <= 110, `${id}: ${e.tldr.length} characters is more than a line or two on a phone`)
+    assert.match(e.tldr, /[.!]$/, id)
+    assert.ok(!e.why.startsWith(e.tldr.split('. ')[0]), `${id}: the text under it starts by saying it again`)
+  }
+  assert.ok(read('public/wce-why.js').includes(`esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '')`), 'the card no longer shows it')
+})
 
 test('a stat may only say it looks ahead with a measured test on the card, and every card says what it can’t do', () => {
   for (const [id, e] of Object.entries(entries)) {

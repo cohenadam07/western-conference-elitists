@@ -30,6 +30,9 @@ whose colours don't suit can set `--why-mark` (the bulb) or `--why-main` (our ba
 ## Writing a card
 
 - **The question first.** "Is this hot start real?", not "Bayesian stabilization".
+- **Then the answer, in one bold line** (`tldr`, 110 characters or less): someone who reads nothing else should leave with it. It
+  answers the question with what the number says ("Above zero, yes: ..."), claims nothing the test below it doesn't show, and the
+  text under it doesn't start by saying it again. An "i" that opens a note gets the same bold first line.
 - **Say which kind it is.** *Looks ahead* only if it was tested on games it had not seen and helped. *Looks back* is a fair account of
   what happened. *Context* is how hard the job was. *Style* is how much a man does something, not how well. A stat nobody tested
   says so. If "games it had not seen" isn't how it was tested, say how in the entry's `test`.
