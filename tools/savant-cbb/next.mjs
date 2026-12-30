@@ -113,7 +113,7 @@ test('odds are colored by where they stand among the rest: the same text has the
 })
 
 test('the top 25 recruits: the number on the left is his ranking, so a missing man cannot push the rest up', () => {
-  assert.ok(html.includes("rk:f==='top'?q:i+1") && html.includes('class="lgn"')); assert.ok(!html.includes('Not here, because they haven’t played'))
+  assert.ok(html.includes("v:jump(q?ord(q):'Unranked',ord(k)"), 'the arrow from his ranking to where he is now stays (Adam, Dec 30, 2026)'); assert.ok(html.includes("rk:f==='top'?q:i+1") && html.includes('class="lgn"')); assert.ok(!html.includes('Not here, because they haven’t played'))
 })
 
 test('recruiting: a man our list left out is looked up in ESPN’s, and nobody is called unranked when it is our list that falls short', () => {

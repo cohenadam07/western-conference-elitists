@@ -224,7 +224,7 @@ function rankLine(p,sn,R){
 /* the positions he really plays, estimated (savant-cbb.js spots) */
 var SPOT=['PG','SG','SF','PF','C'];
 function spotCard(d,T,id,sn){
-  var h='<section class="card" id="spots"><div class="hd"><h2>Lineup spots</h2><span class="meta keep">Share of his minutes at each one, our estimate</span></div>',s=sn>='2024-25'&&M.spots(d,T,id);
+  var h='<section class="card" id="spots"><div class="hd"><h2>Lineup spots</h2><span class="meta">Estimate, share of minutes</span></div>',s=sn>='2024-25'&&M.spots(d,T,id);
   if(!s)return h+empty(sn>='2024-25'?'No lineup on file has him yet.':'Lineups start in 2024-25, so this is not tracked for this season.')+'</section>';
   return h+'<div class="spots" role="list">'+s.shares.map(function(v,k){var n=Math.round(100*v),t=v>0&&n<1?'<1%':n+'%';return '<div class="spot" role="listitem"><b>'+(k+1)+' <small>'+SPOT[k]+'</small></b><span class="bar md" aria-hidden="true"><i class="f" style="width:'+(100*v).toFixed(1)+'%"></i></span><span class="num">'+t+'</span></div>';}).join('')+'</div>'+
     (s.minutes<100?'<p class="ctxnote keep">Small sample.</p>':'')+'<p class="flw"><b>How do we know?</b> Nobody records who played where, so we work it out. Each time he is on the floor, we line up all five men by listed position and size, guards first and the biggest man last, and count where he lands.</p><p class="ctxnote">From '+num(s.minutes,0)+' minutes in lineups on file, garbage time out. Checked on 275 players from the award watch lists: the position he played most was the experts’ position 70% of the time, and within one position 99% of the time. It plays no part in his position or his percentiles.</p></section>';

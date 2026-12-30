@@ -79,7 +79,7 @@ function slowCard(D,id,name){
   var r=D&&D.teams[id];if(!r)return '';
   var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
   return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Through '+esc(dateShort(D.through))+'</span></div>'
-    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> '+(W.length===4?'Someone':'A '+W[0].toLowerCase().slice(0,-1))+' who usually scores 10 should get about '+num(10+lo/10)+' against them.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
+    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
     +'<h3 class="bth">What players should do the next time they play '+esc(name)+'</h3><p class="flw">Compared with their own usual, in the same minutes. Red is a tougher defense than most of D1, blue is an easier one.</p>'
     +'<ul class="slp">'+SLW.map(function(q,i){return '<li><b>'+q+'</b>'+chip(slPlace(D,id,function(t){return t.pts[1][i];}),slAmt(r.pts[1][i],'points'))+'<p>'+slEx(r,i)+'</p></li>';}).join('')
     +'</ul><p class="ctxnote">Colors compare them with all '+Object.keys(D.teams).length+' D1 teams. What we expect sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) the next time: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
@@ -101,7 +101,7 @@ function beatCard(D,id,name,sn,d,byId){
   var r=D&&D.teams[id];if(!r||!r.up||!r.up[1])return '';var K={};D.best.forEach(function(c,i){K[c]=i;});
   var L=r.best.filter(function(b){return byId[b[K.player_id]]!=null;}),pc=Math.round(100*r.up[0]/r.up[1]);
   return '<section class="card full" id="beat"><div class="hd"><h2>Who beats them?<wce-why k="cbb.beat"></wce-why></h2><span class="meta keep">Compared with what each player usually does, through '+esc(dateShort(D.through))+'</span></div><p class="flw">'+beatSay(r)+'</p>'
-    +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'</h3><p class="flw">How many points better than an average D1 player he was: his usual, then that night.</p><ol class="prk btl">'+L.map(function(b,i){
+    +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'<small>Left: his usual game score. Right: that night.</small></h3><ol class="prk btl">'+L.map(function(b,i){
       var p=d.players[byId[b[K.player_id]]],w=b[K.team_pts]>b[K.opp_pts];
       return listRow({href:'#night-'+esc(sn)+'/'+esc(b[K.gid])+'/'+esc(p[C.id]),rk:i+1,pic:photo(p),name:p[C.name],meta:'<span class="gln">'+b[K.pts]+' pts, '+b[K.reb]+' reb, '+b[K.ast]+' ast</span>'+esc(tname(b[K.team_id]))+' '+(w?'won':'lost')+' '+b[K.team_pts]+'–'+b[K.opp_pts]+', '+esc(dateShort(b[K.date])),v:jump(num(b[K.usual]).replace('-','−'),num(b[K.score]).replace('-','−'),clamp(50+5*(b[K.score]-b[K.usual]),1,99))},sn);
     }).join('')+'</ol>':empty('Nobody has beaten his usual against them yet.'))
@@ -109,7 +109,7 @@ function beatCard(D,id,name,sn,d,byId){
 }
 function slowLine(D,g,pos){
   var i=['Guard','Wing','Forward','Center'].indexOf(pos),r=D&&D.teams[String(g.opp)];if(!r||i<0||r.pts[0][i]==null)return '';
-  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. The next time, we expect <b>'+slAmt(r.pts[1][i],'points').replace('About','about')+(Math.round(r.pts[1][i])?' than usual':' as usual')+'</b>.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
+  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. Our forecast for the next one: <b>'+pcs(r.pts[1][i])+'</b>.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
 }
 function upAgainst(tb,g,D,pos){
   var r=tb.teams.filter(function(t){return String(t.id)===String(g.opp);})[0];if(!r)return '';

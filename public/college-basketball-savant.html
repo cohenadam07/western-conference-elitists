@@ -1634,7 +1634,7 @@ function rankLine(p,sn,R){
 /* the positions he really plays, estimated (savant-cbb.js spots) */
 var SPOT=['PG','SG','SF','PF','C'];
 function spotCard(d,T,id,sn){
-  var h='<section class="card" id="spots"><div class="hd"><h2>Lineup spots</h2><span class="meta keep">Share of his minutes at each one, our estimate</span></div>',s=sn>='2024-25'&&M.spots(d,T,id);
+  var h='<section class="card" id="spots"><div class="hd"><h2>Lineup spots</h2><span class="meta">Estimate, share of minutes</span></div>',s=sn>='2024-25'&&M.spots(d,T,id);
   if(!s)return h+empty(sn>='2024-25'?'No lineup on file has him yet.':'Lineups start in 2024-25, so this is not tracked for this season.')+'</section>';
   return h+'<div class="spots" role="list">'+s.shares.map(function(v,k){var n=Math.round(100*v),t=v>0&&n<1?'<1%':n+'%';return '<div class="spot" role="listitem"><b>'+(k+1)+' <small>'+SPOT[k]+'</small></b><span class="bar md" aria-hidden="true"><i class="f" style="width:'+(100*v).toFixed(1)+'%"></i></span><span class="num">'+t+'</span></div>';}).join('')+'</div>'+
     (s.minutes<100?'<p class="ctxnote keep">Small sample.</p>':'')+'<p class="flw"><b>How do we know?</b> Nobody records who played where, so we work it out. Each time he is on the floor, we line up all five men by listed position and size, guards first and the biggest man last, and count where he lands.</p><p class="ctxnote">From '+num(s.minutes,0)+' minutes in lineups on file, garbage time out. Checked on 275 players from the award watch lists: the position he played most was the experts’ position 70% of the time, and within one position 99% of the time. It plays no part in his position or his percentiles.</p></section>';
@@ -2793,7 +2793,7 @@ var IN1=[
   ['On and off the floor','One season of this is mostly luck, so don’t judge him by it.'],
   ['Profile','Who he is, with his age on February 1 of that season.'],
   ['Accolades','What he has won. Ours go by the numbers, the AP’s by votes.'],
-  ['Lineup spots','Our best guess, from which four teammates are on the floor with him.'],
+  ['Lineup spots','Our best guess at the positions he really plays, from who is out there with him.'],
   ['Splits','How he does in different kinds of games. Most splits are too few games to lean on.'],
   ['Game log','Every game he played, with the ones against non-D1 teams marked.'],
   ['Shot chart: where','Where he shoots from, and whether he makes more or fewer than D1 does from there.'],
@@ -3179,7 +3179,7 @@ function vRisers(){
         h+=listPanel('<div class="lh"><div><h2>'+(f==='top'?'The top 25 recruits':'The biggest steals')+'</h2><p>'+esc(cls)+(now?', through '+esc(dateShort(R.through)):', as freshmen')+'. Of '+n0(now?R.fresh.of:past[cls].of)+' freshmen.'+'</p></div></div><div class="flt">'+pick('rclass','Class',[[R.season,R.season+' freshmen']].concat(Object.keys(past).sort().reverse().map(function(s){return [s,s+' freshmen'];})),cls)+'</div>',(f==='top'?rows.concat(gone.map(function(q){return {gone:q};})).sort(function(x,y){return (x.gone||x[K.recruit_rank])-(y.gone||y[K.recruit_rank]);}):rows.slice(0,n)).map(function(r,i){
           if(r.gone)return '<li class="lgn"><span class="rn">'+r.gone+'</span><span>'+(now?'Hasn’t played for a D1 team yet, or we can’t find him in a box score':'Didn’t play for a D1 team that season, or we can’t find him in a box score')+'</span></li>';
           var p=at[r[K.id]],q=r[K.recruit_rank],k=r[K.class_rank],nba=!now&&r[K.nba]?' · played in the NBA':'';
-          return listRow({id:p[C.id],rk:f==='top'?q:i+1,pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+num(r[K.savant_value])+' value'+nba,v:(f==='top'?function(x,y,z){return '<span class="jmp"><b style="background:'+col(z)+';color:'+inkOn(col(z))+'">'+y+'</b></span>';}:jump)(q?ord(q):'Unranked',ord(k),clamp(100-60*Math.log10(k)/2+(f==='top'&&k>25?-30:0),1,99))},cls);
+          return listRow({id:p[C.id],rk:f==='top'?q:i+1,pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+num(r[K.savant_value])+' value'+nba,v:jump(q?ord(q):'Unranked',ord(k),clamp(100-60*Math.log10(k)/2+(f==='top'&&k>25?-30:0),1,99))},cls);
         }))+moreButton(n,rows.length);
         h+=worthOf(a[2])+how('Is it too early to say?',['Less than you’d think. Since 2017-18, the order at Christmas has matched the final order far better than the recruiting ranking did (.85 against .44 for the top 100 recruits, where 1 is perfect), and 74% of a Christmas top 25 finished in it.','<b>Slow starters rarely catch up as freshmen.</b> Of 62 top-25 recruits who were outside the class’s top 75 at Christmas, two finished in its top 25. But half of those old enough to judge reached the NBA.','Ranked by <a href="#savant-value">Savant value</a>, which leaves recruiting rank out and counts playing time, so a good reserve sits low. A freshman here is in his first season on file. The classes of 2011-12 and 2012-13 are not tracked.']);
       }else{
@@ -4019,7 +4019,7 @@ function slowCard(D,id,name){
   var r=D&&D.teams[id];if(!r)return '';
   var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
   return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Through '+esc(dateShort(D.through))+'</span></div>'
-    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> '+(W.length===4?'Someone':'A '+W[0].toLowerCase().slice(0,-1))+' who usually scores 10 should get about '+num(10+lo/10)+' against them.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
+    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
     +'<h3 class="bth">What players should do the next time they play '+esc(name)+'</h3><p class="flw">Compared with their own usual, in the same minutes. Red is a tougher defense than most of D1, blue is an easier one.</p>'
     +'<ul class="slp">'+SLW.map(function(q,i){return '<li><b>'+q+'</b>'+chip(slPlace(D,id,function(t){return t.pts[1][i];}),slAmt(r.pts[1][i],'points'))+'<p>'+slEx(r,i)+'</p></li>';}).join('')
     +'</ul><p class="ctxnote">Colors compare them with all '+Object.keys(D.teams).length+' D1 teams. What we expect sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) the next time: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
@@ -4041,7 +4041,7 @@ function beatCard(D,id,name,sn,d,byId){
   var r=D&&D.teams[id];if(!r||!r.up||!r.up[1])return '';var K={};D.best.forEach(function(c,i){K[c]=i;});
   var L=r.best.filter(function(b){return byId[b[K.player_id]]!=null;}),pc=Math.round(100*r.up[0]/r.up[1]);
   return '<section class="card full" id="beat"><div class="hd"><h2>Who beats them?<wce-why k="cbb.beat"></wce-why></h2><span class="meta keep">Compared with what each player usually does, through '+esc(dateShort(D.through))+'</span></div><p class="flw">'+beatSay(r)+'</p>'
-    +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'</h3><p class="flw">How many points better than an average D1 player he was: his usual, then that night.</p><ol class="prk btl">'+L.map(function(b,i){
+    +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'<small>Left: his usual game score. Right: that night.</small></h3><ol class="prk btl">'+L.map(function(b,i){
       var p=d.players[byId[b[K.player_id]]],w=b[K.team_pts]>b[K.opp_pts];
       return listRow({href:'#night-'+esc(sn)+'/'+esc(b[K.gid])+'/'+esc(p[C.id]),rk:i+1,pic:photo(p),name:p[C.name],meta:'<span class="gln">'+b[K.pts]+' pts, '+b[K.reb]+' reb, '+b[K.ast]+' ast</span>'+esc(tname(b[K.team_id]))+' '+(w?'won':'lost')+' '+b[K.team_pts]+'–'+b[K.opp_pts]+', '+esc(dateShort(b[K.date])),v:jump(num(b[K.usual]).replace('-','−'),num(b[K.score]).replace('-','−'),clamp(50+5*(b[K.score]-b[K.usual]),1,99))},sn);
     }).join('')+'</ol>':empty('Nobody has beaten his usual against them yet.'))
@@ -4049,7 +4049,7 @@ function beatCard(D,id,name,sn,d,byId){
 }
 function slowLine(D,g,pos){
   var i=['Guard','Wing','Forward','Center'].indexOf(pos),r=D&&D.teams[String(g.opp)];if(!r||i<0||r.pts[0][i]==null)return '';
-  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. The next time, we expect <b>'+slAmt(r.pts[1][i],'points').replace('About','about')+(Math.round(r.pts[1][i])?' than usual':' as usual')+'</b>.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
+  return '<p class="flw slln">'+SLW[i]+' have scored <b>'+slWord(r.pts[0][i])+'</b> against them this season, over '+r.n[i]+(r.n[i]===1?' night':' nights')+'. Our forecast for the next one: <b>'+pcs(r.pts[1][i])+'</b>.<wce-why k="cbb.slow"></wce-why> <a href="#team-'+esc(g.opp)+'/'+esc(IDX.current)+'/style">Every position</a></p>';
 }
 function upAgainst(tb,g,D,pos){
   var r=tb.teams.filter(function(t){return String(t.id)===String(g.opp);})[0];if(!r)return '';

@@ -140,7 +140,7 @@ var IN1=[
   ['On and off the floor','One season of this is mostly luck, so don’t judge him by it.'],
   ['Profile','Who he is, with his age on February 1 of that season.'],
   ['Accolades','What he has won. Ours go by the numbers, the AP’s by votes.'],
-  ['Lineup spots','Our best guess, from which four teammates are on the floor with him.'],
+  ['Lineup spots','Our best guess at the positions he really plays, from who is out there with him.'],
   ['Splits','How he does in different kinds of games. Most splits are too few games to lean on.'],
   ['Game log','Every game he played, with the ones against non-D1 teams marked.'],
   ['Shot chart: where','Where he shoots from, and whether he makes more or fewer than D1 does from there.'],
