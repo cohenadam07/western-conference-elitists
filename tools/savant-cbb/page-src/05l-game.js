@@ -75,7 +75,7 @@ function vGame(sn,gid){
     var g={gid:gid,date:r[k.date],home:String(r[k.home]),away:String(r[k.away]),hp:r[k.home_pts],ap:r[k.away_pts],neutral:r[k.neutral],ot:r[k.ot],post:r[k.postseason]},mu=a[3](r[k.date],String(r[k.home]),String(r[k.away])),lost=false;
     var none=function(e){lost=true;return null;};S.season=sn;
     return Promise.all([load('pos/'+sn+'/'+g.home+'.json').catch(none),load('pos/'+sn+'/'+g.away+'.json').catch(none),load('t/'+sn+'/'+g.home+'.json').catch(none),load('t/'+sn+'/'+g.away+'.json').catch(none)]).then(function(b){
-      var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(a[4],g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
+      var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(a[4],g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],US=N.length?usualOf(W.rate,a[1].teams,[b[2],b[3]],gid):{},won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
       document.body.dataset.list=2;
       var tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
       var h='<div class="ap">'+backPill('#predictions/big-games','Big games')+'<header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
@@ -89,7 +89,7 @@ function vGame(sn,gid){
         F.forEach(function(x){var s=x.h>x.a?1:x.h<x.a?-1:0;if(s&&was&&s!==was)ch++;if(s)was=s;});
         var L=F[lo],dn=won?L.a-L.h:L.h-L.a,B=F[big],C=F[big+1],who=B.ball>0?g.home:g.away,up=function(x){return B.ball>0?x.p:1-x.p;};
         var li=function(n,t){return '<button type="button" data-gwi="'+n+'">'+t+'</button>';},at=S.gwg===gid&&S.gwi!=null?S.gwi:lo,sure=Math.abs(C.p-B.p)<.01,took=C.fin&&(up(C)>.5)!==(B.pts>0);
-        h+='<div class="gwk">'+li(lo,'<b>'+esc(tname(win))+'’s low point: '+wpT(mine(L))+'</b>, '+(L.at===0?'':dn>0?'down '+dn+' ':dn<0?'up '+(-dn)+' ':'tied ')+whenOf(L)+'.')+'</div>'
+        h+='<div class="gwk">'+li(lo,'<b>'+esc(own(tname(win)))+' low point: '+wpT(mine(L))+'</b>, '+(L.at===0?'':dn>0?'down '+dn+' ':dn<0?'up '+(-dn)+' ':'tied ')+whenOf(L)+'.')+'</div>'
           +'<p class="gwc">Chance to win</p><div class="gwr" aria-live="polite"><span><small>'+esc(tname(g.away))+'</small><strong id="gwa"></strong></span><span class="m"><strong id="gws"></strong><small id="gwc"></small></span><span class="r"><small>'+esc(tname(g.home))+'</small><strong id="gwh"></strong></span></div>'+flowSvg(F,g)
           +'<input type="range" class="acsl" id="gwx" min="0" max="'+F[F.length-1].at+'" value="'+Math.ceil(F[at].at)+'" aria-label="Move through the game">'
           +'<ul class="gwf">'+(sure?'<li><b>It was never in doubt.</b></li>'
@@ -98,8 +98,8 @@ function vGame(sn,gid){
         S.gw=F;S.gwg=gid;pending.push(function(){gwDraw(at);});
       }
       h+='</section>';
-      if(N.length)h+=listPanel('<div class="lh"><div><h2>Who played best<wce-why k="cbb.game"></wce-why></h2><p>Points better than an average D1 player that night, adjusted for the opponent</p></div></div>',N.slice(0,S.rmore?N.length:6).map(function(m,i){
-        return listRow({href:'#player-'+esc(m.id)+'/'+esc(sn)+'/games',id:m.id,rk:i+1,pic:photoOf(m.id,m.team,true),name:m.name,meta:esc(tname(m.team))+' · '+m.pts+' pts, '+m.reb+' reb, '+m.ast+' ast',v:num(m.score)},sn);
+      if(N.length)h+=listPanel('<div class="lh"><div><h2>Who played best<wce-why k="cbb.game"></wce-why></h2><p>Left: his usual. Right: this game, in points better than an average D1 player, adjusted for the opponent. Redder is further above his usual. Tap a player for every number</p></div></div>',N.slice(0,S.rmore?N.length:6).map(function(m,i){
+        var u=US[m.id];return listRow({href:'#night-'+esc(sn)+'/'+esc(gid)+'/'+esc(m.id),id:m.id,rk:i+1,pic:photoOf(m.id,m.team,true),name:m.name,meta:esc(tname(m.team))+' · '+m.pts+' pts, '+m.reb+' reb, '+m.ast+' ast',v:u==null?num(m.score):jump(num(u),num(m.score),clamp(50+5*(m.score-u),1,99))},sn);
       }))+(S.rmore||N.length<7?'':'<button type="button" class="btn more gls" data-rmore="50">Show everyone</button>');
       h+=how('How the win chance works',['It starts from our own prediction for the game, made before tip-off, and adds the score, the time left and who has the ball. No betting line is used.','The last two minutes are played out one possession at a time, from what teams really do then: hold the ball, foul on purpose, hurry up threes.','We built it on 5,678 games of 2025-26 and tested it on the first 2,180 of 2026-27. Teams it gave 15% won 16% of the time, 25% won 27%, 75% won 69%, 85% won 83%.','<b>What it can’t see:</b> foul trouble, timeouts left and who is hurt.']);
       return {html:h+'<p class="pool-n"><a class="btn gls" href="#predictions/big-games/wild" data-bgo="'+esc(sn)+'">The wildest games of '+esc(sn)+'</a></p></div>',cur:'predictions',name:tname(g.away)+' at '+tname(g.home)};
@@ -140,15 +140,15 @@ function vWild(v){
   });
 }
 var LB=[['1','We have the ball'],['-1','They have it']],LF=[['1','Home'],['0','Neutral'],['-1','Away']];
-function ldPick(id,label,first,at){return bigPick(id,label,'<option value="">'+first+'</option>'+S.ldn.map(function(t){return '<option value="'+esc(t)+'"'+(t===at?' selected':'')+'>'+esc(tname(t))+'</option>';}).join(''));}
+function ldPick(id,label,first,at){return teamPick(id,label,first,S.ldn,at,function(t){S[id]=t;render();});}
 function vLead(){
   return Promise.all([NX('lead'),NX('march')]).then(function(a){
     var D=a[0],M=a[1],K=nxOf(M);S.ld=D;S.ldh=M.home_pts;S.ldr={};M.rows.forEach(function(r){S.ldr[r[K.id]]=r[K.pts];});
     S.ldn=Object.keys(S.ldr).sort(function(x,y){return tname(x).localeCompare(tname(y));});
     S.ldat=D.trips.map(function(x){return x[0];});if(S.ldt==null)S.ldt=S.ldat.indexOf(300);if(!S.ldm)S.ldm=8;if(!S.ldb)S.ldb='1';if(S.ldf==null)S.ldf='0';
     pending.push(leadDraw);
-    return {html:'<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.winchance"></wce-why>',t:'Is my lead safe?',s:'Pick the teams, the lead and the time left.'})+bigTabs()
-      +'<section class="card full ldc"><div class="ldv"><label for="lda">Us</label>'+ldPick('lda','Our team','Any team',S.lda)+'<label for="ldo">Them</label>'+ldPick('ldo','Their team','A team just as good',S.ldo)+'</div>'
+    return {html:'<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.winchance"></wce-why>',t:'Is my lead safe?',s:'Type in the teams, set the lead and the time left. Of the leads we call 93% safe, 93% hold.'})+bigTabs()
+      +'<section class="card full ldc"><div class="ldv"><span class="ldw1">Us</span>'+ldPick('lda','Our team','Any team',S.lda)+'<span class="ldw1">Them</span>'+ldPick('ldo','Their team','A team just as good',S.ldo)+'</div>'
       +(S.lda&&S.ldo&&S.lda!==S.ldo?'<div class="rctl">'+seg('ldf',LF,S.ldf,'Where the game is')+'</div>':'')
       +'<div class="ldn"><strong id="ldp" aria-live="polite"></strong><span id="lds"></span></div>'
       +'<label class="ldl" for="ldm"><span>Up by</span><b id="ldmv"></b></label><input type="range" class="acsl" id="ldm" min="1" max="25" value="'+S.ldm+'">'
@@ -170,7 +170,7 @@ function leadDraw(){
   $('#ldw').innerHTML=li.map(function(x){return '<li>'+x+'</li>';}).join('');
 }
 document.addEventListener('input',function(e){var i=e.target.id;if(i==='gwx')gwDraw();if(i==='ldm'){S.ldm=+e.target.value;leadDraw();}if(i==='ldt'){S.ldt=+e.target.value;leadDraw();}});
-document.addEventListener('change',function(e){var i=e.target.id;if(i==='wsn'){S.wsn=e.target.value;S.rmore=null;render();}if(i==='lda'||i==='ldo'){S[i]=e.target.value;render();}if(i==='bstake'){S.bview=e.target.value;S.rmore=null;render();}});
+document.addEventListener('change',function(e){var i=e.target.id;if(i==='wsn'){S.wsn=e.target.value;S.rmore=null;render();}if(i==='bstake'){S.bview=e.target.value;S.rmore=null;render();}});
 document.addEventListener('click',function(e){var t=e.target.closest('[data-ldb],[data-ldf],[data-bgo],[data-gwi]');if(!t)return;if(t.dataset.gwi){gwDraw(+t.dataset.gwi);return;}if(t.dataset.bgo){S.wsn=t.dataset.bgo;return;}if(t.dataset.ldb)S.ldb=t.dataset.ldb;else S.ldf=t.dataset.ldf;render();});
 /* a finger or a mouse on the chart moves the slider under it; a finger that was only scrolling past puts it back */
 ['pointerdown','pointermove','pointercancel'].forEach(function(k){document.addEventListener(k,function(e){

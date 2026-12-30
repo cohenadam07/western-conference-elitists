@@ -124,6 +124,8 @@ def gate(d, old, now):
             bad.append("wild: " + why)
     want(d["games"] >= .95 * d["of"] and d["of"] > 0, f"only {d['games']} of {d['of']} games add up to their final score")
     want(d["of"] >= .99 * len(now["games"]), f"{d['of']} games, but the site has {len(now['games'])}")
+    p = d["rate"].get("poss", {})
+    want(len(p) >= .95 * d["of"] and all(40 <= v <= 130 for v in p.values()), f"possessions for {len(p)} of {d['of']} games, or a count no game has")
     want(1.5 <= d["typical"] <= 5, f"a normal game swings {d['typical']} times")
     n, of = d["under5"]
     want(of == d["games"] and n <= .08 * of, f"{n} of {of} winners were under 5%, more than the chance allows")          # a true 5% line gives at most about 5 in 100

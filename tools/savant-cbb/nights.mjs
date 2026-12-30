@@ -1,0 +1,146 @@
+// Check for what Adam's walk through CBB Savant on Dec 30, 2026 added or fixed: one player's one game on its own page (every number of that
+// night, his usual, its place among his games, his score), what a player has won, typing a team, bars that start from zero, the freshman
+// switch, Home in the sidebar, and one owner for every name on the page. Each number is worked out a second way, by other code or by hand.
+//
+//   node --test tools/savant-cbb/nights.mjs        (part of check:savant-cbb and check:savant)
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, cpSync, appendFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+import '../../public/savant-cbb.js'
+
+const M = globalThis.SavantCBB, C = M.COL
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const CBB = path.join(ROOT, 'public', 'cbb')
+const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+const read = (p) => JSON.parse(gunzipSync(readFileSync(path.join(CBB, p + '.json.gz'))).toString('utf8'))
+const current = read('index').current
+const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a} against ${b}`)
+const fn = (name) => { const i = html.indexOf(`\nfunction ${name}(`); assert.ok(i > 0, name); const e = html.indexOf('\n', i + 1), one = html.slice(i + 1, e); return /\}\s*(\/\/.*)?$/.test(one) && one.split('{').length === one.split('}').length ? one : html.slice(i + 1, html.indexOf('\n}', i) + 2) }
+const COLS = ['gid', 'date', 'opp', 'home', 'neutral', 'pf', 'pa', 'min', 'pts', 'fgm', 'fga', 'm3', 'a3', 'ftm', 'fta', 'reb', 'ast', 'tov', 'stl', 'blk', 'pfl', 'start', 'nd', 'post']
+const logOf = (T, ix) => (T.log[ix] || []).map((g) => { const o = Object.fromEntries(COLS.map((k, i) => [k, g[i]])); return { ...o, counts: !o.nd && o.min > 0 } })
+/* his team's shots, trips and turnovers, and its minutes, in each game */
+const teamNights = (T) => { const o = {}; for (const L of Object.values(T.log)) for (const g of L) { const t = (o[g[0]] ||= [0, 0]); t[0] += g[10] + 0.44 * g[14] + g[17]; t[1] += Math.max(0, g[7] || 0) } return o }
+
+/* ---------- one player, one game ---------- */
+test('Motiejus Krivas at St. John’s, Dec 5, 2026, by hand', () => {
+  const T = read('t/2026-27/12'), ix = T.roster.findIndex((r) => String(r[0]) === '5174954'), L = logOf(T, ix), g = L.find((x) => String(x.gid) === '401909745'), tm = teamNights(T)
+  L.forEach((x) => { [x.tp, x.tm] = tm[x.gid] })
+  // the box: 12 points on 5 of 12, 0 of 1 from three, 2 of 4 at the line, 10 rebounds, 3 assists, 2 turnovers, 1 steal, 2 blocks, 4 fouls in 31 minutes; Arizona lost 62 to 64
+  const v = Object.fromEntries(M.night(L, g).map((r) => [r.key, r.v]))
+  assert.deepEqual([v.pts, v.reb, v.ast, v.tov, v.stl, v.blk, v.pfl, v.min, v.fga, v.a3, v.fta, g.pf, g.pa], [12, 10, 3, 2, 1, 2, 4, 31, 12, 1, 4, 62, 64])
+  near(v.ts, 43.17, 0.01, 'true shooting: 12 / (2 x (12 + .475 x 4))'); near(v.efg, 41.67, 0.01, '5 / 12'); near(v.fg2, 45.45, 0.01, '5 / 11')
+  assert.equal(v.fg3, 0); assert.equal(v.ft, 50); near(v.pts40, 15.48, 0.01, '12 x 40 / 31'); near(v.reb40, 12.9, 0.01, '10 x 40 / 31')
+})
+
+test('by hand: his usual is his other games, a made-up man', () => {
+  const g = (gid, min, pts, fgm, fga, tov, o = {}) => ({ gid, min, pts, fgm, fga, m3: 0, a3: 0, ftm: 0, fta: 0, reb: 0, ast: 0, tov, stl: 0, blk: 0, pfl: 0, tp: 70, tm: 200, counts: true, ...o })
+  const L = [g('a', 20, 10, 5, 10, 1), g('b', 20, 20, 10, 12, 2), g('c', 40, 30, 15, 38, 3), g('d', 20, 30, 15, 20, 0), g('x', 20, 99, 40, 40, 0, { counts: false }), g('y', 0, 0, 0, 0, 0)]
+  const N = Object.fromEntries(M.night(L, L[3]).map((r) => [r.key, r]))
+  assert.equal(N.pts.usual, 20, '(10 + 20 + 30) / 3: not itself, not the game that does not count, not the one he sat')
+  assert.equal(N.efg.usual, 50, '30 of 60, every shot counted, where the average of the nights is 57.6'); assert.equal(N.efg.v, 75)
+  assert.equal(N.pts40.usual, 30, '60 points in 80 minutes'); assert.equal(N.pts40.v, 60)
+  assert.deepEqual([N.pts.place, N.pts.of], [1, 4]); assert.deepEqual([N.tov.place, N.tov.v, N.tov.kind], [1, 0, 'low'], 'the fewest turnovers is first')
+  near(N.usg.v, 100 * 20 * 40 / (20 * 70), 1e-9, 'usage: 20 plays of the 35 while he was on')
+  assert.equal(N.fg3.v, null, 'no threes taken is not 0%'); assert.equal(N.fg3.place, null)
+  assert.ok(!N.score, 'no game score on file, no row'); assert.equal(M.night(L.slice(2), L[3]), null, 'one other game is not a usual')
+})
+
+test('every night of the season: places and gaps, counted a second way', () => {
+  let nights = 0
+  for (const id of ['12', '2599', '356', '248', '150', '242', '2250']) {
+    const T = read(`t/${current}/${id}`), tm = teamNights(T)
+    T.roster.forEach((_, ix) => {
+      const L = logOf(T, ix); L.forEach((x) => { [x.tp, x.tm] = tm[x.gid] })
+      for (const g of L) {
+        const N = M.night(L, g); if (!N) continue
+        nights++
+        const o = L.filter((x) => x.gid !== g.gid && x.counts), sum = (k) => o.reduce((a, x) => a + x[k], 0)
+        for (const r of N) {
+          if (['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'pfl'].includes(r.key)) {
+            near(r.usual, sum(r.key) / o.length, 1e-9, r.key)
+            const all = o.map((x) => x[r.key]).concat(g[r.key]).sort((a, b) => (r.kind === 'low' ? a - b : b - a)); assert.equal(r.place, all.indexOf(g[r.key]) + 1, `${id} ${g.gid} ${r.key}`)
+          }
+          if (['ts', 'fg2', 'fg3', 'ft', 'usg'].includes(r.key) && r.v != null) assert.ok(r.v >= 0 && r.v <= (r.key === 'ts' ? 151 : 100), `${id} ${g.gid} ${r.key} ${r.v}`)
+          if (r.place != null) assert.ok(r.place >= 1 && r.place <= r.of && r.of <= o.length + 1)
+          assert.ok(r.z == null || (Number.isFinite(r.z) && Math.sign(r.z) === Math.sign(r.diff)))
+        }
+      }
+    })
+  }
+  assert.ok(nights > 300, `${nights} nights`); console.log(`${nights} nights`)
+})
+
+test('a man’s score for every game is the Best games score, which other code (next_refresh.py) works out', () => {
+  let n = 0, off = 0
+  const B = read('next/best-games'), k = Object.fromEntries(B.cols.map((c, i) => [c, i])), T = new Map(), R = new Map(), G = new Map()
+  for (const r of [...B.season, ...B.week, ...B.all, ...B.march]) {
+    const s = r[k.season], f = `next/wild-${s}`; if (!existsSync(path.join(CBB, f + '.json.gz'))) continue
+    if (!R.has(s)) { R.set(s, read(f).rate); T.set(s, read('teams/' + s).teams) }
+    const id = `${s}/${r[k.team_id]}`; if (!G.has(id)) G.set(id, M.gameScores(R.get(s), T.get(s), read('t/' + id)))
+    const v = G.get(id)[r[k.gid]]?.[r[k.player_id]]; if (v == null) continue
+    n++; off = Math.max(off, Math.abs(v - r[k.score])); near(v, r[k.score], 0.6, `${r[k.player]} ${r[k.date]}`)
+  }
+  assert.ok(n >= 100, `${n} games compared`); console.log(`${n} games, ${off.toFixed(2)} apart at most`)
+})
+
+test('the page opens a night, links to it, and never calls a missing number zero', () => {
+  assert.ok(/night-/.test(html) && html.includes('function vNight('))
+  assert.ok(html.includes("href=\"#night-'") && html.includes('Every number from this game'), 'from his game log and from the game’s page')
+  assert.ok(fn('nightTable').includes("v==null?'—'"))
+  const word = new Function(fn('nightWord') + ';return nightWord')(), w = (z, place, of = 14) => word({ z, place, of })
+  assert.deepEqual([w(2, 1), w(-2, 14), w(1.5, 2), w(0.5, 6), w(0, 7), w(-0.8, 8), w(-0.8, 12), w(-1.5, 13)], ['His best game of the season.', 'His worst game of the season.', 'A hot night.', 'Better than usual.', 'About his usual.', 'Worse than usual.', 'A cold night.', 'A cold night.'])
+})
+
+/* ---------- what he has won ---------- */
+test('the accolades are what the season files say', () => {
+  assert.match(execFileSync('node', [path.join(ROOT, 'tools/savant-cbb/accolades.mjs'), '--check'], { encoding: 'utf8' }), /up to date/)
+  assert.ok(!JSON.stringify(read('accolades')).includes(`"${current}"`), 'the season in progress is worked out on the page, not saved')
+})
+
+/* ---------- the fixes ---------- */
+test('typing a team: a saint, a dot or an apostrophe makes no difference', () => {
+  const teams = Object.fromEntries(read('search').teams.map((t) => [String(t[0]), { name: t[1] }]))
+  const i = html.indexOf('\nvar plain=function(x)'), src = html.slice(i, html.indexOf('\n', i + 1))
+  const find = new Function('TEAMS', fn('fold') + ';function tname(id){return TEAMS[id].name;}' + src + '\n' + fn('findTeams') + ';return function(q){return findTeams(q,Object.keys(TEAMS)).map(tname);}')(teams)
+  for (const q of ['st joh', 'st. john’s', "saint john's", 'St Johns']) assert.equal(find(q)[0], "St. John's", q)
+  assert.equal(find('duke')[0], 'Duke'); assert.equal(find('arizona')[0], 'Arizona'); assert.ok(find('texas a&m').length >= 1); assert.deepEqual(find('zzz'), [])
+  for (const t of Object.values(teams)) assert.ok(find(t.name).includes(t.name), t.name)
+  assert.ok(!/<select[^>]*id="ld[ao]"/.test(html) && html.includes("ldPick('lda'") && html.includes("ldPick('ldo'"))
+})
+
+test('a bar below zero runs left of the zero line, and a worse number runs further left', () => {
+  const zero = new Function(fn('zeroBars') + ';return zeroBars')(), at = (h) => [h.match(/left:([-\d.]+)%;width:([\d.]+)%/).slice(1).map(Number), +h.match(/<u style="left:([\d.]+)%/)[1]]
+  // Rice's portal class, the card Adam caught: -3.2, -1.8 and -0.8
+  const b = zero([-3.2, -1.8, -0.8]), [a, m, s] = [-3.2, -1.8, -0.8].map((v) => at(b(v)))
+  for (const [[l, w], z] of [a, m, s]) { assert.equal(z, 100); near(l + w, z, 0.11, 'ends at the zero line') }
+  assert.ok(a[0][0] < m[0][0] && m[0][0] < s[0][0], 'the worst starts furthest left')
+  const c = zero([4, -2]), [[l, w], z] = at(c(4)); near(l, z, 0.11, 'a plus starts at the line'); near(w, 66.7, 0.1, 'to scale'); near(at(c(-2))[0][0], 0, 0.11, 'to scale')
+  assert.equal(at(zero([5, 2])(5))[1], 0, 'all plus: the line is at the left edge')
+  assert.ok(fn('madeOf').includes('zeroBars(') && html.split('zeroBars(').length >= 4, 'the rating’s parts and the portal class both use it')
+})
+
+test('the rotation map’s circle has a name of its own, and is as wide as its square', () => {
+  assert.ok(fn('rmShow').includes("classList.add('rmon')") && !/rmr[^"'{]*\.sel\b/.test(html), '.sel is the menus’ class: 40 pixels tall')
+  assert.match(html, /\.rmr i\.rmon\{[^}]*aspect-ratio:1;border-radius:50%/)
+})
+
+test('Home is first in the sidebar and lit on the home page; freshmen are a switch on Savant value', () => {
+  const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
+  assert.equal(nav.match(/data-k="(\w+)"/)[1], 'home'); assert.ok(html.includes("navMark('home')") || /navMark\(/.test(html))
+  assert.ok(html.includes("seg('fro',[['0','Everyone'],['1','Freshmen']]") && html.includes('+freshSwitch(d)+'))
+})
+
+test('no two things on the page have one name: a second one silently replaces the first (B614)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'cbbnames-')), run = () => execFileSync('python3', [path.join(dir, 'tools/savant-cbb/assemble.py'), '--out', path.join(dir, 'x.html')], { encoding: 'utf8', stdio: 'pipe' })
+  for (const p of ['tools/savant-cbb/assemble.py', 'tools/savant-cbb/page-src', 'tools/themes']) cpSync(path.join(ROOT, p), path.join(dir, p), { recursive: true })
+  assert.match(run(), /wrote/)
+  appendFileSync(path.join(dir, 'tools/savant-cbb/page-src/05t-night.js'), 'var zzOk=1,CLN=[null];\n')
+  assert.throws(run, /CLN: 05h-lists\.js and 05t-night\.js/)
+  // and the menu it emptied: every class of the season is one the page has a word for
+  const d = read('s/' + current); assert.deepEqual([...new Set(d.players.filter((p) => p[C.qual]).map((p) => p[C.cls]).filter(Boolean))].filter((c) => !M.CLASS[c]), [])
+})

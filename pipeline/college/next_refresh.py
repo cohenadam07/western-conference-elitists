@@ -72,7 +72,8 @@ def scores(season):
 def rate(g):
     """What the page needs to give any man in any game of the season the same score: the values, and an average player's line per possession."""
     w = D.frozen("games")
-    return dict(value=w["value"], oO=w["oO"], site=w["site"], avg={k: round(float(g[k].sum() / g.on.sum()), 6) for k in w["value"]})
+    return dict(value=w["value"], oO=w["oO"], site=w["site"], avg={k: round(float(g[k].sum() / g.on.sum()), 6) for k in w["value"]},
+                poss={k: round(float(v), 1) for k, v in g.groupby("gid").poss.first().sort_index().items()})      # each game's possessions, from both boxes: one team's own count moved a score by up to .8
 
 
 def rows(x, season):

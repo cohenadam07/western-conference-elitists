@@ -13,7 +13,7 @@ import { grade } from './ufc_rating.mjs'
 const win = { customElements: { get: () => null, define() {} } }
 new Function('window', 'customElements', 'HTMLElement', 'document', read('public/wce-why.js'))(win, win.customElements, class {}, {})
 const { entries, by } = win.wceWhy
-const words = (e) => [e.name, e.ask, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
+const words = (e) => [e.name, e.ask, ...(e.big || []), e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
 export const numbers = (t) => [...new Set((t.match(/\b(?:19|20)\d\d-\d\d\b|[+]?\d[\d,]*(?:\.\d+)?|\.\d+/g) || []).map((n) => n.replace(/,/g, '')))]
 const plain = (n) => String(n).replace(/,/g, '')
 /* the card may round its source, never bend it */

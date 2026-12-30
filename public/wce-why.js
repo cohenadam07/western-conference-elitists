@@ -15,6 +15,7 @@
 
   /* kind: ahead = tested on games it had not seen, and it helps there; back = a fair account of what happened;
      context = how hard the job was, not how well it was done; style = a habit, neither good nor bad.
+     big: how often it is right, said first: [the number, the rest of the sentence].
      proof: rows are [label, value, 1 if it is ours], drawn as bars; or text alone when there is nothing to compare. */
   var KIND = {
     ahead: ['Looks ahead', 'Tested on games it had not seen'],
@@ -341,6 +342,7 @@
     'cbb.nba': {
       keys: ['cbb.nba'], name: 'NBA chance', kind: 'ahead',
       ask: 'Is he a pro?',
+      big: ['71%', 'of the 100 players it liked most each year went on to play in the NBA. When it gave a player 75% or better, it said 88% on average, and 87% of them made it.'],
       why: 'Scorers get the headlines, but most top college scorers never play a minute in the NBA. This looks at every college player since 2009-10 and asks which of them made it, and what they looked like when they were here.',
       read: 'Two numbers: the chance he ever gets in an NBA game, and the chance he sticks for 1,000 minutes.',
       proof: { title: 'Of each season’s top 100, how many played in the NBA', unit: '', rows: [['This', '71', 1], ['Our player rating', '58'], ['Recruiting rank', '44'], ['Points a game', '31']],
@@ -410,6 +412,7 @@
     'cbb.winchance': {
       keys: ['cbb.winchance'], name: 'Win chance', kind: 'ahead',
       ask: 'Is this game over?',
+      big: ['83%', 'of the teams we gave an 85% chance went on to win. Of the teams we gave 15%, 16% did.'],
       why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock, who has the ball and who’s better into one number.',
       read: '92% means teams in that spot win about 92 times out of 100.',
       proof: { title: 'Average error on 2,180 games it had never seen (lower is better)', rows: [['Our win chance', '.325', 1], ['Score and clock alone', '.410']],
@@ -428,6 +431,7 @@
     'cbb.improved': {
       keys: ['cbb.improved'], name: 'Most improved', kind: 'back',
       ask: 'Did he get better, or just get more shots?',
+      big: ['8 of 25', 'names on a Christmas list are usually still on it at the end, so the order moves. As a group they are real: a year later, 63% of the gain was still there.'],
       why: 'Scoring jumps when a bench player starts. This asks something harder: per possession, how much better is he than players like him usually are a year later?',
       read: '+5 means we think he will finish 5 points per 100 possessions better than we would have expected. The lucky part of a hot start is already taken off.',
       proof: { note: 'It is real: the season after, the 25 most improved still had 63% of the gain. It is also early: only 8 of the 25 on a Christmas list are usually still on it at the end.' },
@@ -444,6 +448,7 @@
     'cbb.real3': {
       keys: ['cbb.real3'], name: 'Real three-point percentage', kind: 'ahead',
       ask: 'He’s shooting 57% from three. Is he really that good?',
+      big: ['1.8 points', 'is how far off we usually are on a shooter’s true percentage at Christmas. His own percentage is off by 7.4.'],
       why: 'Almost certainly not. A few dozen threes are mostly luck. This is the percentage to expect from here, using his earlier seasons, his free throws and his role as well as this season.',
       read: '38% means: from today on, expect him to make about 38 of every 100.',
       proof: { title: 'Typical miss on the rest of his season, in points', rows: [['Real three-point percentage', '1.8', 1], ['His percentage so far', '7.4']], less: 1, note: 'Nine seasons, as of December 23. Men at 45% or better on 30 or more tries had been shooting 48.5%. The rest of the way they shot 36.5%.' },
@@ -976,6 +981,7 @@
     + 'h2{margin:0;font:600 25px/1.16 var(--w-disp);letter-spacing:-.005em;text-wrap:balance}h2:focus{outline:0}'
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
     + 'p{margin:0 0 14px;text-wrap:pretty}'
+    + '.big{margin-bottom:16px;padding:12px 14px;border-radius:12px;background:var(--w-track);font-weight:500}.big b{display:block;font:700 32px/1.1 var(--w-disp);color:var(--w-main);margin-bottom:3px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'
     + '.pf{border-top:1px solid var(--w-line);padding-top:16px;margin-top:2px}'
     + '.k{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px}.k b{font:600 15px/1.3 var(--w-body)}.k span{font-size:13px;line-height:1.35;color:var(--w-mut)}'
@@ -996,7 +1002,7 @@
   };
   function card(e, how) {
     var k = KIND[e.kind], p = e.proof;
-    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2><p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
+    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.big ? '<p class="big"><b>' + esc(e.big[0]) + '</b> ' + esc(e.big[1]) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
       + '<section class="pf"><p class="k"><b>' + esc(k[0]) + '</b><span>' + esc(e.test || k[1]) + '</span></p>'
       + (p.text ? '<p>' + esc(p.text) + '</p>' : (p.rows ? '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) : '') + '<p class="n">' + esc(p.note) + '</p>')
       + (e.more ? '<a class="more" href="' + esc(e.more[0]) + '">' + esc(e.more[1]) + '</a>' : '')

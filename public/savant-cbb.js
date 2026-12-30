@@ -501,6 +501,50 @@
       return { key, label, kind: kind || 'high', v, usual, diff: ok(v) && ok(usual) ? v - usual : null, z: ok(v) && ok(usual) ? (v - usual) / sd : null, games: o.length }
     })
   }
+  /* Everything the game log can say about one night, against his other games: what against() has and the rest. [key, name, kind, group, how it
+     is worked out over a set of games, the least a usual swing can be]. tp and tm are his team's shots, trips to the line and turnovers and its minutes that night. */
+  const share = (a, b, k = 1) => (b ? 100 * k * a / b : null), mean = (k) => (L) => add(L, k) / L.length, p40 = (k) => (L) => { const m = add(L, 'min'); return m ? 40 * add(L, k) / m : null }
+  const NIGHT = [['score', 'Game score', 'high', 'top', mean('score'), 1.5], ['pts', 'Points', 'high', 'box', mean('pts'), 0.75], ['reb', 'Rebounds', 'high', 'box', mean('reb'), 0.75], ['ast', 'Assists', 'high', 'box', mean('ast'), 0.75], ['stl', 'Steals', 'high', 'box', mean('stl'), 0.75], ['blk', 'Blocks', 'high', 'box', mean('blk'), 0.75], ['tov', 'Turnovers', 'low', 'box', mean('tov'), 0.75], ['pfl', 'Fouls', 'low', 'box', mean('pfl'), 0.75],
+    ['ts', 'True shooting %', 'high', 'shot', tsOf, 10], ['efg', 'Effective FG%', 'high', 'shot', (L) => share(add(L, 'fgm') + 0.5 * add(L, 'm3'), add(L, 'fga')), 10], ['fg2', '2-point %', 'high', 'shot', (L) => share(add(L, 'fgm') - add(L, 'm3'), add(L, 'fga') - add(L, 'a3')), 12], ['fg3', '3-point %', 'high', 'shot', (L) => share(add(L, 'm3'), add(L, 'a3')), 15], ['ft', 'Free throw %', 'high', 'shot', (L) => share(add(L, 'ftm'), add(L, 'fta')), 12],
+    ['min', 'Minutes', 'context', 'role', mean('min'), 2], ['fga', 'Shots taken', 'context', 'role', mean('fga'), 1], ['a3', 'Threes taken', 'context', 'role', mean('a3'), 0.75], ['fta', 'Free throws taken', 'context', 'role', mean('fta'), 0.75], ['usg', 'Usage %', 'context', 'role', (L) => { const n = L.reduce((a, g) => a + (g.tm ? g.min * 5 * g.tp / g.tm : 0), 0); return n ? 100 * (add(L, 'fga') + 0.44 * add(L, 'fta') + add(L, 'tov')) / n : null }, 3],
+    ['pts40', 'Points', 'high', 'per', p40('pts'), 2], ['reb40', 'Rebounds', 'high', 'per', p40('reb'), 1.5], ['ast40', 'Assists', 'high', 'per', p40('ast'), 1], ['tov40', 'Turnovers', 'low', 'per', p40('tov'), 1]]
+  /* place: where this night is among his games that count, 1 the best (the fewest, for turnovers and fouls). A game he has no such number for is not in it. */
+  function night(games, g) {
+    const o = games.filter((x) => x !== g && x.counts && x.min > 0)
+    if (o.length < MIN_USUAL || !(g.min > 0)) return null
+    return NIGHT.map(([key, label, kind, group, f, least]) => {
+      const L = key === 'score' ? o.filter((x) => ok(x.score)) : o
+      if (key === 'score' && (!ok(g.score) || L.length < MIN_USUAL)) return null
+      const v = f([g]), usual = f(L), each = L.map((x) => f([x])).filter(ok), m = each.reduce((a, b) => a + b, 0) / (each.length || 1)
+      const sd = Math.max(least, Math.sqrt(each.reduce((a, b) => a + (b - m) ** 2, 0) / (each.length || 1))), both = ok(v) && ok(usual)
+      return { key, label, kind, group, v, usual, diff: both ? v - usual : null, z: both ? (v - usual) / sd : null, place: both ? 1 + each.filter((x) => (kind === 'low' ? x < v : x > v)).length : null, of: each.length + 1, games: L.length }
+    }).filter(Boolean)
+  }
+  /* One number for every man's every game of a team: the game score of pipeline/college/next_refresh.py scores(), from the team's own box
+     and the game's possessions, which take both teams' boxes and come from the pipeline (R.poss). R is wild-<season>.json's rate, teams the season's team table, D the team's file.
+     Returns {game: {player: score}}; a game whose box does not add up to the score, or against a team outside D1, is left out. */
+  function gameScores(R, teams, D) {
+    const T = {}, P = R.poss || {}; let gp = 0, o = 0, d = 0
+    for (const t of teams) { T[t.id] = t; gp += t.gp; o += t.adjo * t.gp; d += t.adjd * t.gp }
+    o /= gp; d /= gp
+    const by = {}, out = {}, me = T[D.team]
+    for (const i of Object.keys(D.log)) for (const x of D.log[i]) (by[x[0]] ||= []).push([String(D.roster[i][0]), x])
+    for (const gid of Object.keys(by)) {
+      const L = by[gid], x0 = L[0][1], opp = T[x0[2]], sum = (k) => L.reduce((a, [, x]) => a + (x[k] || 0), 0)
+      const pts = sum(8), fga = sum(10), fta = sum(14), tov = sum(17), min = L.reduce((a, [, x]) => a + (x[7] > 0 ? x[7] : 0), 0)
+      if (!me || !opp || x0[22] || !P[gid] || pts !== x0[5] || !min) continue
+      const poss = P[gid], used = fga + 0.44 * fta + tov, site = x0[4] ? 0 : x0[3] ? 1 : -1
+      out[gid] = {}
+      for (const [id, x] of L) {
+        if (!(x[7] > 0)) continue
+        const m = { pts: x[8], fgm: x[9], fga: x[10], fta: x[14], reb: x[15], ast: x[16], tov: x[17], stl: x[18], blk: x[19], pf: x[20] }, on = x[7] * 5 / min * poss
+        let v = 0
+        for (const k of Object.keys(R.value)) v += R.value[k] * (m[k] - on * R.avg[k])
+        out[gid][id] = v - (opp.adjd - d) / 100 * poss * (m.fga + 0.44 * m.fta + m.tov) / used + R.oO * (opp.adjo - o) / 100 * on / 5 + R.site * site * on / poss / 5
+      }
+    }
+    return out
+  }
   /* One row of a split: his box score over those games, for every 40 minutes. The log has no possessions, so no per-70 here. */
   function logRow(name, games) {
     const min = add(games, 'min'), fga = add(games, 'fga'), a3 = add(games, 'a3'), plays = fga + 0.475 * add(games, 'fta') + add(games, 'tov'), per = (k) => (min ? 40 * add(games, k) / min : null)
@@ -523,5 +567,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

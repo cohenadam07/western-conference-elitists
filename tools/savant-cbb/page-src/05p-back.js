@@ -53,7 +53,7 @@ function backPill(href,name){
   return b?'<a class="back" href="#'+esc(b.h)+'" data-back="'+b.go+'"><span class="vh">Back to </span>'+esc(b.name)+'</a>':href?'<a class="back" href="'+href+'">'+name+'</a>':'';
 }
 /* a list has its row of tabs on top, so it needs the pill only after a player, a team or Compare */
-function backFromCard(){var b=lastStop();return b&&/^(player-|team-|game|compare)/.test(b.h)?backPill():'';}
+function backFromCard(){var b=lastStop();return b&&/^(player-|team-|game|night|compare)/.test(b.h)?backPill():'';}
 document.addEventListener('click',function(e){
   var a=e.target.closest('[data-back]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
   e.preventDefault();history.go(+a.dataset.back);

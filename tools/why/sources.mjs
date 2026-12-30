@@ -140,7 +140,7 @@ export const SOURCES = {
   },
   'cbb.game': { say: ['+15', '15', '35', '1'], 100: from(NEXT('games'), 'about 1 in 100', 100), '.822': from(NEXT('games'), 'r **.822**', .822), '.788': from(NEXT('games'), 'Baseline .788', .788), 60824: from(NEXT('games'), '60,824 team-games', 60824) },
   'cbb.nba': {
-    say: ['100'], 1000: from(NEXT('future'), '655 with 1,000+'), 71: from(NEXT('future'), '| **This model, full season** | **71%**', 71), 66: from(NEXT('future'), '| **This model, at Christmas** | **66%**', 66),
+    say: ['100'], ...Object.fromEntries([75, 88, 87].map((n) => [n, from(NEXT('future'), 'Plays: 206 at 75% or better, said 88%, 87% did', n)])), 1000: from(NEXT('future'), '655 with 1,000+'), 71: from(NEXT('future'), '| **This model, full season** | **71%**', 71), 66: from(NEXT('future'), '| **This model, at Christmas** | **66%**', 66),
     ...Object.fromEntries([58, 44, 31].map((n) => [n, from(NEXT('future'), '| Plain lists, full season | rating **58%** | recruits **44%** | points **31%** |', n)])), ...all(['2018', '2024'], from(NEXT('future'), 'each spring from 2018 to 2024')), '2009-10': calc(() => json('public/cbb/index.json.gz').seasons.map((s) => s.season || s).sort()[0])
   },
   'cbb.nextseason': { ...Object.fromEntries([['1.83', 1.83], ['1.95', 1.95], ['1.99', 1.99], ['17622', 17622]].map(([n, w]) => [n, from(NEXT('future'), '| Dec 23 | 17,622 | **1.83** | 1.95 | 1.99 |', w)])), '1.67': from(NEXT('future'), '| Season\'s end | 20,463 | **1.67** |', 1.67) },

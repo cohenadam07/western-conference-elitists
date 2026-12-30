@@ -29,10 +29,10 @@ const MOVED = new Function('return ' + lit('var MOVED=', ';'))()
 const TV = new Function('return ' + lit('var TV=', '\n};') + '\n}')(), TC = new Function('return ' + lit('var TC=', '\n};') + '\n}')()
 const code = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).sort((a, b) => b.length - a.length)[0]
 
-test('four tabs, and the tabs inside them, in order', () => {
+test('Home, four tabs, and the tabs inside them, in order', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
-  assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
+  assert.deepEqual([...nav.matchAll(/href="#([^"]*)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
+    [['home', 'home'], ['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
   assert.deepEqual(Object.fromEntries(Object.entries(TABS).map(([k, l]) => [k, l.map((t) => t[0])])), {
     leaders: ['ratings', 'savant-value', 'all-savant', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
   for (const l of Object.values(TABS)) for (const t of l) assert.ok(t[2].endsWith('?') && t[3].length < 100 && (!t[4] || t[4].endsWith('?')), `${t[1]} asks one question and answers it in a line`)

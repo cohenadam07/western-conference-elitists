@@ -3212,6 +3212,41 @@
     "bugs": [
      "Dec 29, 2026: a multiplier of 1.15 on the men oversold each one, six or more open spots ran 2.5 low, and it opened with stars who leave. Fixed: test_the_builder_never_scales_a_man, next.mjs (opens without the likely pros; adding a man)"
     ]
-   }
+   },
+  {
+   "id": "cbb.night (CBB Savant): one player's one game, on its own page",
+   "definition": "Every count and rate the game log can say about one night, beside the average of his other games that season against D1 teams (3 at least; percentages count every shot in them), where the night ranks among them (1st is the best, or the fewest for turnovers and fouls), and his game score for every game (cbb.next.game-score). A bar is the gap over his own game-to-game swing. With him on the floor and off it: the score from both teams' possessions, shown only when they add up to the final",
+   "covers": "every man with a game log, every season on the site; game scores and the floor card from 2025-26",
+   "inputs": "public/cbb/t/<season>/<team>.json (log), teams/<season>.json (adjo, adjd), next/wild-<season>.json (rate: the values, an average line, and each game's possessions from both boxes), pos/<season>/<team>.json. Worked out on the page (public/savant-cbb.js, night and gameScores; 05t-night.js)",
+   "second_calc": "tools/savant-cbb/nights.mjs: usual and place of seven box counts for every night of seven teams, by other code; game scores against next_refresh.py's own on every Best games row from 2025-26 on, .06 apart at most",
+   "totals": "rates within 0 to 100 (true shooting 150), a place is never past the number of games; the floor card's two halves add up to the final score or it isn't shown",
+   "cases": "Motiejus Krivas at St. John's, Dec 5 2026 (12 points on 5 of 12, 43.2% true shooting, 15.5 points per 40), and a made-up man worked by hand (nights.mjs)",
+   "outside": "the box is ESPN's; the usual is WCE's own",
+   "gate": "next_wild.py's gate stops the morning update when possessions are missing for more than 5% of games or no game could have them; nights.mjs fails when the page's score and the pipeline's differ",
+   "checks": [
+    "tools/savant-cbb/nights.mjs"
+   ],
+   "bugs": [
+    "Dec 30, 2026, before it was shown: the page counted a game's possessions from one team's box and the list from both, so one night had two scores up to .8 apart. Fixed: the pipeline's count is published and both use it"
+   ]
+  },
+  {
+   "id": "cbb.accolades (CBB Savant): what a player has won",
+   "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, labelled as the voters' pick. The season in progress says so far",
+   "covers": "15 finished seasons, 2009-10 on (not 2011-12 or 2012-13), and the season in progress, worked out on the page",
+   "inputs": "public/cbb/s/<season>.json through public/savant-cbb.js; tools/savant-cbb/ap-all-americans.json",
+   "second_calc": "tools/savant-cbb/notes.mjs works the teams and the award out by other code; accolades.mjs --check rebuilds the file from the season files",
+   "totals": "every AP name matched to one man; three pairs of men with one name are told apart by school",
+   "cases": "the past Players of the Year named in notes.mjs",
+   "outside": "the AP teams, as published",
+   "gate": "nights.mjs fails when a finished season is rebuilt and the file is not",
+   "checks": [
+    "tools/savant-cbb/nights.mjs",
+    "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  }
   ]
 }

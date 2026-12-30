@@ -257,7 +257,7 @@ test('a stat can be typed: by its name, by what people call it, and every stat f
 
 test('the sections always show their names, and nothing collapses', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
-  assert.deepEqual([...nav.matchAll(/<\/svg>\s*(?:<span>)?([A-Z][a-z]+)/g)].map((m) => m[1]), ['Leaders', 'Teams', 'Predictions', 'Compare'])
+  assert.deepEqual([...nav.matchAll(/<\/svg>\s*(?:<span>)?([A-Z][a-z]+)/g)].map((m) => m[1]), ['Home', 'Leaders', 'Teams', 'Predictions', 'Compare'])
   assert.ok(!html.includes('cbs-nav') && !/id="collapse"/.test(html))
 })
 

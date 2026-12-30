@@ -11,7 +11,7 @@ var TABS={
     ['leaders','Every stat<span class="hide-s">&nbsp;leaderboards</span>','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
     ['best-games','Best games','Who had the best game?','One number for one night, adjusted for the opponent.'],
     ['nba-chances','NBA chances','Who’s going pro?','The chance every college player makes it, from players like him since 2009-10.'],
-    ['risers','Risers','Who’s better than we thought?','Freshmen, risers and shooters, against what we expected.']],
+    ['risers','Risers','Who’s better than we thought?','Steals, big jumps and shooters, each against what we expected.']],
   teams:[['teams','Team ratings','Who’s the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.','Who was the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.'],
     ['teams/style','How they play','How do they win?','Shooting, turnovers, rebounds, free throws and where the shots come from.','How did they win?','Shooting, turnovers, rebounds, free throws and where the shots came from.']],
   predictions:[['predictions','Games','Who wins next?','A score and a win chance for every game between two D1 teams, locked before tip.'],
@@ -53,6 +53,9 @@ function whoMenus(d,noPos){
   if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
   return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+pick('rcls','Class',[['all','Every class']].concat(Object.keys(CLN).filter(function(k){return cl[k];}).map(function(k){return [k,CLN[k][1].charAt(0).toUpperCase()+CLN[k][1].slice(1)];}),noPos?[]:[['left','A year or more left']]),S.rcls)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
+/* Adam, Dec 30, 2026: "let's just add a freshman toggle to the savant value instead of having an entire section in the riser section" */
+function freshSwitch(d){return d.players.some(function(p){return p[C.qual]&&p[C.cls]==='Fr';})?seg('fro',[['0','Everyone'],['1','Freshmen']],S.rcls==='Fr'?'1':S.rcls==='all'?'0':'','Everyone or freshmen'):'';}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-fro]');if(b){S.rcls=b.dataset.fro==='1'?'Fr':'all';S.rmore=null;render();}});
 function inWho(p){return (S.rpos==='all'||p[C.pos]===S.rpos)&&(S.rcls==='all'||(S.rcls==='left'?['Fr','So','Jr'].indexOf(p[C.cls])>=0:p[C.cls]===S.rcls))&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
 /* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
 function whoWord(n){var c=CLN[S.rcls];return (S.rpos==='all'?(c?c[n===1?0:1]:n===1?'player':'players'):(c?c[2]+' ':'')+S.rpos.toLowerCase()+(n===1?'':'s'))+(S.rcls==='left'?' with a year or more left':'');}

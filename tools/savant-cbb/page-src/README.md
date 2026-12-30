@@ -36,6 +36,8 @@
 | `05p-back.js` | back to where you were: the trail of pages, the pill at the top, what each page puts back |
 | `05q-statpick.js` | the stat menu you can type in, on Every stat leaderboards |
 | `05r-games.js` | one game against his usual, the splits, and the on and off the floor card |
+| `05s-teampick.js` | a team menu you can type in (Is my lead safe?) |
+| `05t-night.js` | one player's one game on its own page, and his accolades card |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
 

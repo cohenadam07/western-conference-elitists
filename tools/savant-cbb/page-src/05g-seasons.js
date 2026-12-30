@@ -13,7 +13,7 @@ function vSeasons(by){
     if(!L||!L.rows.length)return {html:h+listPanel(listHead(title[0],unit,sn,'',title[1])+empty(T?'No qualified players yet.':'Savant value comes with this season’s next update.'),[])+'</div>',cur:'leaders'};
     var menus=whoMenus(d),rows=L.rows.filter(function(r){return inWho(P[r.i]);}),n=Math.min(S.rmore||50,rows.length),t1=L.rows[0],one=by&&Q.posOf[S.rpos];
     var young=rows.slice(0,n).filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
-    h+=listPanel(listHead(title[0],unit+(one?n0(rows.length)+(S.rconf==='all'?' D1 ':' '+esc(confName(S.rconf,sn))+' ')+whoWord(rows.length)+', ranked among all '+n0(one)+' '+S.rpos.toLowerCase()+'s':whoLine(rows.length,L.of,d,over)),sn,menus,title[1])+(rows.length?'':empty('Nobody here yet. Try another position, class or conference.')),rows.slice(0,n).map(function(r){
+    h+='<div class="rctl">'+freshSwitch(d)+'</div>'+listPanel(listHead(title[0],unit+(one?n0(rows.length)+(S.rconf==='all'?' D1 ':' '+esc(confName(S.rconf,sn))+' ')+whoWord(rows.length)+', ranked among all '+n0(one)+' '+S.rpos.toLowerCase()+'s':whoLine(rows.length,L.of,d,over)),sn,menus,title[1])+(rows.length?'':empty('Nobody here yet. Try another position, class or conference.')),rows.slice(0,n).map(function(r){
       var p=P[r.i];
       return listRow({i:r.i,id:p[C.id],rk:n0(one?r.posRank:r.rank),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*r.total/t1.total,un:M.unsettled(d,st,r.i),v:num(r.total),
         od:['Rating '+sg(r.rating),by&&!one?ord(r.posRank)+' of '+n0(Q.posOf[r.pos])+' '+r.pos.toLowerCase()+'s':p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.']},sn);
