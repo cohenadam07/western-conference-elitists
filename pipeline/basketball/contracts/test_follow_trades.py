@@ -7,8 +7,10 @@ salaries and the payroll sums below are worked out by hand from the Dec 26 file,
 page had no line for this trade when this was written (Dec 30, 10:30 UTC): the lines follow its published Dec 2026 trades,
 and class RealLines holds real ones, copied from the page that day."""
 import copy
+import gzip
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -193,6 +195,12 @@ class RealFile(unittest.TestCase):
         self.assertEqual(trades.counted_twice(new['contracts'], '2026-27', new['last_trades']), [])
 
 
+HOOK = """import os, sys
+_out = os.open({log!r}, os.O_CREAT | os.O_APPEND | os.O_WRONLY)
+sys.addaudithook(lambda e, a: os.write(_out, (os.path.abspath(a[0]) + chr(10)).encode()) if e == 'open' and isinstance(a[0], str) else None)
+"""
+
+
 class WholeRun(unittest.TestCase):
     """main() on a copy of this checkout's files, with the sources stood in for and GM Savant's working files left almost
     empty: the real build of the tab, the pages it leaves alone, and a build that fails."""
@@ -211,25 +219,40 @@ F.main()
 
     def setUp(self):
         import shutil
+        import subprocess
         import tempfile
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root, src = os.path.join(self.tmp.name, 'site'), F.ROOT
-        for d in ('pipeline/basketball/contracts', 'public/contracts'):
-            shutil.copytree(os.path.join(src, d), os.path.join(self.root, d), ignore=shutil.ignore_patterns('__pycache__', 'out'))
-        for d in (('pipeline', 'basketball'), ('research', 'contract-tab', 'module0')):          # releases.py's fetch is there
-            os.makedirs(os.path.join(self.root, *d), exist_ok=True)
-            for f in os.listdir(os.path.join(src, *d)):
-                if f.endswith('.py'):
-                    shutil.copy(os.path.join(src, *d, f), os.path.join(self.root, *d, f))
-        os.makedirs(os.path.join(self.root, 'pipeline', 'basketball', 'contracts', 'out'))
-        for f in ('savant-current.json', 'basketball-savant.html'):
-            shutil.copy(os.path.join(src, 'public', f), os.path.join(self.root, 'public', f))
+        # GitHub starts from the files in git and nothing else: no out/ folder, no file somebody's own run left behind (B634)
+        want = ['pipeline/basketball/contracts', 'public/contracts', 'pipeline/basketball/*.py', 'pipeline/*.py', 'research/contract-tab/module0/*.py',
+                'public/savant-current.json', 'public/basketball-savant.html']
+        for f in subprocess.run(['git', 'ls-files', '--', *want], cwd=src, capture_output=True, text=True, check=True).stdout.split('\n'):
+            if f:
+                os.makedirs(os.path.dirname(os.path.join(self.root, f)), exist_ok=True)
+                shutil.copy(os.path.join(src, f), os.path.join(self.root, f))
         gm = os.path.join(self.tmp.name, 'gm')
         os.makedirs(gm)
         for f, d in (('ledger_events.json', []), ('ledger_assets.json', {}), ('games.json', {'2025-26': {'ATL': ['2025-10-21', '2026-04-12']}, '2026-27': {'ATL': ['2026-10-20', '2026-12-29']}})):
             json.dump(d, open(os.path.join(gm, f), 'w'))
-        self.env = {**os.environ, 'GM_OUT': gm, 'CT_MIN_FREE_GB': '1', 'FOLLOW_DETAIL': os.path.join(self.tmp.name, 'detail')}
+        os.makedirs(os.path.join(gm, 'facts'))                # the season totals, as far as the published pages tell them: who played where
+        rows, pages = {}, os.path.join(self.root, 'public', 'contracts', 'p')
+        for f in os.listdir(pages):
+            d = json.load(open(os.path.join(pages, f)))
+            for season, team in d.get('played') or []:
+                rows.setdefault(int(season[:4]) + 1, []).append([d['br_id'], team])
+        for y, r in rows.items():
+            with gzip.open(os.path.join(gm, 'facts', f'totals_{y}.json.gz'), 'wt') as g:
+                json.dump(r, g)
+        # every file any Python of the run opens, or asks for, goes on a list
+        hook, home = os.path.join(self.tmp.name, 'hook'), os.path.join(self.tmp.name, 'home')
+        os.makedirs(hook)
+        os.makedirs(home)
+        self.opened = os.path.join(self.tmp.name, 'opened')
+        with open(os.path.join(hook, 'sitecustomize.py'), 'w') as f:
+            f.write(HOOK.format(log=self.opened))
+        self.gm = gm
+        self.env = {**os.environ, 'GM_OUT': gm, 'CT_MIN_FREE_GB': '1', 'FOLLOW_DETAIL': os.path.join(self.tmp.name, 'detail'), 'HOME': home, 'PYTHONPATH': hook}
         self.cur = os.path.join(self.root, 'pipeline', 'basketball', 'contracts', 'data', 'contracts_current.json')
         cur = json.load(open(self.cur))                       # the teams as they were on Dec 26
         for c in cur['contracts']:
@@ -243,7 +266,7 @@ F.main()
         import subprocess
         here = os.path.dirname(os.path.dirname(self.cur))
         code = self.CHILD.format(here=here, up=os.path.dirname(here), men=json.dumps({p: t[1] for p, t in MEN.items()}), tx=json.dumps(DAVIS))
-        r = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], env=self.env, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], env=self.env, cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         return open(self.env['FOLLOW_DETAIL']).read()
 
@@ -253,6 +276,26 @@ F.main()
             for a, _, fs in os.walk(os.path.join(self.root, d)):
                 out.update({os.path.relpath(os.path.join(a, f), self.root): open(os.path.join(a, f), 'rb').read() for f in fs})
         return out
+
+    def test_every_file_it_opens_is_one_github_has(self):
+        """B634, found the same day: GM Savant's first live run stopped on a file the stored state leaves out. This step opens
+        what is in git, what it wrote itself, and these GM Savant files. A new one must be in the state (state_bundle.py) first."""
+        sys.path.insert(0, os.path.join(F.ROOT, 'pipeline', 'basketball', 'gm'))
+        import state_bundle
+        self.assertIn('Anthony Davis WAS to GSW', self.run_it())
+        opened = {os.path.realpath(x) for x in open(self.opened).read().split('\n') if x}
+        gm, home = os.path.realpath(self.gm) + os.sep, os.path.realpath(self.env['HOME']) + os.sep
+        used = {re.sub(r'totals_\d{4}', 'totals_Y', x[len(gm):]) for x in opened if x.startswith(gm)}
+        self.assertEqual(used, {'ledger_events.json', 'ledger_assets.json', 'games.json', 'facts/totals_Y.json.gz'})
+        self.assertFalse(used & state_bundle.LEAVE_OUT)
+        self.assertFalse({x for x in opened if x.startswith(home)})
+        self.assertFalse({x for x in opened if x.startswith(os.path.realpath(F.ROOT) + os.sep)}, 'read from this checkout, not the copy')
+
+    def test_a_missing_season_of_totals_stops_it(self):
+        before = self.files()
+        os.remove(os.path.join(self.gm, 'facts', 'totals_2020.json.gz'))
+        self.assertIn('lost a season they had', self.run_it())
+        self.assertEqual(self.files(), before)
 
     def test_the_site_follows_and_nobody_else_moves(self):
         before = self.files()

@@ -325,6 +325,12 @@ def figures(folder):
     return out
 
 
+def played(folder):
+    """The seasons each published player file says he played. They come from GM Savant's season totals, and build_tab.py goes on
+    without one that is missing: in the cloud that would quietly shorten the pages (looked for after B634)."""
+    return {f: {tuple(x) for x in json.load(open(os.path.join(folder, f))).get('played') or []} for f in os.listdir(folder) if f.endswith('.json')}
+
+
 def publish(cur, new, moves):
     """Writes the contracts and rebuilds the tab from them, or puts every file back and stops. Only the men on the teams that
     traded get a new page: everyone else's stays byte for byte, whatever else a rebuild today would have said."""
@@ -340,7 +346,7 @@ def publish(cur, new, moves):
     with tempfile.TemporaryDirectory() as tmp:
         old = shutil.copytree(tab, os.path.join(tmp, 'contracts'))
         keep = {f: open(f, 'rb').read() for f in mine}
-        before = figures(pages)
+        before, was = figures(pages), played(pages)
         try:
             B.AS_OF = cur['as_of']                    # the salaries are as old as they were: only the teams are new
             json.dump(new, open(mine[0], 'w'), indent=1)
@@ -352,6 +358,10 @@ def publish(cur, new, moves):
             wrong = [f for f in sorted(set(before) | set(after)) if before.get(f) != after.get(f)]
             if wrong:
                 raise SystemExit(f'{len(wrong)} player pages changed a figure, first {wrong[0]}')
+            now = played(pages)
+            short = [f for f in sorted(was) if was[f] - now.get(f, set())]
+            if short:
+                raise SystemExit(f"{len(short)} player pages lost a season they had, first {short[0]}: GM Savant's season totals are not all here")
             touched = {m[k] for m in moves for k in ('from', 'to')}
             for f in after:
                 if not teams_of(os.path.join(pages, f)) & touched:
