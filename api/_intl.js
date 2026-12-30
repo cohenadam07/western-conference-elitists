@@ -52,7 +52,17 @@ const front = () => files.load('front.json')
 const playersDoc = (lg, s) => files.load(`${lg}/${s}/players.json`)
 const teamsDoc = (lg, s) => files.load(`${lg}/${s}/teams.json`)
 const gamesDoc = (lg, s) => files.load(`${lg}/${s}/games.json`)
-const teamDoc = (lg, s, t) => files.load(`${lg}/${s}/team/${t}.json`)
+// A team's plus-minuses add up to five times its margin, so a game where every man has 0 was never tracked (the feed
+// before 2012-13): null, never 0 (B617).
+export function realPM(d) {
+  const i = ((d && d.log_cols) || []).indexOf('pm')
+  if (i < 0) return d
+  const rows = Object.values(d.logs || {}).flat()
+  const has = new Set(rows.filter((r) => r[i]).map((r) => r[0]))
+  for (const r of rows) if (!has.has(r[0])) r[i] = null
+  return d
+}
+const teamDoc = (lg, s, t) => files.load(`${lg}/${s}/team/${t}.json`).then(realPM)
 export const shardOf = (id, n = SHARDS_DEFAULT) => parseInt(createHash('md5').update(String(id)).digest('hex').slice(0, 4), 16) % n
 async function career(id) {
   const idx = await index()
@@ -357,7 +367,7 @@ async function profile({ player, league, season, pool, values, per, group }) {
   const labels = [...new Set(stats.map((s) => s.pool).filter(Boolean))]
   const settleKnown = Object.values(doc.settle || {}).some((k) => k != null)
   const url = pageUrl({ league: L.key, season: row.season, p: P.id, pool: pool === 'position' ? null : pool, per: per === 75 ? null : per, adj: values === 'raw' ? 0 : null, gt: values === 'with_garbage_time' ? 1 : null })
-  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs} start${P.gs === 1 ? '' : 's'}), ${minutes(P) == null ? 'minutes not listed in the box score' : `${minutes(P)} minutes${P.gp_min != null ? ` in the ${P.gp_min} with minutes listed` : ''}, ${P.poss} possessions${P.min_all != null ? ' outside garbage time' : ''}`}${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
+  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs == null ? 'starts not tracked' : `${P.gs} start${P.gs === 1 ? '' : 's'}`}), ${minutes(P) == null ? 'minutes not listed in the box score' : `${minutes(P)} minutes${P.gp_min != null ? ` in the ${P.gp_min} with minutes listed` : ''}, ${P.poss} possessions${P.min_all != null ? ' outside garbage time' : ''}`}${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
   const lines = [head, `Percentiles ${labels.length === 1 ? labels[0] : `by pool: ${labels.join(' | ')}`}. ${withinOne(L, row.season)} Rates ${perWord(per)}; values ${modeWord[values]}${values === 'adjusted' ? ' where the stat has it' : ''}.`]
   const notes = [withinOne(L, row.season)]
   if (P.min_all != null) notes.push('His possessions are counted outside garbage time; his minutes are all he played.')

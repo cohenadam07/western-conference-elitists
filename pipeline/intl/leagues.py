@@ -68,21 +68,6 @@ LEAGUES = {
         "sizes": "groups, then knockout",
         "terms": "EuroLeague's public API (no key). Derived numbers only; raw data private. Not for betting.",
     },
-    "nextgen": {
-        "key": "nextgen", "name": "Next Gen U18", "short": "NG", "region": "Europe",
-        "level": "EuroLeague's under-18 tournaments (ANGT)", "tier": 3,
-        "adapter": "euroleague", "source_name": "EuroLeague's public data engine", "pir_label": "EuroLeague's PIR", "codes": ["J"],
-        "model_family": "nextgen", "rapm_lam": 250.0, "competition": "J",
-        "seasons": {"first": 2002, "last": 2026},
-        # play-by-play and shots begin 2007-08: the 58 games of 2002-03 to 2006-07 have none (measured Dec 2)
-        "box_from": 2002, "pbp_from": 2007, "shots_from": 2007,
-        "phases": {},
-        "pools": ["position", "raw", "all"], "default_pool": "position",
-        "age_band": [15, 18.99], "age_plausible": (13.5, 19.1), "publish": True, "minors": True,
-        "sizes": "several short tournaments a year plus a final; the season pools them",
-        "terms": "EuroLeague's public API (no key). Players are under 18: no headshots, no indexable "
-                 "player pages, age only. Derived numbers only. Not for betting.",
-    },
     "aba": {
         "key": "aba", "name": "ABA League", "short": "ABA", "region": "Adriatic",
         "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
@@ -99,6 +84,21 @@ LEAGUES = {
         "terms": "Public web pages, no key, no data terms found (Dec 29 2026). robots.txt opens the game pages at one "
                  "request every 2 seconds and closes the shot files. Registered, not published: Adam decides. "
                  "Derived numbers only; raw pages private. Not for betting.",
+    },
+    "nextgen": {
+        "key": "nextgen", "name": "Next Gen U18", "short": "NG", "region": "Europe",
+        "level": "EuroLeague's under-18 tournaments (ANGT)", "tier": 3,
+        "adapter": "euroleague", "source_name": "EuroLeague's public data engine", "pir_label": "EuroLeague's PIR", "codes": ["J"],
+        "model_family": "nextgen", "rapm_lam": 250.0, "competition": "J",
+        "seasons": {"first": 2002, "last": 2026},
+        # play-by-play and shots begin 2007-08: the 58 games of 2002-03 to 2006-07 have none (measured Dec 2)
+        "box_from": 2002, "pbp_from": 2007, "shots_from": 2007,
+        "phases": {},
+        "pools": ["position", "raw", "all"], "default_pool": "position",
+        "age_band": [15, 18.99], "age_plausible": (13.5, 19.1), "publish": True, "minors": True,
+        "sizes": "several short tournaments a year plus a final; the season pools them",
+        "terms": "EuroLeague's public API (no key). Players are under 18: no headshots, no indexable "
+                 "player pages, age only. Derived numbers only. Not for betting.",
     },
     "supercup": {
         "key": "supercup", "name": "SuperCup", "short": "SC", "region": "Europe",

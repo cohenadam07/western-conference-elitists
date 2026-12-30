@@ -226,7 +226,7 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     main = df.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False)
     team_of = main.drop_duplicates("eid").set_index("eid").team
     teams_of = main.groupby("eid").team.apply(list)
-    starts = df.groupby("eid").starter.sum()
+    starts = starts_of(df)
     gp = df.groupby("eid").gid.nunique()
     gp_min = df[df["min"].notna()].groupby("eid").gid.nunique()      # games whose minutes are known (rebuild.py)
     return {"df": df, "t": t, "min_all": t_all["min"], "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
@@ -384,7 +384,7 @@ def build_season(league, lbl, people, model, rapm_mod, links):
             "team": tm, "teams": sf["teams_of"].get(e, [tm]), "pos": bucket.get(e), "listed": seas.get("pos"),
             "nat": per.get("nat"), "iso": F.iso(per.get("nat")), "nat_name": per.get("nat_name"),
             "age": r1(age, 1), "ht": per.get("ht"), "wt": per.get("wt"), "minor": bool(minor), "img": img,
-            "gp": gp, "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1) if timed else None,
+            "gp": gp, "gs": None if sf["gs"] is None else int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1) if timed else None,
             "min_all": r1(sf["min_all"].get(e), 1) if timed else None,   # minutes played; min goes with poss (garbage time out) for per 40
             **({"gp_min": timed} if timed < gp else {}),                 # minutes a game is over these
             "poss": r1(sf["t"].poss.get(e), 1) if timed else None, "q": bool(q.get(e)),
@@ -444,6 +444,18 @@ def _wce_ids(obj, league, codes):
     return obj
 
 
+def starts_of(df):
+    """{eid: games started}, or None for a season whose box scores name no starter: not tracked is not zero (B617)."""
+    return df.groupby("eid").starter.sum() if df.starter.any() else None
+
+
+def without_pm(g):
+    """One team's games with no plus-minus: the feed sends 0 for every man (EuroLeague to 2011-12, ABA to 2013-14).
+    A real one is never all zeros, because a team's plus-minuses add up to five times its margin (B617)."""
+    real = g.pm.fillna(0).ne(0).groupby(g.gid).any()
+    return set(real[~real].index)
+
+
 def team_files(league, lbl, out, people):
     """Per team: game logs, splits, binned shot charts (WCE aggregation), lineups."""
     sf = out["sf"]
@@ -456,11 +468,12 @@ def team_files(league, lbl, out, people):
     lineup_dir = os.path.join(SZ.OUT, "lineups", league, lbl)
     for team, g in df.groupby("team"):
         logs = defaultdict(list)
+        no_pm = without_pm(g)
         for r in g.sort_values(["date", "gid"]).itertuples():
             logs[ID.wid_for(league, r.eid)].append([r.gid, r.date, r.opp, int(bool(r.home)), r1(r.min, 1), int(r.pts), int(r.reb),
                                                       int(r.ast), int(r.stl), int(r.blk), int(r.tov), int(r.fgm), int(r.fga),
                                                       int(r.fg3m), int(r.fg3a), int(r.ftm), int(r.fta), int(r.pf), r1(r.poss, 1),
-                                                      r1(r.pm, 0), r1(r.pir, 0)])
+                                                      None if r.gid in no_pm else r1(r.pm, 0), r1(r.pir, 0)])
         # splits
         splits = {}
         sp_defs = {

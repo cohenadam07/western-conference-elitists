@@ -14,7 +14,12 @@ var KEEP=['league','season','pool','per','adj','gt'];
 var DEF={pool:'pos',per:'75',adj:'1',gt:'0'};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(p.indexOf('/team/')>0?realPM:function(d){return d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+/* A team file's games with no plus-minus. The feed sends 0 for every man before 2012-13, and a real one is never all
+   zeros (a team's add up to five times its margin), so those become null and read as a dash, not as zero (B617). */
+function realPM(d){var i=(d.log_cols||[]).indexOf('pm'),has={},k;if(i<0)return d;
+  for(k in d.logs)d.logs[k].forEach(function(r){if(r[i])has[r[0]]=1;});
+  for(k in d.logs)d.logs[k].forEach(function(r){if(!has[r[0]])r[i]=null;});return d;}
 function ok(v){return typeof v==='number'&&isFinite(v);}
 
 /* ---------- numbers ---------- */

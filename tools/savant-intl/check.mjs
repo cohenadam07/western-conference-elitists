@@ -467,7 +467,8 @@ test('a game: score from games.json, each box line from the team files\' logs', 
         const T = read(`${L.key}/${s.season}/team/${x[gi[side]]}`)
         const lines = Object.entries(T.logs).flatMap(([id, rows]) => rows.filter((r) => r[0] === x[gi.gid]).map((r) => [id, r]))
         assert.equal(out.box[side].players.length, lines.length)
-        for (const [id, r] of lines) { const o = out.box[side].players.find((y) => y.id === id); for (const [k, c] of T.log_cols.entries()) if (k) assert.equal(o[c], r[k], `${id} ${c}`) }
+        const pm = T.log_cols.indexOf('pm'), noPm = lines.every(([, r]) => !r[pm])      // never tracked, so not a 0 (B617)
+        for (const [id, r] of lines) { const o = out.box[side].players.find((y) => y.id === id); for (const [k, c] of T.log_cols.entries()) if (k) assert.equal(o[c], c === 'pm' && noPm ? null : r[k], `${id} ${c}`) }
       }
     }
   }
@@ -682,6 +683,28 @@ test('the page names every man in a team\'s lineups, on/off and pairs', () => {
   }
   assert.ok(men > 500, `${men} men looked up`)
   assert.deepEqual(codes, [])
+})
+
+// Dec 30 2026: the feed sends 0 for every man's plus-minus before 2012-13, and the game logs printed it as a real 0.
+test('a game nobody has a plus-minus in reads as not tracked, on the page and in the connector (B617)', async () => {
+  const src = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8').match(/function realPM\(d\)\{[\s\S]*?return d;\}/)
+  assert.ok(src, 'realPM is gone from the page')
+  const page = new Function(`${src[0]}; return realPM`)()
+  const { realPM } = await import(path.join(ROOT, 'api/_intl.js'))
+  const read = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/intl', `${rel}.json.gz`))))
+  const made = () => ({ log_cols: ['gid', 'pm'], logs: { a: [['g1', 0], ['g2', 5]], b: [['g1', 0], ['g2', 0]] } })
+  for (const f of [page, realPM]) assert.deepEqual(f(made()).logs, { a: [['g1', null], ['g2', 5]], b: [['g1', null], ['g2', 0]] })
+  let gone = 0
+  for (const L of read('index').leagues) for (const s of L.seasons) for (const t of read(`${L.key}/${s.season}/teams`).teams.slice(0, 3)) {
+    const file = `${L.key}/${s.season}/team/${t.team}`
+    const a = page(read(file)), b = realPM(read(file)), i = a.log_cols.indexOf('pm')
+    assert.deepEqual(a.logs, b.logs, file)
+    const rows = Object.values(a.logs).flat(), none = rows.filter((r) => r[i] == null).length
+    gone += none
+    if (Number(s.season.slice(0, 4)) >= 2012) assert.equal(none, 0, `${file}: ${none} lines lost their plus-minus`)
+    else if (![2000, 2001, 2008].includes(Number(s.season.slice(0, 4)))) assert.equal(none, rows.length, file)
+  }
+  assert.ok(gone > 1000, `${gone} lines not tracked`)
 })
 
 test("the pipeline's own rules, on made-up games", () => {

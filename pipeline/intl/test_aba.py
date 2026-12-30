@@ -356,6 +356,23 @@ class Registered(unittest.TestCase):
                          ("box", "full", "box"))
 
 
+class NotTracked(unittest.TestCase):
+    """B617: older box scores print no starters and 0 for every man's plus-minus."""
+    def test_a_season_with_no_starters_has_none_and_not_zero(self):
+        import pandas as pd
+        from intl import build as B
+        df = pd.DataFrame({"eid": ["1", "1", "2"], "starter": [False, False, False]})
+        self.assertIsNone(B.starts_of(df))
+        df.loc[0, "starter"] = True
+        self.assertEqual(B.starts_of(df).to_dict(), {"1": 1, "2": 0})
+
+    def test_a_game_of_zeros_has_no_plus_minus(self):
+        import pandas as pd
+        from intl import build as B
+        g = pd.DataFrame({"gid": ["g1", "g1", "g2", "g2"], "pm": [0, 0, 5, 0]})
+        self.assertEqual(B.without_pm(g), {"g1"})
+
+
 class LeagueTotals(unittest.TestCase):
     def test_a_total_that_moves_stops_the_build(self):
         from intl import cases as K
