@@ -22,6 +22,7 @@ or after season T+1 sees nothing later. Fits start at T = 1985 (five seasons of 
 mid-1985 uses that fit and is flagged early-era.
 
     python3 proj.py eval        # the out-of-sample test -> out/proj_eval.txt
+    python3 proj.py choose      # the regularization, by cross-validation -> model_settings.json (in the repo: a change is a pull request)
     python3 proj.py fit         # every point-in-time version -> out/models/proj_<T>.json
 """
 import collections, functools, json, math, os, sys
@@ -36,10 +37,24 @@ def GroupKFold(n):
 HERE = os.path.dirname(os.path.abspath(__file__))
 VKEY = os.environ.get('GM_VALUE', 'valuer')      # valuer: era footing (each season scaled to the all-season league total); value82: raw
 OUT = os.path.join(HERE, 'out')
+SETTINGS = os.path.join(HERE, 'model_settings.json')     # in the repo, so every machine fits with the same ones (B635)
 VERSION = 'proj-1.4'            # 1.1 (Dec 2026): how good he is when he plays, apart from how much he played last season; 1.2 (Dec 23): growth, usage, injuries; 1.3 (Dec 23): how little he has played; 1.4 (Dec 23): a tear is a share of the healthy forecast
 K = int(os.environ.get('GM_K', 10))
 BANDS = [(0, 21), (22, 23), (24, 25), (26, 27), (28, 29), (30, 31), (32, 33), (34, 99)]
 LAST_COMPLETE = int(os.environ.get('GM_LAST_COMPLETE', 2026))   # 2025-26; the season in progress is never a target (gm_refit.py moves it)
+
+
+def settings(kind):
+    with open(SETTINGS) as f:
+        return json.load(f)[kind]
+
+
+def keep_settings(kind, new):
+    with open(SETTINGS) as f:
+        S = json.load(f)
+    S[kind] = new
+    with open(SETTINGS, 'w') as f:
+        f.write(json.dumps(S, indent=1) + '\n')
 
 
 def table():
@@ -230,11 +245,17 @@ def choose(by):
     return best
 
 
+def choose_and_keep():
+    C, alpha = choose(table()[1])[1]
+    keep_settings('proj', {'C': C, 'alpha': alpha})
+    print(f'C={C}, alpha={alpha} in {SETTINGS}')
+
+
 def evaluate():
     rows, by = table()
-    hp = choose(by)
-    C, alpha = hp[1]
-    rep = [f'{VERSION}: regularization chosen on outcomes through 1999-2000 (grouped CV): C={C}, alpha={alpha} (k=3 picked {hp[3]})', '']
+    hp, now = choose(by), settings('proj')
+    C, alpha = now['C'], now['alpha']                # what fit uses; model_settings.json is changed by 'choose' alone
+    rep = [f'{VERSION}: regularization C={C}, alpha={alpha}. Grouped CV on outcomes through 1999-2000 picks {hp[1]} now (k=3: {hp[3]})', '']
     rep.append('Out of sample, split by player (5 folds), 1979-80 to 2025-26. RMSE in points (82-game footing); zero when out of the league.')
     rep.append(f"{'k':>2} {'pairs':>7} {'model':>7} {'same as last yr':>15} {'better by':>9} {'Brier in-league':>15} {'base Brier':>10}")
     by_age = {}
@@ -268,12 +289,11 @@ def evaluate():
         rep.append(f'{str(lo) + " to " + str(hi):>12} {n:>6} {rm:>7.1f} {bias:>7.1f}')
     open(os.path.join(OUT, 'proj_eval.txt'), 'w').write('\n'.join(rep) + '\n')
     print('\n'.join(rep))
-    json.dump({'C': C, 'alpha': alpha}, open(os.path.join(OUT, 'proj_hp.json'), 'w'))
 
 
 def fit_all():
     rows, by = table()
-    hp = json.load(open(os.path.join(OUT, 'proj_hp.json')))
+    hp = settings('proj')
     os.makedirs(os.path.join(OUT, 'models'), exist_ok=True)
     only = os.environ.get('GM_FIT_ONLY')            # the yearly refit writes just the new version; old ones never change
     for T in ([int(only)] if only else range(1985, LAST_COMPLETE + 1)):
@@ -294,4 +314,4 @@ def fit_all():
 
 
 if __name__ == '__main__':
-    {'eval': evaluate, 'fit': fit_all}[sys.argv[1] if len(sys.argv) > 1 else 'eval']()
+    {'eval': evaluate, 'fit': fit_all, 'choose': choose_and_keep}[sys.argv[1] if len(sys.argv) > 1 else 'eval']()

@@ -250,7 +250,7 @@ class Job:
                 if any(self.moves[j]['type'] == 'draft' for j in brought):   # drafted by him in a trade that went through later: the
                     brought = {j for j in brought if self.moves[j]['type'] not in TRADES}                            # draft carries him
                 for j in brought:
-                    q = 1 - gm5.PICK_LUCK.get(self.moves[j]['decision_id'], {}).get('same', 0.0) if self.moves[j]['type'] == 'draft' else 1.0
+                    q = 1 - gm5.luck_file().get(self.moves[j]['decision_id'], {}).get('same', 0.0) if self.moves[j]['type'] == 'draft' else 1.0
                     for was, w, x in zip(then, went, out[j]):
                         for y in set(was) | set(w):
                             if self.P.get(y) and (self.moves[j]['type'] not in RETAIN or y in self.m[j]['v']):      # a kept man counts while that deal runs
@@ -323,7 +323,7 @@ def add(parts):
 def gm5_luck(d):
     """The part of a pick that was luck and is out of his score already (pickluck.py)."""
     import gm5
-    return gm5.PICK_LUCK.get(d['decision_id'], {}).get('same', 0.0) if d['type'] == 'draft' else 0.0
+    return gm5.luck_file().get(d['decision_id'], {}).get('same', 0.0) if d['type'] == 'draft' else 0.0
 
 
 WORTH = {}                                 # out/whatif_worth.json: {decision id: {'at': its grade that day, 'w': {asset: worth}}}. A day's worth does not
@@ -334,7 +334,7 @@ WORTH = {}                                 # out/whatif_worth.json: {decision id
 def _streams(did):
     import beyondpay as BP, gm5, grade as GR
     d = DEC[did]
-    luck, out = gm5.PICK_LUCK.get(did, {}), []
+    luck, out = gm5.luck_file().get(did, {}), []
     for title in (False, True):
         st = collections.Counter(BP.stream(d, title) or {})
         if d['type'] not in LET_GO:
@@ -455,7 +455,7 @@ def views(j, h, lam, moves):
     aged = {x[1]: x[0] for x in ranked(h, lam, hidden)}
     day, blind = collections.Counter(), set()
     for i, d in enumerate(j.moves):
-        g, k = gm5.DAY.get(d['decision_id']), deal.get(i, i)
+        g, k = gm5.day_file().get(d['decision_id']), deal.get(i, i)
         if not g or not moves[k]['l']:                    # (a pick's first contract has no grade of its own; a new deal a year later does)
             continue
         if g[0] is None:
