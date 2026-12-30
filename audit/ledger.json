@@ -3554,7 +3554,7 @@
       "pipeline/intl/test_aba.py",
       "tools/savant-intl/check.mjs"
      ],
-     "bugs": ["B600", "B617"]
+     "bugs": ["B600", "B617", "B636"]
     },
    {
     "id": "NBA Savant Shots he sets up (playmaking.py): the card section (savant-ext/playmaking/), and pmgood, pmlook, pmgain, pmopen in the Leaderboard Builder and the Lab",
