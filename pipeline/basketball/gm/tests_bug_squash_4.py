@@ -192,6 +192,7 @@ class Review(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(len(rep['open_vacancies']), 1)
         self.assertIn('DEN: vacant since 2026-11-16 (A left); 1 game(s)', rep['open_vacancies'][0])
+        self.assertEqual(rep['vacant_now'], [{'team': 'DEN', 'since': '2026-11-16', 'left': 'A'}])     # what the page's index and the checks read (B643)
         # an undated end is not a vacancy: still a problem
         t2 = tenure('A', 'DEN', '2020-01-01', 'day', '2026-11-15', 'game', ew=['2026-11-15', '2026-11-16'])
         problems, _ = CR.gate(cr, [t2], games, '2026-12-08')
