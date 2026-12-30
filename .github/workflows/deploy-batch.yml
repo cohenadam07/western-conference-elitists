@@ -5,7 +5,8 @@
 # plan's 10 GB of Deployment Storage (Nov 2, 2026). This job ships their waiting commits with
 # one empty "deploy:" commit, at most every 4 hours (none from 1 to 6am ET), and right away for
 # injury news during NFL game windows (.github/scripts/deploy_batch.py says exactly when).
-# Code changes don't wait: they deploy the moment they land, as before.
+# Code changes don't wait: they deploy the moment they land, as before. A merge that changes nothing on the site
+# (site_change.sh) isn't built at all.
 #
 # A watcher, so it doesn't depend on GitHub's schedule (on Nov 2, 2026 nothing scheduled in
 # this repo ran for more than five hours): each run looks every 5 minutes for 5h40m, then

@@ -25,9 +25,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh international-savant-freshness start
+      # The refresh's own packages: this imports the refresh's code, and on Dec 30 2026 that code began to need pandas
+      # (B645; tools/audit/packages_test.py now checks every job).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: pipeline/college/requirements-cloud.txt
+      - name: Install
+        run: pip install --quiet -r pipeline/college/requirements-cloud.txt certifi
       - name: Check the refresh has landed and counts every final
         run: |
-          pip install --quiet certifi
           python3 - <<'PY'
           import datetime as dt, json, os, sys
           sys.path.insert(0, "pipeline")
@@ -44,6 +52,8 @@ jobs:
           bad = age > 30
           if bad:
               print(f"::error::International Savant last refreshed {age:.0f} hours ago")
+          for league, why in (b.get("down") or {}).items():
+              print(f"::error::{league}: its source refused or failed at the last refresh ({why}); its numbers are old"); bad = True
           # the league's own finals, more than a day old, against what was counted (3-6 requests)
           os.environ["INTL_RAW"] = "/tmp/intl-raw"
           from intl import cloud_intl as CI

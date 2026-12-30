@@ -122,7 +122,7 @@ The average is weighted by possessions, over everyone at the position, men who d
 -0.09, wings -0.94, forwards +0.34, centers +1.11. A team is two guards, two wings or forwards and a center; a man makes one national team
 (`allAmericans`). A conference with nobody ranked at a position gives the seat to its next best man, and the card says so. A freshman seat stays empty.
 
-- **Against the AP, a check and never a target:** 127 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 80 for total points and 98 for the older
+- **Against the AP, a check and never a target:** 128 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 79 for total points and 100 for the older
   Savant value (`lists.mjs` counts them on every run).
 - **Which zero:** five were tried (none, the average D1 man at his position, the average and the median qualified man, the 25th percentile). They tie on the AP
   check. The average man was kept because it means the same thing as Savant value's own zero.

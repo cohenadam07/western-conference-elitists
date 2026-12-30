@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
+import reported_terms  # noqa: E402
 import rookie_options  # noqa: E402
 
 OUT = os.path.join(HERE, 'out', 'current_raw.json')
@@ -240,7 +241,7 @@ def main(step):
         d.setdefault('espn', {})
         d['espn_teams'] = d.get('espn_teams') or espn_teams()
         d['hr'] = d.get('hr') or {}
-        for k, u in HR.items():                     # B454: read once a day; they had been read only when the checkout was made
+        for k, u in {**HR, **{f'free_agents_{s}': u for s, u in reported_terms.LISTS.items()}}.items():   # B454: read once a day; they had been read only when the checkout was made
             c, b = get(u, delay=6, max_age_h=20)
             d['hr'][k] = {'url': u, 'status': c}
         for season, u in rookie_options.TRACKERS.items():     # B410: read again each night until every option is decided

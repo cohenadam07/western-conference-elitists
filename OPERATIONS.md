@@ -21,8 +21,8 @@ College Football Savant's push trigger is on its own branch (`college-football-s
 Runs then chain:
 
 - A successful Basketball Savant run starts an NBA GM Savant run (`workflow_run`, the light mode).
-- Most product runs that commit data start a Deploy batch look (`workflow_run`). Four do not: NBA GM Savant cloud
-  refresh, International Savant cloud refresh, NBA GM Savant model refit and NBA salary check. They are not in Deploy
+- Most product runs that commit data start a Deploy batch look (`workflow_run`). Five do not: NBA GM Savant cloud
+  refresh, International Savant cloud refresh, NBA GM Savant model refit, NBA front-office news and NBA salary check. They are not in Deploy
   batch's list, and they push with their `GITHUB_TOKEN`, so their commits wait for the running watcher's next look
   (every 5 minutes) or the hourly cron at :23. The salary check's commit is a report no page reads.
 
@@ -30,6 +30,11 @@ What follows from this:
 
 - **Before a merge, list what it will start.** Read each workflow's `on: push` paths against the PR's files. On
   Dec 9, merging #126-#129 started Basketball Savant rebuilds that nobody had written into the order.
+- **A re-weighted NBA Savant stops the GM refresh once, on purpose** (B457, Dec 22 2026). `gm/contract_grades.py` compares
+  each night's contract grades with the copy in `pipeline/basketball/contracts/data/gm_feed/`; when more than 2% move over
+  finished seasons it takes it for missing data and publishes nothing. If the player values did change (new weights or
+  positions: the Dec 18 2026 split moved 577 of 2,227 deals), look at the biggest movers, then replace
+  `contract_grades.json` and `market_model.json` there with a fresh run of `contracts/gm_model.py`. Never widen the gate.
 - **The GM state moves only through `pipeline/basketball/gm/state_release.sh`** (B95, Dec 10 2026). It keeps two
   copies on the `gm-state` release (`gm-state.enc` and `gm-state-next.enc`), replaces the older first, and a cloud
   run puts nothing up (and pushes no page) if the state changed while it worked. `mac_pull.sh --seed` waits for any
@@ -56,9 +61,11 @@ The site does not deploy on every data commit.
 - **Any other commit builds production at once** and ships every data commit waiting before it. That includes a
   person's commit, a merged PR, and a bot commit whose first line contains `[deploy]`. So a hand commit to `main`
   is also a deploy.
+- **Except a PR merged on GitHub that changes nothing on the site** (only `pipeline/`, `tools/`, `audit/`, `.github/`,
+  `.claude/`, `research/`, `design/` or notes at the root). It isn't built, ships no waiting data and doesn't reset the
+  4 hours. One rule for both scripts: `.github/scripts/site_change.sh`. `[deploy]` in the merge's first line builds it anyway.
 - **Pull request previews build only when asked for:** the branch name contains `preview`, or the newest commit's
-  message contains `[preview]`. Each build costs about 10 CPU minutes, and unasked previews were about half of all
-  builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
+  message contains `[preview]`. Unasked previews were about half of all builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
 - `.github/scripts/deploy_batch.py` ships waiting data commits in one deploy:
   - at most one batch every 4 hours (`GAP_H = 4`), counted from the last commit Vercel built of any kind: a merged
     PR or a hand commit resets the clock too;
@@ -68,6 +75,12 @@ The site does not deploy on every data commit.
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.
+- **What a build costs.** Vercel bills its minutes, rounded up, times the machine's processors, at $0.0035 each. The
+  "elastic" machine setting moved from 4 processors to 8 on Dec 28, 2026 and one build went from about $0.06 to $0.14
+  without getting faster: the build hardly uses a second processor. Skipped commits and canceled builds cost nothing. Three slow jobs run
+  beside the rest (`scripts/lib/side-work.mjs`), and `tools/ops/build_cost.mjs` holds all of this.
+- **Leave "On-Demand Concurrent Builds" on "Run all builds immediately".** With one build per branch, a data bot's commit
+  (skipped) could take the queue place of a merged PR waiting to build, and the PR would not go live.
 - **The watcher also starts jobs GitHub skipped** (`.github/scripts/job_starter.py`; today only Football Savant
   injuries). When a time on the job's schedule has passed with no run, and its last run is at least 2 hours old (1 hour
   on Sundays), it starts one. Never while one is queued or running; after 3 failures in a row it waits 6 hours; at most
@@ -83,7 +96,7 @@ The site does not deploy on every data commit.
   3. Confirm the forced run is in progress, not pending (`gh run list --workflow "Deploy batch" --limit 3`). If a
      new run got in between steps 1 and 2, the forced one is pending behind it again: repeat 1 and 2.
   4. Confirm the deployment is READY (Vercel), then check the live site (section 5).
-- A merged PR builds production too, so merging a PR last is the other way to ship once.
+- A merged PR that changes the site builds production too, so merging one last is the other way to ship once.
 
 ## 3. Some red lights are alarms doing their job
 
@@ -112,12 +125,47 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   (`contracts/complete.py`). It may be a waived player whose remaining pay no source has reported, or a deal no
   source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
   red from the third day (`RED_AFTER_DAYS`).
+- **NBA teams match everywhere** (`teams-agree`, the last step of every GM Savant refresh, no Mac needed). First it moves a
+  traded player's contract to his new team (`contracts/follow_trades.py`): only when ESPN's rosters, a dated ESPN trade line
+  and Sleeper's rosters agree, and never a salary. Then it compares every rostered player's team on cards, contracts and GM
+  Savant (`teams_agree.py`; what differs, and since when, is in `data/teams-agree.json`). Amber: a trade is reported but not
+  yet official, or one product is behind. Red: a check failed and nothing was changed, or a difference is three days old;
+  the line names the player. A trade Hoops Rumors' list still marks as agreed (`trade_list.py`) stays amber however old it is, and
+  the three days start when it is official. "Official and not in GM Savant" with the Mac away: read the linked story and add the
+  trade, with its sources, to `PRESS_TRADES` in `gm/facts.py`. No script enters picks: their conditions need reading. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
+- **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
+  second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
+  Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
+  autumn the job may also warn that the new season "has no price yet": per-$1M numbers show and worth does not, until
+  last season joins the last era of the tab's own price of a point (`contract_value/point.json`), `contract_value/title_value.py` is run
+  (another playoffs of minutes, another season of contenders: championship value and worth both read that title curve), then `contract_value/point.py`,
+  `contract_value/build.py` and `contract_value/title_price.py` (each season's price of a title chance, which GM Savant reads too).
+- **The new-deal forecast held back (NBA Savant).** "NBA Savant new-deal forecast held back: ..." is the same gate on what
+  a player would be worth on a new deal (`contract_value/forecast.py`). Only that card is hidden, and the next run that
+  passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), `forecast_fit.py playoffs` (playoff minutes), then
+  `forecast_fit.py <folder of player_games tables>`, then `forecast.py`. Until that is done `check:savant-paid` fails on
+  "run forecast_fit.py for the season that finished". Who missed games and why (`contract_value/injuries.json`) is brought up
+  to date by the same gate every night, from the night's box scores and ESPN's open injuries; "injuries.json was not brought
+  up to date" is a warning, not a failure: last night's file stands.
+- **Team title chances held back (NBA Savant).** "NBA Savant team title chances held back: ..." is the third gate, on each team's title
+  chance this season with and without its players (`contract_value/own_title.py`, `public/contract-value/own.json`). Only that line is
+  hidden, and the next run that passes brings it back. "The schedule does not give every team 82 games" means ESPN moved or dropped a
+  game: run `own_title.py schedule` to read it again. Once a year, after the Finals: `own_title.py test`, and the sentence the guide test asks for.
 - **NBA salary check.** Every night `contracts/outside_check.py` compares our salaries with Fanspo's 30 payroll pages. It is a
   check, never a source: don't copy a Fanspo figure. "N to look up" (amber) names players whose gap has no reason on
   file. Find a published report, then add it to `contracts/data/reported_splits.json` (yearly salaries) or
   `reported_charges.json` (waived players); if ours is right, say why in `outside_known.json`. An entry stops applying by
   itself once the lists change. Red means the salaries are over two days old, so the Mac's nightly refresh has stopped.
   Spotrac and SalarySwish don't allow automated reading; leave them.
+- **Options and guarantees (B456).** The nightly contract refresh reads Hoops Rumors' trackers (`contracts/reported_terms.py`)
+  and lists, in the build's print and in `contracts_current.json` under `reported_terms.guarantee_gap`, each player whose
+  guaranteed total still differs from Basketball-Reference's. Look for a published report and add it to
+  `contracts/data/reported_terms.json` with its link. Don't guess: a gap with no report stays listed. Basketball-Reference
+  can be the one behind (Dorian Finney-Smith's 2027-28).
+- **Front-office news.** `gm-front-office.yml` reads five outlets' feeds every two hours (`gm/fo_news.py`). A hiring or
+  firing counts once two of them report it, and that starts a GM Savant run; one outlet alone is held and shown. Amber:
+  one outlet's report has stood alone for two days. Red: fewer than two feeds could be read. To correct one, edit `gm/fo_news.json` by hand. A team
+  whose GM left and has no successor on file gives GM Savant's "open vacancy" warning (above) until one is named.
 
 - **RAPM (NBA Savant).** Every line starts "RAPM:" or "3-year RAPM". The fit for the season in progress failed one of its
   checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code

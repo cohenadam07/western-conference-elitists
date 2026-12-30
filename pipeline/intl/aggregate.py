@@ -21,6 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from intl import config as C  # noqa: E402
+from intl import leagues as L  # noqa: E402
 from intl import season as SZ  # noqa: E402
 from intl import zones as Z  # noqa: E402
 
@@ -34,6 +35,16 @@ def load(league, lbl, name):
         return None
     with gzip.open(p, "rt", encoding="utf-8") as f:
         return json.load(f)
+
+
+def has_fouls_drawn(df, league):
+    """Does each row's game print fouls drawn? In a league with "fd_gaps" (leagues.py) a game where nobody drew a foul
+    is a box score that leaves them out, not a zero. The other leagues are read as they always were."""
+    if "fd" not in df:
+        return pd.Series(False, index=df.index)
+    if not L.LEAGUES[league].get("fd_gaps"):
+        return pd.Series(True, index=df.index)
+    return df.groupby("gid").fd.transform(lambda x: x.fillna(0).sum() > 0).astype(bool)
 
 
 def frame(league, lbl):
@@ -55,6 +66,7 @@ def frame(league, lbl):
     df["phase"] = df.gid.map(lambda g: ((meta.get(g) or {}).get("meta") or {}).get("phase"))
     gates = {g["gid"]: g for g in (load(league, lbl, "game_gates") or [])}
     df["clean"] = df.gid.map(lambda g: bool((gates.get(g) or {}).get("clean")))
+    df["has_fd"] = has_fouls_drawn(df, league)
     df["est_poss"] = df.get("est_poss", pd.Series(False, index=df.index)).fillna(False).astype(bool)
     return df
 
@@ -83,6 +95,7 @@ def counts(df, gt=True):
         mins = mins * (1 - np.nan_to_num(frac))
         poss, dposs = poss - gp, dposs - gd
     c["min"], c["poss"], c["dposs"] = mins, poss, dposs
+    c["fd_poss"] = poss.where(df["has_fd"], 0.0) if "has_fd" in df else poss
     c["games"] = 1.0
     tm_min = df.tm_min.astype(float).replace(0, np.nan)
     share = (mins / (tm_min / 5.0)).fillna(0.0)
@@ -173,7 +186,7 @@ def rates(t):
     r["ts"] = _r(t.pts, t.tsa, 100)
     r["efg"] = _r(t.efgm, t.fga, 100)
     r["fg2"] = _r(t.fgm2, t.fga2, 100)
-    r["fd"] = _r(t.fd, t.poss)
+    r["fd"] = _r(t.fd, t.fd_poss)
     r["fg3"] = _r(t.fg3m, t.fg3a, 100)
     r["ft"] = _r(t.ftm, t.fta, 100)
     r["ast"] = _r(t.ast, t.poss)
@@ -205,6 +218,7 @@ def rates(t):
         r["mid_freq"] = _r(t.get("smid_a", 0) + t.get("lmid_a", 0), t.n_loc, 100)
         r["tr_freq"] = _r(t.get("fb", 0), t.get("n_ord", 0), 100)
         r["sdist"] = _r(t.get("dist", 0), t.n_loc)
+    if "fgm_pbp" in t:                     # from the plays alone: a league with no shot locations has these too
         r["uast"] = _r(t.get("uast_m", 0), t.pbp_poss)
         r["three_ast"] = _r(t.get("ast3", 0), t.get("fg3m_pbp", 0), 100)
     return r

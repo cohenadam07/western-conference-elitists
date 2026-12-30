@@ -94,24 +94,52 @@ def all_terms(a, team):
     return ([fav] if fav else []) + out, lines
 
 
-def words(x):
-    """A swap's pick in words (swaps.json): a team's own, one with a condition, or the best or worst of several."""
+def words(x, rnd=1):
+    """A swap's pick in words (swaps.json): a team's own, one with a condition, or the best or worst of several. The file counts a
+    second's slots from 1 to 30; in words they are 31 to 60, as everyone says them."""
+    n = 30 * (rnd == 2)
     if isinstance(x, str):
         return 'nothing' if x == 'none' else x
     if isinstance(x, dict):
-        return x['team'] + (f" (top-{x['protected']} protected)" if x.get('protected') else '') + (f" (only if in the top {x['only_top']})" if x.get('only_top') else '')
-    L = [words(y) for y in x[1:]]
+        return x['team'] + (f" (top-{x['protected'] + n} protected)" if x.get('protected') else '') + (f" (only if in the top {x['only_top'] + n})" if x.get('only_top') else '')
+    L = [words(y, rnd) for y in x[1:]]
     return f"the {x[0]} of {', '.join(L[:-1])} and {L[-1]}"
 
 
 def swap_terms(a):
     if a.get('unpriced'):
         return ['no source makes the terms clear']
-    return [f"takes {words(a.get('take') or a['teams'][0])}, gives {words(a.get('give') or a['teams'][1])}"] if a.get('take') or a.get('give') else []
+    return [f"takes {words(a.get('take') or a['teams'][0], a.get('round'))}, gives {words(a.get('give') or a['teams'][1], a.get('round'))}"] if a.get('take') or a.get('give') else []
 
 
-def build(assets, events, bytx, held, values, name, worth, forfeits, teams, next_draft, today, years=7):
-    """{team: {'rows': [...], 'held': total, 'rank': place among the teams, 'owed': total}}.
+FROZEN_FROM, AHEAD, WATCH = 2025, 7, 4       # the first season the rule held at season's end, the pick it froze, the seasons it is then watched for
+
+
+def frozen(team, year, over):
+    """A team that ends a season over the second apron cannot trade its first-round pick seven drafts ahead (2023 labor deal, from 2024-25). Over it again in two
+    of the next four seasons, the pick goes to the end of the round; under it in three of them, it is free again. {season, again, clear} while it
+    is frozen, else None (Hoops Rumors, 'Tax Aprons', January 2025; its list of September 8, 2026 names the same four picks as this: Boston, Minnesota
+    and Phoenix 2032, Cleveland 2033). over: {(season, team): whether it ended that season over the second apron}, finished seasons only."""
+    y = year - AHEAD
+    if y < FROZEN_FROM or not over.get((y, team)):
+        return None
+    since = [over[(k, team)] for k in range(y + 1, y + 1 + WATCH) if (k, team) in over]
+    again, clear = sum(since), len(since) - sum(since)
+    return None if clear >= WATCH - 1 else {'season': f'{y - 1}-{str(y)[2:]}', 'again': again, 'clear': clear}
+
+
+def freeze_words(f, value, last):
+    """What the freeze means for the pick, in a sentence. last: what the last pick of that round would be worth today."""
+    lose = f", which would take about {value - last:.0f} points off it" if value and last and value > last else ''
+    if f['again'] >= 2:
+        return f"moved to the end of the round: over the second apron in {f['season']} and twice since"
+    left = {0: 'two', 1: 'one more'}[f['again']]
+    n = f['again'] + f['clear']
+    return f"frozen: it cannot be traded, because the team ended {f['season']} over the second apron. It goes to the end of the round if they end {left} of the next {WATCH - n} seasons over it{lose}"
+
+
+def build(assets, events, bytx, held, values, name, worth, forfeits, teams, next_draft, today, years=7, over=None, last=None):
+    """{team: {'rows': [...], 'held': total, 'rank': place among the teams, 'owed': total}}. over, last: see frozen() and freeze_words().
     held {team: [assets]}, values {asset: points}, name(asset) its name in words, worth(asset, day) to put a deal's biggest pieces first."""
     span = range(next_draft, next_draft + years)
     where = {a: t for t in teams for a in held[t] if a.startswith(('pick:', 'swap:'))}
@@ -163,6 +191,9 @@ def build(assets, events, bytx, held, values, name, worth, forfeits, teams, next
             if f['holder'] != whose:                       # sent away first, then taken from the team that held it
                 out[whose].append(row(aid, whose, 'taken', **lost | {'holder': f['holder']}))
             continue
+        z = frozen(whose, a['year'], over or {}) if h == whose and a['round'] == 1 else None
+        if z:
+            k = k | {'terms': k['terms'] + [freeze_words(z, k['value'], last and last(a['year'], whose, k['value']))], 'frozen': z}
         if h == whose:
             out[h].append(row(aid, h, 'own', mv[-1] if mv else None, team=h, path=path, **k))
         else:

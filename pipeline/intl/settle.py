@@ -53,7 +53,7 @@ STATS = {
     "tov_pct": ("tov", "u", 100, "plays used"), "orb_pct": ("oreb", "orbd", 100, "chances"), "drb_pct": ("dreb", "drbd", 100, "chances"),
     "stl_pct": ("stl", "dposs", 100, "possessions"), "blk_pct": ("blk", "blkd", 100, "opp. 2PA"),
     "pts": ("pts", "poss", 1, "possessions"), "ast": ("ast", "poss", 1, "possessions"), "reb": ("reb", "poss", 1, "possessions"),
-    "pf": ("pf", "dposs", 1, "possessions"), "fd": ("fd", "poss", 1, "possessions"),
+    "pf": ("pf", "dposs", 1, "possessions"), "fd": ("fd", "fd_poss", 1, "possessions"),
 }
 
 
@@ -268,15 +268,22 @@ def fit_onoff(league, seasons, cache, log=print):
     return out
 
 
-def build(log=print):
+def build(log=print, only=None):
+    """Every published league; `only` fits one and leaves the others' files as they are (a new league's first build)."""
     os.makedirs(OUT, exist_ok=True)
     res = {}
     for l in L.published():
+        if only and l["key"] != only:
+            if load(l["key"]):
+                res[l["key"]] = load(l["key"])
+            continue
         seasons = [s for s in L.season_labels(l["key"]) if A.load(l["key"], s, "rows")]
         res[l["key"]] = fit(l["key"], seasons, log)
     # a competition short of pairs borrows the pooled professional k
     pro = [res[k] for k in L.pro_leagues() if k in res]
     for lg, out in res.items():
+        if only and lg != only:
+            continue
         for key in list(STATS) + list(ONOFF):
             if (out.get(key) or {}).get("k") is None:
                 ks = [p[key]["k"] for p in pro if (p.get(key) or {}).get("k")]
@@ -304,4 +311,4 @@ if __name__ == "__main__":
         for l in L.published():
             fit_zones(l["key"], [s for s in L.season_labels(l["key"]) if A.load(l["key"], s, "shots")])
     else:
-        build()
+        build(only=sys.argv[1] if sys.argv[1:] else None)

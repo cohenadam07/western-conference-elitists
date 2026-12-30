@@ -110,6 +110,56 @@
    "since": "2026-12-22",
    "all": true,
    "why": "The grading rules changed, and Adam asked for every past move to be re-graded with them (Dec 22 2026), the old grades kept on file. (1) A player who missed much of last season is projected on how good he is when he plays as well as on how much he played (proj-1.1). (2) In a season under way, his rates are measured against the league's that season (instream-1.1). (3) A move is worth what it was expected to bring until the player left, by the chance each season that he was still there (control_versions.json), not ten years wherever he went. (4) A trade counts as a sign-and-trade only where one was published, so about 300 players traded under contract are graded as ordinary trades. (5) First-round picks from the 2014 draft are priced by their own class around draft night (pick_classes.json). (6) A right to swap picks is worth what the better slot is expected to bring over the holder's own, taken from the team that owes it (swaps.py), and swaps the trade pages list as whole picks are booked as rights (swaps.json). All these models are fitted only on what had happened by the day; contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
+  },
+  "2.0.1": {
+   "since": "2026-12-23",
+   "all": true,
+   "why": "An extension's value kept counted the seasons he was already under contract for (B457): Jakob Poeltl's July 2025 extension starts in 2027-28, and the two seasons before it were in the grade. Every extension is re-graded once, from its own first season on. Coach hires and firings lost their at-the-time grades (B461): it projected the new coach from his past wins above talent, which have not predicted how his next team does. Then, before 2.0.1 went live, Adam asked for the inputs under every grade to be put right first (Dec 23 2026), so every past move is re-graded with them, the old grades kept on file. (1) Player value is the Value tab's rating, the season's box score plus what his lineups did beyond it, not Savant value alone (rating.py). (2) The forecast reads room to grow, usage, torn tendons, how little a man has played, and in a season under way the games he has missed and what he is giving (proj-1.3, instream-1.4). (3) A traded pick is priced as the team's it was, under its own protection, on the lottery rules and the roster of that day (B474, B475, B477, B478). (4) Draft-night values read one college scale (B480). (5) A drafted player's first contract is part of the pick (B481). (6) Today's values read the season being played (B482)."
+  },
+  "2.0.1 picks": {
+   "since": "2026-12-30",
+   "ids": [
+    "0f23eac4bbecc7d4",
+    "11014223798253b5",
+    "146be07fd54ab0ce",
+    "16433c2400acb326",
+    "17bc2f03998d6bf1",
+    "1e7abff80d9e0144",
+    "225993d99899cdc9",
+    "2c0001275a8b3b04",
+    "2e219f1ddd162691",
+    "2f984b30d8386ab8",
+    "3050c07864190fa2",
+    "31ccb2f0e4f3bfa7",
+    "35f98ae6a938e93e",
+    "36baef2b645f85d9",
+    "3da247e070ca6878",
+    "3f20a541f7bc9dcc",
+    "421429f8e209946f",
+    "59f3700d7285f6c7",
+    "60e7ed5b0d17fdf4",
+    "664f33474106aa37",
+    "672f989339c8eeeb",
+    "6ef72edb139a2054",
+    "7638fc72025bcfb3",
+    "76ecac66795a9766",
+    "7f928566def02d12",
+    "833d77af6aa3b551",
+    "853af19969dbaf4b",
+    "8e46f07a17312757",
+    "93da98a2c677a131",
+    "99c548189ac086da",
+    "a545b4287afab94b",
+    "a8aadaabe03fdce6",
+    "a9c3d20a865e4cfc",
+    "ae59ba913924d871",
+    "b2c111e8706a4f06",
+    "b7e0d469452524a8",
+    "bd4924b245f5e5d2",
+    "e01c159eef4b89ab",
+    "e551198da4befc68"
+   ],
+   "why": "Nine trades had the wrong picks (B649): Basketball-Reference left them out, named another team's, or listed its notes in another order than its sentence. And a protected second was priced as if it had no protection, as was Golden State's 2030 first, top-20 protected (B650). Every trade whose day-one grade read one of those picks is re-graded once; no model changed."
   }
  }
 }

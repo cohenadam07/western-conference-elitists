@@ -32,6 +32,16 @@ def placed(team, trade, espn_teams, br_teams):
     return to, f"counted on {to}: traded from {team} {when} (ledger and ESPN roster agree); Basketball-Reference's {team} list not yet updated"
 
 
+def same_contract(name, team, salary, waiting):
+    """B624: ESPN lists him on a new team, Basketball-Reference still on the old one, and no trade is confirmed yet. When the two
+    salaries are the same money it is one contract, so ESPN's row is left out and he counts once, where he was. A different
+    salary can be a new deal after a waiver, so that row stays. waiting: [(br_id, name, team, amount)] -> a line, or None."""
+    for _, n, old, amount in waiting:
+        if _norm(n) == _norm(name) and old != team and salary and amount and abs(salary - amount) <= 1000:
+            return f'{name}: held on {old}: ESPN lists him on {team} at the same salary, but no trade is confirmed yet'
+    return None
+
+
 def counted_twice(contracts, season, last_trade):
     """The refresh gate (B104): players whose one contract is counted twice this season. A player can be paid by
     two teams in a season (a ten-day, then a deal elsewhere; a waived contract is dead money), so this flags only

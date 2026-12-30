@@ -152,10 +152,46 @@
     return '<a href="/">Western Conference Elitists</a> ' + out.join(' ')
   }
 
+  // ── Tapping a text box must not zoom the page (Adam, Dec 30 2026) ────────────────────────
+  // An iPhone zooms the whole page in when a box with letters under 16px is tapped, and never
+  // zooms back out, so the next page and the Back button come up zoomed too. This file is on
+  // every page, so it is stopped here once, for every box there is or will be:
+  //   Safari: the page says its largest scale is 1. Safari then leaves the zoom alone, and still
+  //     lets a reader pinch, whatever a page says. No letter changes size.
+  //   Any other browser on an iPhone (X's, Instagram's, Chrome): some take that line at its word
+  //     and would lose the pinch, so there the one box being tapped goes to 16px until it is left.
+  // Android doesn't zoom by itself and would lose the pinch too, so nothing is done there.
+  // Never "fix" a zoom by writing maximum-scale or user-scalable=no into a page.
+  function noTapZoom(nav, doc) {
+    var ua = nav.userAgent || ''
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) // an iPad says it is a Mac
+    if (!ios) return 'none'
+    if (/Version\/[\d.]+.* Safari\//.test(ua) && !/Twitter|Instagram|FBA[NV]|LinkedIn|Snapchat|Pinterest|TikTok|musical_ly/.test(ua)) {
+      var meta = doc.querySelector('meta[name="viewport"]')
+      if (meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1'
+      return 'page'
+    }
+    var BOX = 'input,textarea,select,[contenteditable]'
+    var grow = function (e) {
+      var t = (e.composedPath ? e.composedPath()[0] : e.target)
+      if (!t || !t.closest) return
+      var label = t.closest('label')
+      var box = t.closest(BOX) || (label && label.control)
+      if (!box || box._wceSize !== undefined || !(parseFloat(getComputedStyle(box).fontSize) < 16)) return
+      box._wceSize = box.style.fontSize
+      box.style.setProperty('font-size', '16px', 'important')
+      box.addEventListener('blur', function () { box.style.fontSize = box._wceSize; box._wceSize = undefined }, { once: true })
+    }
+    doc.addEventListener('mousedown', grow, true) // a tap sends this just before the box is focused; a scroll never does
+    doc.addEventListener('focusin', grow, true)
+    return 'box'
+  }
+
   // Node reads this through vm.runInContext (player-pages.mjs) and picks up globalThis.WCE_NAV.
-  globalThis.WCE_NAV = { nav: WCE_NAV, fallbackHTML: fallbackHTML, isOn: isOn }
+  globalThis.WCE_NAV = { nav: WCE_NAV, fallbackHTML: fallbackHTML, isOn: isOn, noTapZoom: noTapZoom }
   if (typeof window === 'undefined' || typeof customElements === 'undefined') return
   if (customElements.get('wce-nav')) return
+  noTapZoom(navigator, document)
 
   // ── Browser: the <wce-nav> element ──────────────────────────────────────────────────────
   var CSS = [

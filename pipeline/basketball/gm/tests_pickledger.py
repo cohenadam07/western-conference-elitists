@@ -2,14 +2,16 @@
 tests_pickledger.py — every first and second a team owns or owes in the next seven drafts (pickledger.py).
 
     python3 tests_pickledger.py           the rules, on made-up trades (no data needed)
-    python3 tests_pickledger.py built     also the built cards (public/gms): all 420 picks placed once, both sides of every
-                                          trade agreeing, the totals again, and hand-checked picks
+    python3 tests_pickledger.py built     also the built cards (public/gms) and all thirty books (out/pick_ledgers.json): all 420
+                                          picks placed once, both sides of every trade agreeing, the totals again, and
+                                          hand-checked picks. A team between GMs is checked with the rest (vacancy.py)
 """
 import collections, glob, gzip, json, os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pickledger as P  # noqa: E402
+import vacancy  # noqa: E402
 
 BUILT = 'built' in sys.argv[1:]
 PUB = os.path.join(HERE, '..', '..', '..', 'public', 'gms')
@@ -34,6 +36,26 @@ class Terms(unittest.TestCase):
     def test_the_last_choice_between_picks_stands(self):
         a = {'year': 2029, 'notes_dated': [['2023-01-01', '2029 1st-rd pick is less favorable of AAA and BBB'], ['2024-01-01', '2029 1st-rd pick is more favorable of AAA and CCC']]}
         self.assertEqual(P.all_terms(a, 'AAA')[0], ['the more favorable of AAA and CCC'])
+
+
+class Frozen(unittest.TestCase):
+    def test_a_seconds_right_is_told_in_draft_slots(self):
+        """swaps.json counts a second's slots from 1 to 30: Houston's 2031 second, if it lands 31st to 55th (it read "in the top 25")."""
+        a = {'round': 2, 'teams': ['HOU', 'ATL'], 'take': {'team': 'HOU', 'only_top': 25}, 'give': 'ATL'}
+        self.assertEqual(P.swap_terms(a), ['takes HOU (only if in the top 55), gives ATL'])
+        self.assertEqual(P.swap_terms(dict(a, round=1)), ['takes HOU (only if in the top 25), gives ATL'])
+
+    def test_the_rule(self):
+        over = {(2025, 'AAA'): True, (2025, 'BBB'): False, (2024, 'CCC'): True}
+        self.assertEqual(P.frozen('AAA', 2032, over), {'season': '2024-25', 'again': 0, 'clear': 0})
+        self.assertIsNone(P.frozen('AAA', 2031, over))                          # only the first seven drafts on
+        self.assertIsNone(P.frozen('BBB', 2032, over))
+        self.assertIsNone(P.frozen('CCC', 2031, over))                          # the rule began with 2024-25
+        self.assertEqual(P.frozen('AAA', 2032, over | {(2026, 'AAA'): False, (2027, 'AAA'): True}), {'season': '2024-25', 'again': 1, 'clear': 1})
+        self.assertIsNone(P.frozen('AAA', 2032, over | {(y, 'AAA'): False for y in (2026, 2027, 2028)}))              # under it three of four: free again
+        self.assertIn('one more of the next 2 seasons', P.freeze_words({'season': '2024-25', 'again': 1, 'clear': 1}, 300, 170))
+        self.assertIn('about 130 points', P.freeze_words({'season': '2024-25', 'again': 1, 'clear': 1}, 300, 170))
+        self.assertIn('moved to the end', P.freeze_words({'season': '2024-25', 'again': 2, 'clear': 0}, 300, 170))
 
 
 class Rules(unittest.TestCase):
@@ -70,14 +92,48 @@ class Rules(unittest.TestCase):
             self.build(held={**self.held, 'AAA': []})
 
 
+class Vacancies(unittest.TestCase):
+    """A team between GMs is fine; a card missing for any other reason is not (vacancy.py, B643)."""
+    A, B, C = ({'team': t, 'who': w, 'end': e, 'active': not e} for t, w, e in (('A', 'Ann', None), ('B', 'Bo', None), ('B', 'Old', '2020-06-30')))
+    BO_LEFT = {'team': 'B', 'who': 'Bo', 'end': '2026-12-21', 'active': False}
+    NAMED = [{'team': 'B', 'since': '2026-12-22', 'left': 'Bo'}]
+
+    def test_every_job_filled_or_named_as_open(self):
+        self.assertEqual(vacancy.problems({'A', 'B'}, [self.A, self.B, self.C], []), [])
+        self.assertEqual(vacancy.problems({'A', 'B'}, [self.A, self.BO_LEFT, self.C], self.NAMED), [])
+
+    def test_any_other_missing_card_fails(self):
+        for spells, named, says in (
+                ([self.A, self.C], [], 'B: nobody in office, and no open vacancy is named'),                       # Bo's card is lost
+                ([self.A, self.BO_LEFT, self.C], [], 'B: nobody in office'),                                       # gone, and credit.py did not say so
+                ([self.BO_LEFT, self.C], self.NAMED, 'A: nobody in office'),                                       # another team's card, lost the same night
+                ([self.A, self.C], self.NAMED, 'B: Bo should be the last card, to 2026-12-21'),                    # the man who left lost his card too
+                ([self.A, self.B, self.C], self.NAMED, 'B: named as vacant, and a card is in office'),             # hired, and still called vacant
+                ([self.A, dict(self.BO_LEFT, end='2026-12-20')], self.NAMED, 'B: Bo should be the last card')):    # the days do not meet
+            got = vacancy.problems({'A', 'B'}, spells, named)
+            self.assertEqual(len(got), 1, got)
+            self.assertTrue(got[0].startswith(says), got)
+
+
 @unittest.skipUnless(BUILT, 'needs the built cards')
 class Built(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        S = [s for f in sorted(glob.glob(os.path.join(PUB, 'g', '*.json.gz'))) for s in json.load(gzip.open(f))['spells'] if s['active']]
-        cls.L = {s['team']: s['pick_ledger'] for s in S}
-        cls.owned = {s['team']: s['picks_owned'] for s in S}
+        # every team's books, a team between GMs too; the cards must carry the same ones (test_the_cards_carry_the_same_books)
+        books = json.load(open(os.path.join(HERE, 'out', 'pick_ledgers.json')))
+        cls.L = {t: b['pick_ledger'] for t, b in books.items()}
+        cls.owned = {t: b['picks_owned'] for t, b in books.items()}
         cls.all = [(t, r) for t, v in cls.L.items() for r in v['rows']]
+
+    def test_the_cards_carry_the_same_books(self):
+        cards = [json.load(gzip.open(f)) for f in sorted(glob.glob(os.path.join(PUB, 'g', '*.json.gz')))]
+        spells = [dict(s, who=g['name']) for g in cards for s in g['spells']]
+        named = json.load(gzip.open(os.path.join(PUB, 'index.json.gz')))['meta']['open_vacancies']
+        self.assertEqual(vacancy.problems(set(self.L), spells, named), [])
+        for s in spells:
+            self.assertEqual(s.get('pick_ledger'), self.L[s['team']] if s['active'] else None, (s['who'], s['team']))
+            if s['active']:
+                self.assertEqual(s['picks_owned'], self.owned[s['team']], (s['who'], s['team']))
 
     def pick(self, team, year, rnd, whose, *kinds):
         L = [r for r in self.L[team]['rows'] if (r['year'], r['round'], r['team']) == (year, rnd, whose) and r['kind'] in kinds]

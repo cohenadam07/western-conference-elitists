@@ -59,6 +59,17 @@ CAREER_ENDING = {
     ('boshch01', 'MIA'): {'seasons': ('2017-18', '2018-19'), 'rule': 'career_ending_2017',
                           'source': 'https://www.hoopsrumors.com/2017/07/heat-officially-waive-chris-bosh.html',
                           'fact': 'Heat waived Bosh after a medical review ruled his illness career-ending; his salary no longer counts against their cap'},
+    # B515 (Dec 24, 2026): three granted after Bosh's and never listed here. With them out, three team-seasons our payrolls put
+    # over the tax line (MIL 2018-19 and 2019-20, ORL 2019-20) are under it, as the league's lists of taxpayers have them.
+    ('teletmi01', 'MIL'): {'seasons': ('2018-19', '2019-20', '2020-21'), 'rule': 'career_ending_2017',
+                           'source': 'https://www.nbcsports.com/nba/news/bucks-get-mirza-teletovics-salary-excluded-from-salary-cap-luxury-tax',
+                           'fact': 'The NBA took the $10.5 million left on his contract (blood clots), $3.5 million a season, off the Bucks\' cap and tax in December 2018'},
+    ('asikom01', 'CHI'): {'seasons': ('2019-20',), 'rule': 'career_ending_2017',
+                          'source': 'https://hoopsrumors.com/2019/06/bulls-receive-cap-relief-for-omer-asik.html',
+                          'fact': 'The NBA took his $3 million for 2019-20 (illness) off the Bulls\' cap in June 2019; 2018-19 had counted'},
+    ('mozgoti01', 'ORL'): {'seasons': ('2019-20', '2020-21', '2021-22'), 'rule': 'career_ending_2017',
+                           'source': 'https://www.nbcsports.com/nba/news/report-magic-granted-financial-relief-for-timofey-mozgovs-cap-hit',
+                           'fact': 'The NBA took the $16.7 million left on his contract (knee), spread over three seasons, off the Magic\'s cap and tax in November 2019'},
 }
 # Waived players whose contract was only partly guaranteed: the guaranteed part is what stays on the books (dead
 # money). Bender lists the full salary. Sourced case by case.
@@ -296,12 +307,7 @@ def main():
                 r['detail']['partial_guarantee'] = {'listed': chosen, **pg}
                 r['cap_hit'], r['cash'] = pg['counted'], pg['counted']
                 r['figure_basis'] = 'guaranteed part of a waived contract (reported)'
-            ce = CAREER_ENDING.get((brid, f))
-            if ce and s in ce['seasons']:
-                r['excluded'] = True
-                r['cash'] = chosen
-                r['detail']['career_ending'] = {'note': 'paid, not counted in Team Salary (2017 CBA Art. VII s.4(h))',
-                                                'rule': ce['rule'], 'source': ce['source'], 'fact': ce['fact']}
+            career_ending(r, chosen)
             hc = HAND.get(s, {}).get(brid)
             if hc and r['detail'].get('hand_checked') is None:
                 r['detail']['hand_checked'] = {**hc, 'was': {'tag': r['verification'], 'figure': r['cap_hit']}}
@@ -344,6 +350,16 @@ def figure_basis(r, espn, bnd, brv):
         return 'CBA one-year minimum: the amount that counts (paid figure kept as cash)'
     who = [n for n, x in (('ESPN cap hit', espn), ("Patricia Bender's team list", bnd), ('Basketball-Reference team list', brv)) if x == v]
     return ' = '.join(who) if who else 'agreeing figures (within $1,000)'
+
+
+def career_ending(r, paid):
+    """Mark a row the league took off the team's books (CAREER_ENDING): paid, shown, not counted."""
+    ce = CAREER_ENDING.get((r['br_id'], r['team']))
+    if ce and r['season'] in ce['seasons']:
+        r['excluded'] = True
+        r['cash'] = paid
+        r['detail']['career_ending'] = {'note': 'paid, not counted in Team Salary (2017 CBA Art. VII s.4(h))',
+                                        'rule': ce['rule'], 'source': ce['source'], 'fact': ce['fact']}
 
 
 def dead_money_labels(rows, played):

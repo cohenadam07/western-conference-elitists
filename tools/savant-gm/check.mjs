@@ -45,11 +45,11 @@ test('the index lists every GM once and every GM has a file', () => {
   assert.equal(new Set(ids).size, ids.length, 'a GM is listed twice')
   for (const p of index.people) assert.ok(pages[p.file], `no file for ${p.name}`)
   assert.ok(index.people.length > 200, 'the index should hold every front-office head since 1979-80 (211 in November 2026)')
-  // 2.0.0 is the code's version; 1.1.0 and 1.2.0 are what the files may say until the first refresh after it merges
-  assert.ok(['1.1.0', '1.2.0', '2.0.0'].includes(index.meta.version), `version ${index.meta.version}`)
-  // the version pill and the footer say it before the data loads too
+  // the page says the code's version before the data loads; the files catch up at the first refresh after a release merges
+  const code = /^VERSION = '(\d+\.\d+\.\d+)'/m.exec(readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'gm', 'build_page.py'), 'utf8'))[1]
+  assert.ok(['1.1.0', '1.2.0', '2.0.0', code].includes(index.meta.version), `version ${index.meta.version}`)
   const page = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
-  for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${index.meta.version.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
+  for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${code.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
   assert.equal(index.meta.salaries.available, true, 'salaries are in')
   assert.ok(index.meta.games_through && index.meta.through, 'the index says how current it is')
 })
@@ -99,29 +99,35 @@ test('every file is valid JSON with no NaN, and every decision is whole', () => 
 })
 
 // ---- 2. the numbers -------------------------------------------------------------------------
-test('GM Value Added is production plus what he left minus what he inherited, at every rate', () => {
-  let n = 0
+test('GM Value Added is production plus what he left minus what he inherited minus his luck in the draft and his payroll, at every rate', () => {
+  let n = 0, lucky = 0
   for (const g of Object.values(pages)) {
     for (const s of g.spells) {
       if (!s.gm_value_added) continue
+      const halves = index.boards.all[0].turned_out      // since Dec 29 2026 his luck in the draft is off both halves too, so the headline is their average
       for (const k of RATES) {
-        const left = s.left[k], inh = s.inherited[k]
+        const left = s.left[k], inh = s.inherited[k], luck = s.pick_luck ? s.pick_luck[k] : 0, spent = s.payroll || 0      // payroll: since Dec 24 2026
+        if (luck) lucky++
         // production is undiscounted within the spell (what the team did then); the edges are discounted
-        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k])) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
-        if (s.end == null) {
-          assert.equal(s.gm_value_added_turned_out ?? null, null, `${g.name}: an active tenure has no as-it-turned-out number`)
-          assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline is his projection`)
-        } else {
-          assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k])) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
-          assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: a finished tenure's headline is as it turned out`)
+        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k] - (halves ? luck : 0) - spent)) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
+        if (s.end == null && index.meta.version < '2.0.1') {       // the files until the first refresh with B458
+          assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline was his projection`)
+          continue
         }
+        assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k] - (halves ? luck : 0) - spent)) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
+        // B458: one rule for everyone. Until Dec 22 2026 a GM in office was charged for what he inherited as projected on his first day
+        // Since Dec 23 2026 what he took over and left count half as they looked that day and half as they turned out
+        if (s.pick_luck) for (const x of ['left', 'inherited']) assert.ok(Math.abs(s[x][k] - (s[`${x}_at_time`][k] + s[`${x}_turned_out`][k]) / 2) < 0.11, `${g.name} ${s.team}: ${x} is not half and half at ${k}`)
+        else assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: the headline is as it turned out`)
+        if (s.end == null) assert.equal(s.left[k], s.left_at_time[k], `${g.name}: what a GM in office holds is today's roster, on projection`)
       }
       n++
     }
   }
   assert.ok(n > 250, `only ${n} spells carry a headline`)
+  if (index.boards.all[0].moves || index.boards.all[0].best) assert.ok(lucky > 500, `only ${lucky} headlines have any luck in the draft taken out`)
 })
 
 test('the boards are in order and point at real spells', () => {
@@ -136,7 +142,16 @@ test('the boards are in order and point at real spells', () => {
       assert.ok(g, `${board}: ${r.name} has no file`)
       const s = g.spells.find((x) => x.team === r.team && x.start === r.start)
       assert.ok(s, `${board}: ${r.name} ${r.team} ${r.start} is not one of his spells`)
-      const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added
+      const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added      // (at_time: a board of its own until 2.0.1)
+      if (r.turned_out) {      // the other two ways the page ranks by are his card's own numbers
+        const o = s.on_the_day, T = s.titles_added_turned_out
+        assert.deepEqual(r.turned_out, [s.gm_value_added_turned_out['0.05'], T], `${board}: ${r.name}'s turned out is not his card's`)
+        assert.ok(Math.abs((s.gm_value_added_at_time['0.05'] + r.turned_out[0]) / 2 - r.gva) < 0.11 && Math.abs((s.titles_added_at_time + T) / 2 - r.titles_added) < 0.0002, `${board}: ${r.name}'s score is not the average of its two halves`)
+        // at the time: his moves as projected the day he made each, by kind, with no roster, game or result in it; none for a job mostly before projections
+        assert.deepEqual(r.at_time, o.ranked ? [o.points, o.titles] : null, `${board}: ${r.name}'s at the time is not his card's`)
+        assert.ok(Math.abs(Object.values(r.at_by).reduce((a, b) => a + b, 0) - o.points) < 0.21 && (o.ranked || !o.moves || o.not_projected > 0.25 * o.moves), `${board}: ${r.name}'s kinds of move do not add up`)
+        if (board === 'active') assert.ok(r.at_time || !o.moves, `${r.name} is in office and has no place at the time`)
+      } else assert.ok(index.meta.version < '2.0.1' || !r.at_time, `${board}: ${r.name} has one half and not the other`)
       assert.ok(card && Math.abs(card['0.05'] - r.gva) < 0.6, `${board}: ${r.name}'s board number is not his card's`)
     }
     if (board === 'active') assert.ok(rows.every((r) => r.end == null), 'the active board lists a GM no longer in office')
@@ -144,30 +159,91 @@ test('the boards are in order and point at real spells', () => {
 })
 
 // Dec 22, 2026: each season's place among the teams that year, and every pick a team owns or owes
-test('every tenure carries its season ranks, and a season is its floor plus its books', (t) => {
-  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+// B643 (Dec 30, 2026): these checks took it that thirty teams means thirty GMs in office. Milwaukee let Jon Horst go on Dec 22 and named
+// nobody, and every check run went red. A team may be between GMs; a card missing for any other reason must still fail.
+const allSpells = Object.values(pages).flatMap((g) => g.spells.map((s) => ({ ...s, who: g.name })))
+const DAY = 86400000
+const FILE_CODE = { BKN: 'BRK', CHA: 'CHO', PHX: 'PHO' }       // pick ids keep the source's team codes
+/** The teams between GMs: {team: the spells that ended last}. Throws when a team has nobody in office and is not a vacancy. named: the
+ *  index's list (credit.py's, from the first refresh after B643); without it, a vacancy is a team whose last man left within the year. */
+function betweenGms(spells, named, today) {
+  const teams = new Set(spells.flatMap((s) => (s.active || (s.season_ranks || []).some((r) => r.so_far) ? [s.team] : [])))
+  assert.equal(teams.size, 30, `${teams.size} teams have a GM in office or one who left this season`)
+  const out = {}
+  for (const t of teams) if (!spells.some((s) => s.team === t && s.active)) {
+    const gone = spells.filter((s) => s.team === t && s.end)
+    const end = gone.map((s) => s.end).sort().at(-1)
+    out[t] = gone.filter((s) => s.end === end)
+    if (!named) { assert.ok(end && Date.parse(today) - Date.parse(end) < 365 * DAY, `${t}: nobody in office, and the last card ended ${end}`); continue }
+    const v = named.find((x) => x.team === t)
+    assert.ok(v, `${t}: nobody in office, and no open vacancy is named`)
+    assert.ok(out[t].some((s) => s.who === v.left) && Date.parse(v.since) - Date.parse(end) === DAY, `${t}: ${v.left} left before ${v.since}, and the last card is ${out[t].map((s) => s.who)}, to ${end}`)
+  }
+  for (const v of named || []) assert.ok(out[v.team], `${v.team} is named as vacant, and a card is in office`)
+  return out
+}
+const vacant = () => betweenGms(allSpells, index.meta.open_vacancies, index.meta.generated.slice(0, 10))
+
+test('a team may be between GMs, and any other missing card fails', () => {
+  const open = vacant()
+  const okc = allSpells.find((s) => s.active && !open[s.team] && allSpells.filter((x) => x.active && x.team === s.team).length === 1)      // any one-GM team in office
+  const [today, since] = [index.meta.generated.slice(0, 10), new Date(Date.parse(index.meta.generated.slice(0, 10)) - 3 * DAY).toISOString().slice(0, 10)]
+  const rest = allSpells.filter((s) => s !== okc)
+  const left = { ...okc, active: false, end: new Date(Date.parse(since) - DAY).toISOString().slice(0, 10) }
+  const named = [...Object.keys(open).map((t) => ({ team: t, left: open[t][0].who, since: new Date(Date.parse(open[t][0].end) + DAY).toISOString().slice(0, 10) }))]
+  const his = { team: okc.team, left: okc.who, since }
+  assert.ok(betweenGms([...rest, left], [...named, his], today)[okc.team], 'a dated exit with nobody named since is a vacancy')
+  assert.ok(betweenGms([...rest, left], undefined, today)[okc.team])
+  assert.throws(() => betweenGms(rest, named, today), /teams have a GM/, 'his card is lost')
+  assert.throws(() => betweenGms(rest, undefined, today), /teams have a GM/)
+  assert.throws(() => betweenGms([...rest, left], named, today), /no open vacancy is named/, 'gone, and nobody said so')
+  assert.throws(() => betweenGms(allSpells, [...named, his], today), /a card is in office/, 'called vacant, and he is in office')
+  assert.throws(() => betweenGms([...rest, { ...left, end: today }], [...named, his], today), /left before/, 'the days do not meet')
+})
+
+test('every tenure carries its season ranks, and a season is its floor plus its books, less its payroll', (t) => {
+  if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  const now = Math.max(...allSpells.flatMap((s) => (s.season_ranks || []).map((r) => r.season)))
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.ok(Array.isArray(s.season_ranks), `${g.name} ${s.team}: no season ranks`)
     for (const r of s.season_ranks) {
       assert.ok(r.rank >= 1 && r.rank <= r.of && r.of >= 22 && r.of <= 30, `${g.name} ${r.season}: ${r.rank} of ${r.of}`)
-      assert.ok(Math.abs(r.value - r.floor - r.books) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
-      if (r.so_far) assert.ok(s.active && r === s.season_ranks.at(-1), `${g.name} ${r.season}: only an active GM's last season is under way`)
+      assert.ok(Math.abs(r.value - r.floor - r.books + (r.payroll || 0)) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
+      // under way: this season alone, the last on his card, and he is in office or left during it (so its July 1 was his)
+      if (r.so_far) assert.ok(r.season === now && r === s.season_ranks.at(-1) && (s.active || s.end > `${now - 1}-07-01`), `${g.name} ${r.season}: only the season under way is "so far", for a man in office in it`)
     }
   }
 })
 
 test('the pick ledger places all 420 picks once, and only on front offices in charge now', (t) => {
-  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  // A team between GMs has no card to carry its ledger. What it holds is on no card, so its picks are placed from the others': the ones they
+  // owe it, and its own, less those another team holds or the league took. tests_pickledger.py checks its whole ledger from out/ (B643).
+  const open = vacant(), owed = [], fromOpen = new Set()
   const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
     if (!s.pick_ledger) continue
     if (seen.has(s.team)) { assert.deepEqual(s.pick_ledger, seen.get(s.team), `${s.team}: two cards, two ledgers`); continue }
     seen.set(s.team, s.pick_ledger)
-    for (const r of s.pick_ledger.rows) if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+    for (const r of s.pick_ledger.rows) {
+      if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+      if (r.kind === 'owed') owed.push([r.id, r.team])
+      if (r.kind === 'from' && open[r.team]) fromOpen.add(r.id)
+    }
   }
+  const years = [...new Set([...seen.values()].flatMap((l) => l.rows.map((r) => r.year)))]
+  assert.equal(seen.size + Object.keys(open).length, 30, 'a ledger for every team but the ones between GMs')
+  assert.equal(years.length, 7, 'seven drafts')
   assert.equal(new Set(held).size, held.length, 'a pick is held twice')
-  assert.equal(new Set([...held, ...taken]).size, 420, 'thirty teams, two rounds, seven drafts')
+  for (const [id, to] of owed) assert.ok(open[to] ? !held.includes(id) : seen.get(to).rows.some((r) => r.id === id && r.kind === 'from'), `${id}: owed to ${to}, and not on its ledger`)
+  const theirs = [...owed.filter(([, to]) => open[to]).map(([id]) => id)]
+  for (const t of Object.keys(open)) for (const y of years) for (const n of [1, 2]) {
+    const id = `pick:${y}:${n}:${FILE_CODE[t] || t}`
+    if (!fromOpen.has(id) && !taken.has(id)) theirs.push(id)
+  }
+  assert.equal(new Set([...held, ...theirs]).size, held.length + theirs.length, 'a pick is held twice, once by a team between GMs')
+  assert.equal(new Set([...held, ...taken, ...theirs]).size, 420, 'thirty teams, two rounds, seven drafts')
 })
 
 test('a photo always carries its credit line', () => {
@@ -194,7 +270,10 @@ test('the page script parses, and every explainer it opens exists and is whole',
   assert.ok(!/title="\$\{/.test(code), 'a detail is still a hover-only title attribute')
   for (const f of ['openTip', 'openExpl']) assert.ok(code.includes(`function ${f}(`), f)
   assert.ok(/addEventListener\('click'[\s\S]{0,400}\.tipb/.test(code), 'no tap handler for the detail buttons')
-  for (const [k, e] of Object.entries(EXPL)) for (const part of ['what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
+  for (const [k, e] of Object.entries(EXPL)) for (const part of ['tldr', 'what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
+  // the bold line at the top (Adam, Dec 30 2026): one short sentence or two, said once
+  for (const [k, e] of Object.entries(EXPL)) assert.ok(e.tldr.length <= 110 && /[.]$/.test(e.tldr) && !/—/.test(e.tldr), `explainer ${k}: its bold line is ${e.tldr.length} characters: "${e.tldr}"`)
+  assert.equal(new Set(Object.values(EXPL).map((e) => e.tldr)).size, Object.keys(EXPL).length, 'two explainers have the same bold line')
 })
 
 // The review copy (pipeline/basketball/gm/page/EXPLAINERS.md) must say what the page says. It is read here from the
@@ -207,7 +286,7 @@ test('EXPLAINERS.md is the page\'s own explainers, word for word', () => {
   const sections = md.split(/\n(?=## )/).slice(1)
   assert.equal(sections.length, Object.keys(EXPL).length, 'EXPLAINERS.md and the page have different numbers of explainers: rerun page/assemble.py')
   Object.values(EXPL).forEach((e, i) => {
-    const want = `## ${e.title}\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
+    const want = `## ${e.title}\n\n**${e.tldr}**\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
     assert.equal(sections[i].trim(), want.trim(), `EXPLAINERS.md differs from the page at "${e.title}": rerun page/assemble.py`)
   })
 })
@@ -317,17 +396,22 @@ test('the conservation check\'s known gaps are published, each with its cause (s
 
 test('the cap outlook of a team with a salary to come says at least, quietly, and names whose it is on a tap', () => {
   const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
-  const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
-  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
+  const src = /const LINES = \[\['cap'[\s\S]*?function bill\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
+  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v / 1e6 }
   const tip = (t, inner, cls) => `<button class="tipb ${cls}" data-tip="${t}">${inner}</button>`
-  const outlook = new Function('esc', 'money', 'info', 'tip', `${src}; return outlook`)((s) => String(s), money, () => '', tip)
-  const lines = { status: 'set', cap: 164961000 }, base = { season: '2026-27', committed: 210, dead_money: 8, player_options: 0, team_options: 0, lines, note: 'a note' }
-  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], partial: ['committed'], at_least: 218, total: null, status: 'at least over the first apron', status_with_options: 'at least over the first apron' }
-  const html = outlook([late, { ...base, season: '2027-28', total: 218, status: 'under the cap', status_with_options: 'under the cap' }])
-  assert.match(html, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$210/)
-  assert.match(html, /<td>\$8<\/td>/, 'the column nobody is missing from is a plain figure')
-  assert.match(html, /at least over the first apron/)
-  assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
+  const bill = new Function('esc', 'money', 'info', 'tip', 'cap1', `${src}; return bill`)((s) => String(s), money, () => '', tip, String)
+  const lines = { status: 'set', cap: 165e6, tax: 200e6, first_apron: 210e6, second_apron: 222e6 }, base = { season: '2026-27', committed: 210e6, dead_money: 8e6, lines, note: 'a note' }
+  // as contracts/gm_feed.py writes it: a team with a salary to come has no total, only what is on file
+  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], at_least: 218e6, total: null, total_with_options: null }
+  const [, one, two] = bill([late, { ...base, season: '2027-28', total: 150e6, total_with_options: 153e6 }]).split('<div class="by">')
+  assert.match(one, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$218/)
+  assert.match(one, /at least \$53\.0M over/, 'over the cap by at least that much')
+  assert.match(one, /at most \$4\.0M under/, 'under the second apron by at most that much')
+  assert.match(two, /\$150 committed, \$3 more in options/)
+  assert.match(two, /<b>\$15\.0M under<\/b>/)
+  assert.ok(!/at least|at most/.test(two), 'a season with every salary on file is a plain figure')
+  for (const m of (one + two).matchAll(/(?:width|left):([^%"]*)%/g)) assert.ok(Number(m[1]) >= 0 && Number(m[1]) <= 100, m[0])
+  assert.ok(!/NaN|null|undefined/.test(one + two), one + two)
 })
 
 test('every Savant page carries the site menu, script and tag (B455: the GM page loaded the script and never placed the menu)', () => {

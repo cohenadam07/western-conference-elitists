@@ -121,7 +121,7 @@ export const SOURCES: Box[] = [
 
 // A box that stands for several jobs: its light is the worst of theirs, and clicking it opens a card
 // listing every one (each opens its own card). The first job is the one that moves data (its lights travel the wires).
-export const GROUPS: Record<string, string[]> = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-savant-freshness', 'gm-savant-refit'] }
+export const GROUPS: Record<string, string[]> = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-front-office', 'gm-savant-freshness', 'gm-savant-refit'] }
 
 // The engines: one node per job that moves data (or per group of jobs). `from` names its sources.
 export const ENGINES: (Box & { from: string[]; pushes: boolean })[] = [
@@ -164,7 +164,7 @@ export const MAC_CHIPS: Box[] = [
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
 const CHECK_Y = 772, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24
 export const CHECK_COLUMNS: { head: string; chips: [string, string][] }[] = [
-  { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness'], ['dataroom-health', 'Data Room rows']] },
+  { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness'], ['dataroom-health', 'Data Room rows'], ['teams-agree', 'Teams match']] },
   { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload'], ['cbb-copies', 'Mac vs cloud copies'], ['cbb-predictions', 'Predictions'], ['cbb-next', 'March odds, outlook']] },
   { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
   { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
@@ -511,10 +511,10 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
 
 export const TIMELINE_ORDER = [
   'basketball-tracking', 'news', 'cbb-mac-pull', 'cbb-copies', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete', 'contracts-outside',
-  'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
+  'basketball-savant', 'basketball-history', 'gm-savant', 'gm-front-office', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
   'ufc-savant', 'weekly-snapshot', 'football-rebuild',
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
-  'cbb-predictions', 'cbb-next', 'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live', 'dataroom-health',
+  'teams-agree', 'cbb-predictions', 'cbb-next', 'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live', 'dataroom-health',
   'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
   'ufc-savant-freshness', 'ufc-upcoming',
   'connector-coverage', 'bug-checks', 'sparse-checkout-check', 'deploy-batch', 'site-watch',

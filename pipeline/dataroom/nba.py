@@ -269,6 +269,9 @@ def reconcile_card(pg_path, card_path, season):
 
 # ---------------------------------------------------------------- tracking games
 TG_KEY = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent']
+# the columns that come from NBA.com's hustle table (tracking_games.COLUMNS; the test holds the two lists together)
+TG_HUSTLE = ['contests', 'contests_2', 'contests_3', 'deflections', 'charges', 'screen_ast', 'screen_ast_pts', 'loose_balls',
+             'loose_balls_off', 'loose_balls_def', 'box_outs', 'box_outs_off', 'box_outs_def']
 TG_MISSING_MAX = 0.02   # share of the season's player-games (with minutes, through the bundle's date) allowed to lack tracking
 
 
@@ -280,6 +283,25 @@ def published_through(table, season, path=None):
     with gzip.open(path, 'rt') as g:
         t = json.load(g)['sports'].get('nba', {}).get(table) or {}
     return ((t.get('seasons') or {}).get(season) or {}).get('through')
+
+
+def only_hustle_off(doc):
+    """The Mac's check of the whole bundle ran, and every total that is off is in the hustle table: the camera
+    tables matched NBA.com's season totals to the last day."""
+    chk = doc.get('check') or {}
+    return bool(not chk.get('ok') and not chk.get('why') and (chk.get('compared') or 0) > 0 and chk.get('through') == doc.get('through')
+                and chk.get('tables_off') == ['hustle'])
+
+
+def published_table(table, season):
+    """The season's published file, checked against the catalog's sha256 (fetch.py)."""
+    import tempfile
+
+    import fetch
+    with tempfile.TemporaryDirectory() as d:
+        if fetch.main('nba', table, d, [season]):
+            raise RuntimeError(f'the published {table} {season} could not be fetched')
+        return read_table(os.path.join(d, f'nba-{table}-{season}.json.gz'))
 
 
 SHOT_KINDS = ('cs', 'pu')             # catch-and-shoot, pull-up
@@ -317,14 +339,18 @@ def shot_blanks(rows, columns, box):
     return filled, untracked
 
 
-def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
+def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print, published=published_table):
     """The Mac's game-by-game tracking and hustle bundle (pipeline/basketball/tracking_games.py, in the
     tracking-data upload as games/<season>.json.gz) -> the Data Room's nba.tracking_games, each row tied
     to its game in this season's player_games. Published only when the Mac's check against NBA.com's
     season totals passed, every row has exactly one player-game, and almost every player-game with
     minutes through the bundle's date has its tracking row, and never when it ends before the version
     already published (B450: a morning's check held back six days that had matched, and the table lost
-    them). Otherwise nothing is written (the last published version stays, and its `through` says how old it is)."""
+    them). Otherwise nothing is written (the last published version stays, and its `through` says how old it is).
+
+    When the hustle table alone is off (B640, Dec 29 2026: 320 of 31,722 totals, all hustle, held four days of drives,
+    touches and passes that matched), the camera columns go out. The hustle columns keep the values already published,
+    which passed their own check, and are blank after them, never the new ones: `hustle_through` names the last day."""
     src = os.path.join(tracking_dir or '', 'games', f'{season}.json.gz')
     if not tracking_dir or not os.path.exists(src):
         log(f'  data room tracking_games {season}: no bundle in the Mac\'s upload')
@@ -333,7 +359,8 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     if doc.get('table') != 'tracking_games' or doc.get('season') != season or doc.get('schema') != 1:
         raise ValueError(f"the Mac's bundle is {doc.get('table')} {doc.get('season')} schema {doc.get('schema')}")
     chk = doc.get('check') or {}
-    if not chk.get('ok'):
+    held = only_hustle_off(doc)
+    if not chk.get('ok') and not held:
         log(f"::warning::the Mac's tracking games for {season} did not pass its check against NBA.com ({chk.get('why') or str(chk.get('off')) + ' totals off'}); not published")
         return None
     cols = doc['columns']
@@ -344,6 +371,16 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     if live and through < live:
         log(f"::warning::the Mac's tracking games for {season} stop at {through}; the published table runs through {live} and stays")
         return None
+    if held:
+        try:
+            old = published('tracking_games', season)
+            oc = [old['columns'].index(c) for c in ('game_id', 'player_id', *TG_HUSTLE)]
+            old_hustle = {(str(r[oc[0]]), int(r[oc[1]])): [r[i] for i in oc[2:]] for r in old['rows']}
+            hustle_through = old.get('hustle_through') or old['through']
+        except Exception as e:  # noqa
+            log(f"::warning::the Mac's hustle numbers for {season} did not pass its check against NBA.com ({chk.get('off')} totals off), "
+                f'and the published ones could not be read to keep ({repr(e)[:160]}); not published')
+            return None
     pg = read_table(pg_path)
     pc = pg['columns']
     P = {c: pc.index(c) for c in ('game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min', 'fga', 'fg3a')}
@@ -381,12 +418,22 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     path = os.path.join(out or OUT_HOSTED, 'nba', 'tracking_games', f'{season}.json.gz')
     columns = TG_KEY + cols[4:]
     filled, untracked = shot_blanks(rows, columns, {(g[P['game_id']], k[0]): (g[P['fga']], g[P['fg3a']]) for k, g in games.items()})
+    if held:
+        at = [columns.index(c) for c in TG_HUSTLE]
+        for r in rows:
+            keep = old_hustle.get((str(r[0]), r[2])) if r[1] <= hustle_through else None
+            for j, i in enumerate(at):
+                r[i] = keep[j] if keep else None
     raw, gz = write_table(path, 'nba', 'tracking_games', season, columns, rows, through,
-                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing), 'empty_without_game': empty, 'shots_not_tracked': untracked})
+                          {'season_type': SEASON_TYPE, 'checked': chk, **({'hustle_through': hustle_through} if held else {}), 'without_tracking': len(missing), 'empty_without_game': empty, 'shots_not_tracked': untracked})
     log(f'  data room tracking_games {season}: {len(rows)} rows through {through} ({len(missing)} player-games without tracking, '
         f'{len(empty)} empty rows with no box-score game left out, {later} after the box scores; {filled} blank threes were zeros, '
         f'shot types not tracked in {len(untracked)} games)')
-    return {'season': season, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through, 'path': path}
+    rep = {'season': season, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through, 'path': path}
+    if held:
+        rep['held'] = (f"tracking games {season}: NBA.com's hustle days do not add up to its season totals ({chk.get('off')} off); "
+                       f'hustle columns stop at {hustle_through}, the camera columns run through {through}')
+    return rep
 
 
 def build_current(season, out_public=None, out_hosted=None, log=print, card=os.path.join('out', 'current.json'), tracking=None):

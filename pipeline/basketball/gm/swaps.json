@@ -980,11 +980,32 @@
    "trade": "2026-07-08",
    "year": 2032,
    "round": 2,
-   "from": "MEM",
-   "to": "DET",
-   "unpriced": true,
-   "source": "https://basketball.realgm.com/nba/teams/Washington-Wizards/30/draft-picks",
-   "why": "the two sources do not agree on whose right this is"
+   "from": "WAS",
+   "to": "MEM",
+   "take": "UTA",
+   "give": [
+    "best",
+    "MEM",
+    "PHI"
+   ],
+   "source": "https://www.hoopsrumors.com/2026/07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html",
+   "why": "Washington's right to Utah's second, passed to Memphis for the better of its own and Philadelphia's (until Dec 30, 2026 booked as Memphis's to Detroit, unpriced: B649)"
+  },
+  {
+   "trade": "2026-09-08",
+   "year": 2032,
+   "round": 2,
+   "from": "NOP",
+   "to": "MEM",
+   "take": "NOP",
+   "give": [
+    "best",
+    "MEM",
+    "PHI",
+    "UTA"
+   ],
+   "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html",
+   "why": "New Orleans's second for the best of the three Memphis may already choose from"
   },
   {
    "trade": "2026-12-03",

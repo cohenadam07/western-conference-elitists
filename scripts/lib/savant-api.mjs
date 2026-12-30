@@ -39,13 +39,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { writeCoachingApi } from './savant-api-coaching.mjs'
+import { writeContractApi } from './savant-api-contract.mjs'
 import { writeDraftApi } from './savant-api-draft.mjs'
 import { writeDynastyCards } from './dynasty-cards.mjs'
 import { writeFootballApi } from './savant-api-football.mjs'
 import { writeSiteApi } from './savant-api-site.mjs'
 import { writeUfcApi } from './savant-api-ufc.mjs'
-import { writeLabData } from './lab-data.mjs'
+import { LAB_ALONE, LAB_SPORTS, writeLabData, writeLabSport } from './lab-data.mjs'
 import { writeLabGames } from './lab-games.mjs'
+import { sideJob, startSideWork } from './side-work.mjs'
 import { readSavantData } from './savant-merge.mjs'
 import { makeSettle, readSettleK } from './savant-settle.mjs'
 import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMeta } from './savant-value.mjs'
@@ -525,17 +527,21 @@ export const SECTIONS = [
   ['ufc', writeUfcApi],
   ['coaching', writeCoachingApi],
   ['draft', writeDraftApi],
+  ['contract', writeContractApi],
   ['site', writeSiteApi],
 ]
 
 // Write every section. One failing never stops the others, and none of them ever fails the
 // build: a section that cannot be written is simply absent from that deploy, and says so.
-export function writeAll({ publicDir, dist, log = console.log, warn = console.warn }) {
+//
+// The steps, in order. Where the build's side work (side-work.mjs) may have done a job already, the step asks for it
+// with a yield: it gets that job's value back, or null, and then does the job here.
+function* steps({ publicDir, dist, log, warn }) {
   let bytes = 0
   let failed = 0
   for (const [name, write] of SECTIONS) {
     try {
-      const r = write({ publicDir, dist })
+      const r = (name === 'contract' && (yield 'contract')) || write({ publicDir, dist })
       bytes += r.bytes
       log(`  savant-api/${name}: ${r.summary}, ${mb(r.raw)} MB → ${mb(r.bytes)} MB on disk`)
     } catch (e) {
@@ -556,11 +562,33 @@ export function writeAll({ publicDir, dist, log = console.log, warn = console.wa
   // WCE Lab (/lab) reshapes the section files written above, so it goes after them too. Same
   // rule: a sport it cannot read is left out of that deploy and logged, never fatal.
   try {
-    writeLabData({ publicDir, dist, log, warn })
+    const ready = {}
+    for (const [sport] of LAB_SPORTS) if (!LAB_ALONE.includes(sport)) ready[sport] = writeLabSport(sport, { publicDir, dist, log, warn })
+    Object.assign(ready, (yield 'lab') || {})
+    writeLabData({ publicDir, dist, log, warn, ready })
   } catch (e) {
     warn(`  lab-data: SKIPPED, not written — ${e.message}`)
   }
   return { bytes, failed }
+}
+
+export function writeAll({ publicDir, dist, log = console.log, warn = console.warn }) {
+  const it = steps({ publicDir, dist, log, warn })
+  let r = it.next()
+  while (!r.done) r = it.next(null)
+  return r.value
+}
+
+// The same steps, collecting what the side work did.
+export async function writeAllBeside({ publicDir, dist, log = console.log, warn = console.warn }) {
+  const it = steps({ publicDir, dist, log, warn })
+  let r = it.next()
+  while (!r.done) {
+    let got, err
+    try { got = await sideJob(dist, r.value, { log, warn }) } catch (e) { err = e }
+    r = err ? it.throw(err) : it.next(got)
+  }
+  return r.value
 }
 
 export default function savantApiPlugin() {
@@ -574,7 +602,8 @@ export default function savantApiPlugin() {
       publicDir = c.publicDir
     },
     async closeBundle() {
-      writeAll({ publicDir, dist })
+      startSideWork({ publicDir, dist })
+      await writeAllBeside({ publicDir, dist })
       // Rolling charts read the Lab's player files written above, and download the Data Room's
       // per-game tables, so they go last and never stop the build.
       try {

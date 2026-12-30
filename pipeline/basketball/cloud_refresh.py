@@ -450,6 +450,22 @@ def prepare(season, cache_dir, public_dir, through=None, games=None, log=print, 
     return games, tables, rosters, idmap
 
 
+def shots_through(doc, season, tables, out_dir, alarm):
+    """B588: while the Mac's upload is behind, every man's box-score shots through its last day, for blank_gate to hold
+    the shot splits that stop there to. Without the file the gate goes back to holding the splits to each other, which
+    raises its own alarm for anyone who first shot after that day."""
+    try:
+        import ext_files as XFL
+        import split_days as SD
+        day = SD.behind(doc)
+        if day:
+            pg = tables.player_games()
+            XFL.write(SD.path(out_dir), SD.shots_through(season, day, zip(pg.PLAYER_ID, pg.GAME_DATE, pg.FGA)))
+            print(f"  shot splits: dribbles, touch time and shot clock stop at the Mac's last upload ({day}); held to the box scores through it")
+    except Exception as e:  # noqa
+        alarm(f"shot splits: no box-score shots to hold them to ({repr(e)[:160]})")
+
+
 def blank_gate(doc, season, out_dir, alarm):
     """B45: a stat with last-N values and (almost) no season values was lost on the way; the season window holds
     every game the others do. Reads the files this run just wrote under out_dir. Published either way: the alarm
@@ -457,8 +473,10 @@ def blank_gate(doc, season, out_dir, alarm):
     try:
         import blank_windows as BW
         import ext_files as XFL
+        import split_days as SD
         rd = lambda p: json.load(open(p)) if os.path.exists(p) else None  # noqa: E731
-        for msg in BW.check(doc, rd(XFL.season_path(out_dir, season)), rd(XFL.panels_path(out_dir, season)), season):
+        for msg in BW.check(doc, rd(XFL.season_path(out_dir, season)), rd(XFL.panels_path(out_dir, season)), season,
+                            rd(SD.path(out_dir))):
             alarm(f"blank season window: {msg}")
     except Exception as e:  # noqa
         alarm(f"blank season window: the check failed ({repr(e)[:160]})")
@@ -776,6 +794,7 @@ def main():
             d["tracking"] = {"through": man.get("through"), "uploaded": man.get("generated")}
         import safe_io
         safe_io.write_text(R.OUT, R.strict_json(d))
+        shots_through(d, season, tables, "out", alarm)
         blank_gate(d, season, "out", alarm)
         defender_gate(d, season, "out", alarm)
         windows_gate(d, season, "out", alarm, shim._win)
@@ -811,6 +830,9 @@ def main():
             import nba as DR
             for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"], tracking=tracking):
                 print(f"  data room: {os.path.basename(os.path.dirname(r['path']))} {season}: {r['rows']} rows through {r['through']}")
+                if r.get("held"):                # amber: a source is wrong, and nothing that failed a check went out (B640)
+                    import ball_screens
+                    ball_screens.warn(r["held"])
         except Exception as e:  # noqa
             print(f"::warning::the Data Room's NBA tables failed: {repr(e)[:160]}")
     os.environ.setdefault("SAVANT_PUBLIC", os.path.abspath(a.public))
