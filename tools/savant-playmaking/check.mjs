@@ -103,7 +103,11 @@ test('his most common setups, counted again off the map, shot by shot', () => {
 
 test('the setups on a card are the ones in his file', async () => {
   const id = pick((r) => r.rank === 1), p = json(`p/${id}.json`), { text } = await draw(id, 'Test Passer')
-  for (const [m, , n, look, yes, no] of p.pairs) assert.match(text, new RegExp(`${p.mates[m][1].replace(/[.]/g, '\\.')} [A-Z][a-z ]+ ${n} ${yes} of ${yes + no} ${look.toFixed(2)}`))
+  for (const [m, k, n, look, yes, no] of p.pairs) {
+    const open = idx.kinds[k] === 'lob' ? '' : `${yes} of ${yes + no} `      // no open count on lobs and dunks
+    assert.match(text, new RegExp(`${p.mates[m][1].replace(/[.]/g, '\\.')} [A-Z][a-z ]+ ${n} ${open}${look.toFixed(2)}`))
+  }
+  assert.match(text, /Open only counts shots we’re sure about\./)
   assert.match(text, /Take one real assist: /)      // the one worked example, behind the i
 })
 
