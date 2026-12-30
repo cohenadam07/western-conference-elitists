@@ -77,3 +77,20 @@ Adam: "So despite the Mavs being the better team, the pacers perfectly countered
 
 The ten: pace, threes taken, two-point shooting, rebounding, free throws drawn, assists, turnovers forced, threes allowed, height, one-man team. So no "bad matchup" number is on the site. What was
 not tested, because it isn't on file for college: play types (ball screens, post-ups, isolation) and who guarded whom. The NBA has some of both, over seven-game series, and is the place to try again.
+
+## 6. Should one huge night count less, and does a trend count more? (`trend.py`, `trend.json`, Dec 30, 2026)
+Adam: "Are the number weighted by which exact players went off? ... it can't be blown out of proportion it only really matters if there's a trend." Forecasts of the same 149,570 later nights, as in
+section 2. Change in the squared miss against the page's own way (minus is better):
+
+| | points | shots |
+|---|---|---|
+| Every man counts the same, star or not | +.005% | +.042% |
+| A better scorer counts for more, in step with his usual (**the page**) | 0 | 0 |
+| A better scorer counts for even more (the power picked on the older seasons) | 0 | -.007% |
+| One night capped at three typical misses (the cap picked on the older seasons) | -.003% | -.0004% |
+| One night capped at one typical miss | -.001% | +.024% |
+| How many nights went that way, added to by how much | +.001% | 0 |
+| Believed more where most nights went that way | +.001% | 0 |
+
+**None of it forecasts better.** What the page does to everybody and by position is worth 2.4% and 1.6%, so changes of a few thousandths of a percent are nothing. The page already counts a night by
+what the man was expected to score, and already pulls small samples most of the way to zero; that is the protection. No math was changed.
