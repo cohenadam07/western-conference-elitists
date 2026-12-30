@@ -533,7 +533,7 @@ button.acvr span{text-decoration:underline;text-decoration-color:var(--control);
 #whyd{cursor:pointer}
 #whyd canvas{display:block}
 #whys{height:44px;font-size:16px}
-#whyteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+#whyteam{flex:1 1 180px;min-width:0;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
 .whyp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px}
 .whyp button{display:grid;justify-items:center;gap:4px;padding:16px 8px;border:1px solid var(--control);border-radius:var(--r-card);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:center}
 .whyp button:hover:enabled{border-color:var(--hue)}
@@ -563,7 +563,8 @@ button.acvr span{text-decoration:underline;text-decoration-color:var(--control);
 .whyr u{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--hue)}
 .whyr .even s,.whyr .even u{background:var(--ring)}
 .whyr b{font-weight:600;font-variant-numeric:tabular-nums}
-@media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}}
+@media (max-width:760px){#whyteam{width:100%;flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}}
+@media (max-width:760px){.ap .card .ctrls:has(#whys){grid-template-columns:minmax(0,1fr)}}   /* side by side the season menu ran 54 pixels off a phone */
 
 /* the look of every page: its tabs, its question and its lists (05h-lists.js), then the cards of the player, team and accuracy pages.
    Liquid Glass in CBB Savant's own colours (Adam's pick, Dec 28, 2026): every panel is a sheet of glass, and behind it is the mark
@@ -1286,6 +1287,9 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
   .tbl td.val{width:31%;padding-left:10px;padding-right:0}
   .hg .tt.c4 th.r{width:46px;font-size:11.5px}.hg .tt.c4 th.r:last-child{width:56px}.hg .tt.c4 th:first-child.r{width:20px}.hg .tt.c4 td.rn{padding-right:6px}.hg .tt.c4 .hc{min-width:42px;padding:0 2px}.hg .tt.c4 .tm b{font-size:13px;letter-spacing:-.01em}.hg .tt.c4 td.r{font-size:13px}
 }
+/* three menus on a phone cut "Every position" to "Every p...": the two short ones share a row and the conference has its own */
+@media (max-width:760px){.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))){display:grid;grid-template-columns:1fr 1fr}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4)))>.ctl:nth-of-type(3){grid-column:1/-1}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))) select{width:100%}
+  .tbl.glog td:nth-child(2){white-space:normal}.tbl.glog td:nth-child(2) *{white-space:normal}.tbl.glog td:nth-child(2){max-width:138px}.tbl.glog td,.tbl.glog th{padding-left:3px;padding-right:3px}.gb{letter-spacing:-.01em}}
 
 </style>
 <script src="/wce-load.js"></script>

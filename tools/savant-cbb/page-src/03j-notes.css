@@ -122,3 +122,6 @@
   .tbl td.val{width:31%;padding-left:10px;padding-right:0}
   .hg .tt.c4 th.r{width:46px;font-size:11.5px}.hg .tt.c4 th.r:last-child{width:56px}.hg .tt.c4 th:first-child.r{width:20px}.hg .tt.c4 td.rn{padding-right:6px}.hg .tt.c4 .hc{min-width:42px;padding:0 2px}.hg .tt.c4 .tm b{font-size:13px;letter-spacing:-.01em}.hg .tt.c4 td.r{font-size:13px}
 }
+/* three menus on a phone cut "Every position" to "Every p...": the two short ones share a row and the conference has its own */
+@media (max-width:760px){.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))){display:grid;grid-template-columns:1fr 1fr}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4)))>.ctl:nth-of-type(3){grid-column:1/-1}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))) select{width:100%}
+  .tbl.glog td:nth-child(2){white-space:normal}.tbl.glog td:nth-child(2) *{white-space:normal}.tbl.glog td:nth-child(2){max-width:138px}.tbl.glog td,.tbl.glog th{padding-left:3px;padding-right:3px}.gb{letter-spacing:-.01em}}

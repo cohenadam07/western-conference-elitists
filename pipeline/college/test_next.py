@@ -23,9 +23,10 @@ import next_wild as W
 
 Y = D.year(D.NOW)
 TODAY = dt.date(Y, 12, 29)                                       # the site's files are cut here, so the tests read the same all season
-LOGS, GAMES = D.logs, D.games
+LOGS, GAMES, FRAME = D.logs, D.games, D.frame
 D.logs = lambda s: LOGS(s)[lambda x: x.date < str(TODAY)] if s == D.NOW else LOGS(s)
 D.games = lambda s: GAMES(s)[lambda x: x.date < str(TODAY)] if s == D.NOW else GAMES(s)
+D.frame = lambda *p: FRAME(*p)[lambda x: x.date < str(TODAY)] if p == ("cbb", "games", D.NOW) else FRAME(*p)      # wins over teams outside D1 are read here
 
 
 def rest():
