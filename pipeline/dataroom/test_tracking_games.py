@@ -31,13 +31,18 @@ def setup(rows, check=None, pg_rows=None):
     return d
 
 
-def run(d, live=None):
+def no_published(table, season):
+    raise RuntimeError('no published file')
+
+
+def run(d, live=None, published=None):
     msgs = []
     nba.CATALOG = os.path.join(d, 'catalog.json.gz')       # not this checkout's: `live` is what is published
     if live:
         with gzip.open(nba.CATALOG, 'wt') as g:
             json.dump({'sports': {'nba': {'tracking_games': {'seasons': {'2026-27': {'through': live}}}}}}, g)
-    r = nba.write_tracking_games('2026-27', d, os.path.join(d, 'pg.json.gz'), out=os.path.join(d, 'out'), log=msgs.append)
+    r = nba.write_tracking_games('2026-27', d, os.path.join(d, 'pg.json.gz'), out=os.path.join(d, 'out'), log=msgs.append,
+                                 published=published or no_published)
     return r, ' '.join(msgs)
 
 
@@ -113,6 +118,59 @@ def test_a_game_nobody_tracked_is_blank_not_zero():
     assert rows[0] == line('g1', 1, [None] * 5, [None] * 5) and rows[1] == line('g1', 2, [None] * 5, [None] * 5), rows[:2]
     assert rows[2] == line('g2', 1, [0] * 5, [0] * 5), rows[2]          # tracked, and he had none
     assert rows[3][6:11] == [1, 3, 1, 2, 3]
+
+
+# B640, Dec 29 2026: 320 of 31,722 totals off, every one in the hustle table, and drives, touches and passes that matched
+# to the last day were held back with them.
+HUSTLE = {'ok': False, 'compared': 31722, 'off': 320, 'through': '2026-12-02', 'tables_off': ['hustle']}
+
+
+def hustle_run(check=HUSTLE, published=None):
+    d = setup([])
+    camera = ['drives']
+    cols = ['date', 'player_id', 'player', 'team', *camera, *nba.TG_HUSTLE]
+    p = os.path.join(d, 'games', '2026-27.json.gz')
+    doc = json.load(gzip.open(p))
+    doc.update(columns=cols, check=check, rows=[r[:5] + [99] * len(nba.TG_HUSTLE) for r in GOOD])       # 99: numbers that failed
+    with gzip.open(p, 'wt') as g:
+        json.dump(doc, g)
+    return run(d, published=published or (lambda t, s: {
+        'through': '2026-12-01', 'columns': nba.TG_KEY + camera + nba.TG_HUSTLE,
+        'rows': [['g1', '2026-12-01', 1, 'A', 'AAA', 'BBB', 4, *range(13)]]}))
+
+
+def test_hustle_alone_off_does_not_hold_the_camera_columns():
+    r, m = hustle_run()
+    assert r and r['through'] == '2026-12-02' and '320 off' in r['held'], (r, m)
+    doc = json.load(gzip.open(r['path']))
+    rows = {(x[0], x[2]): x[6:] for x in doc['rows']}
+    assert rows[('g1', 1)] == [5, *range(13)], rows                  # the new drives, the hustle numbers that passed
+    assert rows[('g2', 1)] == [3] + [None] * 13, rows                # after them: blank, never the ones that failed
+    assert rows[('g1', 2)] == [0] + [None] * 13, rows                # no published row: blank, not zero
+    assert doc['hustle_through'] == '2026-12-01' and doc['checked']['ok'] is False
+    # held a second time: the published file runs on, and its hustle still ends where it ended
+    r, _ = hustle_run(published=lambda t, s: dict(doc))
+    again = json.load(gzip.open(r['path']))
+    assert again['hustle_through'] == '2026-12-01' and again['rows'] == doc['rows'], again
+
+
+def test_anything_else_off_still_holds_the_table():
+    for check in ({**HUSTLE, 'tables_off': ['drives', 'hustle']}, {**HUSTLE, 'tables_off': ['drives']}, {**HUSTLE, 'tables_off': []},
+                  {k: v for k, v in HUSTLE.items() if k != 'tables_off'}, {**HUSTLE, 'why': 'season totals not fetched'},
+                  {**HUSTLE, 'compared': 0}, {**HUSTLE, 'through': '2026-12-01'}):
+        r, m = hustle_run(check)
+        assert r is None and 'did not pass its check' in m, (check, m)
+
+
+def test_no_published_hustle_to_keep_holds_the_table():
+    r, m = hustle_run(published=no_published)
+    assert r is None and 'could not be read to keep' in m, m
+
+
+def test_the_hustle_columns_are_the_macs():
+    sys.path.insert(0, os.path.join(HERE, '..', 'basketball'))
+    import tracking_games
+    assert nba.TG_HUSTLE == [c for c, (table, _) in tracking_games.COLUMNS.items() if table == 'hustle']
 
 
 if __name__ == '__main__':
