@@ -63,6 +63,54 @@ class Compare(unittest.TestCase):
         self.assertGreater(min(n.values()), T.FEWEST)
 
 
+class TradeList(unittest.TestCase):
+    """The Davis trade as Hoops Rumors listed it on Dec 30 2026, agreed and not official, above the Dec 16 trade, which was (B647)."""
+    P = '<a href="https://www.basketball-reference.com/players/{}/{}.html?utm_medium=linker" target="_blank">{}</a>'
+    PAGE = ('<p>As we did with <a href="https://x/2026-nba-offseason-trades.html">2026\u2019s offseason trades</a>, we\u2019ll keep track.</p><hr />'
+            '<p><strong><a target="_blank" href="https://x/davis.html"><em>TBD</em></a></strong></p>\n<ul>\n<li><em><strong>Warriors</strong> to acquire <strong>'
+            + P.format('d', 'davisan02', 'Anthony Davis') + '</strong>.</em></li>\n<li><em><strong>Wizards</strong> to acquire ' + P.format('g', 'greendr01', 'Draymond Green')
+            + ' and the Warriors\u2019 2032 first-round pick.</em></li>\n</ul>\n<p><strong><a href="https://x/dunn.html">December 16</a></strong></p>\n<ul><li><strong>Nuggets</strong> acquire '
+            + P.format('d', 'dunnkr01', 'Kris Dunn') + '.</li><li><strong>Clippers</strong> acquire ' + P.format('g', 'gordoaa01', 'Aaron Gordon') + '.</li></ul>')
+    BR = {203076: 'davisan02', 1627739: 'dunnkr01', 3: 'someone01'}
+
+    def diff(self, i, team, where='gm', says='XXX'):
+        return {'nba_id': i, 'player': str(i), 'team': team, 'where': where, 'says': says}
+
+    def test_reads_official_and_agreed(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        self.assertEqual([(x['day'], x['official'], x['url']) for x in t], [('TBD', False, 'https://x/davis.html'), ('December 16', True, 'https://x/dunn.html')])
+        self.assertEqual(t[0]['to'], {'GSW': {'davisan02'}, 'WAS': {'greendr01'}})
+        dated = self.PAGE.replace('<em>TBD</em>', 'December 29')                # agreed trades have also been listed under a day, in italics
+        self.assertFalse(L.read(dated)[0]['official'])
+
+    def test_a_page_it_cannot_read_is_an_error_not_an_empty_list(self):
+        import trade_list as L
+        with self.assertRaises(ValueError):
+            L.read('<p>Just a moment...</p>')
+
+    def test_agreed_never_red_and_the_count_starts_the_day_it_is_official(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        d = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), [], '2026-12-30')
+        later = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), d, '2027-01-09')
+        self.assertEqual((later[0]['since'], T.verdict(later, OK, '2027-01-09')[0]), ('2026-12-30', 2))
+        self.assertIn('agreed, not official', T.verdict(later, OK, '2027-01-09')[1])
+        now = [{**x, 'official': True} for x in t]
+        done = T.dated(L.explain([self.diff(203076, 'GSW')], now, self.BR), later, '2027-01-10')
+        rc, line = T.verdict(done, OK, '2027-01-10')
+        self.assertEqual((done[0]['since'], rc), ('2027-01-10', 2))
+        self.assertIn('Official and not in GM Savant: https://x/davis.html', line)
+        self.assertEqual(T.verdict(done, OK, '2027-01-13')[0], 1)
+
+    def test_only_his_own_trade_to_that_team_excuses_him(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        d = L.explain([self.diff(203076, 'LAL'), self.diff(3, 'GSW'), self.diff(1627739, 'DEN'), self.diff(99, 'GSW')], t, self.BR)
+        self.assertEqual([x.get('trade') for x in d], [None, None, 'official', None])
+        self.assertEqual(T.verdict(T.dated(d[:1], [], '2026-12-30'), OK, '2027-01-02')[0], 1)
+
+
 class Step(unittest.TestCase):
     """follow_trades.sh against a real git remote, with the two Python steps and the check-in stood in for."""
 
