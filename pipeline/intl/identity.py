@@ -21,6 +21,7 @@ box's name and no bio.
 """
 import csv
 import datetime as dt
+import functools
 import gzip
 import json
 import os
@@ -36,17 +37,30 @@ from intl import config as C  # noqa: E402
 from intl import flags as F  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import season as SZ  # noqa: E402
+from intl.sources import aba  # noqa: E402
 from intl.sources import euroleague as el  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 XWALK = os.path.join(HERE, "seed", "xwalk.csv")
 ID_OUT = os.path.join(SZ.OUT, "identity")
-PREFIX = {"euroleague": "el", "fibalivestats": "fl"}   # one namespace per source adapter
+PREFIX = {"euroleague": "el", "fibalivestats": "fl", "aba": "ab"}   # one namespace per source adapter
+
+
+@functools.lru_cache(maxsize=None)
+def crosswalk(source):
+    """{a source's person code: the id he already has} from seed/xwalk_<source>.csv (crosswalk.py)."""
+    p = os.path.join(HERE, "seed", f"xwalk_{source}.csv")
+    if not os.path.exists(p):
+        return {}
+    with open(p, newline="") as f:
+        return {r["source_person_id"]: r["wce_intl_id"] for r in csv.DictReader(f)}
 
 
 def wid_for(league, code):
-    """A league's person id: the namespace of the adapter its data comes from (leagues.py)."""
-    return wid(L.LEAGUES[league]["adapter"], code)
+    """A league's person id: the one he already has if crosswalk.py found him, else his own in the namespace
+    of the adapter the league's data comes from (leagues.py)."""
+    source = L.LEAGUES[league]["adapter"]
+    return crosswalk(source).get(str(code).strip()) or wid(source, code)
 
 
 def wid(source, code):
@@ -94,13 +108,62 @@ def drop_impossible(people):
                 del p[k]
 
 
-def collect(only_year=None):
+def collect_aba(people, seen_country, only_year=None):
+    """The ABA League's rosters, onto the same people: a man already on file keeps the bio he has and gains the
+    seasons; anyone new gets his from the league's roster page. No photos: the league's are not ours to show."""
+    with open(os.path.join(HERE, "manual", "aba_names.csv"), newline="") as f:      # passport names, for men known by another
+        known_as = {r["code"]: r["name"] for r in csv.DictReader(f)}
+    for lg in L.published():
+        if lg["adapter"] != "aba":
+            continue
+        for lbl in L.season_labels(lg["key"]):
+            if only_year is not None and L.year_of(lbl) != only_year:
+                continue
+            for code in aba.season_codes(lg["competition"], L.year_of(lbl)):
+                for r in aba.people(lg["competition"], code):
+                    i = wid_for(lg["key"], r["code"])
+                    p = people.setdefault(i, {"id": i, "source": "aba", "code": r["code"], "seasons": {}})
+                    own = p["source"] == "aba"               # his newest ABA season wins, but only over the ABA's own
+                    ht = possible(r["ht"], HT_CM)
+                    # DD.MM.YYYY typed into the wrong decade happens; age_check withholds an age outside the band
+                    for k, v in (("name", r["name"]), ("bdate", r["bdate"]), ("ht", ht)):
+                        if v and (own or not p.get(k)):
+                            p[k] = v
+                    nat = F.from_iso3(r["nat"])
+                    if r["nat"] and not nat:
+                        print(f"::warning::ABA {code}: country code {r['nat']!r} ({r['name']}) has no flag in flags.py")
+                    if nat and (own or not p.get("nat")):
+                        p["nat"], p["nat_name"] = nat, F.name(nat)
+                    if own and r["code"] in known_as:
+                        p["name"] = known_as[r["code"]]
+                    p["seasons"][f"{lg['key']}/{lbl}"] = {"club": r["team"], "pos": r["pos"]}
+
+
+def as_published(people, root=None):
+    """A man known here only from the ABA League's roster who already has a card: his name, flag and size stay as the
+    published card has them, so one man is not spelled two ways. (A full build reads his EuroLeague record itself.)"""
+    want = {i: p for i, p in people.items() if p["source"] == "aba" and not i.startswith(PREFIX["aba"])}
+    root = root or os.path.join(HERE, "..", "..", "public", "intl")
+    # oldest season first, whatever the league, so his newest card wins (a man's EuroCup height over his Next Gen one)
+    cards = sorted((L.year_of(lbl), n, lg["key"], lbl) for n, lg in enumerate(L.LEAGUES.values()) if lg["key"] != "aba"
+                   for lbl in L.season_labels(lg["key"])) if want else []
+    for _, _, key, lbl in cards:
+        f = os.path.join(root, key, lbl, "players.json.gz")
+        if not os.path.exists(f):
+            continue
+        with gzip.open(f) as fh:
+            for q in json.load(fh)["players"]:
+                if q["id"] in want:
+                    want[q["id"]].update({k: q[k] for k in ("name", "nat", "nat_name", "ht", "wt") if q.get(k) is not None})
+
+
+def collect(only_year=None, league=None):
     """{wce_intl_id: person} from every league-season's people list and box rows (the cloud passes
     only_year: the seasons in progress)."""
     people = {}
     seen_country = {}
     for lg in L.LEAGUES.values():
-        if lg["adapter"] != "euroleague":
+        if lg["adapter"] != "euroleague" or league:
             continue
         for lbl in L.season_labels(lg["key"]):
             if only_year is not None and L.year_of(lbl) != only_year:
@@ -145,21 +208,25 @@ def collect(only_year=None):
                         s["img"] = img
     for p in people.values():
         p.pop("_yr", None)
+    collect_aba(people, seen_country, only_year)
+    as_published(people)
     return people, seen_country
 
 
-def add_box_only(people):
+def add_box_only(people, league=None):
     """Players in a box score whom the season's people list lacks: name from the box, no bio."""
     added = 0
     for lg in L.published():
+        if league and lg["key"] != league:
+            continue
         for lbl in L.season_labels(lg["key"]):
             p = os.path.join(SZ.OUT, lg["key"], lbl, "rows.json.gz")
             if not os.path.exists(p):
                 continue
             for r in json.load(gzip.open(p)):
-                i = wid("euroleague", r["eid"])
+                i = wid_for(lg["key"], r["eid"])
                 if i not in people:
-                    people[i] = {"id": i, "source": "euroleague", "code": r["eid"], "name": r["name"], "seasons": {},
+                    people[i] = {"id": i, "source": lg["adapter"], "code": r["eid"], "name": r["name"], "seasons": {},
                                  "box_only": True}
                     split = [k for k, (nid, _) in (el.code_reuse().get((lg["key"], lbl)) or {}).items() if nid == r["eid"]]
                     if split:
@@ -194,7 +261,12 @@ def reviewed_pairs():
     if not os.path.exists(el.SAME_PLAYER):
         return set()
     with open(el.SAME_PLAYER, newline="") as f:
-        return {frozenset((wid("euroleague", r["code"]), wid("euroleague", r["kept_code"]))) for r in csv.DictReader(f)}
+        out = {frozenset((wid("euroleague", r["code"]), wid("euroleague", r["kept_code"]))) for r in csv.DictReader(f)}
+    p = os.path.join(HERE, "manual", "aba_same.csv")            # crosswalk.py's rulings
+    if os.path.exists(p):
+        with open(p, newline="") as f:
+            out |= {frozenset((wid("aba", r["code"]), r["wce_intl_id"])) for r in csv.DictReader(f)}
+    return out
 
 
 def same_man(rows, reviewed=None):
@@ -306,6 +378,8 @@ def write_xwalk(people, links=None):
             lk = links.get(i) or {}
             for code in [p["code"]] + sorted(c for c, k in el.same_player().items() if p["source"] == "euroleague" and k == p["code"]):
                 w.writerow([p["source"], code, i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
+            for code in sorted(c for c, k in crosswalk("aba").items() if k == i and p["source"] != "aba"):
+                w.writerow(["aba", code, i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
 
 
 CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate
@@ -427,7 +501,37 @@ def load_links():
     return by_kept_id(json.load(open(p))) if os.path.exists(p) else {}
 
 
+def build_league(league):
+    """One new league's people, for its first build where the other leagues' raw files are not (`--league aba`). The
+    crosswalk and the bundle's carry.json stay as they are: only a full build may write those."""
+    people, _ = collect(league=league)
+    added = add_box_only(people, league)
+    drop_impossible(people)
+    cov, bad_age = report(people)
+    os.makedirs(ID_OUT, exist_ok=True)
+    from intl import links as LK                                    # who the new men are on NBA and Draft Savant
+    mine = PREFIX[L.LEAGUES[league]["adapter"]]
+    found, log = LK.match([{"wce_intl_id": i, "name": p.get("name"), "bdate": p.get("bdate"), "ht_cm": p.get("ht")}
+                           for i, p in people.items() if i.startswith(mine)], LK.load_public())
+    links = {i: v for i, v in load_links().items() if not i.startswith(mine)}
+    links.update({i: {k: v[k] for k in ("nba", "cbb", "draft") if v[k] is not None} for i, v in found.items()
+                  if any(v[k] is not None for k in ("nba", "cbb", "draft"))})
+    with open(os.path.join(ID_OUT, "links.json"), "w") as f:
+        json.dump(links, f)
+    with open(os.path.join(ID_OUT, f"links_{league}_log.json"), "w") as f:
+        json.dump(log, f, indent=1)
+    with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
+        json.dump(people, f)
+    return people, {"people": len(people), "box_only_added": added, "coverage": cov, "bad_age": bad_age,
+                    "linked": sum(i.startswith(mine) for i in links)}
+
+
 if __name__ == "__main__":
+    if "--league" in sys.argv:
+        people, rep = build_league(sys.argv[sys.argv.index("--league") + 1])
+        print("people", rep["people"], "linked to NBA or Draft Savant", rep["linked"], "box-only", rep["box_only_added"], "ages withheld", len(rep["bad_age"]),
+              json.dumps({k: [v["n"], v["bdate_share"], v["ht_share"]] for k, v in rep["coverage"].items()}))
+        sys.exit(0)
     if "--current" in sys.argv:            # the cloud: this season's people only; links come from the bundle
         from intl import config as C
         people, rep = build(only_year=C.CURRENT_YEAR)

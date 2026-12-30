@@ -304,7 +304,7 @@ export default function Gateway() {
               <div className="meta">
                 <span className="ck">Tool · International basketball</span>
                 <h3>International Savant</h3>
-                <p>EuroLeague, EuroCup and Next Gen players on percentile bars: adjusted for schedule, ranked at their position, with RAPM, shot zones, lineups and team ratings, back to 2000-01. More leagues to come.</p>
+                <p>EuroLeague, EuroCup, Adriatic (ABA) League and Next Gen players on percentile bars: adjusted for schedule, ranked at their position, with RAPM, shot zones, lineups and team ratings, back to 2000-01. More leagues to come.</p>
                 <Live k="intl" />
                 <span className="go">Open ↗</span>
               </div>

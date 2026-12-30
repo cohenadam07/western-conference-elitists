@@ -363,6 +363,7 @@ def rebuild(asof, light, full=False, offline=False):
     else:
         print('  ledger and credit: no new transaction or front-office change, kept', flush=True)
     run('pick_owner.py', env)                        # whose pick each traded pick was (a second or two)
+    run('pay_buys.py', env)                          # what a salary buys: gm5.py reads it, and holding.py on import gm5.py (B634)
     run('contract_grades.py', env)                   # every deal on file against its pay; a gate stops the night if finished seasons moved
     out = run('grade.py', env)
     for line in out.splitlines():
@@ -371,7 +372,7 @@ def rebuild(asof, light, full=False, offline=False):
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
     # conservation check also stops the night; trades after pay (both sides must add up to zero, or it stops)
-    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'pay_buys.py', 'trade_pay.py', 'taxline.py',
+    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py', 'taxline.py',
               'playoff_share.py', 'pickluck.py', 'day_grades.py'):     # pickluck.py: what the lottery and obvious picks gave, which gm5.py takes out; day_grades.py: each move as projected that day
         run(s, env)
     if full or not os.path.exists(os.path.join(OUT, 'swaps_report.json')):
