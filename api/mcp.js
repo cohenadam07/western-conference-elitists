@@ -227,7 +227,7 @@ const INSTRUCTIONS = [
   'cbb_: CBB Savant and CBB Coaching Savant: men\'s D1 since 2009-10, opponent-adjusted percentiles vs D1 at the same position, per 70 possessions; RAPM, shot zones, lineups, WCE team ratings; play context and shot charts from 2025-26, rotation maps from 2023-24.',
   'cfb_: CFB Savant: FBS players and teams 2009 on (not 2013), FBS-vs-FBS games only, opponent-adjusted percentiles vs FBS at the same position within one season, All-Savant teams and Savant Heisman, WCE\'s own 12-team playoff field by résumé. Defense before 2024 depends on each school\'s stat crew.',
   'ufc_: UFC Savant: fighters ranked inside their division (or every division of their sex), active and all-time; leaderboard and head-to-head.',
-  'intl_: International Savant: EuroLeague (2000-01 on), EuroCup (2002-03 on), Next Gen U18; percentiles within one competition, season and position, schedule-adjusted; per 75; under-18s: age, no image.',
+  'intl_: International Savant: EuroLeague (2000-01 on), EuroCup and ABA League (2002-03 on), Next Gen U18; percentiles within one competition, season and position, schedule-adjusted; per 75; under-18s: age, no image.',
   'wce_: the site: news, articles, draft Big Board, the crowd-priced Dynasty board (nba_fantasy_league values a Sleeper, ESPN or Fantrax league on it), most-searched players, what is new.',
   'savant_dictionary and savant_data: the WCE Data Room, the rows behind every Savant, with definitions and data dates.',
 ].join(' ')

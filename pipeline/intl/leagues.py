@@ -14,6 +14,8 @@ before: the old line was an arc that met the sideline cut). Measured coordinate 
 `court` (fitted by zones.fit(); see INTERNATIONAL-SAVANT.md for the fit).
 """
 
+import os
+
 FIRST_675 = "2010-11"
 
 
@@ -66,6 +68,27 @@ LEAGUES = {
         "sizes": "groups, then knockout",
         "terms": "EuroLeague's public API (no key). Derived numbers only; raw data private. Not for betting.",
     },
+    "aba": {
+        "key": "aba", "name": "ABA League", "short": "ABA", "region": "Adriatic",
+        "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
+        "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "ABA League's index rating",
+        # a man in the EuroLeague or EuroCup the same season still opens there from a search, as he did before (Dec 30 2026)
+        "yields": True,
+        "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
+        # 2001-02 is on the site too, but its calendar and box scores disagree in 15 of 135 games: not used
+        "seasons": {"first": 2002, "last": 2026},
+        # no shot locations: the league's robots.txt closes the files behind its shooting chart (read Dec 29 2026)
+        "box_from": 2002, "pbp_from": 2017, "shots_from": None,
+        "phases": {"RS": "Regular season", "TS": "Top 8", "PT": "Play-out", "PI": "Play-in", "PO": "Preliminary playoffs",
+                   "QF": "Quarterfinals",
+                   "SF": "Semifinals", "F": "Finals"},
+        "pools": ["position", "raw", "all", "age"], "default_pool": "position",
+        "age_band": None, "age_plausible": (14.5, 46.0), "publish": True, "minors": False,
+        "sizes": "one table or two groups, then playoffs",
+        "terms": "Public web pages, no key, no data terms found (Dec 29 2026). robots.txt opens the game pages at one "
+                 "request every 2 seconds and closes the shot files. "
+                 "Derived numbers only; raw pages private. Not for betting.",
+    },
     "nextgen": {
         "key": "nextgen", "name": "Next Gen U18", "short": "NG", "region": "Europe",
         "level": "EuroLeague's under-18 tournaments (ANGT)", "tier": 3,
@@ -106,6 +129,11 @@ LEAGUES = {
                  "events or FIBA club competitions. Adam's written OK per league before anything ships.",
     },
 }
+
+
+# INTL_PREVIEW=aba builds a league that is not published yet, into a private folder or a preview. No job sets it.
+for _k in filter(None, os.environ.get("INTL_PREVIEW", "").split(",")):
+    LEAGUES[_k]["publish"] = True
 
 
 def family(key):
