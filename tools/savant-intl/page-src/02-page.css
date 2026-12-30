@@ -185,6 +185,8 @@ img.mini{background:var(--raised)}
 .idm a{display:inline-block;padding:11px 0;margin:-11px 0}
 .tbl th button{min-height:40px}
 .tbl td a{display:inline-flex;align-items:center;min-height:40px}
+.tbl td.lu{white-space:normal;min-width:172px;padding:8px 10px;line-height:1.7}
+.tbl td.lu a{display:inline;min-height:0}
 /* team lineups: pair matrix (a ranked list on phones), sub-headings */
 .subh{font-size:15px;font-weight:600;margin:32px 0 10px}
 .tbl.mx td,.tbl.mx th{padding:0 8px;min-width:58px}
