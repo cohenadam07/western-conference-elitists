@@ -39,6 +39,12 @@ class Terms(unittest.TestCase):
 
 
 class Frozen(unittest.TestCase):
+    def test_a_seconds_right_is_told_in_draft_slots(self):
+        """swaps.json counts a second's slots from 1 to 30: Houston's 2031 second, if it lands 31st to 55th (it read "in the top 25")."""
+        a = {'round': 2, 'teams': ['HOU', 'ATL'], 'take': {'team': 'HOU', 'only_top': 25}, 'give': 'ATL'}
+        self.assertEqual(P.swap_terms(a), ['takes HOU (only if in the top 55), gives ATL'])
+        self.assertEqual(P.swap_terms(dict(a, round=1)), ['takes HOU (only if in the top 25), gives ATL'])
+
     def test_the_rule(self):
         over = {(2025, 'AAA'): True, (2025, 'BBB'): False, (2024, 'CCC'): True}
         self.assertEqual(P.frozen('AAA', 2032, over), {'season': '2024-25', 'again': 0, 'clear': 0})

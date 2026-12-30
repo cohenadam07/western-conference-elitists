@@ -29,6 +29,7 @@ player. That graph is the asset tree.
 import collections
 import datetime as dt
 import html as H
+import itertools
 import json
 import os
 import re
@@ -260,6 +261,7 @@ class Ledger:
         self.picks_by = collections.defaultdict(list)    # (year, round) -> [asset ids]
         self.repairs = []
         self.repeats = []         # a source listing the same move twice: skipped (move())
+        self.handed_round = []    # notes_to_givers: a trade whose pick notes were matched to the givers who held them
         self.last_team, self.last_kind = {}, {}
 
     def asset(self, aid, **kw):
@@ -530,6 +532,67 @@ def swaps_in(p, overalls=None):
                      resolved_note=m.group(0))
 
 
+def set_picks(p, done):
+    """facts.TRADE_PICKS: the picks and swap rights of a trade whose line lists them wrongly or not at all (B649), in place of
+    every one it lists. done: the entries that have found their trade; each must find exactly one, or the build stops."""
+    import facts
+    if p['kind'] != 'trade':
+        return
+    for k, t in enumerate(facts.TRADE_PICKS):
+        names = {pname(it['name']) for lg in p['legs'] for it in lg['items'] if it['kind'] == 'player'}
+        if p['date'] != t['date'] or not {pname(n) for n in t['players']} <= names:
+            continue
+        done.append(k)
+        for lg in p['legs']:
+            lg['items'] = [it for it in lg['items'] if it['kind'] not in ('pick', 'swap')]
+        for frm, to, items in t['legs']:
+            lg = next((lg for lg in p['legs'] if (fr(lg['from'], p['date']), fr(lg['to'], p['date'])) == (frm, to)), None)
+            if lg is None:
+                lg = {'from': frm, 'to': to, 'items': []}
+                p['legs'].append(lg)
+            for it in items:
+                if it[0] == 'pick':
+                    lg['items'].append({'kind': 'pick', 'year': it[1], 'round': it[2], 'became': None, 'note': f'{it[3]} own' + (f'; {it[4]}' if it[4] else ''), 'pos': 0, 'whole': True})
+                else:
+                    lg['items'].append({'kind': 'swap' if it[0] == 'swap' else 'right', 'year': it[1], 'round': it[2], 'teams': list(it[3]), 'pos': 0})
+        p['picks_source'] = ' '.join(t['sources'])
+
+
+def notes_to_givers(p, holder):
+    """The source lists a trade's picks in one order and its notes ("2028 2nd-rd pick is DEN own") in another, so two picks of a
+    year and round can take each other's: on Feb 3, 2025 Chicago's own second was read as San Antonio's to give, and Denver's, which
+    San Antonio held, as Chicago's (B649). Where the giver did not hold the pick a note names, and handing the notes round among the
+    picks of that year and round leaves fewer such givers, they are handed round. holder: {asset: who holds it}. -> what changed."""
+    groups = collections.defaultdict(list)
+    for lg in p['legs']:
+        for it in lg['items']:
+            own = re.match(r'([A-Z]{3}) own', it.get('note') or '')
+            if it['kind'] == 'pick' and it.get('year') and not it.get('became') and not it.get('whole') and own:
+                groups[(it['year'], it['round'])].append((lg['from'], it, fr(own.group(1), p['date'])))
+    out = []
+    for (y, r), g in groups.items():
+        if not 1 < len(g) <= 6 or len({frm for frm, _, _ in g}) < 2:
+            continue
+        lacks = lambda order: sum(holder.get(f'pick:{y}:{r}:{g[j][2]}', g[j][2]) != g[i][0] for i, j in enumerate(order))
+        best = min(itertools.permutations(range(len(g))), key=lambda o: (lacks(o), o))      # the listed order wins a tie
+        if lacks(best) < lacks(tuple(range(len(g)))):
+            notes = [g[j][1]['note'] for j in best]
+            for (_, it, _), n in zip(g, notes):
+                it['note'] = n
+            out.append({'date': p['date'], 'year': y, 'round': r, 'gives': [[frm, n] for (frm, _, _), n in zip(g, notes)]})
+    return out
+
+
+def hand_number(p):
+    """The number of a trade or move that is not on the source's pages: made from its day, its teams and its players (not its picks, which
+    may be corrected later)."""
+    import hashlib
+    legs = p.get('legs') or []
+    who = sorted(it['id'] for lg in legs for it in lg['items'] if it['kind'] == 'player') + sorted(x['id'] for x in p.get('players') or [])
+    key = '|'.join([p['kind'], p['date'] or '', ','.join(sorted({t for lg in legs for t in (lg['from'], lg['to'])} | {t for t in (p.get('from'), p.get('to')) if t})), ','.join(who)])
+    return 'h' + hashlib.sha1(key.encode()).hexdigest()[:8]
+
+
 def build():
     import facts
     L = Ledger()
@@ -556,9 +619,10 @@ def build():
     DEFER = {(d['on'], d['became']) for d in facts.DEFERRED}
     press = press_trades(P)
     OV = {y: {pid: ov for rnd, ov, team, pid, name in d['picks'] if pid} for y, d in drafts().items()}
-    named = set()
+    named, picks_set = set(), []
     for p in P:
         swaps_in(p, OV)
+        set_picks(p, picks_set)
         if p['kind'] == 'trade':
             for g in facts.PICK_IS:
                 if p['date'] == g['date']:
@@ -580,10 +644,21 @@ def build():
     lost = [(g['date'], g['was']) for g in facts.PICK_IS if g['date'] <= (ASOF or '9999') and (g['date'], g['was']) not in named]
     if lost:
         raise SystemExit(f'facts.PICK_IS: no such pick in the trades of {lost}')
+    found = collections.Counter(picks_set)
+    wrong = [(t['date'], t['players'], found[k]) for k, t in enumerate(facts.TRADE_PICKS) if t['date'] <= (ASOF or '9999') and found[k] != 1]
+    if wrong:
+        raise SystemExit(f'facts.TRADE_PICKS: each must find one trade (date, players, found): {wrong}')
     if swaps.missed(ASOF):
         raise SystemExit(f'swaps.json: corrections that found no trade: {swaps.missed(ASOF)}')
     extra, L.unconfirmed = nba_supplement(P + press)
+    n_page = len(P)
     P += press + extra
+    # a transaction's number is its place in the source's pages, which only grow at the end. The entries added here come after them, so
+    # theirs moved with every new line of the source, and with it the id of any trade of theirs with cash or a swap in it: such a trade
+    # was graded afresh and its saved links broke each time (B652). They are numbered by what they are
+    NUM = dict(enumerate(range(n_page))) | {i: hand_number(P[i]) for i in range(n_page, len(P))}
+    if len(set(NUM.values())) != len(NUM):
+        raise SystemExit('ledger.py: two entries that are not on the source\'s pages came to the same number')
     D = drafts()
     R = rosters()
     # opening balance: who held whom on July 1, 1979 = 1979-80's first team for each player
@@ -641,13 +716,13 @@ def build():
             for n, it in enumerate(lg['items']):
                 if it['kind'] == 'swap' and not it.get('picks') and it.get('year') and it['year'] in season_end and it['year'] in D:
                     timeline.append((shift(season_end[it['year']], 1), 0, 2 * 10 ** 6 + i, {'kind': 'swap_resolve', 'date': shift(season_end[it['year']], 1), 'item': it,
-                                     'aid': f"swap:{it['year']}:{it.get('round')}:{'/'.join(it['teams'])}:tx:{date}:{i}", 'source': W[it['year']]['url']}))
+                                     'aid': f"swap:{it['year']}:{it.get('round')}:{'/'.join(it['teams'])}:tx:{date}:{NUM[i]}", 'source': W[it['year']]['url']}))
     timeline.sort(key=lambda x: (x[0], x[1], x[2]))
     timeline = same_day_order(timeline)
     counts = collections.Counter()
     tx_rows = []
     for date, _, i, p in timeline:
-        tx = f'tx:{date}:{i}' if p['kind'] != 'draft' else f'draft:{p["year"]}'
+        tx = f'tx:{date}:{NUM[i]}' if p['kind'] not in ('draft', 'swap_exercise', 'swap_resolve') else f'tx:{date}:{i}' if p['kind'] != 'draft' else f'draft:{p["year"]}'
         counts[(p['kind'], int(date[:4]) + (1 if date[5:7] >= '07' else 0))] += 1
         k = p['kind']
         if k == 'trade':
@@ -656,6 +731,7 @@ def build():
                 L.gaps[('trade', 'not parsed')] += 1
                 L.gap_rows.append({'tx': tx, 'kind': 'trade not parsed', 'date': date, 'text': p['text'][:200]})
                 continue
+            L.handed_round += notes_to_givers(p, L.holder)
             sent = collections.defaultdict(list); got = collections.defaultdict(list)
             rep0, ev0, made = len(L.repeats), len(L.events), []
             for j, lg in enumerate(legs):
@@ -669,6 +745,8 @@ def build():
                         aid = f"swap:{it.get('year') or '?'}:{it.get('round')}:{'/'.join(it['teams'])}:{tx}"
                         L.asset(aid, kind='swap', year=it.get('year'), round=it.get('round'), teams=it['teams'], picks=it.get('picks'), note=it.get('resolved_note'), **swaps.terms(date, it.get('year'), it.get('round') or 1, it['teams']))
                         L.holder.setdefault(aid, lg['from'])
+                    elif it['kind'] == 'right':                                      # a right the giver already held, passed on (facts.TRADE_PICKS)
+                        aid = next(a for a, x in L.assets.items() if x['kind'] == 'swap' and (x['year'], x['round'], x['teams']) == (it['year'], it['round'], it['teams']) and L.holder.get(a) == lg['from'])
                     elif it['kind'] == 'swap back':                                  # a right given back to the team that owed it
                         aid = next(a for a, x in L.assets.items() if x['kind'] == 'swap' and (x['year'], x['round'], x['teams']) == (it['year'], it['round'], it['teams']) and L.holder.get(a) == lg['from'])
                     elif it['kind'] == 'pick' and it.get('year_unknown'):
@@ -1069,6 +1147,8 @@ if __name__ == '__main__':
     json.dump(L.gap_rows, open(os.path.join(OUT, 'ledger_gaps.json'), 'w'))
     json.dump(L.repairs, open(os.path.join(OUT, 'ledger_repairs.json'), 'w'), indent=0)
     json.dump(L.repeats, open(os.path.join(OUT, 'ledger_repeats.json'), 'w'), indent=0)
+    for h in L.handed_round:
+        print('pick notes matched to the givers who held them:', h['date'], h['year'], h['round'], h['gives'])
     print('moves a source listed twice, skipped:', len(L.repeats), flush=True)
     print('repairs written for Module 4 (decisions touching them grade low confidence):', len(L.repairs), 'in', len({r['tx'] for r in L.repairs}), 'transactions')
     json.dump({f'{k[0]}|{k[1]}': v for k, v in counts.items()}, open(os.path.join(OUT, 'ledger_counts.json'), 'w'))

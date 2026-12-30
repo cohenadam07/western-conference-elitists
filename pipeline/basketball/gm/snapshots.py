@@ -338,6 +338,11 @@ def protection(a, as_of):
     for note in notes_as_of(a, as_of):
         for m in re.finditer(r'top[- ]?(\d+)[- ]protected', note):
             said = re.findall(r'\b((?:19|20)\d\d)\b', note[:m.start()])
+            other = re.search(r'\(([A-Z]{3}) own\)[^()]*$', note[:m.start()])       # "(GSW own) is top-54 protected" beside Toronto's pick
+            if a.get('round') == 2 and re.match(r'.{0,12}& unprotected in (?:19|20)\d\d', note[m.end():]):
+                continue                                                             # it goes a year later whatever its slot: as good as a plain second
+            if other and a.get('original_owner') and franchise(other.group(1)) != a['original_owner']:
+                continue
             if not said or not a.get('year') or int(said[-1]) == a['year']:
                 return int(m.group(1))
     return None
@@ -438,9 +443,9 @@ def pick_value(Y, rnd, owner, as_of, protected_top=None, overall=None):
     else:
         d = np.array(dist)
         n = len(d) - 1
-        conv = lottery.convey(d, protected_top) if protected_top and rnd == 1 else 1.0
+        conv = lottery.convey(d, protected_top) if protected_top else 1.0       # a top-55 protected second goes only at 56 to 60 (B650: seconds were priced as if unprotected)
         dd = d.copy()
-        if protected_top and rnd == 1:
+        if protected_top:
             dd[:protected_top + 1] = 0
         exp = float((dd[:61] * curve[:len(dd[:61])]).sum())
         by_season = [float((dd[:61] * c[:len(dd[:61])]).sum()) for c in curves_k]

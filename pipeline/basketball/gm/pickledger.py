@@ -94,20 +94,22 @@ def all_terms(a, team):
     return ([fav] if fav else []) + out, lines
 
 
-def words(x):
-    """A swap's pick in words (swaps.json): a team's own, one with a condition, or the best or worst of several."""
+def words(x, rnd=1):
+    """A swap's pick in words (swaps.json): a team's own, one with a condition, or the best or worst of several. The file counts a
+    second's slots from 1 to 30; in words they are 31 to 60, as everyone says them."""
+    n = 30 * (rnd == 2)
     if isinstance(x, str):
         return 'nothing' if x == 'none' else x
     if isinstance(x, dict):
-        return x['team'] + (f" (top-{x['protected']} protected)" if x.get('protected') else '') + (f" (only if in the top {x['only_top']})" if x.get('only_top') else '')
-    L = [words(y) for y in x[1:]]
+        return x['team'] + (f" (top-{x['protected'] + n} protected)" if x.get('protected') else '') + (f" (only if in the top {x['only_top'] + n})" if x.get('only_top') else '')
+    L = [words(y, rnd) for y in x[1:]]
     return f"the {x[0]} of {', '.join(L[:-1])} and {L[-1]}"
 
 
 def swap_terms(a):
     if a.get('unpriced'):
         return ['no source makes the terms clear']
-    return [f"takes {words(a.get('take') or a['teams'][0])}, gives {words(a.get('give') or a['teams'][1])}"] if a.get('take') or a.get('give') else []
+    return [f"takes {words(a.get('take') or a['teams'][0], a.get('round'))}, gives {words(a.get('give') or a['teams'][1], a.get('round'))}"] if a.get('take') or a.get('give') else []
 
 
 FROZEN_FROM, AHEAD, WATCH = 2025, 7, 4       # the first season the rule held at season's end, the pick it froze, the seasons it is then watched for
