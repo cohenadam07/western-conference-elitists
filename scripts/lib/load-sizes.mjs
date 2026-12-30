@@ -15,7 +15,7 @@ const MARK = "'__WCE_SIZES__'"
 const ROOT_FILES = /^(savant|football-savant|ufc-savant|coaching-savant)-[a-z-]+\.json$|^(data|news)\.json$/
 // Folders whose own files are listed one by one, and whose subfolders are averaged. data/ holds the raw tables,
 // which pages don't read, except the ones in ALSO.
-const FOLDERS = ['gms', 'bcs', 'cbcs', 'cbb', 'cfb', 'intl', 'contracts', 'lineups', 'shots', 'months', 'savant-ext', 'lab-data', 'football-games']
+const FOLDERS = ['gms', 'bcs', 'cbcs', 'cbb', 'cfb', 'intl', 'contracts', 'contract-value', 'lineups', 'shots', 'months', 'savant-ext', 'lab-data', 'football-games']
 const ALSO = ['cbcs/data/programs.json']
 const MAX_LISTED = 12      // a top folder with more files than this is averaged too
 const SAMPLE = 40

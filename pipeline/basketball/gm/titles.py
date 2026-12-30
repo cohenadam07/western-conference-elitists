@@ -603,8 +603,9 @@ def leakage(sample=(1990, 2000, 2010, 2020, 2026)):
 # series), the preseason projection blended in, the top 2-3 players' share, and their combinations. The blend won
 # (1.902 against 1.983 for the model before it; noise 1.967; star share 1.992, worse; combinations no better), so a
 # team's playoff strength is its rating + w x (its opening-night projection on the margin scale - its rating), with w
-# for each season the one with the best log score over the seasons before it (BLEND_GRID; 0 before 1988-89).
-BLEND_GRID = (0.0, 0.25, 0.5, 0.75)
+# for each season the average over BLEND_GRID, each weight counted by how well it did on the seasons before it (blend_choice; 0
+# before 1988-89).
+BLEND_GRID = (0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75)
 FIRST_SCORED = 1984
 GRID_DELTAS = tuple(range(-16, 17, 2))       # margin points: each team-season replayed at its strength plus each
 
@@ -722,26 +723,40 @@ def playoff_scores():
 
 
 def blend_choice(family=None):
-    """{season: (u, w)}: within a family, the grid point with the best log score over the scored seasons before it."""
+    """{season: (u, w)}: within a family, the grid's average, each point weighted by the chance it gave the champions of the
+    scored seasons before this one. Until B460 (Dec 22 2026) the single best point was taken from a coarse grid: two points
+    were often nearly tied, so a tiny change in the data could flip a past season (San Antonio's 2003-04 title chance was 19%
+    in one build and 31% in another). The average moves smoothly, and it did better out of sample (tests_blend.py)."""
     us, ws = FAMILIES[family or FAMILY]
     allowed = [(u, w) for u in us for w in ws]
     sc = playoff_scores()
     scored = [x for x in SEASONS if y_of(x) >= FIRST_SCORED]
-    out = {}
-    for s_ in SEASONS:
-        prior = [x for x in scored if x < s_]
-        out[s_] = allowed[0] if len(prior) < 5 else min(allowed, key=lambda c: sum(sc[x][c] for x in prior))
-    return out, sc
+    return {s_: average_weights(allowed, [sc[x] for x in scored if x < s_]) for s_ in SEASONS}, sc
+
+
+def average_weights(allowed, prior):
+    """The (u, w) of the seasons in prior ([{(u, w): minus the log of the champion's chance}]); the first point under five."""
+    if len(prior) < 5:
+        return allowed[0]
+    t = np.array([sum(x[c] for x in prior) for c in allowed])
+    p = np.exp(t.min() - t)
+    return tuple(round(float(v), 4) for v in (p / p.sum()) @ np.array(allowed))
+
+
+def score_at(sc, u, w):
+    """A season's log score at weights between grid points."""
+    return float(np.interp(u, RAW_GRID, [np.interp(w, BLEND_GRID, [sc[(a, b)] for b in BLEND_GRID]) for a in RAW_GRID]))
 
 
 def playoff_study(odds_by_family=None):
-    """Each family, out of sample: the log score of every season from 1989-90 on, with the grid point chosen before it."""
+    """Each family, out of sample: the log score of every season from 1989-90 on, with the weights set before it."""
     sc = playoff_scores()
     ev = [x for x in SEASONS if y_of(x) >= 1990]
     res = {}
     for f in FAMILIES:
         ch, _ = blend_choice(f)
-        res[f] = {'log_score': float(np.mean([sc[x][ch[x]] for x in ev])), 'latest': ch[SEASONS[-1]], 'per_season': {x: sc[x][ch[x]] for x in ev}}
+        per = {x: score_at(sc[x], *ch[x]) for x in ev}
+        res[f] = {'log_score': float(np.mean(list(per.values()))), 'latest': ch[SEASONS[-1]], 'per_season': per}
     return res
 
 

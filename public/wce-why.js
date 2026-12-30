@@ -3,6 +3,10 @@
 
      <wce-why k="nba.rapm3"></wce-why>
 
+   Its twin is the round "i" that opens a definition or a note. This file only draws it; the button, and what it opens, is the page's:
+
+     <button class="ib" aria-label="How is this worked out?"><wce-i>i</wce-i></button>
+
    `k` is the page and the stat. A stat that is not ours has no entry and the tag shows nothing, so a page can put the tag
    on every row. If this script doesn't arrive, the tag is empty and the page is as it was.
 
@@ -176,6 +180,66 @@
       read: '100 means he guards all three equally. Near 0 means one position only.',
       proof: { text: 'It settles after about 1,100 matchup possessions.' },
       limit: 'It says where he is used, not whether he holds up there.'
+    },
+    /* the Value tab */
+    'nba.worth': {
+      keys: ['nba.worth'], name: 'Worth', kind: 'ahead', test: 'Each past contract was priced without anything that came later',
+      ask: 'Is he worth the money?',
+      why: 'A salary tells you what a team agreed to pay, not what it gets back. Worth turns his play into dollars: what a team trying to win a title under the salary cap should pay for it. Put it beside his pay and you can see who is carrying his contract.',
+      read: 'Paid $30M and worth $40M means his team gets $10M more than it pays for. The label at the top says the same thing in words.',
+      proof: { title: 'How often he went on to be worth less than his pay', unit: '%', rows: [['Heavily underpaid', '2', 1], ['Underpaid', '17', 1], ['Fair value', '65', 1], ['Overpaid', '92', 1], ['Heavily overpaid', '97', 1]],
+        note: '1,101 past contracts. Fair value fell short more often than not, because most contracts give a team less than they cost.' },
+      limit: 'It isn’t what a team will offer him. Teams often pay more than this for average players in big minutes.'
+    },
+    'nba.addpg': {
+      keys: ['nba.addpg'], name: 'Points added a game', kind: 'ahead',
+      ask: 'How much better is a team when he plays?',
+      why: 'Big scoring nights can hide a player who gives it all back on defense, and a good team can make anyone look good. This starts from everything in his box score, then checks what really happened with him on the floor against what the other nine players would lead you to expect.',
+      read: '+5 means his team is about five points a game better with him than with an average player at his position.',
+      proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Points added', '2.7', 1], ['Savant value alone', '3.1', 1]],
+        note: 'Lower is better. Points per 100 possessions, given who played. It came closer in 16 of 17 seasons.' },
+      limit: 'Players a few places apart are close to even, so look at the likely range, not just the rank.'
+    },
+    'nba.titleodds': {
+      keys: ['nba.titleodds'], name: 'Championship value', kind: 'back',
+      ask: 'Could he be the difference between a good team and a champion?',
+      why: 'Only five men play at once, so one great player does more for a title than several good ones. This puts him on a strong team in place of an average player at his position and counts how many more titles it wins.',
+      read: 'If the squares go from 12 to 27, he makes a strong team win about 15 more titles in 100 tries.',
+      proof: { text: '17 of the 21 champions from 2005-06 to 2025-26 had one of that season’s ten best by this number. The champions were not used to build it.' },
+      limit: 'It doesn’t know who he fits with, and it says nothing about the team he is on now.'
+    },
+    'nba.homeodds': {
+      keys: ['nba.homeodds'], name: 'His team’s title chance', kind: 'ahead', test: 'Run on past seasons, 28 games in',
+      ask: 'Can this team really win it all?',
+      why: 'A hot start isn’t a title. Our simulation plays out the rest of the season and the playoffs thousands of times. The number you see first is halfway between that and what betting markets say, because two different guesses are harder to fool than one.',
+      read: '16% means about one title in every six seasons like this one.',
+      proof: { text: 'In 20 past seasons, 28 games in, the favorites won 10 titles, where our simulation said 7 or 8.' },
+      limit: 'It doesn’t see trades coming. And the best team in the league usually doesn’t win the title.'
+    },
+    'nba.deal': {
+      keys: ['nba.deal'], name: 'New deal price', kind: 'ahead',
+      ask: 'What should his next contract be?',
+      why: 'Teams pay for what a player has done and then live with what he does next. This looks ahead: how good he should be, how much he should play, and how players like him aged. Then it puts a price on every season of the deal.',
+      read: '$30M a year on three years is a fair price for a team trying to win. The striped range is where 8 in 10 players like him landed.',
+      proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Our player forecast', '2.8', 1], ['BPM', '2.9'], ['Savant value', '3.2', 1]],
+        note: 'Lower is better. Points per 100 possessions, 540 team seasons from 2008-09 to 2025-26. This tests how good we think players will be, which is most of the price.' },
+      limit: 'It isn’t what he will sign for, and it forecasts no missed games for anyone.'
+    },
+    'nba.dealedge': {
+      keys: ['nba.dealedge'], name: 'Best and worst contracts', kind: 'back', test: 'A ranking of our worth numbers, not a test of its own',
+      ask: 'Which contracts are the real steals?',
+      why: 'Somebody on the minimum can’t waste much money, and a superstar can’t be cheap. So comparing dollars alone puts most stars near the bottom. This compares each contract with the ones that pay about the same: is this team getting more for its money than teams usually do?',
+      read: 'Worth $58M, usually $45M means he gives his team $13M a season more than that much pay usually gets.',
+      proof: { text: 'The order is only as good as the worth numbers in it. Those were tested on 1,101 past contracts: see the light bulb at the top of this tab.' },
+      limit: 'A high rank doesn’t always mean he is worth his pay. It can mean others at that price give even less.'
+    },
+    'nba.per1m': {
+      keys: ['nba.per1m'], name: 'What the money buys', kind: 'back', test: 'A count divided by a salary, so there is nothing to test',
+      ask: 'What is his team getting for its money?',
+      why: 'Twenty points a game means one thing from a rookie and another from the highest-paid man in the league. This puts a price on what he does: what each point, rebound or stop costs his team, next to what players paid like him usually cost.',
+      read: 'A point for $28K, usually $36K, means his points come cheaper than those of most players paid like him.',
+      proof: { text: 'Both halves are facts: what he did, and what he was paid for it.' },
+      limit: 'It rewards playing a lot, so a quiet number can just mean he was hurt.'
     },
     'nba.settle': {
       keys: ['nba.settle'], name: 'Settle points', kind: 'ahead',
@@ -815,54 +879,96 @@
     },
     /* ---------- NBA GM Savant ---------- */
     'gm.gva': {
-      keys: ['gm.gva', 'gm.gva_at_time'], name: 'GM Value Added', kind: 'back',
+      keys: ['gm.gva', 'gm.gva_at_time', 'gm.gva_turned_out'], name: 'Wins added', kind: 'back',
       ask: 'Did he leave the place better than he found it?',
-      why: 'A GM can win for three years by trading away the next ten, and another can lose for three years and leave behind a champion. This counts both: how good his teams were, plus what he left behind, minus what he was handed on day one.',
-      read: 'Zero is an average GM in the same chair. Above zero, he added value.',
-      proof: { text: 'The biggest choice in it is how much to care about later seasons. We tried counting each one 3% to 8% less than the one before, and the top four never changed.' },
-      limit: 'It looks back. Coaching, health and luck are in it, and in the middle of the list a small change can move a GM 25 places.'
+      tldr: 'Above zero, yes: his teams won more, or he left more behind, than an average GM would have.',
+      why: 'A GM can win for three years by trading away the next ten, and another can lose for three years and leave behind a champion. This counts both: how good his teams were, plus what he left behind, minus what he was handed on day one. Draft luck comes out, and so does what his contracts cost.',
+      read: 'Zero is an average GM in the same chair. Above zero, he added wins.',
+      proof: { text: 'The biggest choice in it is how to judge what he left: as it looked that day, or as it turned out. We tried every mix on how 126 GMs’ later moves went, and none was better than another. So the blended score counts half of each.' },
+      limit: 'It looks back. Coaching and health are in it, and for a GM still in office the seasons ahead are a projection.'
     },
     'gm.blended': {
-      keys: ['gm.blended', 'gm.dec_blended'], name: 'Blended', kind: 'back',
+      keys: ['gm.blended', 'gm.dec_blended'], name: 'Wins and titles together', kind: 'back',
       ask: 'Would you rather have good teams or a title?',
-      why: 'Some GMs win 50 games every year and never a ring. Others tear it down for one run at it. This puts both in one number, and the slider lets you say how much a title is worth to you.',
+      tldr: 'You don’t have to choose. This score counts both, and a slider lets you weigh them yourself.',
+      why: 'Some GMs win 50 games every year and never a ring. Others tear it down for one run at it. This puts both in one number, and the slider under the rankings lets you say how much a title is worth to you.',
       read: 'Slide to wins only or titles only and watch who moves. A GM who stays near the top either way has no argument against him.',
-      proof: { text: 'There is no right setting, so there is nothing to test. We set it where wins and titles count the same: one title is worth about 150 wins.' },
+      proof: { text: 'There is no right setting, so there is nothing to test. We set it where wins and titles count the same.' },
       limit: 'It is a choice, not a measurement. Reasonable people will pick a different spot.'
     },
     'gm.titles': {
-      keys: ['gm.titles_added', 'gm.titles_expected', 'gm.title_chance', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
+      keys: ['gm.titles_added', 'gm.titles_turned_out', 'gm.titles_expected', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
       ask: 'Did he build champions, or did he get lucky?',
+      tldr: 'Expected titles show how good a shot he gave his teams. The rest is playoff luck.',
       why: 'Rings depend on a healthy May and a few bounces. We play every season out 10,000 times, on its real schedule and bracket, and count how often his team wins it all. That tells you how good a shot he gave them, whether or not it went in.',
-      read: 'An expected title of 1.5 means his teams were good enough to win one and a half. Playoff luck is what he really won, minus that.',
-      proof: { title: 'How far off the title chances were', low: 1, rows: [['Our title chances', '.027', 1], ['Every team the same', '.034'], ['The best record always wins', '.040']],
-        note: 'Lower is better. Graded on 43 seasons, and our favorite won 20 of them. Its weak spot is teams with a 15 to 30% chance: they should have won about 12 titles and won 5.' },
+      read: 'An expected title of 1.5 means his teams were good enough to win one and a half. Playoff luck is what he really won, minus that. Titles added counts half of each.',
+      proof: { title: 'How far off the title chances were', low: 1, rows: [['Our title chances', '.024', 1], ['Every team the same', '.034'], ['The best record always wins', '.040']],
+        note: 'Lower is better. Graded on 43 seasons, and our favorite won 22 of them. Its weak spot is teams with a 15 to 30% chance: they should have won about 13 titles and won 9.' },
       limit: 'It rates the team he had, not everything he tried to do. It doesn’t know who got hurt in the playoffs.'
     },
     'gm.day': {
-      keys: ['gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
+      keys: ['gm.moves_then', 'gm.titles_then', 'gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
       ask: 'Was it a good move, or did it just work out?',
+      tldr: 'If the grade on the day is high, it was a good move, however it ended.',
       why: 'Hindsight makes everyone a genius. This grades a move with only what anyone could have known that day, from models that had never seen what came next. A smart bet that lost still gets a good grade.',
-      read: 'Look at it next to how it turned out. A big gap between the two is luck, good or bad.',
-      proof: { title: 'Drafting: does a GM’s first half match his second?', rows: [['Graded on the day', '.31', 1], ['As it turned out', '-.18', 1]],
+      read: 'Look at it next to how it aged. A big gap between the two is luck, good or bad.',
+      proof: { title: 'Drafting: does a GM’s first half match his second?', rows: [['Graded on the day', '.33', 1], ['As it turned out', '-.03', 1]],
         note: 'Higher is better; 1 would be a perfect match. On the day, good drafters stay good, which mostly means they don’t pass on the player everyone had next. How the picks turned out doesn’t repeat at all.' },
       limit: 'It can’t see a private workout or a medical report. The team could.'
     },
     'gm.hindsight': {
-      keys: ['gm.turned_out', 'gm.drafting', 'gm.trades_out', 'gm.fa', 'gm.resign', 'gm.cost_fa', 'gm.cost_resign'], name: 'How it turned out', kind: 'back',
+      keys: ['gm.turned_out', 'gm.drafting', 'gm.trades_out', 'gm.fa', 'gm.resign', 'gm.cost_fa', 'gm.cost_resign'], name: 'How it aged', kind: 'back',
       ask: 'Who won the trade?',
+      tldr: 'The team above zero. It got more from the players and picks than it gave up.',
       why: 'Everyone argues about it on the day and nobody goes back to check. This does. It adds up what every player and pick really gave the teams that got them, for as long as they had them.',
       read: 'Above zero, he got more than he gave up, or more than that spot in the draft usually brings.',
-      proof: { text: 'It is the real result, and it is not a sign of what he will do next. We split every GM’s moves in half, and the ones whose picks turned out well in one half did no better in the other.' },
+      proof: { text: 'It is the real result, and it is not a sign of what he will do next. We split every GM’s moves in half, and the ones whose picks or trades turned out well in one half did no better in the other.' },
       limit: 'Recent moves are still mostly a projection. Give them time.'
     },
+    'gm.luck': {
+      keys: ['gm.pick_luck'], name: 'Luck in the draft', kind: 'back',
+      ask: 'Was that a great pick, or the one everybody would have made?',
+      tldr: 'The more teams that would have made the same pick, the less credit he gets for it.',
+      why: 'Winning the lottery the year Victor Wembanyama comes out isn’t scouting. This works out how likely another GM in that spot was to take the same player, and takes that much of what he became out of the score.',
+      read: 'A first pick every draft board had first counts as about 92% obvious, so the GM keeps about 8% of it. It works both ways: a bust anyone would have taken is mostly forgiven.',
+      proof: { text: 'The chances come from how often real GMs took the best player left on the boards, by how early the pick was and whether the boards agreed. They count the past; they don’t predict anything.' },
+      limit: 'Older drafts have few boards on file, so some obvious picks from the 1980s and 1990s still get too much credit.'
+    },
+    'gm.payroll': {
+      keys: ['gm.payroll'], name: 'Payroll', kind: 'back',
+      ask: 'Did he build it, or just outspend everyone?',
+      tldr: 'Below zero, he outspent people, and the wins that money should buy come off his score.',
+      why: 'Anyone can win more by spending more. This takes off the wins that extra money should have bought, and it charges each contract to the GM who signed it, so nobody pays for the mess he was handed.',
+      read: 'Below zero, his contracts cost more than the league’s average and he has to win that much more to break even. Above zero, he spent less.',
+      proof: { text: 'We checked the price on every team since 2005-06. Extra payroll has brought about 63% of the wins it says, and all of them since 2017-18. We charge it whole; at 63%, most GMs in office would move three places or fewer.' },
+      limit: 'Salaries before 2005-06 aren’t on file, so nobody is charged for those seasons.'
+    },
+    'gm.whatif': {
+      keys: ['gm.whatif'], name: 'What if', kind: 'back',
+      ask: 'Where would he rank without his best move?',
+      tldr: 'Take the move out and his new rank shows right away.',
+      why: 'Every GM has one move people bring up. Take it out and see if the rest holds up. Or take out the worst one and see what it really cost him.',
+      read: 'Turn a move off and his wins, titles and rank change on the spot. If he hardly moves, it was never about that one deal.',
+      proof: { text: 'It is arithmetic on the same grades, not a forecast, so there is no result to test it on.' },
+      limit: 'It takes out one move and what came of it. It can’t know what he would have done instead.'
+    },
+    'gm.classes': {
+      keys: ['gm.classes'], name: 'How draft classes have played', kind: 'back',
+      ask: 'Was that a bad pick, or a bad year to have one?',
+      tldr: 'Check the class first: some years were loaded and some had very little.',
+      why: 'Some drafts are loaded and some are thin, and a GM doesn’t get to choose his year. This lines up every class since 2014 by what its players have really given.',
+      read: 'Higher means a better class. One still inside its first five seasons is an estimate, from where older classes stood at the same point.',
+      proof: { text: 'We also tried to call the next class early. Of ten readings we tried in December on past drafts, none told a strong class from a weak one better than luck would, so we give none.' },
+      limit: 'It is in no grade. College numbers before a draft are a weak guide to a whole class.'
+    },
     'gm.coach': {
-      keys: ['gm.coach'], name: 'Coach hiring and firing', kind: 'back',
-      ask: 'Did changing the coach help?',
-      why: 'Firing the coach is the easiest move there is. This checks whether the new one got more out of the roster than an ordinary replacement would have, and whether the old one was really the problem.',
-      read: 'Above zero, the team did better for it.',
-      proof: { text: 'Go easy on this one. It rests on wins above talent, and when we checked, a coach’s number one season said almost nothing about his next (.04, where 1 would be a perfect match).' },
-      limit: 'It says how it went, not whether it was the right call.'
+      keys: ['gm.coach'], name: 'Results under his coaches', kind: 'back',
+      ask: 'Did his coaches win more than they should have?',
+      tldr: 'Above zero, yes. But it changes a lot from year to year, so it isn’t in his ranking.',
+      why: 'A roster says roughly how many games a team ought to win. This adds up how far his coaches finished above or below that, while he had them.',
+      read: 'Above zero, his teams won more than their talent said.',
+      proof: { text: 'Go easy on this one. When we checked, a coach’s number one season said almost nothing about his next (.04, where 1 would be a perfect match). So it isn’t part of his ranking.' },
+      limit: 'It says how it went, not how well he picks coaches.'
     },
     /* ---------- NBA Draft Savant ---------- */
     'draft.signals': {
@@ -910,7 +1016,9 @@
   Object.keys(ENTRIES).forEach(function (id) { ENTRIES[id].keys.forEach(function (k) { BY[k] = id; }); });
 
   /* ---------- the icon ---------- */
-  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.3a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.3Z"/><path class="ink" d="M8.6 14.9h2.8"/></svg>';
+  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.7a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.7Z"/><path class="ink" d="M8.6 15.3h2.8"/></svg>';
+  /* drawn, not typed: a letter sits where its font puts it, so it is never quite in the middle of its circle */
+  var INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><circle class="dot" cx="10" cy="5.8" r="1.65"/><path class="stem" d="M10 9.7v4.9"/></svg>';
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
 
   /* each page's own colours and type; the last value is NBA Savant's. A page can set --why-mark (the bulb) or --why-main (our bars) */
@@ -918,13 +1026,16 @@
     + '--w-main:var(--why-main,var(--navy,var(--hue,var(--turf,#22395A))));--w-mark:var(--why-mark,var(--gold,var(--flag,var(--hue,#C2A263))));'
     + '--w-disp:var(--disp,var(--font,Georgia,serif));--w-body:var(--body,var(--font,system-ui,sans-serif));--w-mono:var(--mono,var(--fig,ui-monospace,monospace))}';
   var ICON = SKIN + ':host{display:inline;white-space:nowrap;letter-spacing:0;line-height:0}:host([hidden]){display:none}'
-    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:-3px;margin-left:5px;-webkit-tap-highlight-color:transparent}'
-    + 'button::after{content:"";position:absolute;inset:-12px -12px -12px -11px}'
+    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:calc(.3em - 8.5px);margin-left:5px;-webkit-tap-highlight-color:transparent}'
+    + 'button::after{content:"";position:absolute;inset:-12px var(--why-r,-12px) -12px var(--why-l,-11px)}'
     + 'svg{width:17px;height:17px;display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}'
     + '.disc{fill:var(--w-mark)}.ink{stroke:#191B1F;stroke-width:1.35}'
     + ':host([lt]) .ink{stroke:#fff}'
     + 'button:focus-visible{outline:2px solid var(--w-main);outline-offset:3px;border-radius:10px}'
     + '@media (hover:hover){button:hover{filter:brightness(1.08)}}';
+
+  var INFOCSS = SKIN + ':host{display:block;line-height:0}svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round}'
+    + '.disc{fill:var(--w-main)}.dot{fill:var(--why-dot,var(--gold,var(--flag,#fff)))}.stem{stroke:var(--why-stem,#fff);stroke-width:2.5}';
 
   /* ---------- the card ---------- */
   var CARD = SKIN + ':host{all:initial}'
@@ -940,6 +1051,7 @@
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
     + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'p{margin:0 0 14px;text-wrap:pretty}'
+    + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'
     + '.pf{border-top:1px solid var(--w-line);padding-top:16px;margin-top:2px}'
     + '.k{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px}.k b{font:600 15px/1.3 var(--w-body)}.k span{font-size:13px;line-height:1.35;color:var(--w-mut)}'
@@ -1013,6 +1125,14 @@
     this.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
   };
   customElements.define('wce-why', Why);
+
+  function Info() { return Reflect.construct(HTMLElement, [], Info); }
+  Info.prototype = Object.create(HTMLElement.prototype, { constructor: { value: Info } });
+  Object.setPrototypeOf(Info, HTMLElement);
+  Info.prototype.connectedCallback = function () {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>' + INFOCSS + '</style>' + INFO;
+  };
+  customElements.define('wce-i', Info);
 
   window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open };
 })();

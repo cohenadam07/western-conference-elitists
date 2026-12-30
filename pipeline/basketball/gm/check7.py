@@ -80,7 +80,7 @@ for d in gm5.D:
         if a.startswith('pick:'):
             n_in += 1; in_at += GR.pv_total(a, d['agreed'], y0)[0]
 w('Leon Rose, New York: where the number comes from (5%, ten seasons)')
-w(f"  GM Value Added {r['gm_value_added']['0.05']:+.0f} = produced {r['produced_margin_adj']:+.0f} + left {r['left']['0.05']:.0f} - inherited {r['inherited']['0.05']:.0f}")
+w(f"  GM Value Added {r['gm_value_added']['0.05']:+.0f} = produced {r['produced_margin_adj']:+.0f} + left {r['left']['0.05']:.0f} - inherited {r['inherited']['0.05']:.0f} - luck in the draft {r['pick_luck']['0.05']:.0f} - payroll {r['payroll']:.0f}")
 w(f"  inherited: players {ipl:.0f}, picks {ipk:.0f}   |   left today: players {lpl:.0f}, picks {lpk:.0f}")
 w(f"  so picks contribute {lpk - ipk:+.0f} (left minus inherited) and players {lpl - ipl:+.0f}; production {r['produced_margin_adj']:+.0f}")
 w(f"  his trades sent out {n_out} picks worth {out_at:.0f} at the time and brought in {n_in} worth {in_at:.0f} (net {in_at - out_at:+.0f})")
