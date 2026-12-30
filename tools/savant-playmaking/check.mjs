@@ -62,14 +62,14 @@ test('the page: the section, the four stats and their explainers', () => {
 })
 
 /* the section, drawn for one man with the page's few functions stood in for */
-async function draw(id, name, index = idx) {
+async function draw(id, name, index = idx, colorAt = () => 'red') {
   const el = { hidden: true, innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] }
   const win = {}
   const fetch = async (u) => ({ ok: true, json: async () => JSON.parse(JSON.stringify(u.includes('index.json') ? index : json(u.split('playmaking/')[1].split('?')[0]))) })
-  new Function('window', 'document', 'fetch', 'cur', 'curId', 'curSeason', 'colorAt', 'headURL', code)(win, { getElementById: () => el }, fetch, { name }, id, idx.season, () => 'red', () => 'x.png')
+  new Function('window', 'document', 'fetch', 'cur', 'curId', 'curSeason', 'colorAt', 'headURL', code)(win, { getElementById: () => el }, fetch, { name }, id, idx.season, colorAt, () => 'x.png')
   win.pmkCard()
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 1))
-  return { hidden: el.hidden, text: el.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }
+  return { hidden: el.hidden, html: el.innerHTML, text: el.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }
 }
 const pick = (f) => Object.keys(idx.players).find((id) => f(row(id)))
 
@@ -109,6 +109,18 @@ test('the setups on a card are the ones in his file', async () => {
   }
   assert.match(text, /Open only counts shots we’re sure about\./)
   assert.match(text, /Take one real assist: /)      // the one worked example, behind the i
+})
+
+test('the map: each shot is colored against that shooter’s own usual shot, not the league’s', async () => {
+  const id = pick((r) => r.rank === 1), p = json(`p/${id}.json`), { html, text } = await draw(id, 'Test Passer', idx, (v) => `c${v.toFixed(3)}`)
+  const got = [...html.matchAll(/<circle cx="(-?\d+)" cy="(-?\d+)" r="\d" fill="c([\d.]+)"/g)].map((m) => [+m[1], +m[2], +m[3]])
+  // worked again: 0.50 under his usual shot is the bluest (0), his usual is gray (50), 0.70 over it is the reddest (100)
+  const want = p.shots.map(([x, y, m, pts]) => { const gap = pts / 100 - p.mates[m][4]; return [x, -y, Math.min(100, Math.max(0, gap < 0 ? 50 + 100 * gap : 50 + gap / .014))] })
+  assert.equal(got.length, p.shots.length)
+  got.forEach((g, i) => assert.ok(g[0] === want[i][0] && Math.abs(g[1] - want[i][1]) < 1e-9 && Math.abs(g[2] - want[i][2]) < .002, `${g} / ${want[i]}`))
+  assert.ok(got.some((g) => g[2] < 50) && got.some((g) => g[2] > 50))
+  assert.match(text, /Gray is a usual shot for that shooter\. Red is better than usual for him, blue is worse\./)
+  assert.doesNotMatch(text, /Red is a high-value shot|average NBA shot\. Red/)
 })
 
 test('25 to 99 assists: a small sample, no rank and no percentile', async () => {
