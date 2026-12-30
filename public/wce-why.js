@@ -156,6 +156,7 @@
     'nba.worth': {
       keys: ['nba.worth'], name: 'Worth', kind: 'ahead', test: 'Each past contract was priced without anything that came later',
       ask: 'Is he worth the money?',
+      tldr: 'Yes, if his worth is higher than his pay. The label at the top says it in words.',
       why: 'A salary tells you what a team agreed to pay, not what it gets back. Worth turns his play into dollars: what a team trying to win a title under the salary cap should pay for it. Put it beside his pay and you can see who is carrying his contract.',
       read: 'Paid $30M and worth $40M means his team gets $10M more than it pays for. The label at the top says the same thing in words.',
       proof: { title: 'How often he went on to be worth less than his pay', unit: '%', rows: [['Heavily underpaid', '2', 1], ['Underpaid', '17', 1], ['Fair value', '65', 1], ['Overpaid', '92', 1], ['Heavily overpaid', '97', 1]],
@@ -165,6 +166,7 @@
     'nba.addpg': {
       keys: ['nba.addpg'], name: 'Points added a game', kind: 'ahead',
       ask: 'How much better is a team when he plays?',
+      tldr: 'By about this many points a game, next to an average player at his position.',
       why: 'Big scoring nights can hide a player who gives it all back on defense, and a good team can make anyone look good. This starts from everything in his box score, then checks what really happened with him on the floor against what the other nine players would lead you to expect.',
       read: '+5 means his team is about five points a game better with him than with an average player at his position.',
       proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Points added', '2.7', 1], ['Savant value alone', '3.1', 1]],
@@ -174,6 +176,7 @@
     'nba.titleodds': {
       keys: ['nba.titleodds'], name: 'Championship value', kind: 'back',
       ask: 'Could he be the difference between a good team and a champion?',
+      tldr: 'The more title squares he adds, the closer he is to being that player.',
       why: 'Only five men play at once, so one great player does more for a title than several good ones. This puts him on a strong team in place of an average player at his position and counts how many more titles it wins.',
       read: 'If the squares go from 12 to 27, he makes a strong team win about 15 more titles in 100 tries.',
       proof: { text: '17 of the 21 champions from 2005-06 to 2025-26 had one of that season’s ten best by this number. The champions were not used to build it.' },
@@ -182,6 +185,7 @@
     'nba.homeodds': {
       keys: ['nba.homeodds'], name: 'His team’s title chance', kind: 'ahead', test: 'Run on past seasons, 28 games in',
       ask: 'Can this team really win it all?',
+      tldr: 'The percentage is our best guess, and even the best team usually doesn’t win it.',
       why: 'A hot start isn’t a title. Our simulation plays out the rest of the season and the playoffs thousands of times. The number you see first is halfway between that and what betting markets say, because two different guesses are harder to fool than one.',
       read: '16% means about one title in every six seasons like this one.',
       proof: { text: 'In 20 past seasons, 28 games in, the favorites won 10 titles, where our simulation said 7 or 8.' },
@@ -190,6 +194,7 @@
     'nba.deal': {
       keys: ['nba.deal'], name: 'New deal price', kind: 'ahead',
       ask: 'What should his next contract be?',
+      tldr: 'About this much a year, for a team that wants a fair price and is trying to win.',
       why: 'Teams pay for what a player has done and then live with what he does next. This looks ahead: how good he should be, how much he should play, and how players like him aged. Then it puts a price on every season of the deal.',
       read: '$30M a year on three years is a fair price for a team trying to win. The striped range is where 8 in 10 players like him landed.',
       proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Our player forecast', '2.8', 1], ['BPM', '2.9'], ['Savant value', '3.2', 1]],
@@ -199,6 +204,7 @@
     'nba.dealedge': {
       keys: ['nba.dealedge'], name: 'Best and worst contracts', kind: 'back', test: 'A ranking of our worth numbers, not a test of its own',
       ask: 'Which contracts are the real steals?',
+      tldr: 'The ones at the top: they give a team the most, next to contracts that pay about the same.',
       why: 'Somebody on the minimum can’t waste much money, and a superstar can’t be cheap. So comparing dollars alone puts most stars near the bottom. This compares each contract with the ones that pay about the same: is this team getting more for its money than teams usually do?',
       read: 'Worth $58M, usually $45M means he gives his team $13M a season more than that much pay usually gets.',
       proof: { text: 'The order is only as good as the worth numbers in it. Those were tested on 1,101 past contracts: see the light bulb at the top of this tab.' },
@@ -207,6 +213,7 @@
     'nba.per1m': {
       keys: ['nba.per1m'], name: 'What the money buys', kind: 'back', test: 'A count divided by a salary, so there is nothing to test',
       ask: 'What is his team getting for its money?',
+      tldr: 'A good return, if each point or stop costs less than it usually does from men paid like him.',
       why: 'Twenty points a game means one thing from a rookie and another from the highest-paid man in the league. This puts a price on what he does: what each point, rebound or stop costs his team, next to what players paid like him usually cost.',
       read: 'A point for $28K, usually $36K, means his points come cheaper than those of most players paid like him.',
       proof: { text: 'Both halves are facts: what he did, and what he was paid for it.' },
@@ -1020,7 +1027,6 @@
     + '.in{overflow:auto;overscroll-behavior:contain;padding:4px 22px 24px}'
     + 'h2{margin:0;font:600 25px/1.16 var(--w-disp);letter-spacing:-.005em;text-wrap:balance}h2:focus{outline:0}'
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
-    + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'p{margin:0 0 14px;text-wrap:pretty}'
     + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'

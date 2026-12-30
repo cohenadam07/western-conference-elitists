@@ -99,7 +99,6 @@ for (const [id, e] of Object.entries(entries)) {
 
 test('every card answers its own question in one bold line, right under it', () => {
   for (const [id, e] of Object.entries(entries)) {
-    if (id.startsWith('gm.') && !e.tldr) continue   // GM Savant's come with its own branch (PR 319)
     assert.ok(e.tldr, `${id}: no tldr, the one-line answer to "${e.ask}"`)
     assert.ok(e.tldr.length <= 110, `${id}: ${e.tldr.length} characters is more than a line or two on a phone`)
     assert.match(e.tldr, /[.!]$/, id)
