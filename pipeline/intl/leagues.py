@@ -81,10 +81,10 @@ LEAGUES = {
                    "QF": "Quarterfinals",
                    "SF": "Semifinals", "F": "Finals"},
         "pools": ["position", "raw", "all", "age"], "default_pool": "position",
-        "age_band": None, "age_plausible": (14.5, 46.0), "publish": False, "minors": False,
+        "age_band": None, "age_plausible": (14.5, 46.0), "publish": True, "minors": False,
         "sizes": "one table or two groups, then playoffs",
         "terms": "Public web pages, no key, no data terms found (Dec 29 2026). robots.txt opens the game pages at one "
-                 "request every 2 seconds and closes the shot files. Registered, not published: Adam decides. "
+                 "request every 2 seconds and closes the shot files. "
                  "Derived numbers only; raw pages private. Not for betting.",
     },
     "nextgen": {

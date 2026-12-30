@@ -2999,9 +2999,9 @@
     ]
    },
     {
-     "id": "intl ABA League player and team seasons (not published yet)",
+     "id": "intl ABA League player and team seasons",
      "definition": "Every box, per-75, rating and lineup stat of International Savant for the ABA League, by the same formulas as the EuroLeague's, from the league's own box scores and play-by-play. Percentiles are inside one ABA season and position (guard, wing, big).",
-     "covers": "2002-03 to 2026-27: box scores, with play-by-play from 2017-18. 2001-02 is left out (scores disagree in 15 of 135 games). Fouls drawn is not tracked in 2002-03, plus-minus before 2014-15, starters before 2017-18. Shot locations are not tracked: the league closes those files to automated readers. publish is False: nothing shows on the site",
+     "covers": "2002-03 to 2026-27: box scores, with play-by-play from 2017-18. 2001-02 is left out (scores disagree in 15 of 135 games). Fouls drawn is not tracked in 2002-03, plus-minus before 2014-15, starters before 2017-18. Shot locations are not tracked: the league closes those files to automated readers.",
      "inputs": "aba-liga.com calendar, game and roster pages, read at one request every 2.5 seconds",
      "second_calc": "each player-game's box rebuilt from the play-by-play against the printed box: 99% or better in every season, all of them in five; possessions against the box formula within 0.5% in every season",
      "totals": "calendar score, box score and points in the play-by-play must agree or the game is left out (2017-18 game 28 and five from 2002-03 to 2009-10) or gives a box score only; five men on the floor in 97.9% of team-games or better",

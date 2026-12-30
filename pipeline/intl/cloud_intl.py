@@ -16,6 +16,7 @@ Heartbeat: data/intl-refresh.json {last_ok, games, through, per league, rate sta
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from intl import config as C  # noqa: E402
+from intl import crosswalk as CW  # noqa: E402
 from intl import identity as ID  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import net  # noqa: E402
@@ -35,6 +37,7 @@ from intl.sources import euroleague as el  # noqa: E402
 BEAT = "data/intl-refresh.json"
 SETTLE_MINUTES = 20
 GAME_HOURS = 2.25
+RETRY_HOURS = 5
 
 
 def beat(site):
@@ -119,11 +122,21 @@ def gid(lg, code, g):
     return f"{'' if SOURCES[L.LEAGUES[lg]['adapter']] is el else L.LEAGUES[lg]['competition']}{code}_{g['gameCode']}"
 
 
+def of(g, names):
+    """Is this game id from a league of one of these adapters? The EuroLeague engine's never wait, so they are not asked."""
+    return any(l["adapter"] in names and SOURCES.get(l["adapter"]) not in (None, el) and re.match(rf"{l['competition']}\d+_", g)
+               for l in L.LEAGUES.values())
+
+
 def check(site):
-    have = set(beat(site).get("games", []))
+    b = beat(site)
+    have = set(b.get("games", []))
     done, _ = finals()
     now = dt.datetime.now(dt.timezone.utc)
     new = [g for g in done if g not in have]
+    # a league that had to wait at the last refresh is tried again hours later, not at every look of tonight's watcher
+    if b.get("down") and now - dt.datetime.fromisoformat(b["last_ok"]) < dt.timedelta(hours=RETRY_HOURS):
+        new = [g for g in new if not of(g, b["down"])]
     ready = [g for g in new if not done[g] or now - done[g] > dt.timedelta(hours=GAME_HOURS, minutes=SETTLE_MINUTES)]
     print(f"{len(done)} finals, {len(new)} new, {len(ready)} settled")
     return 10 if ready else 0
@@ -175,7 +188,13 @@ def refresh(site):
     run = lambda *a: subprocess.run([py, *a], check=True, cwd=os.path.join(site, "pipeline"))  # noqa: E731
     for lg, lbl in pairs:
         if SOURCES[L.LEAGUES[lg]["adapter"]] is not el:
-            run("intl/crosswalk.py", lg, "--add")          # a man new to this league may be on file from another
+            try:                                           # a man new to this league may be on file from another
+                run("intl/crosswalk.py", lg, "--add")
+            except subprocess.CalledProcessError as e:
+                if e.returncode != CW.HOLD:
+                    raise
+                down(L.LEAGUES[lg]["adapter"], "one man would get two cards: rule on him in pipeline/intl/manual")
+    pairs = [(lg, lbl) for lg, lbl in pairs if L.LEAGUES[lg]["adapter"] not in DOWN]
     run("intl/identity.py", "--current")
     for lg, lbl in pairs:
         run("intl/positions.py", "--apply", lg, lbl)
@@ -194,7 +213,9 @@ def refresh(site):
                          "pair is ruled on in pipeline/intl/manual/same_player.csv (same or apart)")
     done, _ = finals()
     idx = json.load(__import__("gzip").open(os.path.join(site, "public", "intl", "index.json.gz")))
-    b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(g for g in done if g not in failed),   # a pending game is tried again next run
+    b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+         # a pending game is tried again next run; a league that waits keeps the games it had
+         "games": sorted({g for g in done if g not in failed and not of(g, DOWN)} | {g for g in beat(site).get("games", []) if of(g, DOWN)}),
          "through": idx.get("through"), "seasons": {k: {x: v.get(x) for x in ("games", "pass_box", "pass_court", "pass_shotfile")}
                                                     for k, v in gates.items()},
          **({"down": DOWN} if DOWN else {}), "requests": net.stats(), "minutes": round((time.time() - t0) / 60, 1)}

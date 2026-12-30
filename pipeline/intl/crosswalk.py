@@ -116,6 +116,31 @@ def match(men, have, ruled=None):
     return out, ask
 
 
+HOLD = 3            # exit code: a second card for one man; this league waits for a ruling (cloud_intl.py)
+GATE_DAYS = 41      # two published ages (each to 0.1 of a year) can meet when the birthdates are this far apart
+
+
+def twins(men, found, have, reviewed=None):
+    """Men who would get a second card: not matched, but someone already on file, in any league, has the same name and a
+    published age that can be the same birthdate. Two feeds can print one man's birthdate weeks apart. This is what
+    identity.same_man_public stops the whole refresh for; found here, before the build, only this league waits."""
+    from intl import identity as ID
+    rows = {i: (o["name"], o["lo"], o["hi"]) for i, o in have.items() if o["lo"] is not None}
+    mine = {}
+    for code, m in men.items():
+        if code not in found and m.get("bdate"):
+            d = dt.date.fromisoformat(m["bdate"]).toordinal()
+            mine[ID.wid("aba", code)] = code
+            rows[ID.wid("aba", code)] = (m["name"], d - GATE_DAYS, d + GATE_DAYS)
+    out = []
+    for a, b, _ in ID.same_man(rows, reviewed):
+        me, him = (a, b) if a in mine else (b, a)
+        if me in mine:
+            other = have.get(him) or men[mine[him]]
+            out.append([mine[me], men[mine[me]]["name"], f"{him} {other['name']}", "one name, birthdates that can be the same"])
+    return out
+
+
 def rulings(source):
     p = os.path.join(HERE, "manual", f"{source}_same.csv")
     if not os.path.exists(p):
@@ -191,3 +216,7 @@ if __name__ == "__main__":
     print(f"{len(men)} men, {len(found)} already on file {dict(Counter(r for _, r in found.values()))}, {len(ask)} for a person to rule on")
     for a in ask:                                              # until someone rules, he keeps a card of his own
         print(f"::warning::{src} {a[0]} {a[1]}: may be {a[2]} ({a[3]}). Rule on it in pipeline/intl/manual/{src}_same.csv")
+    two = twins({c: m for c, m in men.items() if m.get("bdate")}, found, known(skip=()))
+    for a in two:
+        print(f"::error::{src} {a[0]} {a[1]}: would be a second card for {a[2]} ({a[3]}). Rule on it in pipeline/intl/manual/{src}_same.csv")
+    sys.exit(HOLD if two else 0)

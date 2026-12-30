@@ -299,6 +299,19 @@ class OneMan(unittest.TestCase):
             found, _ = X.match({"7": {"name": "Uroš Example", "bdate": "2001-04-03", "ht": "200"}}, self.HAVE, {("7", "el1"): ruling})
             self.assertEqual(len(X.clashes(found, {"7": {"2025-10-09"}}, {"el1": {"2025-10-09": "Club"}})), left)
 
+    def test_one_name_and_birthdates_weeks_apart_is_a_second_card(self):
+        # Saulius Kuzminskas: the EuroLeague's ages leave a window weeks from the birthdate the ABA League prints
+        d = X.dt.date(1982, 3, 30).toordinal()
+        men = {"809": {"name": "Saulius Kuzminskas", "bdate": "1982-03-30", "ht": 211}}
+        on = lambda lo, hi: {"elBVA": {"name": "Saulius Kuzminskas", "lo": lo, "hi": hi, "ht": 211}}  # noqa: E731
+        self.assertEqual(X.match(men, on(d + 20, d + 25))[0], {})                         # not joined without a ruling
+        self.assertEqual([t[0] for t in X.twins(men, {}, on(d + 20, d + 25), set())], ["809"])       # and not let through
+        self.assertEqual(X.twins(men, {}, on(d + 60, d + 90), set()), [])                 # two men
+        self.assertEqual(X.twins(men, {"809": ("elBVA", "ruled")}, on(d + 20, d + 25), set()), [])
+        self.assertEqual(X.twins(men, {}, on(d + 20, d + 25), {frozenset(("ab809", "elBVA"))}), [])
+        two = {"4526": {"name": "Miloš Milisavljević", "bdate": "1993-09-07"}, "2532": {"name": "Milos Milisavljevic", "bdate": "1993-09-07"}}
+        self.assertEqual(len(X.twins(two, {}, {}, set())), 1)                             # two codes of the league's own
+
     def test_the_file_holds_ids_and_names_only(self):
         if os.path.exists(X.path("aba")):
             with open(X.path("aba"), newline="") as f:
@@ -345,6 +358,18 @@ class Nightly(unittest.TestCase):
         self.assertEqual(CI.gid("aba", "25", {"gameCode": 7}), read(page())["gid"])
         self.assertEqual(CI.gid("euroleague", "E2026", {"gameCode": 5}), "E2026_5")
 
+    def test_a_league_that_waits_is_not_asked_again_at_every_look(self):
+        now = CI.dt.datetime.now(CI.dt.timezone.utc)
+        old = now - CI.dt.timedelta(hours=9)
+        with mock.patch.object(CI, "finals", return_value=({"ABA26_9": old, "E2026_3": old}, [])), mock.patch("builtins.print"):
+            for hours, down, have, want in ((1, {"aba": "x"}, ["E2026_3"], 0), (6, {"aba": "x"}, ["E2026_3"], 10),
+                                            (1, {}, ["E2026_3"], 10), (1, {"aba": "x"}, [], 10)):
+                b = {"last_ok": (now - CI.dt.timedelta(hours=hours)).isoformat(), "games": have, "down": down}
+                with mock.patch.object(CI, "beat", return_value=b):
+                    self.assertEqual(CI.check("."), want, (hours, down, have))
+        self.assertTrue(CI.of("ABA9_6", {"aba": 1}))
+        self.assertFalse(CI.of("E2026_3", {"aba": 1, "euroleague": 1}))
+
     def test_no_job_sets_the_preview_switch(self):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
         d = os.path.join(root, ".github", "workflows")
@@ -355,9 +380,9 @@ class Nightly(unittest.TestCase):
 
 
 class Registered(unittest.TestCase):
-    def test_not_published_and_no_shots(self):
+    def test_published_and_no_shots(self):
         lg = L.LEAGUES["aba"]
-        self.assertFalse(lg["publish"], "the ABA League goes live only on Adam's yes")
+        self.assertTrue(lg["publish"])                      # Adam's yes, Dec 30 2026
         self.assertIsNone(lg["shots_from"])
         self.assertIs(SZ.ADAPTERS["aba"], aba)
         self.assertEqual((L.tier("aba", "2016-17", "pbp"), L.tier("aba", "2017-18", "pbp"), L.tier("aba", "2025-26", "shots")),

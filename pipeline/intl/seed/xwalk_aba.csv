@@ -236,6 +236,7 @@ source_person_id,wce_intl_id,rule,name
 527,elJQF,name,Nikola Lepojević
 528,elJQH,name,Raško Katić
 529,elAAT,name,Nenad Marković
+530,elBEK,ruled,Siniša Kovačević
 532,el000207,name,Edin Bavčić
 535,elTFL,name,Kenan Bajramović
 539,elJMH,name,Nebojša Bogavac
@@ -300,6 +301,7 @@ source_person_id,wce_intl_id,rule,name
 669,elKIT,name,Antonio Demond Meeking
 670,elLCC,ruled,Levour Christopher Warren
 673,elBEY,name,Jurica Žuža
+674,elKMI,ruled,Jimmy Oliver
 681,elKSU,name,Rashad Wright
 684,el000480,name,Miljan Pavković
 686,el001236,name,Vladimir Golubović
@@ -357,6 +359,7 @@ source_person_id,wce_intl_id,rule,name
 806,el000416,name,Carl English
 807,elJXK,name,Brent Wright
 808,elLMC,name,Billy Thomas
+809,elBVA,ruled,Saulius Kuzminskas
 811,elLMG,name,Boban Marjanović
 813,elABL,name,Vrbica Stefanov
 814,elLLD,name,Nemanja Protić
@@ -418,6 +421,7 @@ source_person_id,wce_intl_id,rule,name
 934,elLJP,name,Tomislav Zubčić
 935,elLEM,name,Leon Radošević
 936,el000184,ruled,Christopher Monroe Booker
+938,el000536,ruled,Pavel Gromyko
 941,el000666,ruled,Trey Johnson
 943,el000670,name,Rawle Marshall
 944,elLAU,name,Anthony Lever
@@ -606,6 +610,7 @@ source_person_id,wce_intl_id,rule,name
 2113,elLEI,name,Željko Šakić
 2115,el002652,name,Dominik Mavra
 2122,el008978,name,Domagoj Bošnjak
+2123,el000379,ruled,Coleman Collins
 2124,el003941,name,Nikola Milutinov
 2125,el003940,name,Jovan Novak
 2126,el003069,name,Sean Gregory May
@@ -714,6 +719,7 @@ source_person_id,wce_intl_id,rule,name
 2337,el008815,name,Radoje Vujošević
 2339,el001686,name,Oleksandr Lypovyy
 2340,el005867,name,Blaž Mahkovic
+2342,el003592,ruled,Brandon Heath
 2345,el001291,near,Dimitar Anguelov
 2349,el001709,name,Nikolay Varbanov
 2357,el004551,name,Karlo Žganec
@@ -1205,6 +1211,7 @@ source_person_id,wce_intl_id,rule,name
 4503,el012947,name,Petar Radović
 4505,el009446,name,Dušan Radosavljević
 4522,el012743,name,Frank Kaminsky
+4526,ab2532,ruled,Miloš Milisavljević
 4527,el012742,name,PJ Dozier
 4530,el012044,name,Yago Dos Santos
 4558,el011935,name,Yoan Makoundou

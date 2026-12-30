@@ -416,10 +416,10 @@ These are the plan for the next leagues, from the adapter's docstring
 
 The rebuild, gates and line fit ran unchanged on it: 3/3 games pass everything.
 
-### 9b. The ABA League (registered Dec 29 2026, not published)
+### 9b. The ABA League (published on Adam's yes, Dec 30 2026)
 
-`pipeline/intl/sources/aba.py` reads the Adriatic league's public game pages. `publish` is False in `leagues.py`,
-so the nightly job, the page and the connector don't see it.
+`pipeline/intl/sources/aba.py` reads the Adriatic league's public game pages. `publish` in `leagues.py` is the one switch:
+the page, the connector, the Lab, the Data Room and the nightly job all read it.
 
 1. **What the site allows.** Its robots.txt (read Dec 29 2026) opens the calendar and game pages at one request every
    2 seconds and closes the files behind the shooting chart. The reader refuses every closed path, rereads the
@@ -460,15 +460,17 @@ so the nightly job, the page and the connector don't see it.
    (Zadravec 2002-03, Tomas 2004-05, Zoric 2010-11, Rakocevic 2012-13, Bilan 2014-15, Gordic 2017-18, B. Jones and LeDay 2021-22, Mihailovic and B. Markovic 2025-26): games and 19 stats each, all equal.
    `cases.py` stops the build on any difference. 15 final scores in outside reports match too.
 8. **Who the men are.** Positions, heights, birthdates and countries come from the club rosters. `crosswalk.py` ties a man
-   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 1,407 of 2,400. A shared surname
+   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 1,414 of 2,400. A shared surname
    with another first name is asked, never joined; the rulings and the reason for each are in `manual/aba_same.csv`. New men
    are matched to NBA and Draft Savant. Team ids are the league's three-letter codes.
+   The two feeds can print one man's birthdate weeks apart (Saulius Kuzminskas), which would leave him two cards. Such a
+   pair stops the league's build until someone rules on it; on a nightly run only the ABA League waits, and the alarm turns red.
 9. **Not tracked:** shot locations, and every stat that needs them.
-10. **The nightly update is written and off.** `cloud_intl.py` runs a league only when `publish` is True. A refusal by the
-    league's site stops that league alone and turns the freshness alarm red. Going live needs Adam's yes.
+10. **The nightly update** is the EuroLeague's own job. A refusal by the league's site stops that league alone: the others
+    publish, its numbers stay as they were, and the freshness alarm turns red.
 
         INTL_RAW=<private folder> python3 pipeline/intl/sources/aba.py 2025      # about 13 minutes a season
-        INTL_PREVIEW=aba INTL_RAW=... INTL_OUT=... bash pipeline/intl/league_build.sh aba 2025-26    # in a throwaway worktree
+        INTL_RAW=... INTL_OUT=... bash pipeline/intl/league_build.sh aba 2025-26    # in a throwaway worktree
 
 ### 10. Judgment calls
 

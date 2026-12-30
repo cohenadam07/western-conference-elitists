@@ -696,6 +696,7 @@ test('the page names every man in a team\'s lineups, on/off and pairs', () => {
 })
 
 // Dec 30 2026: the feed sends 0 for every man's plus-minus before 2012-13, and the game logs printed it as a real 0.
+// The ABA League's box scores have none before 2014-15.
 test('a game nobody has a plus-minus in reads as not tracked, on the page and in the connector (B617)', async () => {
   const src = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8').match(/function realPM\(d\)\{[\s\S]*?return d;\}/)
   assert.ok(src, 'realPM is gone from the page')
@@ -711,7 +712,7 @@ test('a game nobody has a plus-minus in reads as not tracked, on the page and in
     assert.deepEqual(a.logs, b.logs, file)
     const rows = Object.values(a.logs).flat(), none = rows.filter((r) => r[i] == null).length
     gone += none
-    if (Number(s.season.slice(0, 4)) >= 2012) assert.equal(none, 0, `${file}: ${none} lines lost their plus-minus`)
+    if (Number(s.season.slice(0, 4)) >= (L.key === 'aba' ? 2014 : 2012)) assert.equal(none, 0, `${file}: ${none} lines lost their plus-minus`)
     else if (![2000, 2001, 2008].includes(Number(s.season.slice(0, 4)))) assert.equal(none, rows.length, file)
   }
   assert.ok(gone > 1000, `${gone} lines not tracked`)

@@ -616,8 +616,9 @@ async function game({ game_id, league, season }) {   // league and season narrow
   const ls = league ? [await pickLeague(league)] : idx.leagues
   // the id carries its year: E2026_82 (season 2026-27), or a Next Gen tournament's two digits, JTR26_1,
   // which can be either half of a season (an autumn tournament or a winter one)
+  // the ABA League's has one digit before 2010: ABA9_6 is 2009-10
   const id = String(game_id)
-  const m4 = id.match(/^[A-Z]+(\d{4})_/), m2 = id.match(/(\d{2})_\d+$/)
+  const m4 = id.match(/^[A-Z]+(\d{4})_/), m2 = id.match(/(\d{1,2})_\d+$/)
   const lab = (y) => `${y}-${String(y + 1).slice(-2)}`
   const y = m4 ? +m4[1] : m2 ? 2000 + +m2[1] : null      // Next Gen's J2008 is the 2007-08 final, so both
   const hints = y ? [lab(y), lab(y - 1)] : []

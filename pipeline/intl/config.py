@@ -19,7 +19,7 @@ No league is named here; a league's own labels (its PIR's name) come from league
 """
 from collections import namedtuple
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CURRENT_YEAR = 2026
 QUAL_MIN_SHARE = 0.25          # share of team minutes to enter a pool (Next Gen: same, per tournament year)
 QUAL_MIN_GAMES = 5             # and this many games (Next Gen tournaments are 4-6 games: 3)
