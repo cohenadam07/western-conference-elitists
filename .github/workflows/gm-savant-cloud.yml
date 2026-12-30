@@ -103,6 +103,16 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc
+      - name: Contracts follow a trade, and every player's team is the same everywhere (B623, B625)
+        # After GM Savant's own push, whose working files it needs. It has its own light (teams-agree), so a team that differs
+        # does not turn GM Savant's red. Runs even when a check above failed; not when there is no state to read.
+        if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash pipeline/basketball/contracts/follow_trades.sh
       - name: Control Room check-in
         if: always()
         continue-on-error: true

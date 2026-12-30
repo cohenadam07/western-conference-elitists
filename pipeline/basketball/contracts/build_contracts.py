@@ -41,6 +41,7 @@ import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
 import max_deals  # noqa: E402
 import trades  # noqa: E402
+import follow_trades  # noqa: E402
 
 SEASON = '2026-27'
 RAW = os.path.join(HERE, 'out', 'current_raw.json')
@@ -421,6 +422,12 @@ def main():
             nf = parse_notes(t.get('notes', {}).get(p['br_id'] or p['name'], {}).get('notes', []))
             if p.get('br_id') and not any(e['kind'] == 'waived' for e in nf['events']):
                 br_teams_of[p['br_id']].add(nba_team(code, 'br'))
+    # B623: the ledger takes its trades from Basketball-Reference, so when that lags the B104 rule below had nothing to go on
+    # and the refresh stopped itself (Anthony Davis, Dec 29 2026). ESPN's transactions with ESPN's and Sleeper's rosters stand in.
+    listed = [(p['br_id'], p['name'], nba_team(code, 'br'), p['seasons'].get(SEASON, {}).get('amount')) for code, t in raw['br'].items()
+              for p in t.get('players', []) if p.get('br_id') and nba_team(code, 'br') in br_teams_of[p['br_id']]]
+    on_espn = lambda name: espn_teams_of[namematch.norm(name)] | espn_teams_of[namematch.norm(SUFFIX.sub('', name))]  # noqa: E731
+    waiting_trades = add_reported_trades(listed, on_espn)
     for code, t in raw['br'].items():
         notes = t.get('notes', {})
         rows = {p['br_id'] or p['name']: p for p in t.get('players', [])}
@@ -618,6 +625,10 @@ def main():
         for a in r.get('athletes', []):
             if a['espn_id'] in seen_espn:
                 continue
+            held = trades.same_contract(a['name'], team, a['contract'].get('salary'), waiting_trades)
+            if held:                                      # B623: one contract, still counted where Basketball-Reference has it
+                TRADE_MOVES.append(held)
+                continue
             espn_only.append(f"{a['name']} ({team})")
             # the NBA's own record of his signing first: the roster match took Drew Peterson (CHI, his first day there) for
             # Darryn Peterson, the only Peterson who had played this season (B452)
@@ -693,6 +704,21 @@ for _e in sorted(json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))), ke
 for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
     if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
         _MOVES[_e['asset'][7:]].append(_e)
+
+
+def add_reported_trades(listed, on_espn, read=follow_trades.reported):
+    """B623: adds to LAST_TRADE the trades ESPN and Sleeper agree on and the ledger lacks. listed: [(br_id, name, team, amount)],
+    Basketball-Reference's live rows. -> the rows ESPN has on another team and no trade explains yet. A source that cannot be
+    read adds nothing: the B104 gate still stops a double count."""
+    ask = [x for x in listed if on_espn(x[1]) and x[2] not in on_espn(x[1]) and not (LAST_TRADE.get(x[0], {}).get('from') == x[2] and LAST_TRADE[x[0]]['to'] in on_espn(x[1]))]
+    try:
+        found, waiting = read([x[:3] for x in ask], on_espn)
+    except Exception as e:  # noqa: BLE001
+        found, waiting = {}, [f'trades not checked: {e}']
+    LAST_TRADE.update(found)
+    for w in waiting:
+        print(f'trade waiting: {w}')
+    return [x for x in ask if x[0] not in found]
 
 
 def claim_after(br_id, waived_dates):

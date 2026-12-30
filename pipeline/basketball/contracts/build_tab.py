@@ -95,8 +95,23 @@ for k, v in sorted(TEAM_AT.items()):
     LATEST_NAME[k.split('|')[1]] = v['name']
 SAV = {p['id']: p for p in json.load(open(os.path.join(REPO, 'public', 'savant-current.json')))['data'][SEASON]['players']} \
     if os.path.exists(os.path.join(REPO, 'public', 'savant-current.json')) else {}
-AW = json.load(open(os.path.expanduser('~/Basketball-Savant/out/awards.json'))).get('players', {}) \
-    if os.path.exists(os.path.expanduser('~/Basketball-Savant/out/awards.json')) else {}
+
+
+def awards():
+    """The honours an extension's higher maximum rests on: the Mac's file, else the copy built into the NBA Savant page, so a
+    cloud run (follow_trades.py) says the same. Neither: stop, since the tab would quietly drop players' higher maximums."""
+    f = os.path.expanduser('~/Basketball-Savant/out/awards.json')
+    if os.path.exists(f):
+        return json.load(open(f)).get('players', {})
+    page = open(os.path.join(REPO, 'public', 'basketball-savant.html'), encoding='utf8').read()
+    m = re.search(r'\bconst AWARDS = (?=\{)', page)
+    got = json.JSONDecoder().raw_decode(page, m.end())[0].get('players') if m else None
+    if not got:
+        raise SystemExit('no awards: neither ~/Basketball-Savant/out/awards.json nor the NBA Savant page has them')
+    return got
+
+
+AW = awards()
 LEDGER = defaultdict(list)
 for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
     if e['asset'].startswith('player:'):

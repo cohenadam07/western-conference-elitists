@@ -59,13 +59,14 @@ def refresh_sources(today, offline):
     if pagefacts.ONLY:
         # the cloud: Basketball-Reference and NBA.com pages come only as parsed facts from the Mac lane; ESPN directly
         if not offline:
-            c, b = get(espn_tx.url(y), delay=4, max_age_h=age)
-            notes.append(f'{espn_tx.url(y).split("/")[2]} {c}')
+            for cy in espn_tx.years(today):         # B624: calendar years; url(season's end) was next year's page all fall
+                c, b = get(espn_tx.url(cy), delay=4, max_age_h=age)
+                notes.append(f'{espn_tx.url(cy).split("/")[2]} {c}')
             scoreboard(today)
         subprocess.run([sys.executable, os.path.join(HERE, 'espn_tx.py')], check=True, cwd=HERE, capture_output=True)
         return notes
     if not offline:
-        for url in (br_tx.url(y), espn_tx.url(y), NBA_FEED):
+        for url in (br_tx.url(y), *map(espn_tx.url, espn_tx.years(today)), NBA_FEED):
             c, b = get(url, delay=4, max_age_h=age)
             notes.append(f'{url.split("/")[2]} {c}')
         if '06-20' <= today[5:] <= '06-30':
@@ -288,7 +289,7 @@ def fingerprints(date):
     y = season_end(date)
     cache = sorted((f, os.path.getsize(os.path.join(CACHE, f))) for f in os.listdir(CACHE) if not f.endswith('.url') and os.path.isfile(os.path.join(CACHE, f))) \
         if os.path.isdir(CACHE) else []
-    tx = [code_hash(), date, os.environ.get('GM_ASOF')] + [sha(path_of(u)) for u in (br_tx.url(y), espn_tx.url(y), NBA_FEED, draft_url(y))] + \
+    tx = [code_hash(), date, os.environ.get('GM_ASOF')] + [sha(path_of(u)) for u in (br_tx.url(y), *map(espn_tx.url, espn_tx.years(date)), NBA_FEED, draft_url(y))] + \
          [sha(os.path.join(OUT, f)) for f in ('br_tx.json', 'espn_tx.json', 'ledger_hold.json', 'fo_pending.json', 'fo_events.json')] + [cache]
     import pagefacts
     facts = sorted((f, sha(os.path.join(pagefacts.DIR, f))) for f in os.listdir(pagefacts.DIR)) if os.path.isdir(pagefacts.DIR) else []
