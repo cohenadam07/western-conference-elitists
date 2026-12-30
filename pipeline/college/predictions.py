@@ -5,6 +5,8 @@ prediction locked before tip, and a scoreboard that counts only the locked ones.
     python3 predictions.py refresh [--sched FILE]     the coming games, the ledger, the page's file (cloud_run.sh)
     python3 predictions.py replay                     the season so far, replayed (forecast.py; under a minute)
     python3 predictions.py past S [S ...]             finished seasons, replayed, for the accuracy charts (once a year)
+    python3 predictions.py rivals                     other sites' predictions beside ours (cloud_run.sh, after refresh)
+    python3 predictions.py published                  our score under the rules of EvanMiya's test (PUBLISHED; about a minute)
 
 Files in public/cbb/predictions/:
   locked-<season>.json.gz  the ledger: one row a game. A row is rewritten by each refresh until LOCK_MINUTES before
@@ -14,6 +16,8 @@ Files in public/cbb/predictions/:
   now.json.gz              what the page opens with: the next three days, the locked scoreboard, and the replay's
   games-locked-<season>.json.gz, games-replay-<season>.json.gz     every graded game, one array a column: the accuracy charts
   accuracy.json.gz         the list of those files, with each one's totals
+  rivals.json.gz           the season's typical miss beside ESPN's and the closing line's on the same games, and what EvanMiya's
+                           blog found for his, KenPom's and Torvik's. One number a season: no site's game-by-game picks
 
 Checks (check): any failure raises and nothing is written, so the page keeps its last good file and cloud_run.sh turns
 the Control Room red. Rules for the count (graded): a game whose tip was moved ahead of its lock, or whose teams or
@@ -301,6 +305,72 @@ def past(seasons):
     save_games({f"games-replay-{s}": columns(replayed(s), s, "replay", names(s), threes(F.logs(s))) for s in seasons})
 
 
+# ---------- other sites' predictions ----------
+# "CBB Supercomputers Square Off", Evan Miyakawa, Oct 6, 2026, from the text and pictures Adam sent. Nothing is read from
+# his site, KenPom's or Torvik's: the first two's terms bar it, and T-Rank is asked for birthdates only. EvanMiya's miss
+# is his footnote's three seasons put together (11.343, 11.382 and 11.526 over 5,698, 5,727 and 5,732 games). KenPom's
+# and Torvik's are read off his charts, where two different charts agree to within .01. us and us_n are ours by his
+# rules, scores rounded to whole numbers (`published`).
+PUBLISHED = dict(by="Evan Miyakawa", title="CBB Supercomputers Square Off", url="https://blog.evanmiya.com/p/which-cbb-supercomputer-should-you", on="2026-10-06",
+                 first="2023-24", last="2025-26", n=17157, us=11.26, us_n=17242,
+                 rows=[dict(k="evanmiya", miss=11.42), dict(k="kenpom", miss=11.43, read=1), dict(k="torvik", miss=11.51, read=1)])
+RIVAL_COVER = .9          # the share of our graded games a comparison needs before it stands for the season
+
+
+def published(seasons=("2023-24", "2024-25", "2025-26")):
+    """Our replay by the blog's rules: each team's predicted score rounded to a whole number, then the margin."""
+    e = []
+    for s in seasons:
+        x, _ = F.judged(F.replays(s), s)
+        e.append(np.floor((x.tot + x.pred) / 2 + .5) - np.floor((x.tot - x.pred) / 2 + .5) - x.actual)
+    e = pd.concat(e)
+    print(f"ours by the blog's rules: {ms(e)} over {len(e):,} games; PUBLISHED says {PUBLISHED['us']} over {PUBLISHED['us_n']:,}")
+    if (ms(e), len(e)) != (PUBLISHED["us"], PUBLISHED["us_n"]):
+        raise SystemExit("predictions: PUBLISHED is out of date")
+
+
+def beside(d, gids, espn, tips):
+    """One games file beside ESPN and the closing line, on the games all three have. ESPN's number must have stopped
+    changing by the tip. gids: {(day, home, away): gid}. tips: {gid: tip}."""
+    late, rows = 0, []
+    for i, m in enumerate(d["m"]):
+        g = gids.get((d["days"][d["d"][i]], d["teams"][d["h"][i]][0], d["teams"][d["a"][i]][0]))
+        q = espn.get(g) or {}
+        if q.get("home_mov") is None or not q.get("at") or g not in tips or d["l"][i] is None:
+            continue
+        if when(q["at"]) > when(tips[g]):
+            late += 1
+            continue
+        rows.append((d["days"][d["d"][i]], m / 10, float(q["home_mov"]), d["l"][i] / 10, d["hp"][i] - d["ap"][i]))
+    out = dict(f=f"games-{d['kind']}-{d['season']}", season=d["season"], kind=d["kind"], n=len(rows), of=len(d["m"]), late=late)
+    if len(d["m"]) >= FEW and len(rows) < RIVAL_COVER * len(d["m"]):
+        raise SystemExit(f"predictions: ESPN and the line cover {len(rows)} of {len(d['m'])} {d['kind']} games of {d['season']}")
+    if not rows:
+        return out
+    x = pd.DataFrame(rows, columns=["d", "us", "espn", "line", "act"])
+    out.update(first=x.d.min(), last=x.d.max(), **{k: ms(x[k] - x.act) for k in ("us", "espn", "line")})
+    for j, k in ((1, "us"), (2, "espn"), (3, "line")):         # again, without pandas
+        t = (sum((r[j] - r[4]) ** 2 for r in rows) / len(rows)) ** .5
+        if abs(t - out[k]) > .0051:
+            raise SystemExit(f"predictions: two ways of scoring {k} give {t:.3f} and {out[k]}")
+    if len(rows) >= FEW and not x.espn.corr(x.line) > .8:      # home and away the wrong way round, or another game's number
+        raise SystemExit(f"predictions: ESPN's margins do not follow the line ({x.espn.corr(x.line):.2f})")
+    return out
+
+
+def rivals(season, espn=None, tips=None):
+    if espn is None:
+        import bpi_pull as B
+        import espn_cbb as E
+        espn = json.load(open(B.kept(season)))
+        tips = {e["id"]: e["start"] for e in E.finals(json.load(open(os.path.join(E.ROOT, season, "days.json")))) if e.get("start")}
+    gm = F.games(season)
+    gids = {(g.date, g.home, g.away): g.gid for g in gm.itertuples()}
+    live = [beside(load(t["f"] + ".json.gz"), gids, espn, tips) for t in load("accuracy.json.gz")["files"] if t["season"] == season]
+    save("rivals.json.gz", dict(live=[x for x in live if x["n"]], published=PUBLISHED))
+    print("rivals:", "; ".join(f"{x['kind']} {x['n']} of {x['of']} games, ours {x.get('us')}, ESPN {x.get('espn')}, line {x.get('line')}, {x['late']} changed after tip" for x in live))
+
+
 # ---------- the gate ----------
 def check(old, new, up, sched, model, now):
     cut = now + dt.timedelta(minutes=LOCK_MINUTES)
@@ -328,20 +398,27 @@ def refresh(season, sched=None, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     today = now.astimezone(ET).date()
     sched = schedule(today) if sched is None else sched
+    # before the model: worker processes started once it has fitted its trees can wait for ever (forecast.many)
+    wrong = outdated(season)
+    if wrong:
+        print(f"predictions: {len(wrong)} replayed games were corrected since, the replay is made again: {wrong[:3]}")
+        replay(season)
+        if outdated(season):
+            raise SystemExit(f"predictions: the replay still differs from the season's games: {outdated(season)[:3]}")
     model = Model(season, today)
     old = load(f"locked-{season}.json.gz", {})
     ledger, up, other = lock(old, sched, model, now)
     done = graded(ledger, model.gm)
     check(old, ledger, up, sched, model, now)
-    replay = load(f"replay-{season}.json.gz")
+    before = load(f"replay-{season}.json.gz")
     if len(done):
         score, rec = stats(done), recent(done)
     else:
         score, rec = dict(n=0, no_line=0), []
     score.update(locked=len(ledger["games"]), void=len(ledger["void"]), missed=missed(ledger, model.gm))
-    used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
+    used = {t for g in up + rec + (before or {}).get("rec", []) for t in (g["h"], g["a"])}
     doc = dict(season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
-               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
+               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=before)
     games = {f"games-locked-{season}": columns(done, season, "locked", lambda t: (model.T[t]["name"], model.T[t]["abbr"]), threes(model.S.lg))} if len(done) else {}
     index = list_files(games)
     mine = [t for t in index["files"] if t["season"] == season and t["kind"] == "locked"]
@@ -355,9 +432,26 @@ def refresh(season, sched=None, now=None):
     print(f"predictions: {len(up)} coming games, {other} against teams outside D1, {len(ledger['games'])} locked, {score['n']} graded, {score['missed']} missed, {score['void']} void")
 
 
+def outdated(season):
+    """The replay's games whose score, line or threes are no longer the season file's: a box score is sometimes corrected weeks later (B622)."""
+    d = load(f"games-replay-{season}.json.gz")
+    if not d:
+        return []
+    t3 = threes(F.logs(season))
+    now = {(g.date, g.h, g.a): [g.hp, g.ap, None if pd.isna(g.spread) else round(-10 * g.spread), *(t3.get((g.gid, g.h)) or (None, None)), *(t3.get((g.gid, g.a)) or (None, None))]
+           for g in F.games(season).rename(columns=dict(home="h", away="a")).itertuples()}
+    keys = [(d["days"][d["d"][i]], d["teams"][d["h"][i]][0], d["teams"][d["a"][i]][0]) for i in range(len(d["m"]))]
+    return [k for i, k in enumerate(keys) if now.get(k) != [d[c][i] for c in ("hp", "ap", "l", "h3", "h3a", "a3", "a3a")]]
+
+
 def replay(season):
-    """What the page shows until the ledger has games: the season so far, each day from earlier games only."""
-    x = replayed(season)
+    """The season before the ledger's first locked game, each day from earlier games only: a game is in the locked record or here, never both."""
+    old = os.path.join(F.REPLAYS, f"{season}.pkl")
+    if os.path.exists(old):                 # kept from before a correction
+        os.remove(old)
+    x, ledger = replayed(season), load(f"locked-{season}.json.gz", {})
+    if ledger.get("games"):
+        x = x[x.date < min(et_day(r[0]) for r in ledger["games"].values())]
     save_games({f"games-replay-{season}": columns(x, season, "replay", names(season), threes(F.logs(season)))})
     save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
@@ -370,5 +464,9 @@ if __name__ == "__main__":
         replay(S)
     elif sys.argv[1] == "past":
         past(sys.argv[2:])
+    elif sys.argv[1] == "rivals":
+        rivals(S)
+    elif sys.argv[1] == "published":
+        published()
     else:
         refresh(S, json.load(open(sys.argv[sys.argv.index("--sched") + 1])) if "--sched" in sys.argv else None)

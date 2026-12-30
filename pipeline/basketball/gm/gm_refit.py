@@ -10,7 +10,7 @@ version it names.
 
     python3 gm_refit.py [--season T]      # T = the season that just ended (default: this year after July 1)
     python3 gm_refit.py --upgrade         # when the code's model rules are newer than the fitted versions (proj.VERSION,
-                                          # instream.VERSION): refit every season's version by the new rules, each still on
+                                          # picks.VERSION, instream.VERSION): refit every season's version by the new rules, each still on
                                           # the seasons up to its own only; the old files are kept in out/models/<version>/.
                                           # Every refresh asks (gm_update.py); it does nothing when they agree. About 5 minutes.
 """
@@ -36,8 +36,9 @@ def proj_rmse():
 
 
 def upgrade():
-    import instream, proj
-    for kind, script, want in (('proj', 'proj.py', proj.VERSION), ('instream', 'instream.py', instream.VERSION)):
+    import instream, picks, proj
+    fitted = []
+    for kind, script, want in (('proj', 'proj.py', proj.VERSION), ('picks', 'picks.py', picks.VERSION), ('instream', 'instream.py', instream.VERSION)):
         have = {f: json.load(open(f))['version'] for f in sorted(glob.glob(os.path.join(MODELS, f'{kind}_[0-9]*.json')))}
         old = {f: v for f, v in have.items() if not v.startswith(want + '@')}
         if not old:
@@ -52,6 +53,14 @@ def upgrade():
         if still:
             raise SystemExit(f'{len(still)} {kind} versions were not refitted, e.g. {still[0]}')
         print(f'{len(old)} {kind} versions refitted by {want}, through {last}')
+        fitted.append((kind, want, last))
+    if {'proj', 'picks'} & {k for k, _, _ in fitted} and os.path.exists(LOG):          # the yearly refit is judged against the last fit by the same rules
+        last = max(x[2] for x in fitted)
+        run('proj.py', 'eval', env={'GM_LAST_COMPLETE': str(last)})
+        log = json.load(open(LOG))
+        log.append({'season': last, 'proj_rmse': proj_rmse(), 'picks_rmse': round(json.load(open(os.path.join(MODELS, f'picks_{last}.json')))['single_pick_rmse'], 3),
+                    'shipped': True, 'on': 'new rules: ' + ', '.join(w for _, w, _ in fitted)})
+        json.dump(log, open(LOG, 'w'), indent=1)
 
 
 def main():

@@ -92,7 +92,7 @@ function prow(r,d,p,l,m,sn){
     }
   }
   var unit=s.unit==='per'&&val!=='—'?'<small>'+esc(perLabel(m.per))+'</small>':'';
-  return '<div class="pr'+(r.state!=='ok'?' off':'')+'"><div class="pl">'+btn+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+barH+'<div class="pv">'+esc(val)+unit+'</div>'+explainer(r,d,p,l,m,sn,xid)+'</div>';
+  return '<div class="pr'+(r.state!=='ok'?' off':'')+'"><div class="pl">'+btn+'<wce-why k="intl.'+s.key+'"></wce-why>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+barH+'<div class="pv">'+esc(val)+unit+'</div>'+explainer(r,d,p,l,m,sn,xid)+'</div>';
 }
 
 /* ---------- FIBA court (centimetres from the basket's centre, y toward half court) ---------- */
@@ -208,7 +208,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     return '<div class="grp"><h3>'+esc(ctx?'CONTEXT':g.toUpperCase())+'<small>'+esc((ctx?'how much, not how good · ':'')+'from '+since)+'</small></h3>'+rs.map(function(r){return prow(r,d,p,l,m,sn);}).join('')+'</div>';
   }).join('');
   h+='<section class="sec">'+sh('Percentiles',l.name+' '+sn+' · through '+dmon(si.through||IDX.through))+'<div class="groups">'+groups+'</div>'+
-    '<div class="legend"><span><i class="gr"></i>Low to high percentile</span><span><i class="cx"></i>Context: volume, not quality</span><span><i class="tk"></i>Before the schedule adjustment</span><span><i class="ht"></i>Below the settle point</span><span><i class="dm"></i>Likely to settle</span><span>Select a stat’s name for what it is and how it is built.</span></div></section>';
+    '<div class="legend"><span><i class="gr"></i>Low to high percentile</span><span><i class="cx"></i>Context: volume, not quality</span><span><i class="tk"></i>Before the schedule adjustment</span><span><i class="ht"></i>Below the settle point</span><span><i class="dm"></i>Likely to settle<wce-why k="intl.settle"></wce-why></span><span>Select a stat’s name for what it is and how it is built.</span></div></section>';
   // shot chart
   var ch=null,grid=75;tfs.forEach(function(tf){if(tf.charts&&tf.charts[p.id]){grid=tf.grid_cm||grid;var cc=tf.charts[p.id];if(!ch)ch={z:{},bins:[]};Object.keys(cc.z).forEach(function(z){var a=ch.z[z]||[0,0];ch.z[z]=[a[0]+cc.z[z][0],a[1]+cc.z[z][1]];});ch.bins=ch.bins.concat(cc.bins);}});
   var famShots=d.families&&d.families.shots;

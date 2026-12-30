@@ -1,0 +1,129 @@
+{
+ "about": "Stats on the player cards that are not WCE calculations, so they get no \"why you should care\" icon: the league’s own numbers, another site’s, or a plain count, share or rate anyone could work out. On GM Savant, whose list is its definitions, this also holds the parts of a bigger number, the records and the page’s own terms. `npm run check:why` fails on a stat that is neither here nor in public/wce-why.js. If we worked it out with a model, an adjustment or a formula of our own, it belongs there.",
+ "nba": [
+  "onoff", "mpg", "minshare", "avail", "height", "length", "reach", "strength", "lateral", "vert", "ts", "efg", "pps", "tp3", "tp2",
+  "ft", "tp3a", "tp3r", "fta", "ftr", "p3pt", "ppaint", "pts", "usg", "selfcr", "uast", "uast3", "drv", "grav", "ast", "ast75",
+  "potast", "asttov", "tov", "tov75", "reb75", "oreb", "dreb", "stl", "blk", "stk75", "stlpct", "blkpct", "defl", "rim", "oppfg",
+  "per", "gmsc", "ws48", "bpm", "obpm", "dbpm", "vorp", "startp", "stint", "closep", "q4sh", "tmpts", "tmast", "tmreb", "tmblk",
+  "minsd", "gssd", "boom", "bust", "floor", "ceil", "svert", "sprint", "bench", "handl", "handw", "bfat", "mi48", "spdo", "spdd",
+  "rimfreq", "rimfg", "pntfreq", "pntfg", "midfreq", "midfg", "c3rate", "c3pct", "ab3pct", "sdist", "dunk75", "ast_rim", "blka",
+  "trfreq", "trefg", "pu_fga", "pu_3pa", "pu_efg", "pu_3p", "cs_3pa", "cs_3p", "cs_efg", "pushare", "ltc_freq", "ltc_efg", "wo3p",
+  "op3p", "tg3p", "nxfg", "nfgx", "n3px", "ndd", "ndp", "pmr", "pft", "pfb", "fbp75", "ptov75", "scp75", "tch75", "fct75", "top75",
+  "spt", "dpt", "ppt", "elb75", "post75", "pnt75", "postpts", "elbpts", "drvpts", "drvfg", "drvft", "drvpass", "drvast", "drvtov",
+  "pass75", "secast75", "ftast75", "astpts75", "astpass", "astconv", "ptsc75", "pga75", "gravall", "gravonp", "gravoni", "gravoffi",
+  "scrast75", "scrpts75", "bsh75", "bshppp", "bshrej", "bshrs", "bss75", "bssppp", "bssroll", "bsspop", "bssslip", "bssghost", "pfd75",
+  "sfd75", "and1_75", "and1r", "tovbp75", "tovlb75", "offf75", "livetov", "onoffo", "pb75", "crebp", "creb75", "rebch75", "rebconv",
+  "rebadj", "rebdef75", "rebdist", "box75", "boxtm", "stlint", "blkret", "dfgall", "dfg3", "dfg2", "dfg10", "dfg15", "rimc75",
+  "cont75", "cont3_75", "mtov", "msfl", "swr", "mhunt_faced", "bsdhppp", "bsdhov", "bsdhun", "bsdhsw", "bsdsppp", "bsdsdrop", "bsdssw",
+  "bsdsbl", "offd75", "chg75", "lbr75", "pf75", "sfc75", "ftrbl", "tech", "onoffd", "lev", "levo", "levd", "levob", "levsh", "levcr",
+  "levrb", "levto"
+ ],
+ "nfl": [
+  "g", "avail", "snaps", "snapshr", "pen", "offsideg", "rtpg", "stshr", "sttk", "epadb", "cpoe", "comp", "anya", "srdb", "cmppct",
+  "ypa", "rate", "qbr", "tdpct", "intpct", "twrate", "sackpct", "ttt", "pocket", "prsspct", "blitzpct", "rushfaceq", "oop",
+  "faultsack", "scrrate", "p2s", "hurrypct", "hitpct", "adot", "aysticks", "aggr", "deeprate", "parate", "rporate", "screen", "motion",
+  "nohuddle", "ucrate", "cayatt", "yacshr", "manrate", "firstread", "checkdown", "xcomp", "ontgt", "badthrow", "droppct", "catchable",
+  "throwaway", "iwrate", "intluck", "cmpb", "cmps", "cmpm", "cmpd", "ypab", "ypas", "ypam", "ypad", "airdist", "maxair", "ngscpoe",
+  "epapa", "epablz", "epauc", "epaman", "epazone", "epadbng", "fddb", "td3conv", "rztd", "ppd", "tddrv", "to3", "car", "rushy",
+  "desrun", "carshr", "i10shr", "i5shr", "epacar", "srcar", "ypc", "ryoe", "ropct", "rueff", "ypcdes", "desepa", "ypcscr", "epascr",
+  "ybc", "yacr", "brkrate", "stuff", "ex10", "ex20", "box8", "boxcar", "tlos", "ypclt", "ypcst", "outrate", "ypcin", "srin", "ypcout",
+  "srout", "fdcar", "rztdcar", "fumrate", "syconv", "snkconv", "tgt", "recg", "tgtshr", "ayshr", "wopr", "tprs", "ypsnap", "tpps",
+  "ypps", "frshr", "ydshr", "tdshr", "fdshr", "ezshr", "eztgt", "tgt1st", "tgtdes", "tgtchk", "tgtscr", "recy", "ypt", "yprec",
+  "epatgt", "srtgt", "catch", "racr", "rattgt", "yptman", "yptzone", "adotr", "deeptgt", "sep", "cush", "yptb", "ypts", "yptm", "yptd",
+  "catchs", "catchm", "catchd", "yacrec", "yacoe", "xyacoe", "ybcr", "brkrec", "created", "croe", "dropr", "ctchtgt", "ctchhand",
+  "contest", "contestw", "fdtgt", "ex20rec", "tdtgt", "rztgtr", "td3tgt", "td3cv", "dpig", "dpiyds", "krg", "kravg", "krepa", "prg",
+  "pravg", "prepa", "pblkg", "rblkg", "starts", "posver", "fsg", "holdg", "pen100", "penydg", "penstall", "prsallow", "prsallowc",
+  "sackallow", "hitallow", "epadbon", "srdbon", "rushfaced", "ypcon", "srrunon", "stuffon", "boxfaced", "gapsr", "gapypc", "gapstuff",
+  "prsoo", "epaoo", "sroo", "gwo", "linecont", "prss", "prsssnap", "prsspass", "prsshr", "hrry", "qbkd", "hits", "prod", "blitz",
+  "blitzrate", "sk", "sksnap", "skpass", "skshr", "tfl", "tflsnap", "bats", "ff", "skepa", "skyd", "sk3rd", "stripsk", "tkl",
+  "tklsnap", "solopct", "mtklpct", "rstop", "rstoprate", "rtkdepth", "havoc", "passshr", "depaoo", "drsoo", "ctgt", "ctgtsnap",
+  "ctgtcov", "cmpall", "yptall", "ycs", "ratall", "yacall", "ycovsnap", "airall", "tdall", "tkyac", "dpepaoo", "dadot", "int", "pd",
+  "ballrate", "covpen", "covpenyds", "fgpct", "fg50", "fglong", "fga", "patpct", "fgoeout", "fgwpa", "kotb", "kodist", "koflag",
+  "pgross", "pnet", "pin20", "ptb", "pretr", "pretyds", "pepa", "punts", "epatot", "fppg", "toucheg", "xfp", "fpoe", "tdoe", "wpa",
+  "apy", "capshr", "ht", "wt", "forty", "vert", "broad", "cone", "shuttle", "bench", "spdscore"
+ ],
+ "cbb": [
+  "onoff", "oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr", "pts", "ts", "efg", "fg2", "dunk70",
+  "pbm70", "trpts70", "uast70", "fg3", "ft", "rim_fg", "pnt_fg", "mid_fg", "c3_fg", "ab3_fg", "tr_fg", "late_efg", "ast", "ast_pct",
+  "ast_to", "astrim70", "ast3_70", "astpts70", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "rimp_fg", "rimp_rate",
+  "pf", "usg", "min_share", "pace", "rim_freq", "mid_freq", "tpar", "ftr", "rim_ast", "three_ast", "tr_freq", "late_share", "height",
+  "weight", "sdist"
+ ],
+ "cfb": [
+  "qb_success", "qb_sack_rate", "qb_ypa", "qb_cmp", "qb_expl", "qb_int_rate", "qb_usage", "rb_success", "rb_expl", "rb_stuff",
+  "rb_ypc", "rb_share", "wr_yptpa", "wr_ypr", "wr_expl", "wr_rec_share", "wr_tgt_share", "wr_catch", "te_yptpa", "te_ypr", "te_expl",
+  "te_rec_share", "te_tgt_share", "te_catch", "dl_sack", "dl_hur", "dl_tfl", "dl_stop", "dl_disrupt", "dl_tkl", "dl_ff", "lb_sack",
+  "lb_hur", "lb_tfl", "lb_stop", "lb_pd", "lb_int", "lb_disrupt", "lb_tkl", "lb_ff", "db_pd", "db_int", "db_disrupt", "db_tkl",
+  "db_ff", "k_fg_pct", "qb_garbage", "rush_garbage", "wr_garbage", "te_garbage", "qb_rating", "qb_anya", "qb_td_rate", "qb_fd_rate",
+  "qb_third", "qb_rz_td", "qb_short", "qb_d_pts", "qb_d_td", "qb_d_3out", "qb_rush_fd", "qb_fum", "qb_sneak", "qb_pen", "qb_adot",
+  "qb_deep_rate", "qb_behind", "qb_dir_l", "qb_dir_m", "qb_dir_r", "qb_b0_cmp", "qb_b0_ypa", "qb_b1_cmp", "qb_b1_ypa", "qb_b2_cmp",
+  "qb_b2_ypa", "qb_b3_cmp", "qb_b3_ypa", "qb_cair", "qb_yac_share", "qb_press_rate", "qb_p2s", "qb_shotgun", "qb_nohuddle", "rb_ly",
+  "rb_slv", "rb_ofy", "rb_opp_rate", "rb_hly_opp", "rb_fd", "rb_power", "rb_rz_share", "rb_gl_share", "rb_fum", "rb_tgt_g",
+  "rb_rec_yptpa", "rb_pen", "rb_dir_l", "rb_succ_l", "rb_dir_m", "rb_succ_m", "rb_dir_r", "rb_succ_r", "rb_adot", "rb_yac",
+  "wr_fd_tgt", "wr_rz_share", "wr_third_share", "wr_pen", "wr_adot", "wr_air_share", "wr_wopr", "wr_deep_share", "wr_ez_share",
+  "wr_yac", "wr_catch_short", "wr_catch_deep", "wr_dir_l", "wr_dir_m", "wr_dir_r", "te_fd_tgt", "te_rz_share", "te_third_share",
+  "te_pen", "te_adot", "te_air_share", "te_wopr", "te_deep_share", "te_ez_share", "te_yac", "te_catch_short", "te_catch_deep",
+  "te_dir_l", "te_dir_m", "te_dir_r", "dl_solo", "dl_asst", "dl_tfl_run", "dl_tfl_pass", "dl_frec", "dl_int_yds", "dl_pen", "dl_havoc",
+  "dl_sack_yds", "dl_sack3", "dl_strip", "dl_hur_g", "dl_hur_db", "dl_press_g", "dl_press_db", "dl_press_share", "dl_p2s",
+  "dl_tk_depth", "dl_rstop_rate", "dl_pbu_db", "dl_cov_air", "lb_solo", "lb_asst", "lb_tfl_run", "lb_tfl_pass", "lb_frec",
+  "lb_int_yds", "lb_pen", "lb_havoc", "lb_sack_yds", "lb_sack3", "lb_strip", "lb_hur_g", "lb_hur_db", "lb_press_g", "lb_press_db",
+  "lb_press_share", "lb_p2s", "lb_tk_depth", "lb_rstop_rate", "lb_pbu_db", "lb_cov_air", "db_solo", "db_asst", "db_tfl_run",
+  "db_tfl_pass", "db_frec", "db_int_yds", "db_pen", "db_havoc", "db_tk_depth", "db_rstop_rate", "db_pbu_db", "db_cov_air",
+  "k_long_rate", "k_ko_tb", "p_in20", "p_tb", "p_ret_allowed", "ret_kyds", "ret_pyds", "ret_20", "ret_td", "ret_fc", "ret_muff",
+  "off_sr", "def_sr", "off_pass_sr", "def_pass_sr", "off_rush_sr", "def_rush_sr", "off_expl_rate", "def_expl_rate", "off_stuff",
+  "def_stuff", "off_ly", "def_ly", "off_sack", "def_sack", "off_havoc", "def_havoc", "off_third", "def_third", "off_ppo", "def_ppo",
+  "off_rz", "def_rz", "off_fp", "def_fp", "pen_rate", "pen_yds", "pace", "to_margin", "giveaways", "takeaways", "int_thrown",
+  "int_made", "fum_lost", "fum_rec", "sec_play", "early_pass", "off_d_pts", "def_d_pts", "off_d_td", "def_d_td", "off_3out",
+  "def_3out", "off_expl_pass", "def_expl_pass", "off_expl_rush", "def_expl_rush", "two_rate", "two_conv", "to_g", "to_late",
+  "off_press", "def_press", "off_hur", "off_adot", "def_adot", "def_yac", "def_deep", "shotgun", "nohuddle", "ol_succ_l", "ol_ly_l",
+  "ol_stuff_l", "ol_succ_m", "ol_ly_m", "ol_stuff_m", "ol_succ_r", "ol_ly_r", "ol_stuff_r"
+ ],
+ "intl": [
+  "onoff", "pts", "ts", "efg", "fg2", "fd", "uast", "fg3", "ft", "rim_fg", "smid_fg", "lmid_fg", "c3_fg", "ab3_fg", "ast", "ast_pct",
+  "ast_to", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "pf", "usg", "min_share", "pace", "rim_freq", "mid_freq",
+  "tpar", "ftr", "three_ast", "tr_freq", "sdist", "pir"
+ ],
+ "bcs": [
+  "winpct", "net", "ats", "close_pct", "po_rate", "after_loss", "hot_hand", "depth10", "top5share", "starters_min", "spell",
+  "first_sub", "all_bench", "fives_g", "q2_starters", "q4_starters", "late_swaps", "closes_near", "youth_share", "rookie_share",
+  "sit_q1", "stagger2", "to_g", "to_run", "run_answer", "unused", "ato", "ato_late", "ato_d", "ch_g", "ch_success", "ch_q4",
+  "foul_up3", "two41", "eoq", "chase", "adv_to", "clutch_net", "pace", "sec_poss", "early", "trans", "fg3r", "rim", "mid", "c3", "ftr",
+  "ast_pct", "tov_pct", "orb_pct", "ortg", "passes", "sec_touch", "drives", "pullup", "screen_ast", "hub", "off_box", "drtg", "o_fg3r",
+  "o_rim", "o_mid", "o_ftr", "o_tov", "stl100", "defl", "charges", "drb_pct", "o_trans", "pf100", "switch100", "o_efg", "gap_top10",
+  "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav"
+ ],
+ "cbcs": [
+  "winpct", "ats", "close_pct", "ncaa_rate", "after_loss", "depth10", "top7share", "starters_min", "spell", "first_sub", "all_bench",
+  "closes_near", "sit_h1", "stagger2", "fives_g", "h2_starters", "late_swaps", "fresh_share", "fresh_rise", "transfer_rise", "to_g",
+  "to_media", "to_run", "unused", "ato", "ato_late", "ato_d", "ch_g", "ch_success", "foul_up3", "two41", "eoh", "chase", "clutch_net",
+  "pace", "sec_poss", "early", "trans", "ppp_stl", "ppp_dreb", "ppp_made", "fg3r", "rim", "mid", "c3", "ftr", "ast_pct", "tov_pct",
+  "orb_pct", "crash_cost", "press", "o_fg3r", "o_rim", "o_mid", "o_ftr", "o_tov", "stl100", "drb_pct", "o_trans", "pf100", "o_efg",
+  "ret_min", "tr_min", "hs_min", "juco_min", "intl_min", "retention", "class_rank", "experience", "spend_pct", "gap_q1", "gap_road",
+  "gap_conf", "nc_sos", "gap_missing", "gap_trail", "gap_fav", "gap_march"
+ ],
+ "nflc": [
+  "winpct", "porate", "pw", "off_epa", "def_epa", "st_epa", "pass_rate", "proe", "early_pass", "go_rate", "sec_play", "shotgun",
+  "nohuddle", "plays_g", "pass_epa", "run_epa", "success", "explosive", "early_proe", "uc", "pistol", "empty", "motion", "pa", "rpo",
+  "screen", "oop", "adot", "deep", "sticks3", "ttt", "quick", "first_read", "designed", "press_allowed", "outside", "light_box",
+  "rz_run", "p11", "p12", "p21", "heavy", "third", "takeaway", "man", "two_high", "c0", "c1", "c2", "c3", "c4", "c6", "man3", "blitz",
+  "rushers", "rush5", "rush3", "pressure", "press4", "nickel", "dime", "base", "box", "light_vheavy", "man_v11", "man_vheavy",
+  "two_v11", "two_vheavy"
+ ],
+ "gm": [
+  "pct", "per_season", "season_rank", "produced", "left", "inherited", "player_line", "rates", "shared", "lottery", "games_missed",
+  "grade_gap", "second_round", "undrafted", "role", "development", "windows", "passed", "style", "portfolio", "lists", "built",
+  "picks", "cap", "penalty", "share", "low_conf", "repeat", "web", "tree", "graded_by", "board", "field", "holding", "deviation",
+  "fit", "lambda", "titles_produced", "titles_left", "titles_won", "left_fa", "cap_management", "tax_line",
+  "move_tax", "value_per_dollar", "habits", "after_pay", "context"
+ ],
+ "draft": [
+  "age", "ts", "efg", "usg", "ortg", "ftr", "ft", "tp3", "tp3r", "twop", "rimfg", "midfg", "ast", "tov", "ator", "oreb", "stl", "blk",
+  "dreb", "bpm", "obpm", "dbpm", "wing", "reach", "height", "weight"
+ ],
+ "ufc": [
+  "n", "min", "avgtime", "act", "winpct", "slpm", "sapm", "diff", "pace", "sacc", "sdef", "kd15", "kd100", "kdabs15", "headshr",
+  "bodyshr", "legshr", "distshr", "clinchshr", "groundshr", "td15", "tdacc", "tddef", "ctrl15", "ctrldiff", "ctrlabs15", "sub15",
+  "rev15", "finrate", "kowin", "subwin", "r1fin", "finloss", "koloss100", "decrate", "r1out", "r2out", "r3out", "fade", "r3abs",
+  "beltdays", "defenses"
+ ]
+}

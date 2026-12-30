@@ -41,7 +41,7 @@ function vTeams(){
     var F=[['efg','eFG%'],['tov','TOV%'],['orb','ORB%'],['ftr','FT rate'],['oefg','Opp eFG%'],['otov','Opp TOV%'],['drb','DRB%'],['oftr','Opp FT rate']];
     var ZS={rim:'Rim',smid:'Short mid',lmid:'Long 2',c3:'Corner 3',ab3:'Above-break 3'};
     var D=zoneKeys({stats:REG.stats.map(function(s){return s.key;})}).map(function(z){var s=BYK[z+'_fg'];return [z,s?s.label:z];});
-    var h='<div class="wrap"><h1 class="vtitle">Teams</h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
+    var h='<div class="wrap"><h1 class="vtitle">Teams<wce-why k="intl.team"></wce-why></h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+'</div>';
     h+='<section class="sec">'+sh('All teams',sn+' · adjusted ratings, four factors, shot diet')+'<div class="tw"><table class="tbl"><thead><tr><th class="r">#</th>'+
       '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1,'From the final scores; a third number is draws (a EuroCup two-leg tie can end a leg level)')+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
@@ -61,7 +61,7 @@ function vTeam(){
     var rank=function(k,lower){var s=t.teams.slice().sort(function(a,b){return lower?a[k]-b[k]:b[k]-a[k];});return s.indexOf(x)+1;};
     var by={};d.players.forEach(function(p){by[p.id]=p;});
     var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+wl(x)+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
-    h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
+    h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+(k[0]==='Adjusted net'?'<wce-why k="intl.team"></wce-why>':'')+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
     // roster strip
     var pir=d.stats.indexOf('pir');
     h+='<section class="sec">'+sh('Roster',sn+' · by minutes')+'<div class="strip">'+(x.roster||[]).map(function(r){var p=by[r[0]]||{id:r[0],name:(PBY[r[0]]||{}).name||r[0],team:code};
@@ -87,13 +87,17 @@ function vTeam(){
     $('#view').innerHTML=h;
   });
 }
-/* Lineups (pipeline/intl/lineups.py, schema 1): ids are the league's person codes without the
-   site prefix; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
+/* Lineups (pipeline/intl/lineups.py, schema 1): the published file carries WCE ids (build.py _wce_ids), an older one
+   the league's bare person codes, so both are looked up; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
    free throws at the league rate), est = shrunk toward the team by NBA Savant's k for that size. */
+function lineupMan(e,by,team){
+  if(by[e])return by[e];
+  var id=Object.keys(by).filter(function(k){return k.replace(/^[a-z]+/,'')===e;})[0];
+  return id?by[id]:{id:null,name:(PBY[e]||{}).name||e,team:team};
+}
 function lineupsBlock(lu,by,lk,sn){
   if(!lu||lu.schema==null||!lu.lineups)return '<p class="empty">The lineup file for '+esc(sn)+' is not in the expected shape yet.</p>';
-  var suf={};Object.keys(by).forEach(function(id){suf[id.replace(/^[a-z]+/,'')]=by[id];});
-  var P=function(e){return suf[e]||{id:null,name:e,team:lu.team};};
+  var men0={},P=function(e){return men0[e]||(men0[e]=lineupMan(e,by,lu.team));};
   var nm=function(e){var p=P(e);return p.id?'<a href="'+esc(href({p:p.id,team:null,league:lk,season:sn}))+'">'+esc(p.name)+'</a>':esc(p.name);};
   var short=function(e){var n=P(e).name||e,w=String(n).split(' ');return w.length>1?w.slice(1).join(' '):n;};
   var C={};(lu.cols||[]).forEach(function(k,i){C[k]=i;});
@@ -101,7 +105,7 @@ function lineupsBlock(lu,by,lk,sn){
   var h='<p class="note" style="margin-top:0">'+esc(lu.games+' games rebuilt. Net is points per 100 possessions; luck-adjusted sets opponents’ threes and free throws to the league rate ('+(lu.lg.fg3*100).toFixed(1)+'% and '+(lu.lg.ft*100).toFixed(1)+'%); the estimate shrinks small samples toward the team (k = '+(lu.k[sz]||'—')+' possessions for '+sz+'-man units).')+'</p>';
   h+='<div class="ctls" style="margin-top:14px">'+ctlWrap('Unit size',seg('lsz',sizes.map(function(n){return [n,n+'-man'];}),sz,'Unit size'))+'</div>';
   h+=rows.length?'<div class="tw"><table class="tbl"><thead><tr><th class="pin">Players</th><th class="r">Poss</th><th class="r">Min</th><th class="r">ORtg</th><th class="r">DRtg</th><th class="r">Net</th><th class="r">Luck-adj</th><th class="r">Estimate</th></tr></thead><tbody>'+rows.map(function(r){
-    return '<tr><td class="pin">'+r[C.ids].map(nm).join(', ')+'</td><td class="r">'+r[C.poss]+'</td><td class="r">'+fx(r[C.min],0)+'</td><td class="r">'+fx(r[C.ortg],1)+'</td><td class="r">'+fx(r[C.drtg],1)+'</td><td class="r">'+sgn(r[C.net],1)+'</td><td class="r">'+sgn(r[C.adj],1)+'</td><td class="r">'+sgn(r[C.est],1)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No '+esc(sz)+'-man unit reached the possession floor.</p>';
+    return '<tr><td class="pin lu">'+r[C.ids].map(nm).join(', ')+'</td><td class="r">'+r[C.poss]+'</td><td class="r">'+fx(r[C.min],0)+'</td><td class="r">'+fx(r[C.ortg],1)+'</td><td class="r">'+fx(r[C.drtg],1)+'</td><td class="r">'+sgn(r[C.net],1)+'</td><td class="r">'+sgn(r[C.adj],1)+'</td><td class="r">'+sgn(r[C.est],1)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No '+esc(sz)+'-man unit reached the possession floor.</p>';
   // on/off
   if(lu.onoff&&lu.onoff.length)h+='<h3 class="subh">On and off the floor</h3><p class="note" style="margin-top:0">On/off does not settle inside a season: a player’s last ten games predict his earlier games’ on/off at a correlation near 0.05. Read it as what happened, not as how good he is; RAPM accounts for who else was on the floor.</p><div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th class="r">On poss</th><th class="r">Net on</th><th class="r">Off poss</th><th class="r">Net off</th><th class="r">On/off</th><th class="r">Luck-adj on/off</th></tr></thead><tbody>'+lu.onoff.map(function(r){var raw=ok(r[2])&&ok(r[5])?r[2]-r[5]:null;return '<tr><td class="pin">'+nm(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r">'+sgn(r[2],1)+'</td><td class="r">'+r[4]+'</td><td class="r">'+sgn(r[5],1)+'</td><td class="r">'+sgn(raw,1)+'</td><td class="r">'+sgn(r[7],1)+'</td></tr>';}).join('')+'</tbody></table></div>';
   // pair matrix: shrunk net together, colour on the value and the value printed; a ranked list on phones

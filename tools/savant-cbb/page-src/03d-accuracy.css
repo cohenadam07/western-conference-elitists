@@ -19,6 +19,21 @@
 .acbars .line u{background:var(--cmp)}
 .acbars .us span{font-weight:600}
 .acbars b{font-size:17px;font-variant-numeric:tabular-nums}
+/* us and the others: a dot a site, left is closer; the thin line runs down from our dot */
+.acv{margin-top:10px;max-width:860px}
+.acvr{display:grid;grid-template-columns:118px minmax(0,1fr) 50px;gap:0 12px;align-items:center;width:100%;min-height:46px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;line-height:1.2;text-align:left}
+button.acvr{cursor:pointer}
+button.acvr span{text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:4px}
+.acvr i{position:relative;align-self:stretch;background:linear-gradient(var(--grid),var(--grid)) 0 50%/100% 2px no-repeat}
+.acvr i::before{content:"";position:absolute;left:var(--us);top:0;bottom:0;border-left:2px dashed var(--hue);opacity:.45}
+.acvr u{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 2px var(--surface)}
+.acvr.us u{width:22px;height:22px;margin:-11px 0 0 -10px;background:var(--hue)}
+.acvr.line u{background:var(--cmp)}
+.acvr.us span,.acvr.us b{font-weight:600}
+.acvr b{font-size:17px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.acvd{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--muted)}
+.acvd a{color:var(--sel)}
+@media (min-width:761px){.acvr{grid-template-columns:170px minmax(0,1fr) 60px}}
 #acteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
 #acsrc{height:44px;font-size:16px}
 .acbt{display:flex;flex-wrap:wrap;gap:8px}

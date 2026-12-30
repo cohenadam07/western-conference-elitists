@@ -31,7 +31,7 @@
 // signals" panel. It reports what the page measures and adds no opinion about anyone's
 // draft prospects. The signals panel is six percentiles the profile already returns (age,
 // steal %, length, BPM, standing reach, block %), each under a claim of WCE's about what
-// predicts NBA success ("age is the single biggest predictor"). The numbers are here; the
+// predicts NBA success (tested in research/why-care/draft-signals.json). The numbers are here; the
 // claims are an editorial reading and stay on the page.
 //
 // ONE DELIBERATE DIFFERENCE FROM THE PAGE: heights. The page rounds the inches after taking

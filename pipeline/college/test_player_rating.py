@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -147,7 +148,7 @@ class Production(unittest.TestCase):
     def test_a_lineup_season_without_lineups_stops_the_build(self):
         d = copy.deepcopy(self.doc)
         os.rename(os.path.join(self.home, "ratings", "2009-10.json"), os.path.join(self.home, "ratings", "2025-26.json"))
-        with self.assertRaises(SystemExit):
+        with mock.patch("rapm.load_stints", return_value=[]), self.assertRaises(SystemExit):   # a Mac's own home has them
             R.apply_doc(d, "2025-26")
         self.assertNotIn("prtg", d["values"])
 

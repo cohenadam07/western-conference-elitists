@@ -346,7 +346,7 @@ test('the handshake and tool list are what a directory reviewer expects', async 
     'cbb_search_coaches', 'cbb_search_players', 'cbb_shot_chart', 'cbb_team_profile', 'cbb_team_rankings',
     'cfb_all_savant_team', 'cfb_game', 'cfb_get_player_profile', 'cfb_leaderboard', 'cfb_nfl_comps', 'cfb_player_career', 'cfb_player_splits', 'cfb_playoff_field', 'cfb_search_players', 'cfb_team_profile', 'cfb_team_rankings',
     'intl_country', 'intl_game', 'intl_get_player_profile', 'intl_leaderboard', 'intl_leagues', 'intl_lineups', 'intl_player_career', 'intl_player_splits', 'intl_search_players', 'intl_team_profile', 'intl_team_rankings',
-    'nba_all_savant_team', 'nba_coaching_leaders', 'nba_coaching_tree',
+    'nba_all_savant_team', 'nba_coaching_leaders', 'nba_coaching_tree', 'nba_contract_value',
     'nba_draft_get_prospect_profile', 'nba_draft_search_prospects', 'nba_fantasy_league',
     'nba_fantasy_lock_in', 'nba_fantasy_player', 'nba_fantasy_rankings', 'nba_fantasy_streamers', 'nba_fantasy_trade',
     'nba_get_coach_profile', 'nba_get_gm_profile', 'nba_get_player_profile', 'nba_gm_asset_tree', 'nba_gm_decisions', 'nba_gm_leaders', 'nba_injury_report', 'nba_leaderboard', 'nba_lineups', 'nba_player_career', 'nba_player_splits',
@@ -1202,7 +1202,7 @@ test('files are fetched once and reused; when the data is down the answer is hon
   await savant.playerProfile({ player: '203999' })
   await savant.playerProfile({ player: '203999', group: 'offense' })
   await savant.searchPlayers({ query: 'jokic' })
-  assert.equal(hits - before, 5, 'meta, players, one season, its additions and his contract file (the Contract tab): five fetches for three calls')
+  assert.equal(hits - before, 6, 'meta, players, one season, its additions, his contract file (the Contract tab) and what the season\'s contracts are worth: six fetches for three calls')
 
   const origin = process.env.SAVANT_API_ORIGIN
   try {

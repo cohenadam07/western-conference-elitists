@@ -581,8 +581,18 @@ test('minutes shown are the box minutes: his game logs add up to them (B302, B30
       for (const [id, rows] of Object.entries(T.logs)) { gp[id] = (gp[id] || 0) + rows.length; min[id] = (min[id] || 0) + rows.reduce((a, r) => a + (r[m] || 0), 0); timed[id] = (timed[id] || 0) + rows.filter((r) => r[m] != null).length }
     }
     for (const t of read(`${L.key}/${s.season}/teams`).teams) {
-      const ros = Object.fromEntries(t.roster)
-      for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+      if (t.roster[0] && t.roster[0].length > 2) {
+        // B526: his minutes and games for this club, from its own game logs; a man who moved is on both rosters
+        const T = read(`${L.key}/${s.season}/team/${t.team}`), m = T.log_cols.indexOf('min'), here = new Set(doc.players.map((p) => p.id))
+        assert.equal(t.roster.length, Object.keys(T.logs).filter((id) => here.has(id)).length, `${L.key} ${s.season} ${t.team}: every man with a game is on the roster`)
+        for (const [id, min, games] of t.roster) {
+          const rows = T.logs[id] || [], sum = rows.reduce((a, r) => a + (r[m] || 0), 0)
+          if (games !== new Set(rows.map((r) => r[0])).size || Math.abs((min || 0) - sum) > 0.05 * rows.length + 0.06) off.push(`${L.key} ${s.season} ${t.team} ${id}: roster ${min} min, ${games} games; logs ${sum.toFixed(1)}, ${rows.length}`)
+        }
+      } else {
+        const ros = Object.fromEntries(t.roster)
+        for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+      }
     }
     for (const p of doc.players) {
       n++
@@ -655,6 +665,33 @@ test('transition share is tracked only where the clock has seconds, and is a sha
     if (doc.tracked.tr_freq ? !v.length || v.reduce((a, b) => a + b, 0) / v.length > 25 : v.length) off.push(`${L.key} ${s.season}: ${v.length} men, average ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`)
   }
   assert.deepEqual(off, [])
+})
+
+// Dec 29 2026: the team pages printed codes ("el006540, el011194, ...") for names in every lineup, pair and on/off row:
+// the files had moved to WCE ids and the page still stripped the prefix. The page's own lookup runs here on every file.
+test('the page names every man in a team\'s lineups, on/off and pairs', () => {
+  const html = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8')
+  const src = html.match(/function lineupMan\(e,by,team\)\{[\s\S]*?\n\}/)
+  assert.ok(src, 'lineupMan is gone from the page')
+  // five names on one line are wider than a phone, and the pinned column then sits on top of the numbers
+  assert.match(html, /\.tbl td\.lu\{white-space:normal/)
+  assert.match(html, /<td class="pin lu">'\+r\[C\.ids\]/)
+  const lineupMan = new Function('PBY', `${src[0]}; return lineupMan`)({})
+  const read = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/intl', `${rel}.json.gz`))))
+  const codes = []
+  let men = 0
+  for (const L of read('index').leagues) for (const s of L.seasons.slice(0, 2)) {
+    const by = Object.fromEntries(read(`${L.key}/${s.season}/players`).players.map((p) => [p.id, p]))
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) {
+      const lu = read(`${L.key}/${s.season}/team/${t.team}`).lineups
+      if (!lu) continue
+      const c = (lu.cols || []).indexOf('ids')
+      const ids = new Set([...Object.values(lu.lineups).flat().flatMap((r) => r[c]), ...(lu.onoff || []).map((r) => r[0]), ...(lu.men || [])])
+      for (const e of ids) { men++; if (!lineupMan(e, by, t.team).id) codes.push(`${L.key} ${s.season} ${t.team} ${e}`) }
+    }
+  }
+  assert.ok(men > 500, `${men} men looked up`)
+  assert.deepEqual(codes, [])
 })
 
 test("the pipeline's own rules, on made-up games", () => {

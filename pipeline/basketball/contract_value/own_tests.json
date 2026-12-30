@@ -1,0 +1,281 @@
+{
+ "note": "Built by own_title.py test; do not edit by hand. log_score: lower is better; 3.4 is every team at 1 in 30.",
+ "after_28_games": {
+  "seasons": 20,
+  "from": "2006-07",
+  "to": "2025-26",
+  "off": {
+   "0.0": {
+    "log_score": 1.493,
+    "favorites_won": 10,
+    "favorites_expected": 9.5,
+    "wins_miss": 5.24,
+    "wins_in_80_range": 0.638,
+    "conferences": {
+     "n": 40,
+     "log_score": 1.518,
+     "favorites_won": 24,
+     "favorites_expected": 20.2
+    }
+   },
+   "1.5": {
+    "log_score": 1.543,
+    "favorites_won": 10,
+    "favorites_expected": 8.5,
+    "wins_miss": 5.23,
+    "wins_in_80_range": 0.733,
+    "conferences": {
+     "n": 40,
+     "log_score": 1.492,
+     "favorites_won": 24,
+     "favorites_expected": 18.6
+    }
+   },
+   "2.5": {
+    "log_score": 1.621,
+    "favorites_won": 10,
+    "favorites_expected": 7.3,
+    "wins_miss": 5.22,
+    "wins_in_80_range": 0.835,
+    "conferences": {
+     "n": 40,
+     "log_score": 1.498,
+     "favorites_won": 24,
+     "favorites_expected": 16.5
+    }
+   },
+   "3.5": {
+    "log_score": 1.732,
+    "favorites_won": 10,
+    "favorites_expected": 6.1,
+    "wins_miss": 5.22,
+    "wins_in_80_range": 0.917,
+    "conferences": {
+     "n": 40,
+     "log_score": 1.538,
+     "favorites_won": 24,
+     "favorites_expected": 14.4
+    }
+   },
+   "plain": {
+    "log_score": 1.628,
+    "favorites_won": 9,
+    "favorites_expected": 7.3,
+    "wins_miss": 5.27,
+    "wins_in_80_range": 0.827,
+    "conferences": {
+     "n": 40,
+     "log_score": 1.588,
+     "favorites_won": 22,
+     "favorites_expected": 16.6
+    }
+   }
+  },
+  "teams": {
+   "n": 600,
+   "off": 2.51
+  },
+  "series": {
+   "n": 300,
+   "log_loss": {
+    "0.0": 0.5541,
+    "1.5": 0.5514,
+    "2.5": 0.5503,
+    "3.5": 0.5527,
+    "plain": 0.5621
+   },
+   "favorites_said": 0.716,
+   "favorites_won": 0.717
+  }
+ },
+ "after_55_games": {
+  "seasons": 19,
+  "from": "2006-07",
+  "to": "2025-26",
+  "off": {
+   "0.0": {
+    "log_score": 1.602,
+    "favorites_won": 6,
+    "favorites_expected": 8.5,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.754,
+    "conferences": {
+     "n": 38,
+     "log_score": 1.364,
+     "favorites_won": 20,
+     "favorites_expected": 19.6
+    }
+   },
+   "1.5": {
+    "log_score": 1.628,
+    "favorites_won": 6,
+    "favorites_expected": 7.6,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.804,
+    "conferences": {
+     "n": 38,
+     "log_score": 1.362,
+     "favorites_won": 21,
+     "favorites_expected": 18.2
+    }
+   },
+   "2.5": {
+    "log_score": 1.685,
+    "favorites_won": 6,
+    "favorites_expected": 6.6,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.863,
+    "conferences": {
+     "n": 38,
+     "log_score": 1.384,
+     "favorites_won": 21,
+     "favorites_expected": 16.2
+    }
+   },
+   "3.5": {
+    "log_score": 1.774,
+    "favorites_won": 6,
+    "favorites_expected": 5.6,
+    "wins_miss": 2.96,
+    "wins_in_80_range": 0.923,
+    "conferences": {
+     "n": 38,
+     "log_score": 1.431,
+     "favorites_won": 21,
+     "favorites_expected": 14.3
+    }
+   },
+   "plain": {
+    "log_score": 1.652,
+    "favorites_won": 7,
+    "favorites_expected": 6.9,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.861,
+    "conferences": {
+     "n": 38,
+     "log_score": 1.449,
+     "favorites_won": 20,
+     "favorites_expected": 16.6
+    }
+   }
+  },
+  "teams": {
+   "n": 562,
+   "off": 2.56
+  },
+  "series": {
+   "n": 285,
+   "log_loss": {
+    "0.0": 0.5362,
+    "1.5": 0.5353,
+    "2.5": 0.5365,
+    "3.5": 0.5411,
+    "plain": 0.5446
+   },
+   "favorites_said": 0.714,
+   "favorites_won": 0.723
+  }
+ },
+ "champions": [
+  [
+   "2006-07",
+   "SAS",
+   0.215
+  ],
+  [
+   "2007-08",
+   "BOS",
+   0.594
+  ],
+  [
+   "2008-09",
+   "LAL",
+   0.123
+  ],
+  [
+   "2009-10",
+   "LAL",
+   0.107
+  ],
+  [
+   "2010-11",
+   "DAL",
+   0.042
+  ],
+  [
+   "2011-12",
+   "MIA",
+   0.352
+  ],
+  [
+   "2012-13",
+   "MIA",
+   0.406
+  ],
+  [
+   "2013-14",
+   "SAS",
+   0.13
+  ],
+  [
+   "2014-15",
+   "GSW",
+   0.191
+  ],
+  [
+   "2015-16",
+   "CLE",
+   0.151
+  ],
+  [
+   "2016-17",
+   "GSW",
+   0.421
+  ],
+  [
+   "2017-18",
+   "GSW",
+   0.262
+  ],
+  [
+   "2018-19",
+   "TOR",
+   0.443
+  ],
+  [
+   "2019-20",
+   "LAL",
+   0.211
+  ],
+  [
+   "2020-21",
+   "MIL",
+   0.241
+  ],
+  [
+   "2021-22",
+   "GSW",
+   0.244
+  ],
+  [
+   "2022-23",
+   "DEN",
+   0.084
+  ],
+  [
+   "2023-24",
+   "BOS",
+   0.293
+  ],
+  [
+   "2024-25",
+   "OKC",
+   0.325
+  ],
+  [
+   "2025-26",
+   "NYK",
+   0.046
+  ]
+ ]
+}

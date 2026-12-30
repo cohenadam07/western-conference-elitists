@@ -20,6 +20,10 @@ from collections import Counter, defaultdict
 import numpy as np
 
 import config as CF
+import os
+import sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))      # last, so "config" stays this folder's
+from placed import placed  # noqa: E402
 
 POSS_PER_PT = 0.69
 RUN_BINS = ((6, 7), (8, 9), (10, 99))
@@ -98,6 +102,17 @@ def ratings_by_date(games, prev_nets, lam=40.0):
         sol = np.linalg.solve(M, v)
         out[d] = {t: float(sol[i]) for t, i in ix.items()}
     return out
+
+
+def tracked(key, s):
+    """Is the stat published for season s? Nothing goes out before its own first season (B519)."""
+    return s >= CF.BY_KEY[key]["first"]
+
+
+def starters_minutes(players):
+    """The five starters' minutes added up, or None: in some games ESPN's box flags fewer than five (B520)."""
+    five = [p[3] for p in players if p[4]]
+    return sum(five) if len(five) == 5 else None
 
 
 def season(s, C):
@@ -238,7 +253,9 @@ def season(s, C):
             if mins:
                 A["depth10"][0] += sum(1 for m in mins if m >= 10); A["depth10"][1] += 1
                 A["top7share"][0] += 100.0 * sum(mins[:7]) / tm; A["top7share"][1] += 1
-                A["starters_min"][0] += sum(p[3] for p in players if p[4]); A["starters_min"][1] += 1
+                sm = starters_minutes(players)
+                if sm is not None:
+                    A["starters_min"][0] += sm; A["starters_min"][1] += 1
                 mm = minutes_by_month[k]["conf" if g["conf"] else ("early" if month in (10, 11, 12) else "other")]
                 for p in players:
                     r = rate.get(p[0])
@@ -260,7 +277,7 @@ def season(s, C):
         v = {}
 
         def put(key, val, n):
-            if val is not None and n:
+            if val is not None and n and tracked(key, s):
                 v[key] = [round(float(val), 4), int(round(n))]
         put("winpct", A["winpct"][0] / A["winpct"][1], A["winpct"][1])
         if A["close_pct"][1]:
@@ -316,8 +333,8 @@ def season(s, C):
         if A["ato"][1] and A["deadball"][1]:
             put("ato_vs", A["ato"][0] / A["ato"][1] - A["deadball"][0] / A["deadball"][1], A["ato"][1])
         for key in ("rim", "mid", "o_rim", "o_mid"):
-            x = A["_" + key]
-            if x[1]:
+            x, p = A["_" + key], A["_o_placed" if key.startswith("o_") else "_placed"]
+            if x[1] and placed(p[0], p[1]):               # B531: blank when over 10% of the twos have no place
                 put(key, 100 * x[0] / x[1], A["_pbp_games"][1])
         for key in ("c3",):
             x = A["_" + key]
@@ -521,7 +538,9 @@ def pbp_rows(g, t, home, A, D, allowed, run_base, half_mean, margin, s, coach):
     if not g["non_d1"]:
         zs, ozs = g.get("zones", {}).get(t, {}), g.get("zones", {}).get(o, {})
         for pre, x in (("", zs), ("o_", ozs)):
-            z = sum(x.get(f"{k}_a", 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
+            z = x["fga"] if x else 0
+            three = x.get("c3_a", 0) + x.get("ab3_a", 0)
+            A["_" + pre + "placed"][0] += sum(x.get(f"{k}_a", 0) for k in ("rim", "paint", "mid")); A["_" + pre + "placed"][1] += z - three
             A["_" + pre + "rim"][0] += x.get("rim_a", 0); A["_" + pre + "rim"][1] += z
             A["_" + pre + "mid"][0] += x.get("mid_a", 0); A["_" + pre + "mid"][1] += z
         A["_c3"][0] += zs.get("c3_a", 0); A["_c3"][1] += zs.get("c3_a", 0) + zs.get("ab3_a", 0)

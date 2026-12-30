@@ -570,5 +570,186 @@ class ContextSeasons(unittest.TestCase):
             CX.load, CX.pbp_rows = old
 
 
+class B524Level(unittest.TestCase):
+    """The schedule-adjusted rates ran high for nearly everyone (2025-26: 100% of regulars above their raw scoring).
+    Made-up league: every opponent is the same, so there is no schedule to adjust for."""
+
+    def frame(self):
+        import numpy as np
+        import pandas as pd
+        rng, R = np.random.default_rng(1), []
+        for g in range(30):
+            o = rng.permutation(12)
+            for i in range(0, 12, 2):
+                for t, u in ((o[i], o[i + 1]), (o[i + 1], o[i])):
+                    for p in range(10):
+                        q = 70 - 6.5 * p
+                        R.append((f"{t}-{p}", str(t), str(u), q, rng.poisson(q * (0.26 - 0.012 * p)), bool(t < u)))
+        df = pd.DataFrame(R, columns=["eid", "team", "opp", "poss", "pts", "home"])
+        return df.assign(tm_opp=df.opp, tm_home=df.home, neutral=False), df[["poss", "pts"]].copy()
+
+    def values(self, df, c):
+        import adjust as AJ
+        r = AJ.reg_values(df, c, ["pts"])
+        return AJ, (r[0] if isinstance(r, tuple) else r)
+
+    def test_the_average_is_the_raw_average(self):
+        import numpy as np
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        t = c.groupby(df.eid).sum()
+        raw, a = t.pts / t.poss, v["pts"].reindex(t.index)
+        self.assertAlmostEqual(np.average(a, weights=t.poss), t.pts.sum() / t.poss.sum(), places=6)
+        self.assertTrue(0.3 < (a > raw).mean() < 0.7, (a > raw).mean())
+        self.assertEqual(AJ.level_gate(df, c, v), [])
+
+    def test_the_gate_sees_the_old_level(self):
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
+
+    def test_the_level_holds_when_men_are_lifted_to_zero(self):      # B569, made-up rates
+        import numpy as np
+
+        import adjust as AJ
+        b, w = np.array([-.05, -.02, 0.0, .09]), np.array([10.0, 10.0, 30.0, 10.0])
+        lv = AJ.level_at(.02, b, w)
+        self.assertAlmostEqual(float(np.average(np.maximum(lv + b, 0.0), weights=w)), .02, 10)
+        self.assertLess(lv + b[0], 0)                                # the case: he is under zero before the lift
+        self.assertAlmostEqual(AJ.level_at(.5, b, w), .5 - float(np.average(b, weights=w)), 12)      # nobody under zero: the plain level
+
+    def test_a_season_that_never_recorded_a_stat_has_no_value_for_it(self):
+        """2009-10 has no play-by-play: nobody has a shot at the rim on record. The rebuild stopped on it (Dec 28 2026)."""
+        import adjust as AJ
+        key = next(k for k, (n, d) in AJ.RATE.items() if d not in ("poss",) and "rim" in k)
+        df, c = self.frame()
+        for k in AJ.RATE[key]:
+            c[k] = 0.0
+        v = AJ.reg_values(df, c, ["pts", key])[0]
+        self.assertTrue(v[key].isna().all())
+        self.assertTrue(v["pts"].notna().all())
+        self.assertEqual(AJ.level_gate(df, c, v), [])
+
+
+class B530AuditCountsThePass(unittest.TestCase):
+    """The publish check on shots must count an assist on a shot whose shooter ESPN deleted, and still see a wrong row."""
+
+    def counts(self):
+        import tempfile
+        from unittest import mock
+        import pandas as pd
+        import audit_shotstats as AU
+        shot = dict(gid="1", g=0, team="9", made=1, fam="layup", pb=0, tr=0, three=0, zone="rim")
+        S = pd.DataFrame([dict(shot, eid=None, ast="20"), dict(shot, eid="10", ast="20")])      # made up
+        P = pd.DataFrame([dict(gid="1", eid=e, team="9") for e in ("10", "20")])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(AU.SZ, "OUT", d):
+            os.makedirs(os.path.join(d, "x"))
+            S.to_pickle(os.path.join(d, "x", "shots.pkl"))
+            P.to_pickle(os.path.join(d, "x", "pg.pkl"))
+            return AU.shot_counts("x")
+
+    def test_both_assists_are_the_passers(self):
+        c = self.counts()
+        self.assertEqual(c.loc[("1", "20", 0), "ast_rim"], 2)
+        self.assertNotIn("None", c.index.get_level_values("eid"))
+
+
+class B530DeletedShooter(unittest.TestCase):
+    """Plays as ESPN wrote them for Pittsburgh and Saint Louis in 2022-23: a deleted man is named, his id is not there."""
+    MEN = [{"eid": "4396677", "name": "Jamarius Burton", "team": "221"}, {"eid": "4279430", "name": "Nike Sibande", "team": "221"},
+           {"eid": "4432957", "name": "Yuri Collins", "team": "139"}, {"eid": "77", "name": "Jake Forrester", "team": "139"}]    # 77: made up
+
+    def ath(self, text, ids, team="221", men=None, shooting=True):
+        import normalize as N
+        p = [{"text": text, "ath": list(ids), "team": team, "shooting": shooting}]
+        N.named_shooters(self.MEN if men is None else men, p)
+        return p[0]["ath"]
+
+    def test_the_passer_is_not_the_shooter(self):
+        self.assertEqual(self.ath("Jamarius Burton made Three Point Jumper. Assisted by Nike Sibande.", ["4279430"]), ["4396677", "4279430"])
+        self.assertEqual(self.ath("Jake Forrester made Dunk. Assisted by Yuri Collins.", ["4432957"], "139"), ["77", "4432957"])
+
+    def test_a_shot_with_no_id_is_his(self):
+        self.assertEqual(self.ath("Jamarius Burton missed Layup.", []), ["4396677"])
+        self.assertEqual(self.ath("Jamarius Burton made Free Throw.", []), ["4396677"])
+
+    def test_a_deleted_passer(self):
+        self.assertEqual(self.ath("Nike Sibande made Layup. Assisted by Jamarius Burton.", ["4279430"]), ["4279430", "4396677"])
+
+    def test_a_shooter_nobody_can_name_stays_unknown(self):
+        self.assertEqual(self.ath("Some Body made Dunk. Assisted by Yuri Collins.", ["4432957"], "139"), [None, "4432957"])
+        self.assertEqual(self.ath("Some Body missed Layup.", []), [])
+        twins = self.MEN + [{"eid": "9", "name": "Jamarius Burton", "team": "221"}]
+        self.assertEqual(self.ath("Jamarius Burton missed Layup.", [], men=twins), [])
+
+    def test_a_whole_play_is_left_alone(self):
+        self.assertEqual(self.ath("Jamarius Burton made Layup. Assisted by Nike Sibande.", ["1", "2"]), ["1", "2"])
+        self.assertEqual(self.ath("Jamarius Burton Turnover.", [], shooting=False), [])
+
+
+class B530CreditGate(unittest.TestCase):
+    """The publish gate sees shots landing on the wrong man: his baskets in the plays leave the box score's."""
+
+    def far(self, *men, ok="1"):
+        import pandas as pd
+
+        import audit_shotstats as AU
+        return AU.credit(pd.DataFrame([{"gid": "1", "eid": e, "b_fgm": b, "c_fgm": c, "g_fgm": g} for e, b, c, g in men]), {ok})
+
+    def test_the_deleted_man_and_his_passer(self):        # made-up men and counts
+        self.assertEqual(self.far(("1", 40, 0, 0), ("2", 40, 60, 0), ("3", 40, 30, 9)), [("1", 40, 0), ("2", 40, 60)])
+
+    def test_garbage_time_counts_and_small_samples_do_not(self):
+        self.assertEqual(self.far(("1", 25, 5, 20), ("2", 19, 0, 0)), [])
+
+    def test_a_game_left_out_of_the_stats_is_left_out_here(self):
+        self.assertEqual(self.far(("1", 40, 80, 0), ok="2"), [])
+
+    def test_a_season_of_them_stops_the_publish(self):
+        import audit_shotstats as AU
+        src = open(AU.__file__).read()
+        self.assertIn('if len(far) > CREDIT["most"]:\n            probs.append(line)', src)
+
+
+class B532Samples(unittest.TestCase):
+    """A stat from the play-by-play shows the play-by-play sample, and the build writes the sample it names."""
+
+    def test_the_sample_is_the_play_by_play_one(self):
+        import config as C
+        n = {s.key: s.n for s in C.STATS}
+        self.assertEqual((n["uast70"], n["three_ast"]), ("poss_pbp", "n_pbp3"))
+
+    def test_the_build_writes_it(self):
+        src = open(os.path.join(HERE, "build.py")).read()
+        row = next(l for l in src.split("\n") if 'for k in ("poss", "poss_pbp"' in l)
+        self.assertIn('"n_pbp3"', row)
+
+
+class B531ShotDiet(unittest.TestCase):
+    """A share is of every shot, and where the twos have no place the rim and mid-range shares are blank."""
+
+    def test_hartford_2022_23(self):
+        import build as B
+        # ESPN's plays for its 21 games: 461 threes, 326 twos in a zone (all rim), 346 jumpers with no location
+        self.assertEqual(B.shot_diet({"rim": 326, "ab3": 461, "none": 346}), (None, None, 40.7))
+
+    def test_the_gate_sees_the_old_count(self):
+        import build as B                                       # Hartford and another team, by the plays and by the box
+        self.assertEqual(B.diet_gate({"42": 59.4, "1": 38.0}, {"42": 40.7, "1": 38.4}), [("42", 59.4, 40.7)])
+        self.assertEqual(B.diet_gate({"42": 40.7, "1": None}, {"42": 40.7}), [])
+
+    def test_a_few_unplaced_twos_count_as_shots(self):
+        import build as B                                       # made-up counts
+        self.assertEqual(B.shot_diet({"rim": 40, "paint": 10, "mid": 4, "c3": 10, "ab3": 30, "none": 6}), (40.0, 14.0, 40.0))
+        self.assertEqual(B.shot_diet({"rim": 40, "mid": 13, "ab3": 40, "none": 7}), (None, None, 40.0))
+        self.assertEqual(B.shot_diet({}), (None, None, None))
+
+    def test_a_man(self):
+        import numpy as np
+        from placed import placed
+        # Joel Soriano 2022-23: 181 of his 280 shots were in a zone, 164 at the rim; made up: 100 twos with 10 and 11 unplaced
+        self.assertEqual(list(placed(np.array([181.0, 90, 89, 0]), np.array([280.0, 100, 100, 0]))), [False, True, False, True])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

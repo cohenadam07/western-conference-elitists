@@ -18,12 +18,28 @@ for e in E:
     ev_of[(e['asset'], e['tx'])].append(e)
 
 
+def even(note):
+    """A note as printed: a bracket whose other half was cut off with the next sentence of the source goes ("top-3 protected) (")."""
+    out, depth = [], []
+    for ch in note:
+        if ch == '(':
+            depth.append(len(out))
+        elif ch == ')':
+            if not depth:
+                continue
+            depth.pop()
+        out.append(ch)
+    for i in reversed(depth):
+        del out[i]
+    return ''.join(out).strip()
+
+
 def label(aid):
     a = A.get(aid, {})
     if a.get('kind') == 'player':
         return a.get('name') or aid
     if a.get('kind') == 'pick':
-        s = f"{a['year'] or 'year unknown'} round-{a['round']} pick"
+        s = f"{a['year'] or 'year unknown'} round-{a['round']} pick" if a.get('round') else f"{a['year'] or 'year unknown'} pick, round not stated"
         if a.get('original_owner'):
             s += f" ({TCODE.pick_code(a['original_owner'], a['year'])} own)"
         if a.get('own'):                 # the team's own pick, never moved (ownpicks.py)
@@ -35,10 +51,10 @@ def label(aid):
         elif (a['year'] or 0) > 2026:
             s += ' (not yet conveyed)'
         if a.get('notes'):
-            s += ' [' + '; '.join(a['notes'])[:80] + ']'
+            s += ' [' + even('; '.join(a['notes'])[:80]) + ']'
         return s
     if a.get('kind') == 'swap':
-        return f"right to swap {a.get('year')} round-{a.get('round')} picks ({' / '.join(TCODE.pick_code(t, a.get('year')) for t in a.get('teams') or [])}): {a.get('resolved') or 'pending'}"
+        return f"right to swap {a.get('year') or 'year unknown'} round-{a.get('round')} picks ({' / '.join(TCODE.pick_code(t, a.get('year')) for t in a.get('teams') or [])}): {a.get('resolved') or 'pending'}"
     return f"{a.get('kind')} {a.get('amount') or a.get('what') or ''}".strip()
 
 

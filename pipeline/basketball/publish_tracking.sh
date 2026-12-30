@@ -63,7 +63,10 @@ checkin start "Started on the Mac"
 trap 'rc=$?; rm -rf "$LOCK"; if [ $rc -eq 0 ]; then checkin success "$(lastline)"; else checkin failure "$(lastline)"; fi' EXIT
 
 cd "$SAVANT" || exit 1
-PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/export_tracking.py" "$OUT" || { echo "export failed"; exit 1; }
+PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/export_tracking.py" "$OUT"; rc=$?
+# 4: NBA.com is not answering (nba_answers.py). Its own last line says so, and is what the Control Room shows.
+[ $rc -ne 4 ] || exit 1
+[ $rc -eq 0 ] || { echo "export failed"; exit 1; }
 [ -f "$OUT/manifest.json" ] || { echo "no manifest; nothing to push"; exit 1; }
 
 # The season game by game (tracking_games.py): new days saved on the WCE SSD, checked against

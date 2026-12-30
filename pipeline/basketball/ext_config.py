@@ -888,7 +888,9 @@ WITHHELD_WHY = {"swr": "The NBA published switches as zero in every game this se
 RAPM_WHY = "RAPM is not shown this season yet: it is held back until its nightly fit passes every check."
 WITHHELD_WHY.update({k: RAPM_WHY for k in ("rapm1", "orapm1", "drapm1", "rapm3", "orapm3", "drapm3", "rapm1_moe", "orapm1_moe", "drapm1_moe",
                                            "rapm3_moe", "orapm3_moe", "drapm3_moe")})
-WITHHELD_DEFAULT = "The NBA published no values for this stat this season."
+# Nobody has looked into this blank, so it says nothing about the NBA. ext_guard.py never lets a finished season publish it
+# (B517: 2025-26 ball screens said "The NBA published no values" for 10 days while the Mac held all 62 tables).
+WITHHELD_DEFAULT = "Not loaded for this season."
 WITHHELD_LIVE = "The NBA has published no values for this stat yet this season."
 
 

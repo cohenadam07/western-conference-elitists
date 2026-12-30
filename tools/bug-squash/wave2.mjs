@@ -74,7 +74,7 @@ async function parquet(dir, plant) {
   await con.run(`COPY (SELECT * FROM (VALUES ('9', 'MIN', 'DEN', 1440.0, ${five}, ${five}, 60, 61), ('9', 'MIN', 'DEN', 0.0, ${five}, ${five}, 1, 0), ('9', 'MIN', 'DEN', 1440.0, ${plant === 'four' ? four : five}, ${five}, ${minPts}, 62))
     t(gid, home, away, seconds, home5, away5, pts_home, pts_away)) TO ${out('coaching_stints')} (FORMAT parquet)`)
   const ok = plant === 'unbuilt' ? 'CAST(NULL AS BOOLEAN)' : 'true'
-  await con.run(`COPY (SELECT * FROM (VALUES ('9', 'RS', 'MIN', 112, ${ok}), ('9', 'RS', 'DEN', 123, ${ok})) t(gid, type, team, pts, stints_ok)) TO ${out('coaching_games')} (FORMAT parquet)`)
+  await con.run(`COPY (SELECT * FROM (VALUES ('9', DATE '2026-11-01', 'RS', 'MIN', 112, ${ok}), ('9', DATE '2026-11-01', 'RS', 'DEN', 123, ${ok})) t(gid, date, type, team, pts, stints_ok)) TO ${out('coaching_games')} (FORMAT parquet)`)
 }
 
 function health(dir) {

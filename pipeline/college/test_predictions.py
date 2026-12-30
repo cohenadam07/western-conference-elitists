@@ -7,8 +7,11 @@ import copy
 import datetime as dt
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import pandas as pd
 
@@ -250,6 +253,115 @@ class Accuracy(unittest.TestCase):
                         self.assertEqual([d[k][i], d[k + "a"][i]], made[t, day[5:], pts])
                         seen += 1
             self.assertGreater(seen, 25)
+
+    def test_a_corrected_score_is_noticed(self):
+        """B622: ESPN corrects a box score weeks later. The refresh sees it, makes the replay again, and stops if the two still differ."""
+        d = P.load("games-replay-2026-27.json.gz")
+        self.assertEqual(P.outdated("2026-27"), [])
+        for k, v in (("ap", d["ap"][5] + 1), ("l", 990), ("a3a", d["a3a"][5] + 1)):
+            b = copy.deepcopy(d)
+            b[k][5] = v
+            with mock.patch.object(P, "load", lambda f, default=None: b):
+                self.assertEqual(P.outdated("2026-27"), [(d["days"][d["d"][5]], d["teams"][d["h"][5]][0], d["teams"][d["a"][5]][0])], k)
+        ran = []
+        with mock.patch.object(P, "outdated", lambda s: [("2026-12-16", "2483", "2582")]), mock.patch.object(P, "replay", ran.append), self.assertRaises(SystemExit):
+            P.refresh("2026-27", [], NOW)
+        self.assertEqual(ran, ["2026-27"])
+
+    def test_the_replay_is_made_before_the_model(self):
+        """Trees fitted in this process first can leave the replay's worker processes waiting for ever, and the nightly run with them."""
+        ran, wrong = [], [["a game"], []]
+        with mock.patch.object(P, "outdated", lambda s: wrong.pop(0)), mock.patch.object(P, "replay", lambda s: ran.append("replay")), \
+                mock.patch.object(P, "Model", lambda *a: ran.append("model") or 1 / 0), self.assertRaises(ZeroDivisionError):
+            P.refresh("2026-27", [], NOW)
+        self.assertEqual(ran, ["replay", "model"])
+
+    def test_worker_processes_start_after_a_fit(self):
+        """forecast.many after trees were fitted in the same process, with four threads. Forked workers never came back from this."""
+        code = """import sys; from functools import partial
+sys.path.insert(0, sys.argv[1])
+import forecast as F, numpy as np
+from sklearn.ensemble import HistGradientBoostingRegressor as Trees
+x = np.random.default_rng(1).normal(size=(3000, 5)); t = Trees(max_iter=3); t.fit(x, x[:, 0])
+print(len(F.many(partial(t.fit, x), [x[:, 1], x[:, 2]])))"""
+        r = subprocess.run([sys.executable, "-W", "ignore", "-c", code, P.HERE], env={**os.environ, "OMP_NUM_THREADS": "4"}, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.stdout.strip(), "2", r.stderr[-500:])
+
+    def test_a_game_is_locked_or_replayed_never_both(self):
+        f = [P.load(f"games-{k}-2026-27.json.gz") for k in ("replay", "locked")]
+        self.assertLess(f[0]["days"][-1], f[1]["days"][0])
+
+
+class Rivals(unittest.TestCase):
+    """Other sites' scores beside ours: the same games for all, nothing changed after tip, nobody's sides swapped."""
+
+    def file(self, n=3):
+        # home wins by 9, by 1, loses by 6, over and over. We say 5, 2, 1; the line 3, 1, -1
+        return dict(season="2026-27", kind="locked", teams=[["1", "Aa", "A"], ["2", "Bb", "B"]], days=[f"d{i:03d}" for i in range(n)], d=list(range(n)), h=[0] * n, a=[1] * n,
+                    m=[[50, 20, 10][i % 3] for i in range(n)], l=[[30, 10, -10][i % 3] for i in range(n)], hp=[[80, 60, 70][i % 3] for i in range(n)], ap=[[71, 59, 76][i % 3] for i in range(n)])
+
+    def run_(self, n=3, espn=(6, 0, -2), drop=(), late=()):
+        gids = {(f"d{i:03d}", "1", "2"): str(i) for i in range(n)}
+        say = {str(i): dict(home_mov=float(espn[i % 3]), at="2026-12-28T21:00Z" if i in late else "2026-12-28T09:00Z") for i in range(n) if i not in drop}
+        return P.beside(self.file(n), gids, say, {str(i): "2026-12-28T20:00Z" for i in range(n)})
+
+    def test_by_hand(self):
+        r = self.run_()
+        self.assertEqual((r["n"], r["of"], r["late"], r["first"], r["last"]), (3, 3, 0, "d000", "d002"))
+        self.assertEqual((r["us"], r["espn"], r["line"]), (round((66 / 3) ** .5, 2), round((26 / 3) ** .5, 2), round((61 / 3) ** .5, 2)))
+
+    def test_all_sides_lose_a_game_one_lacks(self):
+        late, gone = self.run_(late=(2,)), self.run_(drop=(2,))
+        self.assertEqual((late["n"], late["late"], gone["n"], gone["late"]), (2, 1, 2, 0))
+        for r in (late, gone):
+            self.assertEqual((r["us"], r["espn"], r["line"]), (round((17 / 2) ** .5, 2), round((10 / 2) ** .5, 2), round((36 / 2) ** .5, 2)))
+
+    def test_a_projection_without_a_time_is_not_used(self):
+        r = P.beside(self.file(1), {("d000", "1", "2"): "0"}, {"0": dict(home_mov=4.0)}, {"0": "2026-12-28T20:00Z"})
+        self.assertEqual((r["n"], "us" in r), (0, False))
+
+    def test_refused(self):
+        self.assertEqual(self.run_(120)["n"], 120)
+        with self.assertRaises(SystemExit, msg="home and away swapped"):
+            self.run_(120, espn=(-6, 0, 2))
+        with self.assertRaises(SystemExit, msg="a fifth of the games missing"):
+            self.run_(120, drop=range(24))
+
+    def test_a_failure_keeps_the_last_comparison(self):
+        was, before = P.OUT, P.load("rivals.json.gz")
+        names = ("accuracy.json.gz", "games-replay-2026-27.json.gz", "rivals.json.gz")
+        with tempfile.TemporaryDirectory() as d:
+            for f in names:
+                with open(os.path.join(P.OUT, f), "rb") as a, open(os.path.join(d, f), "wb") as b:
+                    b.write(a.read())
+            P.OUT = d
+            try:
+                files = P.load("accuracy.json.gz")["files"]
+                P.save("accuracy.json.gz", dict(files=[t for t in files if t["f"] == "games-replay-2026-27"]))
+                with self.assertRaises(SystemExit):
+                    P.rivals("2026-27", {}, {})
+                self.assertEqual(P.load("rivals.json.gz"), before)
+            finally:
+                P.OUT = was
+
+    def test_what_was_published(self):
+        """EvanMiya's three seasons put together, and ours: rounding both scores can only add 1/6 to the squared miss."""
+        p, f = P.PUBLISHED, {t["f"]: t for t in P.load("accuracy.json.gz")["files"]}
+        self.assertEqual(p, P.load("rivals.json.gz")["published"])
+        n = (5698, 5727, 5732)
+        self.assertEqual(sum(n), p["n"])
+        em = (sum(k * v * v for k, v in zip(n, (11.343, 11.382, 11.526))) / sum(n)) ** .5
+        self.assertAlmostEqual(em, p["rows"][0]["miss"], delta=.0051)
+        q = [f[f"games-replay-{s}"] for s in ("2023-24", "2024-25", "2025-26")]
+        self.assertEqual(sum(t["n"] for t in q), p["us_n"])
+        self.assertAlmostEqual((sum(t["n"] * t["miss"] ** 2 for t in q) / p["us_n"] + 1 / 6) ** .5, p["us"], delta=.011)
+
+    def test_which_games_espn_is_asked_for(self):
+        import bpi_pull as B
+        fin = [dict(id="1", date="2026-11-03"), dict(id="2", date="2026-12-28"), dict(id="3", date="2026-12-28"), dict(id="4", date="2026-12-28")]
+        have = {"2": dict(home_mov=1.0, at="x"), "3": dict(home_mov=1.0), "4": {}}
+        self.assertEqual(B.wanted("2026-27", fin, have), ["1", "3"], "new, or held without its time; never one ESPN had nothing for")
+        self.assertEqual(B.wanted("2024-25", [dict(id="1", date="2024-11-30"), dict(id="2", date="2024-12-01"), dict(id="3", date="2025-04-15")], {}), ["2"])
 
 
 class Schedule(unittest.TestCase):

@@ -50,6 +50,7 @@ export function percentile(v, sorted, lower) {
 // A stat by key ("ts") or label ("True shooting %"); a near miss lists candidates.
 function parseStat(input, metrics) {
   const q = norm(input)
+  if (/\b(worth|surplus|contract|new deal|per 1m|per 1 ?m(illion)?|per million|per dollar)\b/.test(q)) throw new SavantError(`"${input}" is a contract number: ask nba_contract_value for it, with the same stat and season.`)
   // plain "RAPM" is the headline number, the 3-year one
   const exact = metrics.find((m) => m.key === (q === 'rapm' ? 'rapm3' : String(input).trim()) || norm(m.label) === q)
   if (exact) return exact
