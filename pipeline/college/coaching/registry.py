@@ -514,6 +514,65 @@ def all_games(gl, rows):
         and (won, len(gl) - won) == (sum(r["w"] for r in rows), sum(r["l"] for r in rows))
 
 
+# A season with two men that is not two stretches: his record is right and the games under it are not known.
+NOT_TWO_STRETCHES = {("97", "2021-22"): "Mike Pegues also had the first six games, while Chris Mack was suspended"}
+
+
+def two_men(tid, s, ib, pr, es, gl):
+    """B163: the season's article names two head coaches, and some source says what one of them did. -> [first, second] with
+    each man's record, or None. A record comes from the program's year table, ESPN's coach page or "(First 9 games)" in the
+    article, and counts only when the season's games give exactly it at one end; the other man has the rest. Where both men
+    have a record on file, the two must add up to the season."""
+    who = (ib or {}).get("men") or []
+    if len(who) != 2 or not gl or (tid, s) in NOT_TWO_STRETCHES or nkey(who[0]["name"]) == nkey(who[1]["name"]):
+        return None
+    if ib.get("w") is not None and ib.get("l") is not None and ib["w"] + ib["l"] != len(gl):
+        return None                                                 # games missing from one of them: no cut can be trusted
+    n, won = len(gl), sum(1 for g in gl if g[2])
+
+    def on_file(m):
+        for r in pr:
+            if nkey(r["coach"]) == nkey(m["name"]) and r.get("how") in ("yearly_record", "table") and r.get("w") is not None and r.get("l") is not None:
+                yield r["w"], r["l"], r["source_url"]
+        for c in es:
+            if nkey(f"{c['first']} {c['last']}") == nkey(m["name"]) and (c["w"] or 0) + (c["l"] or 0) > 0:
+                yield c["w"], c["l"], c["source"]
+
+    recs = [[r for r in on_file(m) if r[0] + r[1] < n] for m in who]
+    both = [(a, b) for a in recs[0] for b in recs[1] if (a[0] + b[0], a[1] + b[1]) == (won, n - won)]
+    if recs[0] and recs[1] and not both:
+        return None
+    fits = []                                                       # (games of the first stretch, its man, the source)
+    for order in ((0, 1), (1, 0)) if both else ((0, 1),):
+        a, b = order
+        heads = [x[a] for x in both] or recs[a]
+        tails = [x[b] for x in both] or recs[b]
+        for w, l, src in heads:
+            if sum(1 for g in gl[:w + l] if g[2]) == w:
+                fits.append((w + l, a, src))
+        for w, l, src in tails:
+            # one or two closing games fit too easily: ESPN gives Saah Nimley 0-1 for the season he finished at Charleston Southern
+            if (w + l >= 5 or both) and sum(1 for g in gl[n - w - l:] if g[2]) == w:
+                fits.append((n - w - l, a, src))
+    if len({f[:2] for f in fits}) > 1:
+        return None                                                 # the games fit more than one cut
+    cut = fits[0] if fits else None
+    if not cut and not (recs[0] or recs[1]):
+        k = who[0]["first"] or (n - who[1]["last"] if who[1]["last"] else None)
+        if k and 0 < k < n and (not who[1]["last"] or n - k == who[1]["last"]):
+            cut = (k, 0, ib["source_url"])
+    if not cut:
+        return None
+    k, a, src = cut
+    out = []
+    for m, part in ((who[a], gl[:k]), (who[1 - a], gl[k:])):
+        w = sum(1 for g in part if g[2])
+        link = next((r["coach_title"] for r in pr if nkey(r["coach"]) == nkey(m["name"]) and r.get("coach_title")), None) or m["title"]
+        tag = m["interim"] or any(r.get("interim") for r in pr if nkey(r["coach"]) == nkey(m["name"]) and m is who[1])
+        out.append(dict(name=m["name"], title=link, w=w, l=len(part) - w, interim=bool(tag), both=True, src=list(dict.fromkeys([ib["source_url"], src]))))
+    return out
+
+
 def renamed_ids(old, new, before=None):
     """{id the last registry had: the id its man has now}, for ids this build no longer makes. A coach's id is his
     article's title, so a program page that starts to link him gives him another (Hank Plona, "hank-plona-98" to
@@ -586,6 +645,9 @@ def build(log=print):
     whole_names(P)
     for tid in P:
         P[tid]["seasons"] = [r for r in (P[tid].get("seasons") or []) if valid_name(r.get("coach"))]
+    # B163: a note stuck to the name, "Steve Alford (6th season, fired)", is no name, and valid_name() drops the article below;
+    # its list of men is still read, for two_men() alone
+    BOTH = {(tid, s): v for tid, by in WS.items() for s, v in by.items() if len(v.get("men") or []) == 2}
     for tid in WS:
         WS[tid] = {k: v for k, v in WS[tid].items() if valid_name(v.get("coach"))}
     names = team_names()
@@ -630,7 +692,7 @@ def build(log=print):
         by_season = defaultdict(list)
         for r in prog:
             by_season[r["season"]].append(r)
-        seasons_here = set(by_season) | set((WS.get(tid) or {}).keys()) | {s for (s, t) in ESP if t == tid} | {s for (t, s) in BH if t == tid}
+        seasons_here = {s for t, s in BOTH if t == tid} | set(by_season) | set((WS.get(tid) or {}).keys()) | {s for (s, t) in ESP if t == tid} | {s for (t, s) in BH if t == tid}
         for s in sorted(seasons_here):
             if int(s[:4]) < HIST_FROM:
                 continue
@@ -641,8 +703,11 @@ def build(log=print):
             # hired in 2025, for Will Wade's 28-7): it names the coach only when nothing else does
             es_games = es if s == SEASONS[-1] else [c for c in es if (c["w"] or 0) + (c["l"] or 0) > 0]
             firm = [r for r in pr if r.get("how") in ("yearly_record", "table") and not r.get("unconfirmed")]
-            rows = []
-            if ib and len(firm) >= 2 and any(nkey(r["coach"]) == nkey(ib["coach"]) for r in firm):
+            known = len(firm) >= 2 and all(r.get("w") is not None for r in firm)        # the program's own table splits it already
+            rows = [] if known else two_men(tid, s, BOTH.get((tid, s)), pr, es, (games.get(s) or {}).get(tid)) or []
+            if rows:
+                pass
+            elif ib and len(firm) >= 2 and any(nkey(r["coach"]) == nkey(ib["coach"]) for r in firm):
                 rows = [dict(name=r["coach"], title=r.get("coach_title"), w=r.get("w"), l=r.get("l"), interim=bool(r.get("interim")), src=[r["source_url"], ib["source_url"]]) for r in firm]
             elif ib:
                 agree = [r for r in pr if nkey(r["coach"]) == nkey(ib["coach"])]
@@ -672,7 +737,7 @@ def build(log=print):
             # confirmation and the ESPN id
             for r in rows:
                 kinds = set()
-                if ib and nkey(ib["coach"]) == nkey(r["name"]):
+                if (ib and nkey(ib["coach"]) == nkey(r["name"])) or r.get("both"):
                     kinds.add("infobox")
                 if any(nkey(x["coach"]) == nkey(r["name"]) and x.get("how") == "yearly_record" for x in pr):
                     kinds.add("yearly")
