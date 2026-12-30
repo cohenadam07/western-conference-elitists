@@ -6575,10 +6575,10 @@
 "coverage": "complete"
 },
 "2018-19|MIL": {
-"apron_status": "over the tax",
-"label": "over the tax",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "taxpayer",
+"line": "over the cap",
 "coverage": "complete"
 },
 "2018-19|MIN": {
@@ -6785,10 +6785,10 @@
 "coverage": "complete"
 },
 "2019-20|MIL": {
-"apron_status": "over the tax",
-"label": "over the tax",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "taxpayer",
+"line": "over the cap",
 "coverage": "complete"
 },
 "2019-20|MIN": {
@@ -6820,10 +6820,10 @@
 "coverage": "complete"
 },
 "2019-20|ORL": {
-"apron_status": "over the tax",
-"label": "over the tax",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "taxpayer",
+"line": "over the cap",
 "coverage": "complete"
 },
 "2019-20|PHI": {

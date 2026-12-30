@@ -416,6 +416,62 @@ These are the plan for the next leagues, from the adapter's docstring
 
 The rebuild, gates and line fit ran unchanged on it: 3/3 games pass everything.
 
+### 9b. The ABA League (published on Adam's yes, Dec 30 2026)
+
+`pipeline/intl/sources/aba.py` reads the Adriatic league's public game pages. `publish` in `leagues.py` is the one switch:
+the page, the connector, the Lab, the Data Room and the nightly job all read it.
+
+1. **What the site allows.** Its robots.txt (read Dec 29 2026) opens the calendar and game pages at one request every
+   2 seconds and closes the files behind the shooting chart. The reader refuses every closed path, rereads the
+   rules before each pull, and stops if they change. There are no shot locations without the league's permission.
+2. **Coverage.** 25 seasons, 2002-03 on. Play-by-play with starters and substitutions from 2017-18; the 15 seasons before
+   have box scores only (2,817 games).
+   - 2001-02 is on the league's site but not used: the calendar and the box score disagree in 15 of its 135 games.
+   - Five other games are left out for the same reason: 2002-03 games 20, 74 and 107, 2007-08 game 146, 2009-10 game 139.
+   - The box-only seasons name no starters. Plus-minus starts in 2014-15. Fouls drawn is missing from 66 of 131 box scores
+     in 2002-03, so that season has no such stat; five games in 2003-04 and six in 2004-05 lack it and are left out of
+     the rate. A game of zeros is "not recorded", never 0 (B617).
+   - The calendar's playoff headings change spelling ("Semifinal", "Semi-finals"). An unknown heading stops the reader.
+3. **Lines with no player** print only their kind. "(outofbounds)", "(foul)", "(violence)" and the like are video
+   reviews and challenges. Only the clock violations are team turnovers: tested by who had the ball before and after.
+4. **Changes made in a break** are printed before the next "start of quarter". They belong to that next quarter.
+   Quarters go by their printed number: some 2017-18 games have no "start of 1. quarter", and some log the starters
+   coming in at the tip.
+5. **A game is left out**, by name, when the calendar's score, the box score and the points in the
+   play-by-play disagree. The score at each play is added up from the shots, since the printed one can slip.
+6. **All ten seasons with play-by-play pass the season gates** (Dec 30 2026), each through the same gates as the EuroLeague:
+
+   | Season | Games | Box matches the play-by-play | Five on the floor | Games with lineups |
+   |---|---|---|---|---|
+   | 2017-18 | 141 of 142 | 2,872 of 2,896 | 276 of 282 | 133 |
+   | 2018-19 | 143 | 3,073 of 3,081 | 283 of 286 | 140 |
+   | 2019-20 | 125 | 2,645 of 2,645 | 249 of 250 | 124 |
+   | 2020-21 | 166 | 3,463 of 3,463 | 332 of 332 | 166 |
+   | 2021-22 | 197 | 4,024 of 4,024 | 392 of 392 | 196 |
+   | 2022-23 | 202 | 4,112 of 4,112 | 398 of 398 | 199 |
+   | 2023-24 | 198 | 4,066 of 4,079 | 394 of 396 | 196 |
+   | 2024-25 | 259 | 5,320 of 5,321 | 512 of 516 | 255 |
+   | 2025-26 | 248 | 5,169 of 5,169 | 495 of 496 | 247 |
+   | 2026-27 so far | 115 | 2,416 of 2,419 | 226 of 228 | 112 |
+
+   2017-18 game 28 is left out: the calendar says 83 points, the box score 81. A game whose play-by-play misses a
+   basket while its box and the calendar agree keeps its box score and gives no lineups.
+7. **Held to the league's own totals.** `manual/aba_cases.json` has ten men's season lines as the league prints them
+   (Zadravec 2002-03, Tomas 2004-05, Zoric 2010-11, Rakocevic 2012-13, Bilan 2014-15, Gordic 2017-18, B. Jones and LeDay 2021-22, Mihailovic and B. Markovic 2025-26): games and 19 stats each, all equal.
+   `cases.py` stops the build on any difference. 15 final scores in outside reports match too.
+8. **Who the men are.** Positions, heights, birthdates and countries come from the club rosters. `crosswalk.py` ties a man
+   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 1,414 of 2,400. A shared surname
+   with another first name is asked, never joined; the rulings and the reason for each are in `manual/aba_same.csv`. New men
+   are matched to NBA and Draft Savant. Team ids are the league's three-letter codes.
+   The two feeds can print one man's birthdate weeks apart (Saulius Kuzminskas), which would leave him two cards. Such a
+   pair stops the league's build until someone rules on it; on a nightly run only the ABA League waits, and the alarm turns red.
+9. **Not tracked:** shot locations, and every stat that needs them.
+10. **The nightly update** is the EuroLeague's own job. A refusal by the league's site stops that league alone: the others
+    publish, its numbers stay as they were, and the freshness alarm turns red.
+
+        INTL_RAW=<private folder> python3 pipeline/intl/sources/aba.py 2025      # about 13 minutes a season
+        INTL_RAW=... INTL_OUT=... bash pipeline/intl/league_build.sh aba 2025-26    # in a throwaway worktree
+
 ### 10. Judgment calls
 
 1. **The `intl-bundles` branch is public.**

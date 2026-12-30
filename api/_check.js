@@ -21,20 +21,23 @@ const MAX_CHECKS = 25
 const MAX_RUNS = 6
 const NEVER_RERUN = new Set(['wce_check_numbers', 'savant_analyze'])
 
-// "36.8%", ".574", "+1.2", "−0.1", "$12,400,000", "31" -> { n, places, percent }
+// "36.8%", ".574", "+1.2", "−0.1", "$12,400,000", "$15.2M", "31" -> { n, places, percent, scale }
+const SCALE = { k: 1e3, m: 1e6, b: 1e9 }
 export function parseClaim(v) {
   if (typeof v === 'number') {
     const s = String(v)
     return Number.isFinite(v) ? { n: v, places: s.includes('.') ? s.split('.')[1].length : 0, percent: false } : null
   }
   const s = String(v ?? '').trim().replace(/[−–]/g, '-').replace(/[$,\s]/g, '').replace(/^\+/, '')
+  const big = s.match(/^(-?[\d.]+)(k|m|b|million|billion)$/i)       // "$15.2M": 15.2, in millions
+  if (big) { const c = parseClaim(big[1]); return c && { ...c, scale: SCALE[big[2][0].toLowerCase()] } }
   const m = s.match(/^(-?)(\d*)(?:\.(\d+))?(%?)(st|nd|rd|th)?$/i)
   if (!m || (!m[2] && !m[3])) return null
   return { n: Number(`${m[1]}${m[2] || '0'}${m[3] ? '.' + m[3] : ''}`), places: m[3] ? m[3].length : 0, percent: m[4] === '%' }
 }
 
 const roundTo = (x, places) => Math.round(x * 10 ** places + (x >= 0 ? 1e-9 : -1e-9)) / 10 ** places
-const same = (claim, actual) => Number.isFinite(actual) && roundTo(actual, claim.places) === roundTo(claim.n, claim.places)
+const same = (claim, actual) => Number.isFinite(actual) && roundTo(actual / (claim.scale || 1), claim.places) === roundTo(claim.n, claim.places)
 
 // A value matches as written, or as a share written as a percent (.574 true shooting as "57.4%"). B216 (Dec 2026): a
 // percent is compared in percent units. "0.7%" passed for .663, because .663 rounds to 0.7 before the sign is read.
@@ -55,7 +58,7 @@ function valueMatch(claim, rec) {
     }
   }
   if (share && claim.places === 0 && claim.n !== v) return null                     // "1" is not .663, however it rounds
-  return [v, shown && shown.n].some((x) => same(claim, x)) ? 'exact' : null
+  return [v, shown && shown.n * (shown.scale || 1)].some((x) => same(claim, x)) ? 'exact' : null
 }
 
 // ---- the pools ---------------------------------------------------------------------------------
@@ -71,6 +74,7 @@ function poolsOf(h, root, args = {}) {
   const position = [rec, ...[...path].reverse()].map((o) => o.position).find((x) => typeof x === 'string') || (root.player && root.player.position) || null
   const named = root.pools && root.pools.position_label
   const label = (k) => (k === 'position' ? named || position || 'position'
+    : k === 'similar pay' && typeof (root.pools || {}).similar_pay === 'string' ? `similar pay, ${root.pools.similar_pay}`      // nba_contract_value
     : k === 'pool' ? (root.pools && root.pools.selected && root.pools.selected.label) || 'pool'
       : root.pools && root.pools[k] && root.pools[k].label ? root.pools[k].label
         : /^(season|all time)$/.test(k) && (named || position) ? `${named || position}, ${k}` : k)
@@ -123,7 +127,7 @@ function wordsOf(text) {
     seasons: [...t.matchAll(/\b(\d{4}) (\d\d)\b(?! on\b)/g)].map((m) => `${m[1]}-${m[2]}`),
   }
 }
-const FILLER = new Set('vs versus against among amongst the a an of in at to for his her their this that these all every other player players qualified pool percentile compared with wide season'.split(' '))
+const FILLER = new Set('vs versus against among amongst like the a an of in at to for his her their this that these all every other player players qualified pool percentile compared with wide season'.split(' '))
 
 // "vs guards", "league-wide", "among all centers", "position" -> the pool it names. null: none named; undefined: not one
 // of these. The position is read before the league ("among all centers" is the centers), and what narrows a pool (his

@@ -1,0 +1,116 @@
+{
+ "note": "What wins, and what a contender's roster adds up to: the tests behind point.json's free, titles and price. Built by pipeline/basketball/contract_value/contender.py; do not edit by hand.",
+ "from": "2005-06",
+ "to": "2025-26",
+ "games": 1760,
+ "team_seasons": 630,
+ "free": 2,
+ "titles": 0.25,
+ "load": 0.12,
+ "tried": {
+  "0.7 0": {
+   "playoffs": 0.0956,
+   "champion": 37.7,
+   "season": 0.9145
+  },
+  "0.7 0.25": {
+   "playoffs": 0.0928,
+   "champion": 38.21,
+   "season": 0.9044
+  },
+  "0.7 0.5": {
+   "playoffs": 0.0894,
+   "champion": 38.94,
+   "season": 0.8927
+  },
+  "1.4 0": {
+   "playoffs": 0.0955,
+   "champion": 37.8,
+   "season": 0.9359
+  },
+  "1.4 0.25": {
+   "playoffs": 0.0943,
+   "champion": 37.83,
+   "season": 0.9284
+  },
+  "1.4 0.5": {
+   "playoffs": 0.0913,
+   "champion": 38.44,
+   "season": 0.9176
+  },
+  "2 0": {
+   "playoffs": 0.0925,
+   "champion": 38.62,
+   "season": 0.9433
+  },
+  "2 0.25": {
+   "playoffs": 0.0932,
+   "champion": 38.1,
+   "season": 0.9391
+  },
+  "2 0.5": {
+   "playoffs": 0.0911,
+   "champion": 38.47,
+   "season": 0.9307
+  },
+  "3 0": {
+   "playoffs": 0.0846,
+   "champion": 40.84,
+   "season": 0.9445
+  },
+  "3 0.25": {
+   "playoffs": 0.0893,
+   "champion": 38.94,
+   "season": 0.945
+  },
+  "3 0.5": {
+   "playoffs": 0.0884,
+   "champion": 38.94,
+   "season": 0.9371
+  },
+  "4.5 0": {
+   "playoffs": 0.0717,
+   "champion": 45.01,
+   "season": 0.9362
+  },
+  "4.5 0.25": {
+   "playoffs": 0.0814,
+   "champion": 41.19,
+   "season": 0.9444
+  },
+  "4.5 0.5": {
+   "playoffs": 0.0824,
+   "champion": 40.46,
+   "season": 0.9389
+  },
+  "6 0": {
+   "playoffs": 0.061,
+   "champion": 48.47,
+   "season": 0.9257
+  },
+  "6 0.25": {
+   "playoffs": 0.0738,
+   "champion": 43.55,
+   "season": 0.9404
+  },
+  "6 0.5": {
+   "playoffs": 0.0754,
+   "champion": 42.49,
+   "season": 0.9357
+  }
+ },
+ "closer_than_market": 1.0,
+ "seasons_closer": 17,
+ "seasons": 21,
+ "apron": [
+  "2026-27",
+  1.2671
+ ],
+ "best_teams": 63,
+ "price": 1.343,
+ "price_if_champions": 1.319,
+ "behind": {
+  "men": 920,
+  "rating": -0.99
+ }
+}

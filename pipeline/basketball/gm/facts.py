@@ -8,10 +8,13 @@ page could not be read by script says so in `note`.
 SAME_PERSON = {
     'Donnie Nelson': ('nelsodo99x', 'https://en.wikipedia.org/w/index.php?title=Donnie_Nelson&oldid=1385712557',
                       '"Donn Nelson" redirects to this article; "He is the son of Hall of Fame basketball coach Don Nelson"; GM from 2005 to his 2021 parting, as Basketball-Reference has Donn Nelson (Dallas 2005-2021)'),
+    "Pete D'Allesandro": ('dalespe99x', 'https://www.nba.com/kings/news/kings-name-pete-dalessandro-general-manager',
+                          'the team: "Kings Name Pete D\'Alessandro General Manager" (June 2013); ESPN\'s feed misspells him that week'),
 }
 
 # dated starts and ends that override the feeds: (person, franchise) -> [(kind, date, source, says)]
-# kind 'start' / 'end'. An end date is the last day in the job. 'announced': the day an exit that took effect later
+# kind 'start' / 'end'. An end date is the last day in the job. 'seen': a day a source still has him in it (the exit
+# itself undated: his successor is credited from the day after, flagged as estimated). 'announced': the day an exit that took effect later
 # was announced (after the 'end' row); a successor named that day is credited from it (credit.named_the_same_day).
 DATES = {
     ('Masai Ujiri', 'TOR'): [('end', '2025-06-27', 'https://www.nba.com/news/raptors-part-ways-masai-ujiri', 'NBA.com, June 27, 2025: "Raptors part ways with Masai Ujiri" (announced by MLSE the day after the 2025 draft, which he ran); B31, Dec 2026')],
@@ -55,6 +58,50 @@ DATES = {
                              'published 2025-06-23: Tenzer and Wallace "our Executive Vice Presidents who will oversee the front office"')],
     ('Scott Perry', 'SAC'): [('start', '2025-04-21', 'https://cdn.nba.com/teams/uploads/sites/1610612758/2025/10/2025-26-Sacramento-Kings-Media-Guide-copy.pdf',
                               'Kings 2025-26 media guide: joined the Kings on April 21, 2025 as general manager')],
+    # ---- summer handovers dated from the press (B549, Dec 25 2026). Basketball-Reference counts games, so a change of head
+    # in the offseason had no date, and the new man was credited with the whole summer, the draft included. Each row is a
+    # date a page states, or ('seen') a day it still has the outgoing man at work.
+    ('Harry Glickman', 'POR'): [('end', '1981-05-18', 'https://www.basketball-reference.com/executives/glickha99x.html', 'Basketball-Reference, as a search result shows it: "Portland Trail Blazers: 1970 to May 18, 1981"')],
+    ('Carl Scheer', 'LAC'): [('start', '1984-07-01', 'https://en.wikipedia.org/wiki/Carl_Scheer', 'joined the Clippers in July 1984 (month only), after the June 19 draft')],
+    ('Bob Whitsitt', 'OKC'): [('start', '1986-05-28', 'https://archive.seattletimes.com/archive/20060719/sonicstimeline19/a-look-at-the-sonics-39-seasons-in-seattle', 'Seattle Times timeline, May 28, 1986: "Bob Whitsitt is hired as team president."'),
+                              ('end', '1994-06-21', 'https://archive.seattletimes.com/archive/19940622/1916842/trader-bob-makes-final-deal', 'Seattle Times, June 22, 1994: released the day before, ahead of the June 29 draft')],
+    ('Pat Williams', 'PHI'): [('seen', '1986-06-17', 'https://foxsports.com/stories/nba/the-1986-draft-proved-anything-but-magical-for-philadelphia-76ers', 'he made the June 16, 1986 trades and the draft of June 17: "I flew that next day to Orlando"; the Inquirer (June 25, 2014): "A few days after his trade barrage, Williams left for Orlando"')],
+    ('Carl Scheer', 'DEN'): [('end', '1984-04-30', 'https://denverstiffs.com/remembering-vince-boryla-and-the-second-golden-era-of-nuggets', 'let go at the end of the 1983-84 season, before Vince Boryla took over (the day is not given)')],
+    ('Vince Boryla', 'DEN'): [('start', '1984-05-01', 'https://denverstiffs.com/remembering-vince-boryla-and-the-second-golden-era-of-nuggets', 'made the June 7, 1984 trade with Portland "just one month after taking over for the popular Scheer" (month only)'),
+                              ('seen', '1987-10-15', 'https://denverstiffs.com/remembering-vince-boryla-and-the-second-golden-era-of-nuggets', '"Boryla resigned just days before the 1987-88 season began" (it began November 6, 1987; the day is not given)')],
+    ('Al Bianchi', 'NYK'): [('start', '1987-07-08', 'https://newspaper.library.tamu.edu/lccn/sn86088544/1987-07-09/ed-1/seq-7.pdf', 'The Battalion (AP), July 9, 1987: named the day before, after a 12-week search for a successor to Scotty Stirling')],
+    ('Allan Bristow', 'NOP'): [('start', '1990-04-23', 'https://scholar.lib.vt.edu/VA-news/ROA-Times/issues/1990/rt9004/900424/04240081.htm', 'Roanoke Times, April 24, 1990: hired by Charlotte on April 23')],
+    ('Dave Gavitt', 'BOS'): [('start', '1990-05-29', 'https://www.deseret.com/1990/5/30/18864258/gavitt-will-head-celtics-operations/', 'Deseret News, May 30, 1990: "the new head of basketball operations for the Boston Celtics", who "accepted the offer Tuesday" (May 29)')],
+    ('Bob Ferry', 'WAS'): [('end', '1990-06-12', 'https://en.wikipedia.org/wiki/Bob_Ferry', 'resigned as general manager on June 12, 1990')],
+    ('John Nash', 'WAS'): [('start', '1990-06-18', 'https://www.upi.com/Archives/1990/06/25/Bullets-Jazz-Kings-make-three-way-deal/7287646286400/', 'UPI, June 25, 1990: John Nash "replaced Bob Ferry last week" (the week of June 18; the day is not given)')],
+    ('Bernie Bickerstaff', 'DEN'): [('start', '1990-07-11', 'https://archive.seattletimes.com/archive/19900711/1081585/bickerstaff-to-accept-denver-job----ex-sonic-coach-to-become-gm', 'Seattle Times, July 11, 1990: introduced by Denver that day; the job had been open through the draft (Roanoke Times, June 23, 1990)')],
+    ('Gene Shue', 'PHI'): [('start', '1990-07-24', 'https://archive.seattletimes.com/archive/19900724/1083893/ex-coach-named-general-manager-for-philadelphia', 'Seattle Times, July 24, 1990: named general manager, succeeding John Nash, "who resigned at the end of last season"')],
+    ('Mike Dunleavy', 'MIL'): [('start', '1992-05-12', 'https://www.upi.com/Archives/1992/05/12/Dunleavy-quits-Lakers-returns-to-Bucks/7621705643200/', 'UPI, May 12, 1992: "Dunleavy quits Lakers, returns to Bucks"')],
+    ('Steve Patterson', 'HOU'): [('seen', '1993-07-30', 'https://www.houstonpress.com/news/greed-head-6571194/', 'general manager at the June 30, 1993 draft (The Battalion, July 1, 1993) and dismissed shortly after Les Alexander took over; the sale closed on Friday, July 30, 1993 (The Battalion, August 2, 1993)')],
+    ('Bob Whitsitt', 'POR'): [('start', '1994-07-13', 'https://www.deseret.com/1994/7/13/19119668/whitsitt-joins-trail-blazers-front-office/', 'Deseret News, July 13, 1994: hired by Portland, which had no general manager at the June 29 draft (Spokesman-Review, July 9, 1994)')],
+    ('Kevin McHale', 'MIN'): [('start', '1995-05-11', 'https://www.startribune.com/timeline-of-glen-taylors-ownership-of-the-timberwolves-and-lynx/601378011', 'Star Tribune timeline, May 11, 1995: Glen Taylor fires Jack McCloskey and replaces him with Kevin McHale')],
+    ('John Gabriel', 'ORL'): [('start', '1996-04-29', 'https://www.nba.com/magic/news/orlando-magic-induct-john-gabriel-and-brian-hill-magic-hall-fame-20220302', 'Orlando Magic Hall of Fame release (March 2, 2022): promoted to general manager on April 29, 1996')],
+    ('Wes Unseld', 'WAS'): [('start', '1996-05-01', 'https://digital.lib.ku.edu/islandora/object/ku-udk%3A67684/datastream/OCR/download', "University Daily Kansan, May 2, 1996, Wednesday's transactions: \"WASHINGTON BULLETS-Named Wes Unseld vice president and general manager\""),
+                            ('start', '2001-09-25', 'https://www.nba.com/wizards/news/mj_010924.html', 'back in charge when Michael Jordan gave up the presidency to play, announced for September 25, 2001')],
+    ('Michael Jordan', 'WAS'): [('end', '2001-09-24', 'https://www.nba.com/wizards/news/mj_010924.html', 'president of basketball operations until he signed to play, September 25, 2001; he ran the June 27, 2001 draft (ESPN, June 28, 2001)')],
+    ('Dave Checketts', 'NYK'): [('end', '1999-06-25', 'https://www.cbsnews.com/news/knicks-give-layden-multi-yrs', "de facto general manager from April 21, 1999 (University Daily Kansan, April 22, 1999); Ed Tapscott was \"performing the general manager's duties on an interim basis since the end of the NBA Finals\" (June 25, 1999)")],
+    ('Ed Tapscott', 'NYK'): [('end', '1999-08-09', 'https://www.cbsnews.com/news/knicks-give-layden-multi-yrs', 'interim until Scott Layden was named (CBS/AP, August 10, 1999)')],
+    ('Scott Layden', 'NYK'): [('start', '1999-08-10', 'https://www.cbsnews.com/news/knicks-give-layden-multi-yrs', 'CBS/AP, August 10, 1999: "Layden, who spent 18 years with the Utah Jazz, joins the Knicks as general manager"')],
+    ('Scott Layden', 'UTA'): [('end', '1999-08-09', 'https://www.cbsnews.com/news/oconnor-named-jazz-vp', 'left for New York on August 10, 1999 (CBS/AP: Kevin O\'Connor "succeeds Scott Layden, who left Aug. 10")')],
+    ("Kevin O'Connor", 'UTA'): [('start', '1999-08-26', 'https://www.cbsnews.com/news/oconnor-named-jazz-vp', 'CBS/AP: hired on Thursday, August 26, 1999')],
+    ('Bob Weinhauer', 'MIL'): [('end', '1999-08-11', 'https://www.cbsnews.com/news/bucks-wont-renew-gm-deal', "contract not renewed (CBS/AP; Wikipedia, citing the New York Times: August 11, 1999)")],
+    ('Ernie Grunfeld', 'MIL'): [('start', '1999-08-13', 'https://www.cbsnews.com/news/bucks-hire-grunfeld-as-gm', 'CBS/AP: hired by Milwaukee on August 13, 1999')],
+    ('Billy Knight', 'MEM'): [('start', '2000-05-10', 'https://www.espn.com/nba/news/2000/0508/523149.html', 'ESPN, May 8, 2000: news conference to name him general manager on Wednesday, May 10')],
+    ('Joe Dumars', 'DET'): [('start', '2000-06-06', 'https://www.mitchalbom.com/for-better-or-worse-dumars-takes-pistons/', 'Detroit Free Press, June 6, 2000: the Pistons name Joe Dumars "their president of basketball operations" that day')],
+    ('Mitch Kupchak', 'LAL'): [('start', '2000-08-07', 'https://www.cbsnews.com/news/as-expected-west-retires', 'CBS/AP: Jerry West retired on Monday, August 7, 2000; Kupchak succeeds him')],
+    ('Jeff Bower', 'NOP'): [('start', '2005-10-01', 'https://www.ptt.cc/bbs/Pelicans/M.1128224421.A.EE5.html', "team release (as posted October 2, 2005, Taiwan time): \"Allan Bristow has stepped down as general manager due to health concerns\" and Jeff Bower is promoted")],
+    ('Steve Kerr', 'PHO'): [('end', '2010-06-30', 'https://www.nba.com/suns/news/kerr_100615.html', 'Suns, June 15, 2010: will not return when his contract ends on June 30; Fox Sports: "left the team at the end of June"')],
+    ('Donnie Walsh', 'IND'): [('start', '2012-06-27', 'https://www.nba.com/pacers/news/bird-provides-seamless-transition-walsh-and-pritchard', 'Pacers.com and UPI, June 27, 2012: named president of basketball operations as Larry Bird leaves')],
+    ('Mike Budenholzer', 'ATL'): [('start', '2014-09-12', 'https://www.nba.com/hawks/news/koonin-ferry-taking-leave-absence', 'Hawks, September 12, 2014: Danny Ferry takes a leave of absence and Mike Budenholzer takes over basketball operations')],
+    ('Flip Saunders', 'MIN'): [('end', '2015-09-11', 'https://www.nba.com/timberwolves/sam-mitchell-serve-timberwolves-interim-head-coach', 'Timberwolves, September 11, 2015: Saunders steps away for treatment; he was president of basketball operations through the 2015 draft')],
+    ('David Griffin', 'CLE'): [('end', '2017-06-19', 'https://www.nba.com/news/cleveland-cavaliers-and-general-manager-david-griffin-part-ways', 'NBA.com, June 19, 2017: the Cavaliers and David Griffin part ways')],
+    ('Justin Zanik', 'UTA'): [('start', '2021-06-27', 'https://www.nba.com/news/utah-jazz-executive-vp-of-basketball-operations-dennis-lindsey-to-move-into-advisory-role', 'NBA.com and Deseret News, June 27, 2021: Dennis Lindsey steps down; Justin Zanik runs basketball operations')],
+    ('Sachin Gupta', 'MIN'): [('start', '2021-09-22', 'https://www.nba.com/news/gersson-rosas-out-as-timberwolves-president-of-basketball-operations', 'NBA.com, September 22, 2021: Gersson Rosas out; Sachin Gupta takes over')],
 }
 
 # people in charge the feeds do not list as heads: added as tenures (credited by the hierarchy rule)
@@ -66,6 +113,25 @@ EXTRA_TENURES = [
      'source': 'https://www.nba.com/suns/press-release/suns-relieve-ryan-mcdonough-general-manager-duties',
      'says': 'Oct 8, 2018: "In the interim, general manager duties will be handled by Vice President of Basketball Operations James Jones and Assistant General Manager Trevor Bukstein."',
      'also': 'https://www.hoopsrumors.com/2024/08/longest-tenured-nba-gms-presidents-3.html'},
+    {'person': 'Ed Tapscott', 'team': 'NYK', 'start': '1999-06-26', 'title': 'player personnel director (interim general manager)',
+     'source': 'https://www.cbsnews.com/news/knicks-give-layden-multi-yrs',
+     'says': '"performing the general manager\'s duties on an interim basis since the end of the NBA Finals" (CBS/AP, August 10, 1999; the Finals ended June 25)'},
+]
+
+# Spans when the job was empty and a source says so (B549): moves made then belong to nobody, not to a man hired later.
+# Offseason only: a season's games always belong to someone. Any other gap between two dated heads still goes to the
+# successor (credit.date_handovers).
+VACANT = [
+    {'team': 'NYK', 'from': '1987-04-19', 'to': '1987-07-07', 'source': 'https://newspaper.library.tamu.edu/lccn/sn86088544/1987-07-09/ed-1/seq-7.pdf',
+     'says': 'Al Bianchi named July 8, 1987 after a 12-week search (it began as the season ended); New York drafted Mark Jackson on June 22'},
+    {'team': 'PHI', 'from': '1990-06-18', 'to': '1990-07-23', 'source': 'https://archive.seattletimes.com/archive/19900724/1083893/ex-coach-named-general-manager-for-philadelphia',
+     'says': 'John Nash "resigned at the end of last season" and was in Washington the week of June 18; Gene Shue named July 24, 1990'},
+    {'team': 'POR', 'from': '1994-05-19', 'to': '1994-07-12', 'source': 'https://www.kerryeggers.com/stories/2026/rick-adelman-is-gone-but-definitely-not-forgotten',
+     'says': 'Geoff Petrie "resigned" "a few days before Adelman was fired" (May 19, 1994); no general manager at the June 29 draft (Spokesman-Review, July 9, 1994); Bob Whitsitt hired July 13'},
+    {'team': 'CLE', 'from': '2005-04-22', 'to': '2005-06-26', 'source': 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/transactions?season=2005&limit=1000',
+     'says': 'Jim Paxson dismissed April 21, 2005; Danny Ferry named June 27 (spokesman.com/stories/2005/jun/27/ferry-named-cavs-gm); Mike Brown was hired as coach between the two'},
+    {'team': 'PHO', 'from': '2010-07-01', 'to': '2010-07-19', 'source': 'https://www.nba.com/suns/news/babby_newsroom_100720.html',
+     'says': 'Steve Kerr left on June 30, 2010; Lon Babby named president of basketball operations July 20'},
 ]
 
 # who led when two were in charge together. Each rule covers a team and a span; 'lead' takes the
@@ -248,6 +314,34 @@ CALLED_OFF = [
      'source': 'ESPN transactions, January 13, 2022: "Rescinded the Monday trade ..."; Basketball-Reference: "trade completely voided 01/13/22"'},
     {'date': '2025-02-06', 'off': '2025-02-08', 'player': 'Mark Williams', 'teams': ('CHO', 'LAL'), 'source': 'https://www.nba.com/news/lakers-hornets-trade-rescinded'},
 ]
+
+# Trades of draft rights where the days between draft and deal mislead: {(player, trade's date, team that gave him up): (made with the draft, source, says)}. The rule
+# without one is grade.DEAL_DAYS. True: the pick was made for the team that got him. False: a later deal of its own (B550).
+RIGHTS_DEALS = {
+    ('player:millste01', '1990-08-01', 'MIL'): (True, 'https://www.deseret.com/1990/8/1/18874238/nuggets-ship-schayes-to-bucks-for-mills/',
+        '"The Bucks had announced their intention to trade Mills right after taking him", then waited for cap room to fit Schayes'),
+    ('player:rogerca01', '1994-07-18', 'OKC'): (True, 'https://www.deseret.com/1994/7/19/19120596/sonics-trade-pierce-draft-pick-to-warriors-for-marciulionis',
+        'reported in late June; a players association lawsuit kept it from being made official'),
+    ('player:bendejo01', '1999-08-01', 'TOR'): (True, 'https://www.cbsnews.com/news/pacers-raptors-finalize-trade',
+        '"The trade was made June 30 on the night of the NBA draft"; league rules kept it from being announced until August 1'),
+    ('player:maledth01', '2020-12-08', 'PHI'): (True, 'https://www.nba.com/news/report-76ers-trade-al-horford-picks-to-thunder-for-danny-green',
+        'the Horford deal, reported on draft day, November 18, 2020, with the 34th pick in it'),
+    ('player:witheje01', '2013-07-10', 'POR'): (False, 'https://www.reviewjournal.com/sports/basketball/nba-moves-pelicans-blazers-kings-make-deal',
+        'the Tyreke Evans deal, agreed on a Thursday (July 4, 2013), a week after the draft: "Portland is sending second-round draft pick Jeff Withey to New Orleans"'),
+    ('player:todorma01', '2013-07-10', 'POR'): (False, 'https://www.si.com/nba/2013/07/01/thomas-robinson-trade-analysis-houston-rockets-portland-trail-blazers-marko-todorovic-kostas-papanikolaou',
+        'the Thomas Robinson deal, agreed after the draft (July 1, 2013): "Todorovic, 21, was the No. 45 pick in this year\'s draft"'),
+    ('player:gudaiar01', '2015-07-09', 'PHI'): (False, 'https://www.hoopsrumors.com/2015/07/acquire-stauskas-thompson.html',
+        'the Stauskas deal, first reported July 1, 2015, six days after the draft'),
+    ('player:mitrolu01', '2015-07-09', 'PHI'): (False, 'https://www.hoopsrumors.com/2015/07/acquire-stauskas-thompson.html',
+        'the Stauskas deal, first reported July 1, 2015, six days after the draft'),
+    ('player:kesslwa01', '2022-07-06', 'MIN'): (False, 'https://www.ksl.com/article/50433353/ap-source-rudy-gobert-traded-by-jazz-to-timberwolves',
+        'the Gobert deal, struck July 1, 2022, eight days after the draft: "a first-round pick from this year\'s draft in Walker Kessler"'),
+    # trades of that night the transaction list lacks: the ledger only learns of them from a later move
+    ('player:cookom01', '2001-10-25', 'ORL'): (True, 'https://www.espn.com/nba/draft2001/s/2001/0628/1220094.html',
+        '"Grabbing St. John\'s point Omar Cook in a trade with Orlando" (Denver\'s draft grade, June 28, 2001)'),
+    ('player:chrisra01', '2015-07-23', 'MIN'): (True, 'https://thescore.com/nba/news/738993',
+        'taken Thursday night at No. 36 (June 25, 2015), he "will head to the Cleveland Cavaliers" in the Tyus Jones trade'),
+}
 
 PRESS_TRADES = [
     {'agreed': '2026-06-22', 'official': '2026-06-22',

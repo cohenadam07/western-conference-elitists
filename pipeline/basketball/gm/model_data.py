@@ -1,6 +1,6 @@
 """
-model_data.py — Module 3's table: every player-season 1979-80 on with its Savant value (computed by
-tools/savant-value/value.py, the one implementation), age, possessions, games, and draft slot.
+model_data.py — Module 3's table: every player-season 1979-80 on with what he gave above a replacement-level player at his
+position (rating.py; tools/savant-value/value.py for the Savant value in it), age, possessions, games, usage and draft slot.
 
 Shortened seasons: value is also given on an 82-game footing, value82 = value x 82 / games per team
 that season (1998-99: 50, 2011-12: 66, 2019-20 and 2020-21 short). A definition, not a fit: a season
@@ -18,6 +18,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'savant-value'))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import value as V                       # noqa: E402
+import rating                           # noqa: E402
 from br_crosswalk import canonical_id   # noqa: E402
 from ledger import drafts               # noqa: E402
 
@@ -33,7 +34,7 @@ def basis(G, D):
     import hashlib
     h = hashlib.sha1()
     for f in (os.path.join(REPO, 'public', 'savant-data.json'), V.WEIGHTS, os.path.join(REPO, 'public', 'basketball-savant.html'),
-              V.__file__, os.path.abspath(__file__)):
+              V.__file__, os.path.abspath(__file__), *rating.sources(max(G))):
         h.update(open(f, 'rb').read())
     cur = max(G)
     h.update(json.dumps({s: t for s, t in G.items() if s != cur}, sort_keys=True).encode())
@@ -74,10 +75,13 @@ def build(current_only=False):
                 k = canonical_id(pid, name)
                 draft.setdefault(moved.get(k, k), (y, ov, rnd, team, pid))
     out = []
-    for s in sorted(S):
-        rs = S[s]
+    for rs in S.values():
         V.season_features(rs)
         V.apply_season(rs, model)
+    kept = json.load(open(BASIS)).get('usual') if prev is not None else None
+    kept = rating.values(S, rating.cards(('savant-current.json',) if prev is not None else ('savant-data.json', 'savant-current.json')), V.pctile, V.REPL_PCT, kept)
+    for s in sorted(S):
+        rs = S[s]
         g = games.get(s, 82)
         for r in rs:
             if r.get('value') is None:
@@ -85,10 +89,11 @@ def build(current_only=False):
             age, bd = ages.get((s, r['id']), (None, None))
             dr = draft.get(r['id'])
             out.append({'season': s, 'y': int(s[:4]) + 1, 'id': r['id'], 'name': r['name'], 'team': r['team'], 'pos': r.get('pos3') or r['pos'],
+                        'usg': r.get('usg'), 'savant': round(r['rate'], 3), 'rating': round(r['rating'], 3),
                         'age': age, 'value': round(r['value'], 2), 'value82': round(r['value'] * 82 / g, 2), 'poss': r['poss'],
                         'poss82': round(r['poss'] * 82 / g), 'gp': r['gp'], 'min': r['min'], 'team_games': g,
                         'draft_year': dr[0] if dr else None, 'draft_pick': dr[1] if dr else None, 'br_id': dr[4] if dr else None})
-    # era footing: Savant value's league total per team-season drifts (late 1980s about 25% above the 2020s), so each
+    # era footing: the league's total per team-season drifts (late 1980s about 25% above the 2020s), so each
     # season is scaled to the all-season average total; valuer keeps points as the unit
     if prev is not None:                      # completed seasons set the era scale; they are unchanged
         es = json.load(open(os.path.join(OUT, 'era_scale.json')))
@@ -106,7 +111,7 @@ def build(current_only=False):
         r['valuer'] = round(r['value82'] * f, 2)
     if prev is None:
         json.dump({'reference_total_per_team_season': ref, 'per_team_season': per_team}, open(os.path.join(OUT, 'era_scale.json'), 'w'), indent=0)
-        json.dump({'basis': b}, open(BASIS, 'w'))
+        json.dump({'basis': b, 'usual': kept}, open(BASIS, 'w'))
     return (prev + out) if prev is not None else out, games
 
 

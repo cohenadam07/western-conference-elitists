@@ -35,6 +35,7 @@ import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { readPageConfig } from './savant-api.mjs'
 
+import { addNbaMoney, teamMoney, MONEY_GROUP, TEAM_MONEY, TEAM_SOURCE } from './lab-contracts.mjs'
 import { addLabFaces } from './lab-faces.mjs'
 
 export const LAB_BASE = 'lab-data'
@@ -189,11 +190,12 @@ export function packNbaSeason({ season, api, ext, stats, latest }) {
   return body
 }
 
-export function buildNbaLab({ publicDir, dist }) {
+export function buildNbaLab({ publicDir, dist, warn = console.warn }) {
   const apiRoot = path.join(dist, 'savant-api/basketball/v1')
   if (!existsSync(path.join(apiRoot, 'meta.json'))) throw new Error('savant-api/basketball was not written')
   const apiMeta = readJson(path.join(apiRoot, 'meta.json'))
-  const { cfg } = readPageConfig(readFileSync(path.join(publicDir, 'basketball-savant.html'), 'utf8'))
+  const config = readPageConfig(readFileSync(path.join(publicDir, 'basketball-savant.html'), 'utf8'))
+  const { cfg } = config
   const stats = nbaStats(cfg, apiMeta)
   const seasons = apiMeta.seasons
   const files = {}
@@ -235,13 +237,14 @@ export function buildNbaLab({ publicDir, dist }) {
         minStat: { key: 'mpg', label: 'Min minutes a game' },
         link: '/nba-savant?p={id}',
         stats,
-        presets: NBA_PRESETS,
-        charts: NBA_CHARTS,
+        presets: [...NBA_PRESETS],
+        charts: [...NBA_CHARTS],
         defaults: { rank: 'sv', cols: ['pts', 'ts', 'usg', 'ast', 'reb75', 'bpm'] },
       },
     },
     source: 'NBA.com stats (stats.nba.com), Basketball Reference before 1996-97, and WCE\'s Savant value model.',
   }
+  try { addNbaMoney({ publicDir, config, entity: meta.entities.player, files }) } catch (e) { warn(`  lab-data/nba: salaries SKIPPED, ${e.message}`) }
   return { meta, files }
 }
 
@@ -855,7 +858,7 @@ export function buildCfbLab({ publicDir }) {
 
 // ---- International ------------------------------------------------------------------------
 //
-// International Savant: one entity per competition (EuroLeague, EuroCup, Next Gen U18), each
+// International Savant: one entity per competition (EuroLeague, EuroCup, ABA League, Next Gen U18), each
 // season its own pool. Values are the card's default: schedule-adjusted where the stat has an
 // adjustment, garbage time out, per-possession stats per 75. Percentiles follow the page's
 // own rule (Python's round, half to even, not held to 1..99: `rule: 'rhe'`). A thin position
@@ -871,7 +874,7 @@ export function buildIntlLab({ publicDir }) {
   const files = {}
   const entities = {}
   for (const L of idx.leagues.filter((l) => l.publish)) {
-    const stats = reg.stats.map((s) => ({
+    const every = reg.stats.map((s) => ({
       key: s.key, label: s.key === 'pir' && L.pir_label ? L.pir_label : s.label, group: s.group, sub: '', unit: INTL_UNITS[s.unit] || s.unit, lower: !!s.lower,
       since: s.family === 'box' ? L.box_from : L.pbp_from || L.box_from, thr: 0, ctx: s.kind === 'context',
       what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.sample || '',
@@ -936,6 +939,9 @@ export function buildIntlLab({ publicDir }) {
       }
       info[season] = { rows: n, qualified: P.filter((p) => p.q).length, in_progress: !!inProg }
     }
+    // a stat this league has in no season (the ABA League's shot locations) is not offered for it
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}/`)).flatMap((f) => Object.keys(files[f].v)))
+    const stats = every.filter((s) => held.has(s.key))
     const has = (k) => stats.some((s) => s.key === k)
     entities[L.key] = {
       label: L.name,
@@ -1436,7 +1442,7 @@ const nbaTeamVal = (t, k) => {
   return t[k]
 }
 
-export function buildNbaTeams({ publicDir }) {
+export function buildNbaTeams({ publicDir, warn = console.warn }) {
   const past = readJson(path.join(publicDir, 'savant-teams.json'))
   const curF = path.join(publicDir, 'savant-teams-current.json')
   const cur = existsSync(curF) ? readJson(curF) : null
@@ -1449,11 +1455,16 @@ export function buildNbaTeams({ publicDir }) {
   })))
   const files = {}, info = {}
   const live = cur ? cur.seasons : []
+  let money = {}
+  try {
+    money = teamMoney({ publicDir, seasons, records: Object.fromEntries(seasons.map((s) => [s, Object.fromEntries(bySeason[s].teams.map((t) => [t.abbr, t]))])) })
+    for (const { since, ...m } of TEAM_MONEY) stats.push({ ...m, group: MONEY_GROUP, sub: '', lower: m.key === 'payperwin', since: since === 'live' ? live[0] || '' : '', thr: 0, ctx: true, source: TEAM_SOURCE, sample: '' })
+  } catch (e) { warn(`  lab-data/nba/team: payrolls SKIPPED, ${e.message}`) }
   for (const s of seasons) {
     const T = bySeason[s].teams.slice().sort((a, b) => a.abbr.localeCompare(b.abbr))
     const v = {}
     for (const st of stats) {
-      const out = T.map((t) => { const x = nbaTeamVal(t, st.key); return miss(x) ? null : +x })
+      const out = T.map((t) => { const x = st.group === MONEY_GROUP ? money[s][t.abbr] && money[s][t.abbr][st.key] : nbaTeamVal(t, st.key); return miss(x) ? null : +x })
       if (out.some((x) => x != null)) v[st.key] = out
     }
     v.gp = T.map((t) => t.gp)
@@ -1479,7 +1490,7 @@ export function buildNbaTeams({ publicDir }) {
     bases: [['league', 'The 30 teams that season'], ['cohort', 'Your filters']],
     pool: 'the teams that season',
     qualify: 'Every team ranks. The percentile is the bar on the team pages: 100 x (teams - rank) / (teams - 1), ties sharing the better rank. Grey bars are context (1st = most, not good or bad).',
-    groups: NBA_TEAM_STATS.map((g) => g[0]),
+    groups: [...NBA_TEAM_STATS.map((g) => g[0]), ...(stats.some((x) => x.group === MONEY_GROUP) ? [MONEY_GROUP] : [])],
     filters: ['team'],
     minStat: null,
     link: '/nba-savant#team={id}&s={season}',
@@ -1750,6 +1761,8 @@ export function buildIntlTeams({ publicDir }) {
       }
       info[s] = { rows: T.length, qualified: T.length, in_progress: inProg }
     }
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}_team/`)).flatMap((f) => Object.keys(files[f].v)))
+    const mine = stats.filter((st) => held.has(st.key)), has = (k) => held.has(k)
     entities[`${L.key}_team`] = {
       label: `${L.name} teams`,
       noun: 'team',
@@ -1764,19 +1777,19 @@ export function buildIntlTeams({ publicDir }) {
       bases: [['league', `All of the ${L.name} that season`], ['cohort', 'Your filters']],
       pool: `the ${L.name} teams that season`,
       qualify: 'Every team ranks, as on the team pages (1 + the teams with a better value). The percentile is that rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Grey bars are context (1st = most).',
-      groups: INTL_TEAM_STATS.map((g) => g[0]),
+      groups: INTL_TEAM_STATS.map((g) => g[0]).filter((g) => mine.some((st) => st.group === g)),
       filters: ['team'],
       minStat: null,
       link: `/international-savant?league=${L.key}&season={season}&team={id}`,
-      stats,
+      stats: mine,
       presets: [
         { name: 'Best teams', rank: 'net', cols: ['adjo', 'adjd', 'ortg', 'drtg', 'sos'] },
         { name: 'Best offenses', rank: 'adjo', cols: ['efg', 'tov', 'orb', 'ftr', 'rim'] },
         { name: 'Best defenses', rank: 'adjd', cols: ['oefg', 'otov', 'drb', 'oftr'] },
         { name: 'Luckiest', rank: 'luck', cols: ['net', 'ortg', 'drtg'] },
-      ],
-      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']],
-      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'] },
+      ].filter((q) => has(q.rank)).map((q) => ({ ...q, cols: q.cols.filter(has) })),
+      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']].filter((c) => has(c[0]) && has(c[1])),
+      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'].filter(has) },
     }
   }
   return { entities, files }

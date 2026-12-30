@@ -269,6 +269,9 @@ test('the page lays the season in progress over the archive exactly as the build
     'a new season carrying the play-type cutoffs': { seasons: ['2026-27'], generated: '2026-10-22T09:00:00+00:00', through: '2026-10-21',
       playtypes: { sample_flag: 25, pool_min: 20, nba_min_poss: 10, basis: 'league', pools: { Isolation: 3 } },
       data: { '2026-27': { players: [pl('New', false)] } } },
+    // B588: the last day of the Mac's tracking upload, which the shot splits on the card name
+    'a new season whose tracking is behind': { seasons: ['2026-27'], generated: '2026-12-29T09:00:00+00:00', through: '2026-12-28',
+      tracking: { through: '2026-12-25', uploaded: '2026-12-26T16:04:53+00:00' }, data: { '2026-27': { players: [pl('New', false)] } } },
     'nothing': null,
     'garbage': { hello: 1 },
   }
@@ -280,10 +283,11 @@ test('the page lays the season in progress over the archive exactly as the build
   const fresh = mergeSavantData(archive, cases['a new season'])
   assert.deepEqual(fresh.seasons, ['2026-27', '2025-26', '2024-25'])
   assert.equal(fresh.generated, '2026-10-22T09:00:00+00:00')
-  assert.deepEqual(fresh.current, { season: '2026-27', generated: '2026-10-22T09:00:00+00:00', through: '2026-10-21', playtypes: null })
+  assert.deepEqual(fresh.current, { season: '2026-27', generated: '2026-10-22T09:00:00+00:00', through: '2026-10-21', tracking: null, playtypes: null })
   const withCuts = mergeSavantData(archive, cases['a new season carrying the play-type cutoffs'])
   assert.deepEqual(withCuts.current.playtypes, { sample_flag: 25, pool_min: 20, nba_min_poss: 10, basis: 'league', pools: { Isolation: 3 } },
     'the play-type cutoffs must survive the merge')
+  assert.equal(mergeSavantData(archive, cases['a new season whose tracking is behind']).current.tracking, '2026-12-25')
   assert.equal(mergeSavantData(archive, cases['an older copy (folded into a later rebuild)']), archive, 'a newer archive wins')
   assert.equal(mergeSavantData(archive, cases['an empty season']), archive, 'an empty season is ignored')
 })

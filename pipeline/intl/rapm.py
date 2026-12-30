@@ -437,8 +437,10 @@ def box_counts(league, lbl, gids=None):
 def features(t):
     p = t.poss.replace(0, np.nan)
     d = t.dposs.replace(0, np.nan)
+    fd = 100 * t.fd / t.fd_poss.replace(0, np.nan)            # over the games whose box has fouls drawn; none: the average man's
+    fd = fd.fillna(100 * t.fd.sum() / max(t.fd_poss.sum(), 1.0))
     f = pd.DataFrame({"pts": 100 * t.pts / p, "ast": 100 * t.ast / p, "tov": 100 * t.tov / p, "orb": 100 * t.oreb / p,
-                      "fg3a": 100 * t.fg3a / p, "fta": 100 * t.fta / p, "fga": 100 * t.fga / p, "fd": 100 * t.fd / p,
+                      "fg3a": 100 * t.fg3a / p, "fta": 100 * t.fta / p, "fga": 100 * t.fga / p, "fd": fd,
                       "rima": 100 * t.rim_m / p, "dreb": 100 * t.dreb / d, "stl": 100 * t.stl / d, "blk": 100 * t.blk / d,
                       "pf": 100 * t.pf / d, "poss": t.poss})
     return f.fillna(0.0)
