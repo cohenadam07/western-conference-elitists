@@ -1018,7 +1018,7 @@ body[data-list="6"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .ast-poy{display:block;margin-top:4px;font-weight:600;color:var(--hue)}
 .ap .poy{padding:14px 28px}
 .poy a{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none}
-.poy a+a{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.poy p{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
 .poy a:hover span:nth-child(2) b{text-decoration:underline}
 .poy .pfp{flex:none;width:60px;height:60px}.poy .pfp img{width:60px;height:60px;border-radius:50%;object-fit:cover}.poy .pfp .lg{object-fit:contain;border-radius:0}
 .poy a>span:nth-child(2){flex:1 1 auto;min-width:0}
@@ -1805,8 +1805,8 @@ function vPlayer(id,season,tab){
       /* every school he has played for, in order */
       var schools=rows.reduce(function(o,r){var l=o[o.length-1];if(l&&l[0]===r.t)l[2]=r.s;else o.push([r.t,r.s,r.s]);return o;},[]);
       var ht=p[C.ht]?Math.floor(p[C.ht]/12)+'′'+(p[C.ht]%12)+'″':null;
-      var aa=aaTeam(d,i),PY=M.playersOfYear(d),poy=PY.some(function(w){return w.i===i;}),sub=[tname(p[C.team]),p[C.pos],clsOf(p),ht].filter(Boolean).join(' · ');
-      var h='<div class="ap wide">'+backPill('#ratings','Player ratings')+'<header class="lhd gls ent">'+head(p)+'<div><h1>'+esc(p[C.name])+'</h1><p>'+esc(sub)+'</p>'+(aa?'<a class="aat" href="#all-savant">All-Savant '+AAN[aa-1]+(poy?' and '+(PY.length>1?'Co-':'')+'Player of the Year':'')+(seasonOver(sn)?'':', so far')+'</a>':'')+'</div><div class="lhb">'+seasonPick('pseason',have.slice().reverse(),sn)+'<a class="cap" href="#team-'+esc(p[C.team])+'/'+esc(sn)+'">'+esc(tname(p[C.team]))+'</a><a class="cap" href="#compare/'+esc(id)+'/'+esc(sn)+'">Compare</a></div></header>';
+      var aa=aaTeam(d,i),poy=(M.playerOfYear(d)||{}).i===i,sub=[tname(p[C.team]),p[C.pos],clsOf(p),ht].filter(Boolean).join(' · ');
+      var h='<div class="ap wide">'+backPill('#ratings','Player ratings')+'<header class="lhd gls ent">'+head(p)+'<div><h1>'+esc(p[C.name])+'</h1><p>'+esc(sub)+'</p>'+(aa?'<a class="aat" href="#all-savant">All-Savant '+AAN[aa-1]+(poy?' and Player of the Year':'')+(seasonOver(sn)?'':', so far')+'</a>':'')+'</div><div class="lhb">'+seasonPick('pseason',have.slice().reverse(),sn)+'<a class="cap" href="#team-'+esc(p[C.team])+'/'+esc(sn)+'">'+esc(tname(p[C.team]))+'</a><a class="cap" href="#compare/'+esc(id)+'/'+esc(sn)+'">Compare</a></div></header>';
       var sc=M.schedule(d,i),cfc=M.confidence(d,i),rr=ratingRank(d,i,'prtg'),at=M.places(d)(i),bs=at.top,kp=[['prtg','Player rating'],['value','Savant value'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage'],['rapm','RAPM']];
       var kps={prtg:rr&&'<a href="#ratings">'+'No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>',value:bs&&'<a href="#savant-value">'+'No. '+n0(bs.rank)+' in D1'+(seasonOver(sn)?'':' so far')+'</a>'+(at.pos?'<a href="#savant-value/position">'+ord(at.pos.posRank)+' among '+at.pos.pos.toLowerCase()+'s</a>':'')};
       h+=subTabs('player-'+id,sn,PTABS,tab,p[C.name]);
@@ -2648,21 +2648,19 @@ var AAS={};   // season -> the teams, worked out once for a season on screen
 function aaOf(d){var k=d.season;return AAS[k]&&AAS[k].doc===d?AAS[k].t:(AAS[k]={doc:d,t:M.allAmericans(d)}).t;}
 /* the national team a man is on: 1, 2, 3 or 0 */
 function aaTeam(d,i){var t=aaOf(d),k=t?t.national.findIndex(function(five){return five.some(function(r){return r.i===i;});}):-1;return k+1;}
-/* poy: the Player of the Year, or the men who share it, who get a badge on their cards where nothing else on the page names them */
+/* poy: the Player of the Year, who gets a badge on his card where nothing else on the page names him */
 function aaCard(d,r,sn,poy){
   var p=d.players[r.i],nm=String(p[C.name]||''),k=nm.indexOf(' '),last=k>0?nm.slice(k+1):nm,gp=M.unsettled(d,statOf('prtg'),r.i),pos=r.pos.toLowerCase();
-  return '<a class="ast-card" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="ast-por'+(p[C.head]?'':' noimg')+'"><span class="ast-pos">'+esc(r.pos)+'</span>'+(p[C.head]?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">':'')+'<span class="ast-init">'+teamMark(p[C.team])+'</span></span><span class="ast-body"><span class="ast-first">'+esc(k>0?nm.slice(0,k):' ')+'</span><b class="ast-last'+(last.length>13?' xlong':'')+'">'+esc(last)+'</b><span class="ast-meta">'+esc(tname(p[C.team]))+(p[C.cls]?' · '+esc(clsOf(p)):'')+(r.filled?'. Fills a '+esc(r.filled.toLowerCase())+' spot':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+(poy&&poy.some(function(w){return w.i===r.i;})?'<span class="ast-poy">'+(poy.length>1?'Co-':'')+'Player of the Year'+(seasonOver(sn)?'':' so far')+'</span>':'')+'</span><span class="ast-num">'+num(r.total)+'<small>'+(r.posRank===1?'Best ':ord(r.posRank)+' among ')+pos+(r.posRank===1?'':'s')+'</small></span></span></a>';
+  return '<a class="ast-card" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="ast-por'+(p[C.head]?'':' noimg')+'"><span class="ast-pos">'+esc(r.pos)+'</span>'+(p[C.head]?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">':'')+'<span class="ast-init">'+teamMark(p[C.team])+'</span></span><span class="ast-body"><span class="ast-first">'+esc(k>0?nm.slice(0,k):' ')+'</span><b class="ast-last'+(last.length>13?' xlong':'')+'">'+esc(last)+'</b><span class="ast-meta">'+esc(tname(p[C.team]))+(p[C.cls]?' · '+esc(clsOf(p)):'')+(r.filled?'. Fills a '+esc(r.filled.toLowerCase())+' spot':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+(poy&&poy.i===r.i?'<span class="ast-poy">Player of the Year'+(seasonOver(sn)?'':' so far')+'</span>':'')+'</span><span class="ast-num">'+num(r.total)+'<small>'+(r.posRank===1?'Best ':ord(r.posRank)+' among ')+pos+(r.posRank===1?'':'s')+'</small></span></span></a>';
 }
 function aaPanel(title,five,d,sn,menus,sub){
   return '<section class="lst five"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(menus?'<div class="lhm">'+menus+'</div>':'')+'</div>'+(five.length?'<div class="ast-row">'+five.map(function(r){return aaCard(d,r,sn);}).join('')+'</div>':empty('No qualified players yet.'))+'</section>';
 }
-/* Over the teams: the most Savant value at any position, and whoever is within 5% of it shares the award (playersOfYear). A row, not a
-   poster: no one player is the page (Adam, Dec 27, 2026) */
-function poyCard(d,L,sn,who,far,of){
-  return '<section class="lst poy"><div class="lens" aria-hidden="true"><i></i></div>'+L.map(function(r,k){
-    var p=d.players[r.i],gp=M.unsettled(d,statOf('prtg'),r.i);
-    return '<a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+photo(p)+'<span><small>'+who+(L.length>1?'Co-':'')+'Player of the Year'+far+'</small><b>'+esc(p[C.name])+'</b><small>'+whoMeta(p)+(gp!=null?'. Unsettled, '+gp+(gp===1?' game':' games'):'')+'</small></span><span class="poyv"><b>'+num(r.total)+'</b><small>'+(k&&r.total<L[0].total?'Within 5% of the most ':'The most Savant value ')+of+', at any position</small></span></a>';
-  }).join('')+'</section>';
+/* Over the teams: the most Savant value at any position, or, when others are within 3% of it, the better man per possession, and
+   then the card says so (playerOfYear). A row, not a poster: no one player is the page (Adam, Dec 27, 2026) */
+function poyCard(d,r,sn,title,of){
+  var p=d.players[r.i],gp=M.unsettled(d,statOf('prtg'),r.i),C2=r.close,top=!C2||C2[0].i===r.i,nm=function(x){return esc(d.players[x.i][C.name]);};
+  return '<section class="lst poy"><div class="lens" aria-hidden="true"><i></i></div><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+photo(p)+'<span><small>'+title+'</small><b>'+esc(p[C.name])+'</b><small>'+whoMeta(p)+(gp!=null?'. Unsettled, '+gp+(gp===1?' game':' games'):'')+'</small></span><span class="poyv"><b>'+num(r.total)+'</b><small>'+(top?'The most Savant value ':'Within 3% of the most Savant value ')+of+', at any position</small></span></a>'+(C2?'<p>A close one: '+wordList(C2.map(function(x,k){return nm(x)+(k?' ':' had ')+num(x.total);}))+', within 3%. So it goes to the better player per 100 possessions: '+C2.slice().sort(function(a,b){return b.rate-a.rate;}).map(function(x){return nm(x)+' '+sg(x.rate,2);}).join(', ')+'.</p>':'')+'</section>';
 }
 var AAN=['1st team','2nd team','3rd team'];
 function vAllSavant(){
@@ -2673,13 +2671,13 @@ function vAllSavant(){
     var h='<div class="ap">'+pageTop('leaders','all-savant',{why:WHYK['all-savant'],more:HOWB+'<a class="cap" href="#savant-value/position">The full list by position</a>'})+howSheet(sn);
     if(!t)return {html:h+listPanel(listHead(unit,'',sn)+empty('The teams come with this season’s next update.'),[])+'</div>',cur:'leaders'};
     /* whose teams: a conference, a class, or both together */
-    var menus=whoMenus(d,true),cf=S.rconf==='all'||S.rconf==='mid'?null:S.rconf,cl=rcSet(),among=cl&&function(p){return cl.indexOf(clsKey(p))>=0;},cut=cf||cl,teams=cut?t.cut(cf,among):t.national,poy=M.playersOfYear(d,cf,among);
+    var menus=whoMenus(d,true),cf=S.rconf==='all'||S.rconf==='mid'?null:S.rconf,cl=rcSet(),among=cl&&function(p){return cl.indexOf(clsKey(p))>=0;},cut=cf||cl,teams=cut?t.cut(cf,among):t.national,poy=M.playerOfYear(d,cf,among);
     var who=(cf?esc(confName(cf,sn))+' ':'')+(cl?wordList(cl.map(function(c){return CLN[c][2].charAt(0).toUpperCase()+CLN[c][2].slice(1);}))+' ':''),name='All-Savant '+(cut?who:''),of=cut?'by a '+(cf?esc(confName(cf,sn))+' ':'')+(cl?wordList(cl.map(function(c){return CLN[c][0];}),true):'player'):'in the country';
     h+='<div class="flt aaf">'+menus+season+'</div>';
-    if(poy.length)h+=poyCard(d,poy,sn,cut?who:'All-Savant ',far,of);
+    if(poy)h+=poyCard(d,poy,sn,(cut?who:'All-Savant ')+'Player of the Year'+far,of);
     h+=teams.map(function(five,k){return aaPanel(name+AAN[k]+far,five,d,sn,'',k?'':unit+(five.length<5?'. Only '+five.length+' play enough to be ranked':''));}).join('');
     if(!teams.length)h+=aaPanel(name+'1st team'+far,[],d,sn,'','');
-    h+='<details class="posn"><summary>How the teams are picked</summary><p>By one number and no votes: <a href="#savant-value">Savant value</a>, counted from the average D1 man at the same position instead of the average D1 player. So a center is compared with centers, and a wing with wings.</p>'+zeroLine(t.zero,sn)+'<p>Each team is two guards, two wings or forwards, and a center, by this site’s positions. A man makes one team. Pick a conference or a class, or both, and the teams are picked again from those men alone, still counted against all of D1. If nobody there is ranked at a position, the spot goes to the next best man, and the card says so. A second or third team shows only where there are enough men to fill it.</p><p>The Player of the Year is the man with the most Savant value at any position, so he’s counted from the average D1 player, not from his position. Anyone within 5% of the top total shares the award, in every season, because a gap that small is too close to call.</p><p>The check: in our 15 finished seasons since 2009-10, more than half of the players the AP’s voters named All-Americans are on our three teams that year. Their votes are never used to pick ours.</p><p>Missed games count: a player adds nothing on a night he doesn’t play. '+(over?'':'These are the standings so far, and they move every night. ')+'The model’s view, not a verdict.</p></details>'+posNote()+'</div>';
+    h+='<details class="posn"><summary>How the teams are picked</summary><p>By one number and no votes: <a href="#savant-value">Savant value</a>, counted from the average D1 man at the same position instead of the average D1 player. So a center is compared with centers, and a wing with wings.</p>'+zeroLine(t.zero,sn)+'<p>Each team is two guards, two wings or forwards, and a center, by this site’s positions. A man makes one team. Pick a conference or a class, or both, and the teams are picked again from those men alone, still counted against all of D1. If nobody there is ranked at a position, the spot goes to the next best man, and the card says so. A second or third team shows only where there are enough men to fill it.</p><p>The Player of the Year is the man with the most Savant value at any position, so he’s counted from the average D1 player, not from his position. If anyone is within 3% of the top total, that is too close to call, so it goes to whoever of them was better per possession: his player rating without the part from recruiting stars. The rule is the same every season, and for a conference or a class.</p><p>The check: in our 15 finished seasons since 2009-10, more than half of the players the AP’s voters named All-Americans are on our three teams that year. Their votes are never used to pick ours.</p><p>Missed games count: a player adds nothing on a night he doesn’t play. '+(over?'':'These are the standings so far, and they move every night. ')+'The model’s view, not a verdict.</p></details>'+posNote()+'</div>';
     return {html:h,cur:'leaders'};
   });
 }
@@ -4185,12 +4183,12 @@ function upAgainst(tb,g,D,pos){
 /* ---------- what he has won ---------- */
 /* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the
    same sums as the All-Savant tab); the season in progress is worked out here. The AP's teams are the voters' and are named as theirs. */
-var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'% Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
+var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
 function wonNow(d,i){
-  var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},won=function(k,L,c){if(L.some(is))o.push([k+(L.length>1?'s':'')].concat(c||[]));},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
-  won('p',M.playersOfYear(d));if(n)o.push(['n'+n]);
-  if(p[C.cls]==='Fr'){won('fp',M.playersOfYear(d,null,'Fr'));if((t.cut(null,'Fr')[0]||[]).some(is))o.push(['f']);}
-  if(c){won('cp',M.playersOfYear(d,c),c);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
+  var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
+  if(is(M.playerOfYear(d)))o.push(['p']);if(n)o.push(['n'+n]);
+  if(p[C.cls]==='Fr'){if(is(M.playerOfYear(d,null,'Fr')))o.push(['fp']);if((t.cut(null,'Fr')[0]||[]).some(is))o.push(['f']);}
+  if(c){if(is(M.playerOfYear(d,c)))o.push(['cp',c]);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
   return o;
 }
 function wonCard(d,i,sn,A){

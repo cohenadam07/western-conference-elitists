@@ -142,12 +142,12 @@ function upAgainst(tb,g,D,pos){
 /* ---------- what he has won ---------- */
 /* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the
    same sums as the All-Savant tab); the season in progress is worked out here. The AP's teams are the voters' and are named as theirs. */
-var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'% Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
+var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
 function wonNow(d,i){
-  var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},won=function(k,L,c){if(L.some(is))o.push([k+(L.length>1?'s':'')].concat(c||[]));},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
-  won('p',M.playersOfYear(d));if(n)o.push(['n'+n]);
-  if(p[C.cls]==='Fr'){won('fp',M.playersOfYear(d,null,'Fr'));if((t.cut(null,'Fr')[0]||[]).some(is))o.push(['f']);}
-  if(c){won('cp',M.playersOfYear(d,c),c);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
+  var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
+  if(is(M.playerOfYear(d)))o.push(['p']);if(n)o.push(['n'+n]);
+  if(p[C.cls]==='Fr'){if(is(M.playerOfYear(d,null,'Fr')))o.push(['fp']);if((t.cut(null,'Fr')[0]||[]).some(is))o.push(['f']);}
+  if(c){if(is(M.playerOfYear(d,c)))o.push(['cp',c]);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
   return o;
 }
 function wonCard(d,i,sn,A){

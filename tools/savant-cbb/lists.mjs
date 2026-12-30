@@ -452,7 +452,8 @@ test('the freshman and sophomore All-Savant teams are the best of both, and one 
     let left = M.positionSeasons(d).rows.filter((r) => two(d.players[r.i]))
     const hand = [1, 2, 3].map(() => { const at = (pos, n) => left.filter((r) => pos.includes(r.pos)).slice(0, n), t = [...at(['Guard'], 2), ...at(['Wing', 'Forward'], 2), ...at(['Center'], 1)].map((r) => r.i); left = left.filter((r) => !t.includes(r.i)); return t })
     assert.deepEqual(ids(T.cut(null, two)), hand)
-    const top = (c) => M.playersOfYear(d, null, c)[0]
-    assert.equal(top(two).i, [top('Fr'), top('So')].sort((a, b) => b.value - a.value || a.rank - b.rank)[0].i)
+    // the award for both: the best total of either class, or the best rate among those within 3% of it
+    const both = M.topSeasons(d, 1e5).rows.filter((r) => two(d.players[r.i]))
+    assert.equal(M.playerOfYear(d, null, two).i, both.filter((r) => r.total / both[0].total >= 0.97).sort((a, b) => b.rate - a.rate || b.total - a.total)[0].i)
   }
 })

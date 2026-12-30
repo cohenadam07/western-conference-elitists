@@ -2642,13 +2642,13 @@
   },
   {
    "id": "cbb.poy (CBB Savant): the All-Savant Player of the Year, and the All-Savant teams of one conference and one class together",
-   "definition": "Player of the Year: the most Savant value in the country at any position (or the most in the conference or class picked), among qualified men; everyone within 5% of the top total shares it, one cutoff for every season and every cut. Teams cut by conference, class or both: the best man left at each position by Savant value against his own position; a second or third team only where five men are left at their own positions; an empty seat goes to the best man left only after everybody has his own position, and says so",
+   "definition": "Player of the Year: the most Savant value in the country at any position (or the most in the conference or class picked), among qualified men; one winner: when others are within 3% of the top total it goes to whoever of them has the best rate (the player rating less its recruiting part, lost games in), one rule for every season and every cut. Teams cut by conference, class or both: the best man left at each position by Savant value against his own position; a second or third team only where five men are left at their own positions; an empty seat goes to the best man left only after everybody has his own position, and says so",
    "covers": "every season on the site, every conference and class in it",
-   "inputs": "the same as cbb.top20 and cbb.value_pos. Worked out on the page (public/savant-cbb.js, playersOfYear and allAmericans(doc).cut), never stored",
+   "inputs": "the same as cbb.top20 and cbb.value_pos. Worked out on the page (public/savant-cbb.js, playerOfYear and allAmericans(doc).cut), never stored",
    "second_calc": "tools/savant-cbb/notes.mjs: the award from the published rating and possessions, every season; 247 teams over five seasons picked again position by position",
    "totals": "no cut gives the three national teams exactly; nobody is on a team twice",
-   "cases": "seven made-up men in two leagues and two classes; made-up totals just inside and outside 5%, and one below zero; the winners and co-winners of all 15 finished seasons by name, Winston (300.4) and Williamson (297.8) sharing 2018-19",
-   "outside": "the Wooden Award, a check and never an input: its winner is first or shares first in 6 of our 14 finished seasons with one (alone at the top of the list in 4) and in the top five in 12",
+   "cases": "seven made-up men in two leagues and two classes; made-up totals just inside and outside 3%, three men close at once, and one below zero; the winners of all 15 finished seasons by name and who was close, Williamson (297.8, +14.92) over Winston (300.4, +12.65) in 2018-19",
+   "outside": "the Wooden Award, a check and never an input: its winner is our Player of the Year in 6 of our 14 finished seasons with one (at the top of the list in 4) and in the top five in 12",
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/notes.mjs"

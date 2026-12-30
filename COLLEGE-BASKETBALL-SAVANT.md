@@ -69,9 +69,10 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **The older All-Savant Teams are off this page.** The tab of that name picks by the new Savant value at each position, for the country or any
   conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
   `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
-- **The Player of the Year** (`playersOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
-  Everyone within 5% of the top total shares it (Adam, Dec 30, 2026: "If it's really close maybe we should have co-winners?"), by one cutoff for every season, conference and class:
-  Felder and Valentine 2015-16, Ball and Happ 2016-17, Winston and Williamson 2018-19, Garza and Mobley 2020-21, Murray and Tshiebwe 2021-22, Edey, Nowell and Jackson-Davis 2022-23.
+- **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
+  One winner, always (Adam, Dec 30, 2026, on a few hours of co-winners: "We can't be having co winners every year"). When others are within 3% of the top total it goes to whoever of them was
+  better per possession, by one rule for every season, conference and class, and the card says so. Close so far: 2018-19 (Williamson over Winston), 2020-21 (Garza over Mobley), 2021-22
+  (Tshiebwe over Murray) and 2022-23 (Edey over Nowell and Jackson-Davis). The 3% rule waits for Adam's yes.
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
 - **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
   What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).
@@ -103,7 +104,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **Small print** is behind an "i" beside a card's title (`tuck`, `05h-lists.js`; Adam, Dec 28: "a lot of like fine text I think we should eliminate or
   hide"). What a reader must not miss carries the class `keep` and stays out: a small sample, a stat not tracked, the pool the percentiles are ranked
   in. A new note in a card is tucked away by itself unless it has `keep`. The Predictions pages are not touched by it.
-- **On the live page and not here:** the All-Savant Player of the Year (No. 1 on Savant value answers it) and percentile bars beside each name on the leaders list.
+- **On the live page and not here:** the All-Savant Player of the Year (No. 1 on Savant value answers it, except in a close season) and percentile bars beside each name on the leaders list.
 
 The questions on Player ratings and Savant value are Adam's wording. No player is featured up there (Adam, Dec 28: "Why is just Dior Johnson and big?"): any
 row opens on that player's place on each list (`places`, `public/savant-cbb.js`), drawn as the sliders of the CBB Savant mark. The look is Liquid Glass in CBB
@@ -139,8 +140,8 @@ school ranking is no part of what a man did this season. They stay in the player
 - **Against the AP, a check and never a target:** 133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points,
   101 for the older Savant value and 116 for the rating alone (`lists.mjs` counts them on every run). Picked as three teams by position: 128, 79 for points and 100 for the older one.
 - **Team credit stays in.** Without his team's strength the three teams' matches fall from 127 to 102 and 39 of 225 picks come from teams outside our top 100, against 6.
-- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 4 of 14 seasons (the older value: 5) and shares the top in two more. It has
-  Cassius Winston 2.6 points over Zion Williamson in 2018-19, which is a shared Player of the Year.
+- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 4 of 14 seasons (the older value: 5) and our Player of the Year in 6. It has
+  Cassius Winston 2.6 points over Zion Williamson in 2018-19, close enough that the award goes to Williamson, the better man per possession.
 - **Why the older value went.** It was box score value over a replacement at his position. Its one win was on absences: 6,502 times a regular missed three
   games or more, it tracked what his team lost at r .174, the rating at .145. That gap is the rating's credit for being on a good team. Take that part out and the rating is at
   .178, level with it (gap -.004, 95% -.013 to .005). The pages no longer make the claim.
