@@ -390,3 +390,9 @@ test('a table with a rank of 100 or more gives it room, so it never runs into th
   assert.deepEqual([f([1, 99]), f([1, 100]), f([])], ['', ' r3', ''])
   assert.equal(html.split("'<table class=\"tt'+wideRank(").length, 3, 'the team tables and March odds'); assert.match(html, /\.ap \.tt\.c4\.r3 th:first-child\.r\{width:32px\}/)
 })
+
+/* Adam, Dec 30, 2026: pace stays adjusted, and its explanation says so. It said the opposite (B639) */
+test('the explanation of Pace is what ratings.py does', () => {
+  assert.ok(html.includes("'possessions per 40 minutes, adjusted for how fast their opponents play'"))
+  const py = readFileSync(path.join(ROOT, 'pipeline/college/ratings.py'), 'utf8'); assert.ok(py.includes('tp = 40 * poss / gm.minutes.values') && py.includes('np.add.at(num, h, w * tp * lt / T[a])'), 'pace is worked out another way now: say so on the page')
+})

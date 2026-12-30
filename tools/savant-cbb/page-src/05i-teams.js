@@ -9,7 +9,7 @@ var TC={
   adjd:['adjd','Def','num',1,'points allowed per 100 possessions, opponent adjusted. Lower is better'],
   sos:['sos','Schedule','sg',0,'strength of schedule: the average net rating of the D1 teams they have played. Higher is harder'],
   luck:['luck','Luck','sg',0,'wins above what their game-by-game play should have earned. It barely carries over to the next season'],
-  tempo:['tempo','Pace','num',0,'possessions per 40 minutes, not opponent adjusted'],
+  tempo:['tempo','Pace','num',0,'possessions per 40 minutes, adjusted for how fast their opponents play'],
   market:['market','Market','sg',1,'how good the betting lines say they are, in points against an average D1 team'],
   gap:['gap','Gap','places',0,'how many places higher we rank them than the betting market does. +10 means we have them ten spots higher'],
   bpi:['bpi','ESPN','sg',1,'ESPN’s own team rating, the Basketball Power Index (BPI): points better or worse than an average D1 team'],
