@@ -244,9 +244,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Who he passed on
 
-**What it is.** The best player taken within the next ten picks after one of his, when that player did better.
+**What it is.** The better player taken within the thirty picks after one of his whom he had the least excuse to miss.
 
-**How it's calculated.** Value over ten seasons, his pick against the best of the next ten.
+**How it's calculated.** The gap in value over ten seasons, made smaller the more teams passed on the same man: it halves for about every nine picks he waited. The fade is measured on drafts with consensus boards, by how often the man who turned out better had been ranked above the pick. The largest one left after that is shown.
 
 **The data.** Draft pages, player value.
 
@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Whether he took the best available (talent) or passed on him for a position his roster lacked (fit), inferred from roster needs.
 
-**How it's calculated.** On draft day, his roster's minutes from the season just ended at Guard, Wing and Big, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.
+**How it's calculated.** On draft day, his roster's minutes from the season just ended at Guard, Wing, Forward and Center, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.
 
 **The data.** Savant positions (each player's first NBA season), minutes, the consensus boards.
 
@@ -541,16 +541,6 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **The data.** The transaction ledger, player value, our projections and the title model.
 
 **Limits.** Like the wins, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him.
-
-## Titles added, with both rosters as projected
-
-**What it is.** The same sum, with what he took over and left valued as they could be seen on the day. His luck in the draft comes off, as in Titles added.
-
-**How it's calculated.** Each roster's projected strength against the league that day, put through the title curve fit only on seasons that had finished by then.
-
-**The data.** Point-in-time projections and title curves; nothing later is read (the leakage test deletes every later season and gets the same numbers).
-
-**Limits.** Projections a few seasons out say little about titles, so most of the at-the-time value sits in the next two seasons.
 
 ## Titles added, at the time
 

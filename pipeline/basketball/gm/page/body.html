@@ -43,9 +43,9 @@
     </div>
 
     <div class="pane" id="p-over" role="tabpanel">
-      <div class="col wide"><p class="lead" id="lead"></p>
+      <div class="col wide"><ul class="say" id="lead"></ul>
         <p class="cap inh-note" id="inhNote" hidden></p>
-        <details class="fold"><summary>The full written report</summary><p id="report"></p></details></div>
+        <details class="fold"><summary>The full written report</summary><div class="rep" id="report"></div></details></div>
       <div class="col wide" id="bwPanel" hidden><h2 class="col-h">Best and worst moves</h2><p class="sub" id="bwNote"></p><div class="two" id="bw"></div></div>
       <div class="col wide"><h2 class="col-h">How it adds up</h2><p class="sub">In wins, against an average GM.</p>
         <div class="sum" id="sum"></div>
@@ -56,53 +56,65 @@
         <p class="lead" id="srLead"></p><div id="sr"></div><button class="more" type="button" id="srMore" hidden></button></div>
       <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
       <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
-        <p class="sub">Top: what every player and pick on the books was worth in wins, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark his best and worst moves, listed above.</p>
+        <p class="sub">Top: what every player and pick on the books was worth in wins, ten seasons ahead. Bottom: the team's title chance each season. The numbers are his biggest moves, as listed above: navy helped, brown hurt.</p>
         <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
         <div class="key" id="portLegend"></div>
         <div class="nowodds" hidden></div>
 </div>
-      <details class="col wide sec"><summary><h2 class="col-h">Where the value came from</h2></summary>
+      <div class="col wide"><h2 class="col-h">Where the value came from</h2>
         <p class="sub">Wins a season, as it turned out. Each line is one GM job of two or more finished seasons; the thick one is this one. {{repeat_short}} (see Method), so read these as what happened, not as talent. Skills overlap and don't add up to wins added.</p>
-        <div id="skills"></div></details>
-      <details class="col wide sec"><summary><h2 class="col-h">Titles</h2></summary><p class="sub" id="titleNote"></p><div class="facts" id="titleTiles"></div></details>
-      <details class="col wide sec"><summary><h2 class="col-h">Luck</h2></summary><p class="sub">The lottery and picks any GM would have made are taken out of his number. Half of playoff luck stays in, because he did win those titles, or did not. The last two are shown only. Lottery from 1985, playoffs from 1979-80.</p><div class="facts" id="luck"></div></details>
-      <details class="col wide sec" id="setPanel" hidden><summary><h2 class="col-h">What the job came with</h2></summary><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></details>
+        <div id="skills"></div></div>
+      <div class="col wide"><h2 class="col-h">Titles</h2><div class="big3" id="titleTiles"></div><p class="sub" id="titleNote"></p><div id="titleBars"></div><h3 class="sh">How titles added is put together</h3><div class="sum" id="titleSum"></div></div>
+      <div class="col wide"><h2 class="col-h">Luck</h2><p class="sub">Each thin line is one ranked GM job; the thick one is this one. Lottery from 1985, playoffs from 1979-80.</p><div id="luck"></div></div>
+      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2> <button class="ib" type="button" data-x="context" aria-expanded="false" aria-label="What is this?">i</button><p class="sub">For context. None of it is in the grade.</p><div id="setTiles"></div></div>
     </div>
 
     <div class="pane" id="p-draft" role="tabpanel" hidden>
-      <div class="col wide"><p class="lead" id="draftLead"></p></div>
+      <div class="col wide"><ul class="say" id="draftLead"></ul></div>
+      <div class="col wide"><h2 class="col-h">Draft by draft</h2><p class="sub">What each year's picks brought together, in wins, against what their slots usually bring.</p>
+        <div class="cbars" id="classBars" role="group" aria-label="Pick a draft"></div>
+        <div class="csay"><p id="classSay" aria-live="polite"></p><button class="chip" type="button" id="classAll" hidden>All years</button></div></div>
       <div class="col wide" id="draftChart"><h2 class="col-h">Every pick, by slot</h2> <button class="ib" type="button" data-x="drafting" aria-expanded="false" aria-label="How is a pick graded?">i</button>
-        <p class="sub">Height is how much the player produced in his first ten seasons, for any team, against what that slot usually produces. Tap a dot for the pick.</p>
+        <p class="sub">Height is how much the player produced in his first ten seasons, for any team, against what that slot usually produces. Tap a face for the pick.</p>
         <div id="dc"></div></div>
       <div class="col wide"><div class="two" id="pickLists"></div></div>
-      <div class="col wide" id="passedPanel"><h2 class="col-h">Who was still there</h2> <button class="ib" type="button" data-x="passed" aria-expanded="false" aria-label="Who he passed on">i</button><div id="passed"></div></div>
-      <div class="col wide" id="dstylePanel"><h2 class="col-h">How he drafts</h2><div id="dstyle"></div></div>
+      <div class="col wide" id="passedPanel"><h2 class="col-h">Who was still there</h2> <button class="ib" type="button" data-x="passed" aria-expanded="false" aria-label="Who he passed on">i</button><p class="sub">In wins. The more teams passed on a player too, the less he counts against this GM.</p><div id="passed"></div></div>
+      <div class="col wide" id="dstylePanel"><h2 class="col-h">How he drafts</h2>
+        <div id="reachBox"><h3 class="sh">With the boards, or against them?</h3><p class="sub">Right: taken earlier than the consensus board had him. Left: he fell. Up: he beat his slot.</p><ul class="say sm" id="reachSay"></ul><div id="rc"></div></div>
+        <div class="two" id="mixBox"></div><p class="cap" id="mixNote">Bars are the share of this GM's picks. The line is every team's picks in the same drafts, the second number.</p>
+        <div id="whyBox"></div></div>
     </div>
 
     <div class="pane" id="p-trades" role="tabpanel" hidden>
-      <div class="col wide"><p class="lead" id="tradeLead"></p><div class="facts" id="payTiles"></div></div>
+      <div class="col wide"><ul class="say" id="tradeLead"></ul><div class="facts" id="payTiles"></div></div>
       <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means">i</button>
-        <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Wins, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. Tap a dot for the trade.</p>
-        <div id="ts"></div></div>
-      <div class="col wide"><div class="two" id="tradeLists"></div><div id="windows"></div></div>
-      <div class="col wide"><h2 class="col-h">The biggest moves, and where they led</h2><p class="sub">Each piece that came back, followed until it left the team: what it gave the team in wins, how it left, and what it was traded for. Pieces that gave the most come first.</p><div id="moves"></div></div>
+        <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Wins, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. The face is the piece that mattered most. Tap one to open the trade.</p>
+        <div id="ts"></div><div id="tradeOne" aria-live="polite"></div></div>
+      <div class="col wide"><p class="sub">Each piece's number is what it gave the team that got it, in wins. What came in, less what was sent, is the grade.</p><div class="two" id="tradeLists"></div></div>
+      <div class="col wide"><h2 class="col-h">The biggest moves, and where they led</h2><p class="sub">Read it left to right (top to bottom on a phone): what was given up, what came back, and what each piece was later traded for. The number is what a player gave the team while he was there, in wins.</p><div id="moves"></div></div>
+      <div class="col wide"><div id="windows"></div></div>
     </div>
 
     <div class="pane" id="p-roster" role="tabpanel" hidden>
       <div class="col wide" id="builtPanel"><h2 class="col-h" id="builtH"></h2> <button class="ib" type="button" data-x="built" aria-expanded="false" aria-label="How is this worked out?">i</button><p class="sub" id="leftDay"></p>
         <p class="lead" id="builtLead"></p><div class="mix" id="mix"></div><div class="key" id="mixKey"></div>
-        <div id="left" style="margin-top:18px"></div></div>
+        <details class="fold" id="leftFold"><summary>Every player and pick on the books</summary><div id="left"></div></details></div>
+      <div class="col wide" id="yearPanel" hidden><h2 class="col-h">Year by year</h2><p class="sub">What the players and picks on the books were worth each season, in wins, by how they came. Tap a season for its roster.</p>
+        <div class="cbars" id="yearBars" role="group" aria-label="Pick a season"></div><div class="key" id="yearKey"></div>
+        <h3 class="sh" id="yearH"></h3><p class="sub" id="yearSub"></p><div class="two" id="yearList" aria-live="polite"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
       <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
-        <p class="sub">In wins, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
+        <p class="sub">Above the line, picks the team holds; below it, hollow, picks sent away or a swap it owes. The number is today's expected value in wins, and a taller tile is worth more. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
-        <div class="two" id="picks" data-show="1"></div>
+        <div id="picks" data-show="1"></div><div id="pickOne" aria-live="polite"></div>
+        <details class="fold"><summary>Every pick as a list</summary><div class="two" id="pickAll"></div></details>
         <div id="classOut" hidden></div></div>
-      <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2><div class="facts" id="capTiles"></div><div id="capman"></div></div>
+      <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2> <button class="ib" type="button" data-x="tax_line" aria-expanded="false" aria-label="How are tax and aprons counted?">i</button><ul class="say sm" id="capLead"></ul><div class="facts" id="capTiles"></div><div id="capman"></div></div>
       <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
     </div>
 
     <div class="pane" id="p-style" role="tabpanel" hidden>
+      <div class="col wide" id="teamStyle" hidden><h2 class="col-h">The teams he builds</h2><p class="sub">How much, not how well: his seasons against the league's in the same years. Percentiles are against every GM job with two or more such seasons since 1980-81.</p><div id="teamHabits"></div></div>
       <div class="col wide"><h2 class="col-h">Habits</h2> <button class="ib" type="button" data-x="habits" aria-expanded="false" aria-label="How are habits measured?">i</button>
         <p class="sub" id="habitNote"></p><div id="habits"></div><p class="cap" id="styleNote"></p></div>
     </div>
@@ -168,7 +180,7 @@
 
   <section id="tree" hidden>
     <div class="col wide"><h2 class="col-h">The executive tree</h2> <button class="ib" type="button" data-x="tree" aria-expanded="false" aria-label="What is the executive tree?">i</button>
-      <p class="sub">Who worked under whom. Each boss is at the top, with the people who worked under them below, down the line.</p><label class="find"><span class="ts">Find a name</span><input id="treeFind" type="search" autocomplete="off" placeholder="Scott Perry"></label><div id="treeList"></div></div>
+      <p class="sub">Who worked for whom. Pick a GM to see who they worked under, and who worked under them and also ran a team, before or after. Tap any name to move to that person.</p><label class="find"><span class="ts">Find a name</span><input id="treeFind" type="search" autocomplete="off" placeholder="Scott Perry"></label><div class="fmcs" id="treeFams" role="group" aria-label="Pick a GM"></div><button class="more" type="button" id="treeMore" hidden></button><div id="treeList" aria-live="polite"></div></div>
   </section>
 
   <section id="method" hidden>

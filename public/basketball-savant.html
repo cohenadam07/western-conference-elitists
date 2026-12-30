@@ -9152,7 +9152,8 @@ wirePanelExpl();
   // (used by the News page player chips). No-op + guarded so it never blocks boot.
   // A tab's own address wins over a ?p= left beside it (#lb?..., #team=ATL, #teams, #lineups, #fantasy):
   // opening the player first would replace that hash with "#p" before the route below reads it.
-  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(lb|team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
+  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(lb|team=|teams|lineups|fantasy)/.test(location.hash)){ pickHome(asId(_dp));
+    var _ds=new URLSearchParams(location.search).get('s'); if(_ds&&DATA.data[_ds]&&String(curId)===String(asId(_dp))&&inSpan(curId,_ds)) setSeason(_ds); } }catch(e){}   // &s=2019-20: that season's card (GM Savant's links)
   try{ if(location.hash.slice(0,3)==='#lb') showLB(true); else if(window.svRoute) window.svRoute(location.hash); }catch(e){}
   if(window.wceLoad) wceLoad.ready();
 })();

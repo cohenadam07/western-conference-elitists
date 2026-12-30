@@ -3387,6 +3387,57 @@
     "bugs": [
      "B537"
     ]
+   },
+   {
+    "id": "NBA GM Savant draft by year, who a pick became, and how he drafts (draft_classes, draft_mix, did)",
+    "definition": "A draft's value is the sum of its picks' wins over what their slots usually bring (as they turned out), placed among the teams that drafted that year and among every team's draft on file. Position is the one a player has played most; age is on the first February of his would-be rookie season. The league's shares are every team's picks in the same drafts, weighted by the GM's picks in each. Honors are the ones a player won in a season he played for the team, 'first' if he had none before",
+    "covers": "Every draft 1979 on that has finished its first season; positions and ages where a player has a season on file; at least five picks for the shares",
+    "inputs": "gm_decisions.json, the NBA Savant player seasons and the honors block in public/basketball-savant.html",
+    "second_calc": "tests_page_extras.py adds each GM's drafts up again from his decisions, and works shares and places out by hand on made-up drafts",
+    "totals": "Fifteen All-NBA players, one MVP and about two dozen All-Stars in every finished season since 1979-80, or the build stops (check_honors)",
+    "cases": "Shai Gilgeous-Alexander's title, MVP and Finals MVP in 2025, Steven Adams's conference finals of 2014 and 2016, James Harden with no All-Star season in Oklahoma City, Pau Gasol's titles of 2009 and 2010",
+    "outside": "The league's own counts of All-NBA places and MVPs a season",
+    "gate": "gm-savant-cloud.yml runs tests_page_extras.py on the state it built, before it publishes",
+    "checks": [
+     "pipeline/basketball/gm/tests_page_extras.py"
+    ],
+    "bugs": [
+     "B608"
+    ]
+   },
+   {
+    "id": "NBA GM Savant trades, piece by piece (v)",
+    "definition": "What each player or pick in a trade gave the team that got him, in wins, as it turned out: the same parts the trade's grade adds up, plus for what came in and minus for what went out",
+    "covers": "Every trade graded in hindsight (4,225 sides)",
+    "inputs": "gm_decisions.json, gm_events.json, the player values behind the grades",
+    "second_calc": "tests_page_extras.py: the pieces of every trade add up to its grade within a point, from the build's data and again from the finished pages",
+    "totals": "The sum over the pieces of every trade equals the grade of that trade",
+    "cases": "Paul George for Shai Gilgeous-Alexander, James Harden for Kevin Martin",
+    "outside": "none: the grades themselves are ours",
+    "gate": "gm-savant-cloud.yml runs tests_page_extras.py on the state it built, before it publishes",
+    "checks": [
+     "pipeline/basketball/gm/tests_page_extras.py"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "NBA GM Savant roster by season, payroll by season and the teams he builds (rosters, books, roster_style)",
+    "definition": "Roster: what the players and picks on the books were worth on February 1 of each season (or the last day on file), ten seasons ahead, by how each came. Payroll: every salary on the books as a share of that season's cap, with the league's cap, tax and apron lines. Style: average age by minutes, share of minutes to men 22 and under, to men not on the team the season before, to men the team drafted, and payroll over the cap, each a GM's average over his finished seasons with its percentile among GM jobs of two or more such seasons. How much, not how well",
+    "covers": "Rosters: every job since 1979-80. Payroll: seasons with every salary on file, from 2005-06. Style: finished seasons from 1980-81",
+    "inputs": "The dated rosters behind the grades, public/contracts, the cap lines in the contract data, NBA Savant player seasons",
+    "second_calc": "tests_page_extras.py: a roster's parts add up to its value and to the point on the tenure chart that day; Oklahoma City's age in 2024-25 worked out again straight from the seasons",
+    "totals": "Every percentile from 0 to 100 with its pool named; parts within a point of the whole",
+    "cases": "Oklahoma City in 2011-12: Durant, Westbrook, Harden and Ibaka among the first five. Golden State in 2022-23 over the tax by a bill past $150 million",
+    "outside": "The cap and tax lines the league announced for 2022-23, $123,655,000 and $150,267,000",
+    "gate": "gm-savant-cloud.yml runs tests_page_extras.py on the state it built, before it publishes",
+    "checks": [
+     "pipeline/basketball/gm/tests_page_extras.py"
+    ],
+    "bugs": [
+     "none"
+    ]
    }
   ]
 }

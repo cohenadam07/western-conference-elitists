@@ -3,6 +3,7 @@
 // when it fills the screen) and dragged, with faces on the ones that matter most and on more of them the closer it gets.
 // pts: [{ x, y, n: name, face: an NBA player's id or a logo's address, c: ring colour, w: how much it matters, dim }]
 // x, y: { f: value -> 0..1 across the plot, ticks: [values, the ones to keep first], fmt, base: a value drawn as the strong line }
+const NOFACE = () => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = '<circle cy="-5" r="6" fill="#BFC3C9"/><path d="M-12 17C-12 8-7 4 0 4S12 8 12 17Z" fill="#BFC3C9"/>'; return [g]; };
 const FACE = (id) => `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png`;
 const ZC = {};
 const STILL = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +42,7 @@ function zoomChart(id, o) {
       g.setAttribute('transform', `translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${(r / 20).toFixed(3)})`);
       g.classList.toggle('off', off); g.classList.toggle('hot', hot);
       const F = g.children[1];
-      if (f > 0 && !off && !F.dataset.on && X > -40 && X < Z.W + 40 && Y > -40 && Y < Z.H + 40) { F.dataset.on = 1; F.insertAdjacentHTML('beforeend', typeof p.face === 'string' ? `<image href="${esc(p.face)}" x="-13" y="-13" width="26" height="26"/>` : `<image href="${FACE(p.face)}" x="-29" y="-21" width="58" height="42.4" preserveAspectRatio="xMidYMin slice"/>`); const im = F.querySelector('image'); im.addEventListener('error', () => im.remove()); }      // (no photo: a plain disc in his colour's ring)
+      if (f > 0 && !off && !F.dataset.on && X > -40 && X < Z.W + 40 && Y > -40 && Y < Z.H + 40) { F.dataset.on = 1; F.insertAdjacentHTML('beforeend', typeof p.face === 'string' ? `<image href="${esc(p.face)}" x="-13" y="-13" width="26" height="26"/>` : `<image href="${FACE(p.face)}" x="-29" y="-21" width="58" height="42.4" preserveAspectRatio="xMidYMin slice"/>`); const im = F.querySelector('image'), none = () => im.replaceWith(...NOFACE()); im.addEventListener('error', none); if (!im.getAttribute('href')) none(); }      // (no photo: a plain head and shoulders)
       F.setAttribute('opacity', f.toFixed(2));
     });
   }

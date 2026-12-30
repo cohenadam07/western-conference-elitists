@@ -169,8 +169,8 @@
  },
  "passed": {
   "title": "Who he passed on",
-  "what": "The best player taken within the next ten picks after one of his, when that player did better.",
-  "how": "Value over ten seasons, his pick against the best of the next ten.",
+  "what": "The better player taken within the thirty picks after one of his whom he had the least excuse to miss.",
+  "how": "The gap in value over ten seasons, made smaller the more teams passed on the same man: it halves for about every nine picks he waited. The fade is measured on drafts with consensus boards, by how often the man who turned out better had been ranked above the pick. The largest one left after that is shown.",
   "data": "Draft pages, player value.",
   "limits": "Hindsight. It says what happened, not that the pick was a mistake at the time."
  },
@@ -338,7 +338,7 @@
  "fit": {
   "title": "Talent and fit",
   "what": "Whether he took the best available (talent) or passed on him for a position his roster lacked (fit), inferred from roster needs.",
-  "how": "On draft day, his roster's minutes from the season just ended at Guard, Wing and Big, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.",
+  "how": "On draft day, his roster's minutes from the season just ended at Guard, Wing, Forward and Center, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.",
   "data": "Savant positions (each player's first NBA season), minutes, the consensus boards.",
   "limits": "Inferred from roster needs: nothing here says what the front office intended. Positions are coarse, and a roster's need can change by trade before the season starts."
  },
@@ -376,13 +376,6 @@
   "how": "For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. Half as projected that day and half as it turned out; on projection alone for what a GM still in office has today.",
   "data": "The transaction ledger, player value, our projections and the title model.",
   "limits": "Like the wins, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him."
- },
- "titles_at_time": {
-  "title": "Titles added, with both rosters as projected",
-  "what": "The same sum, with what he took over and left valued as they could be seen on the day. His luck in the draft comes off, as in Titles added.",
-  "how": "Each roster's projected strength against the league that day, put through the title curve fit only on seasons that had finished by then.",
-  "data": "Point-in-time projections and title curves; nothing later is read (the leakage test deletes every later season and gets the same numbers).",
-  "limits": "Projections a few seasons out say little about titles, so most of the at-the-time value sits in the next two seasons."
  },
  "titles_then": {
   "title": "Titles added, at the time",

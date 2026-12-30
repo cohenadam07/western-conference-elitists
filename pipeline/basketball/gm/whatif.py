@@ -22,7 +22,7 @@ he inherited does not change.
 
     python3 whatif.py        # after gm5.py and titles_dec.py -> out/whatif_report.txt; build_page.py writes the page's files (gms/whatif/)
 """
-import collections, functools, json, os, sys
+import collections, copy, functools, json, os, sys
 
 import numpy as np
 
@@ -129,8 +129,9 @@ class Job:
             else:
                 P[y] += share * done
         # what he left is on the books as it turned out; the score counts half of it as it looked that day, so each season
-        # of it is scaled to what the score counts (gm5.THEN)
+        # of it is scaled to what the score counts (gm5.THEN). P1, T1 and R1 are the same with nothing scaled: his score in hindsight, the page's first view
         cp, ct = book.get('counts', (1.0, 1.0))
+        P1, T1, R1 = P.copy(), collections.defaultdict(lambda: np.zeros(len(GRID)), {y: v.copy() for y, v in T.items()}), collections.defaultdict(lambda: np.zeros(3), {y: v.copy() for y, v in self.R.items()})
         for by, day, w in book['left']:
             yl = GR.season_of(day)
             lv = gm5.LEAGUE_AVG[max(z for z in gm5.LEAGUE_AVG if z <= TC.LAST_PLAYED)]
@@ -139,6 +140,7 @@ class Job:
                 disc = w * GR.w(y, yl)
                 if not (r['active'] and y == now):
                     P[y] += disc * rest * cp
+                    P1[y] += disc * rest
                 L = by.get(str(y), 0.0)
                 if y <= TC.LAST_PLAYED:
                     c, tot = TC.realized(team, y), gm5.TEAMVAL.get((team, y), 0.0)
@@ -147,7 +149,9 @@ class Job:
                     E = np.array([gm5.counted_at(c, c['E'] - TC.delta_played(team, y, p)) for p in GRID])     # the titles that season counts for
                     q = g * rest
                     n = gm5.counted_at(c, c['E'])
-                    self.R[y] += disc * ct * rest * np.array([n / tot, 0.0 if c['won'] else n - 1, n])
+                    r_ = disc * rest * np.array([n / tot, 0.0 if c['won'] else n - 1, n])
+                    self.R[y] += ct * r_
+                    R1[y] += r_
                 else:
                     c = TC.projected(team, y, today=True)
                     if not c:
@@ -162,7 +166,10 @@ class Job:
                 left[np.array(GRID) == 0] = own
                 base = own * float(np.interp(0, g, E))
                 T[y] += disc * ct * (left * E - base)
+                T1[y] += disc * (left * E - base)
         self.P, self.T = P, T
+        self.full = (P1, T1, R1)
+        self.same = abs(cp - 1) < 1e-9 and abs(ct - 1) < 1e-9
         # the title chance in each season he ran the team, with points taken out: what the page draws
         self.C = {}
         for y in range(y0, y1 + 1):
@@ -185,6 +192,14 @@ class Job:
                 m['n'], m['p'] = [], [(js, worth.get(a, 0.0) / tot if tot else 1 / len(worth), *(mine(x) for x in seasons.get(a, ({}, {})))) for a, js in need.items()]
                 m['sent'] = list(need)
             self.m.append(m)
+
+    def hindsight(self):
+        """The same job with what he left counted whole, as it turned out: the page's In hindsight."""
+        j = copy.copy(self)
+        for k in ('passed_on', 'deals', 'bad_deals'):
+            j.__dict__.pop(k, None)
+        j.P, j.T, j.R = self.full
+        return j
 
     def score(self, out):
         """(points, titles) given up when these moves (fall() already applied) are out."""
@@ -409,7 +424,8 @@ def page_job(j, lam, label):
         moves.append({'d': d['agreed'], 't': d['type'], 'l': say, **({'f': full} if full != say else {}), 'n': m['n'], 'v': v, **({'u': u} if u != v else {}), **({'k': 1} if m['k'] else {}), **({'p': [[k, round(w, 6), f(st), *([f(tt)] if f(tt) != f(st) else [])] for k, w, st, tt in m['p']]} if m.get('p') else {}),
                       **({'h': 2} if same_deal(j, i) else {'h': 1} if not say or not (v or u) else {})})    # h: not listed; 2, goes with the move that brought him
     f = lambda T: {str(y): [round(float(x), 5) for x in v] for y, v in sorted(T.items())}
-    return {'P': P, 'T': f(j.T), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(j, lam, moves)}
+    h = j.hindsight()
+    return {'P': P, 'T': f(j.T), **({} if j.same else {'P1': {str(y): round(v, 4) for y, v in h.P.items() if v}, 'T1': f(h.T)}), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(h, lam, moves)}
 
 
 SHOWN = 3                                  # moves listed on each side at the top of a GM's page

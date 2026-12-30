@@ -332,17 +332,22 @@ test('the conservation check\'s known gaps are published, each with its cause (s
 
 test('the cap outlook of a team with a salary to come says at least, quietly, and names whose it is on a tap', () => {
   const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
-  const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
-  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
+  const src = /const LINES = \[\['cap'[\s\S]*?function bill\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
+  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v / 1e6 }
   const tip = (t, inner, cls) => `<button class="tipb ${cls}" data-tip="${t}">${inner}</button>`
-  const outlook = new Function('esc', 'money', 'info', 'tip', `${src}; return outlook`)((s) => String(s), money, () => '', tip)
-  const lines = { status: 'set', cap: 164961000 }, base = { season: '2026-27', committed: 210, dead_money: 8, player_options: 0, team_options: 0, lines, note: 'a note' }
-  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], partial: ['committed'], at_least: 218, total: null, status: 'at least over the first apron', status_with_options: 'at least over the first apron' }
-  const html = outlook([late, { ...base, season: '2027-28', total: 218, status: 'under the cap', status_with_options: 'under the cap' }])
-  assert.match(html, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$210/)
-  assert.match(html, /<td>\$8<\/td>/, 'the column nobody is missing from is a plain figure')
-  assert.match(html, /at least over the first apron/)
-  assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
+  const bill = new Function('esc', 'money', 'info', 'tip', 'cap1', `${src}; return bill`)((s) => String(s), money, () => '', tip, String)
+  const lines = { status: 'set', cap: 165e6, tax: 200e6, first_apron: 210e6, second_apron: 222e6 }, base = { season: '2026-27', committed: 210e6, dead_money: 8e6, lines, note: 'a note' }
+  // as contracts/gm_feed.py writes it: a team with a salary to come has no total, only what is on file
+  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], at_least: 218e6, total: null, total_with_options: null }
+  const [, one, two] = bill([late, { ...base, season: '2027-28', total: 150e6, total_with_options: 153e6 }]).split('<div class="by">')
+  assert.match(one, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$218/)
+  assert.match(one, /at least \$53\.0M over/, 'over the cap by at least that much')
+  assert.match(one, /at most \$4\.0M under/, 'under the second apron by at most that much')
+  assert.match(two, /\$150 committed, \$3 more in options/)
+  assert.match(two, /<b>\$15\.0M under<\/b>/)
+  assert.ok(!/at least|at most/.test(two), 'a season with every salary on file is a plain figure')
+  for (const m of (one + two).matchAll(/(?:width|left):([^%"]*)%/g)) assert.ok(Number(m[1]) >= 0 && Number(m[1]) <= 100, m[0])
+  assert.ok(!/NaN|null|undefined/.test(one + two), one + two)
 })
 
 test('every Savant page carries the site menu, script and tag (B455: the GM page loaded the script and never placed the menu)', () => {

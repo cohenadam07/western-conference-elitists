@@ -24,6 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 import gm5  # noqa: E402
+from day_grades import missed  # noqa: E402
 GR = gm5.GR
 SN = GR.SN
 
@@ -236,11 +237,14 @@ def detail(sp):
         if d['outcome'] is None:
             continue                                  # too early to say who he passed on
         y = int(d['date'][:4]); mine = d['outcome']
-        later = [(v, nm, s) for s, (v, nm) in REAL[y].items() if d['slot'] < s <= d['slot'] + 10]
-        if later:
-            v, nm, s = max(later)
-            if v > mine:
-                passed.append({'year': y, 'took': d['player'], 'slot': d['slot'], 'passed_on': nm, 'their_slot': s, 'by': round(v - mine, 1)})
+        # who he passed on: the same rule as the at-the-time grade of a draft with no boards (day_grades.missed; Adam, Dec 29 2026: the more teams
+        # passed on a man too, the less it should count). 'by' is the whole gap (as there, a man
+        # under a free player's level counts as zero), 'counts' what is left of it
+        later = [(s, v, nm) for s, (v, nm) in REAL[y].items() if d['slot'] < s <= d['slot'] + 30]
+        n_, nm = missed(d['slot'], mine, later)
+        if n_:
+            s, v = next((s, v) for s, v, q in later if q == nm)
+            passed.append({'year': y, 'took': d['player'], 'slot': d['slot'], 'passed_on': nm, 'their_slot': s, 'by': round(max(0.0, v) - max(0.0, mine), 1), 'counts': round(n_, 1)})
     def window(d):
         return trade_window(d['date'])
     partners = collections.Counter()
@@ -270,7 +274,7 @@ def detail(sp):
                      'hit_rate': round(np.mean([d['turned_out'] > 0 for d, w in drg]), 3) if drg else None,
                      'bust_rate': round(np.mean([d['outcome'] < 0.25 * d['slot_expected'] for d, w in drg if d['round'] == 1]), 3) if any(d['round'] == 1 for d, w in drg) else None,
                      'second_round_finds': round(sum(max(0, d['turned_out']) * w for d, w in drg if d['round'] == 2), 1),
-                     'passed_on': sorted(passed, key=lambda x: -x['by'])[:3]},
+                     'passed_on': sorted(passed, key=lambda x: -x['counts'])[:5]},
         'holding': holding(sp), 'cost': costs_of(sp),
         'draft_style': draft_style(dr),
         'undrafted_finds': round(sum(max(0, d['turned_out']) * w for d, w in sg if GR.A.get(d['asset'], {}).get('drafted') is None and d['turned_out'] is not None), 1),

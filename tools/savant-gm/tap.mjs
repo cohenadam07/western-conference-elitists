@@ -174,7 +174,7 @@ for (let i = 0; i < 60 && !(d.getElementById('name').textContent === 'Jerry Krau
 const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.slice().sort((a, b) => HS(b) - HS(a)).findIndex((r) => r.file === file('Jerry Krause')) + 1;
 if (HALF) ok(/in hindsight/.test(d.querySelector('#place b').textContent) && /At the time .*Blended/.test(d.querySelector('#place .alts').textContent), `his card opens in hindsight, like the board, and says the other two (${d.querySelector('#place .alts').textContent})`);
 ok(d.querySelectorAll('#place .pl2').length === 2 && d.getElementById('place').textContent.includes(`against those ${nJobs} jobs`) && new RegExp(`\\b${kAt}(st|nd|rd|th)\\b`).test(d.getElementById('place').textContent), `the card shows his rank (${kAt} of ${nJobs}) and the wins and titles bars with their pool (Krause)`);
-ok(/Titles won/.test(d.getElementById('titleTiles').textContent) && /Playoff luck/.test(d.getElementById('luck').textContent), 'titles won, expected titles and playoff luck are on the card');
+ok(/titles? won.*expected from those teams.*added against an average GM/.test(d.getElementById('titleTiles').textContent) && [...d.querySelectorAll('#luck .name')].some((x) => /^Playoffs/.test(x.textContent)), 'titles won, expected titles and playoff luck are on the card');
 // B603: a number asked for by a name the file does not have read as a bare dash inside a sentence
 if (HALF) ok(!/(over|left|inherited|holds) —/.test(d.getElementById('p-over').textContent), 'no sentence on the overview has a blank where its number goes');
 const hdr = d.querySelector('#log tr').textContent;
@@ -241,7 +241,7 @@ await open('Dell Demps', '#skills .strip');
 const skillText = d.getElementById('skills').textContent;
 ok(/Free agency against cost/.test(skillText) && /Re-signing and extensions against cost/.test(skillText), 'the against-cost rows show (Dell Demps)');
 const capText = d.getElementById('capman').textContent;
-ok(/Cap management/.test(capText) && /dead money created/.test(capText) && /Luxury tax and aprons/.test(capText), 'cap management and the tax line show');
+ok(/Dead money.*on the cap/.test(d.getElementById('capTiles').textContent) && /Tax paid/.test(d.getElementById('capTiles').textContent) && d.querySelectorAll('#capLead li').length >= 1 && (!w.eval('CUR').spells[0].books || (/Payroll, season by season/.test(capText) && d.querySelectorAll('#capman .py').length === w.eval('CUR').spells[0].books.length)), 'cap management, the tax and payroll by season show');
 ok(/Against cost, at signing/.test(d.getElementById('log').textContent), 'the log has the against-cost columns');
 ok(/^Valued on \d{4}-\d\d-\d\d|^Nothing/.test(d.getElementById('inhDay').textContent) && d.getElementById('leftDay').textContent, `each list is dated (${d.getElementById('inhDay').textContent} / ${d.getElementById('leftDay').textContent})`);
 await open('Jerry Krause', '#skills .strip');
@@ -249,9 +249,10 @@ const lfChip = [...d.querySelectorAll('#logFilter button, #logFilter .chip')].fi
 ok(lfChip, 'the log has a left-in-free-agency filter (Krause)');
 if (lfChip) { tap(lfChip); await wait(50); ok(!d.getElementById('logNote').hidden, 'the log filtered to left in free agency carries its note'); }
 ok(!/Free agency against cost/.test(d.getElementById('skills').textContent), 'a tenure before 2005-06 has no against-cost rows');
-await open('Sam Presti', '#capOut table');
-const capRows = [...d.querySelectorAll('#capOut table tr')].slice(1);
+await open('Sam Presti', '#capOut .by');
+const capRows = [...d.querySelectorAll('#capOut .by')], capOf = w.eval('CUR').spells[0].cap_outlook;
 ok(capRows.length === 3 && /2026-27/.test(capRows[0].textContent) && /\$\d/.test(capRows[0].textContent), 'an active GM shows the cap outlook: this season and the next two (Sam Presti)');
+ok(capRows.every((x, i) => { const L = ['cap', 'tax', 'first_apron', 'second_apron'].filter((k) => capOf[i].lines[k]), D = [...x.querySelectorAll('.dist>div')]; return D.length === L.length && D.every((q, j) => { const v = capOf[i].total - capOf[i].lines[L[j]]; return q.textContent.includes(`$${(Math.abs(v) / 1e6).toFixed(1)}M ${v > 0 ? 'over' : 'under'}`); }); }), 'and how far over or under each line every season is');
 ok(/projected/.test(d.getElementById('capOut').textContent) && /cap holds/i.test(d.getElementById('capOut').textContent), 'the outlook says what is projected and what it leaves out');
 ok(/What each player and pick has produced since that day, plus what is still projected/.test(d.getElementById('inh').textContent), 'an active GM\'s inherited list carries its note');
 for (const n of ['Sam Presti', 'Mitch Kupchak', 'Scott Perry', 'Red Auerbach']) { await open(n, '#skills'); ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('card').textContent), `no null, undefined or NaN anywhere on the card (${n})`); }
@@ -323,11 +324,53 @@ await versus('compare=nobody,prestsa99x');
 ok(/could not be loaded/.test(d.getElementById('vsHeads').textContent) && !d.querySelector('#vsRows .vr'), 'an address with a stranger in it says so');
 
 for (const who of [nx.name, ...['LAC', 'BKN', 'OKC'].map((t) => inCharge.find((r) => r.team === t).name)]) {
-  await open(who, '#picks .pk');
+  await open(who, '#picks .tk');
   const L = w.eval('CUR').spells[w.eval('SPELL')].pick_ledger, lead = d.getElementById('pickLead').textContent, n = (r) => L.rows.filter((x) => ['own', 'from'].includes(x.kind) && x.round === r).length;
-  ok(d.querySelectorAll('#picks .pk').length === L.rows.length && lead.includes(inWins(L.held)) && lead.includes(`: ${n(1)} first`), `every pick owned or owed is a row (${who}: ${L.rows.length})`);
+  ok(d.querySelectorAll('#picks .tk').length === L.rows.length && d.querySelectorAll('#pickAll .pk').length === L.rows.length && lead.includes(inWins(L.held)) && lead.includes(`: ${n(1)} first`), `every pick owned or owed is a row (${who}: ${L.rows.length})`);
+  const tk = [...d.querySelectorAll('#picks .tk')], blank = tk.filter((b) => { tap(b); return b.getAttribute('aria-pressed') !== 'true' || d.getElementById('pickOne').textContent.trim().length < 12 || d.querySelectorAll('#picks [aria-pressed="true"]').length !== 1; });
+  ok(!blank.length, `a tap on any pick says what it is (${who}: ${tk.length})`);
   ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('picksPanel').textContent), `and none reads null (${who})`);
 }
+
+// Adam's walkthrough, Dec 29 2026: drafts by year, a trade as what was sent and received, the roster each season, the titles by season, the tree one person at a time
+await open('Sam Presti', '#skills .strip');
+const P1 = w.eval('CUR').spells[0], graded = w.eval('CUR').decisions.filter((x) => x.type === 'draft' && x.team === P1.team && x.turned_out != null), yearOf = (x) => +x.date.slice(0, 4);
+const barsAt = () => [...d.querySelectorAll('#classBars button')];
+ok(d.querySelectorAll('#lead li').length >= 3 && [...d.querySelectorAll('#lead li')].every((x) => x.textContent.length < 160), 'the summary is short bullets');
+if (P1.report_parts) ok(d.querySelectorAll('#report h4').length === P1.report_parts.length && P1.report_parts.length >= 6, `the full report is cut into parts with a heading each (${P1.report_parts.length})`);
+if (P1.title_seasons) ok(d.querySelectorAll('#titleBars .tcols>div').length === P1.title_seasons.length && d.querySelectorAll('#titleBars .won').length === P1.title_seasons.filter((x) => x[2]).length && /66%/.test(d.querySelector('#titleBars .won').textContent), 'a column for each season\'s title chance, the one he won marked');
+ok(barsAt().length === new Set(w.eval('CUR').decisions.filter((x) => x.type === 'draft' && x.team === P1.team).map(yearOf)).size && barsAt().every((b) => { const L = graded.filter((x) => yearOf(x) === +b.dataset.y); return !L.length || b.textContent.includes(signed(L.reduce((a, x) => a + x.turned_out, 0))); }), 'a bar for every draft, each the sum of its picks');
+tap(barsAt().find((b) => b.dataset.y === '2008'));
+const got08 = d.getElementById('pickLists').textContent;
+ok(/Russell Westbrook/.test(got08) && /Serge Ibaka/.test(got08) && !/Kevin Durant/.test(got08) && graded.filter((x) => yearOf(x) === 2008).length === d.querySelectorAll('#pickLists .mv, #pickLists .pkr, #pickLists .fcr').length, 'a tap on 2008 lists that draft alone, every pick of it');
+tap(barsAt().find((b) => b.dataset.y === '2009'));
+ok(/Russell Westbrook/.test(d.getElementById('pickLists').textContent) && /James Harden/.test(d.getElementById('pickLists').textContent) && !/Kevin Durant/.test(d.getElementById('pickLists').textContent), 'a second year makes a stretch');
+tap(d.getElementById('classAll')); ok(/Kevin Durant/.test(d.getElementById('pickLists').textContent), 'and one press brings back every draft');
+const gone = [...d.querySelectorAll('#tradeLists .trd')];
+ok(gone.length >= 6 && gone.every((x) => /Received/.test(x.textContent) && /Sent/.test(x.textContent) && x.querySelectorAll('.sd li').length >= 2), `every trade says what was received and what was sent, a line for each piece (${gone.length})`);
+tap(d.querySelector('#ts .dot')); ok(d.querySelector('#tradeOne .trd') && /Received/.test(d.getElementById('tradeOne').textContent), 'a tap on the chart opens that trade under it');
+// a team under an older name reads as its city, and Seattle's own pick was not "taken by" another team
+for (const [who, gone] of [['Sam Presti', 'Seattle'], ['Elgin Baylor', 'nobody'], ['Jerry West', 'nobody'], ['Rod Thorn', 'New Jersey'], ['Bob Whitsitt', 'Seattle']]) {
+  if (!file(who)) continue;
+  await open(who, '#tradeLists .trd'); const seenT = d.getElementById('tradeLists').textContent;
+  ok(!/\b(NJN|SEA|VAN|KCK|SDC|NOH|NOK|WSB|CHH)\b/.test(seenT) && !(who === 'Sam Presti' && seenT.includes(`taken by ${gone}`)), `no old team code in the trades (${who})`);
+}
+await open('Sam Presti', '#tradeLists .trd');
+const links = [...d.querySelectorAll('#tradeLists a[href*="/nba-savant?p="]')];
+ok(links.length > 10 && links.some((a) => /[&]s=\d{4}-\d\d$/.test(a.getAttribute('href'))) && links.every((a) => { const q = (a.getAttribute('href').match(/s=(\d{4})-(\d\d)$/) || []); return !q[1] || (+q[1] + 1) % 100 === +q[2]; }), 'a player\'s name leads to his page, in the season of the trade');
+if (P1.rosters) {
+  tap(d.querySelector('#yearBars [data-y="2012"]'));
+  ok(/2011-12/.test(d.getElementById('yearH').textContent) && ['Kevin Durant', 'Russell Westbrook', 'James Harden'].every((n) => d.getElementById('yearList').textContent.includes(n)) && !/Gilgeous/.test(d.getElementById('yearList').textContent), 'a tap on 2012 shows that season\'s roster');
+}
+w.location.hash = 'tree'; await wait(150);
+const T0 = w.eval('IDX').tree, ranTeam = new Set(w.eval('IDX').people.map((p) => p.name)), treeOf = (n) => new Set(T0.filter((e) => e.senior === n && ranTeam.has(e.junior)).map((e) => e.junior));
+const boss = d.querySelector('#treeFams [aria-pressed="true"]').dataset.n, most = Math.max(...[...new Set(T0.map((e) => e.senior))].map((n) => treeOf(n).size));
+ok(treeOf(boss).size === most && d.querySelectorAll('#treeList .tdn li').length === most && [...d.querySelectorAll('#treeList .tdn .pn')].every((x) => treeOf(boss).has(x.dataset.n)), `the tree opens on the GM most others worked under, each once (${boss}, ${most})`);
+const nextUp = d.querySelector('#treeList .tdn .pn').dataset.n; tap(d.querySelector('#treeList .tdn .pn'));
+ok(d.querySelector('#treeList .tme').textContent.includes(nextUp) && [...d.querySelectorAll('#treeList .tup .pchip')].some((x) => x.dataset.n === boss), `a tap on a name moves to that person, with who they worked under above (${nextUp})`);
+const tq = d.getElementById('treeFind'); tq.value = 'scott perry'; tq.dispatchEvent(new w.Event('input', { bubbles: true }));
+ok(/Scott Perry/.test(d.querySelector('#treeList .tme').textContent) && /Sam Presti/.test(d.querySelector('#treeList .tup').textContent), 'a search finds a person and who they worked under');
+tq.value = 'nobody at all'; tq.dispatchEvent(new w.Event('input', { bubbles: true })); ok(/No link on file/.test(d.getElementById('treeList').textContent), 'and says so when there is no link on file'); tq.value = '';
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

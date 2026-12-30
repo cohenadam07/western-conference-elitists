@@ -30,7 +30,7 @@ const wiUp = (set) => { const out = new Set(set), q = [...set]; while (q.length)
 // the moves that are out now
 const wiOut = () => { if (!WI.only) return wiDown(WI.on); const keep = wiUp(WI.on); WI.d.moves.forEach((m, i) => { if (m.h === 2 && m.n.every((j) => keep.has(j))) keep.add(i); }); return new Set(WI.d.moves.map((_, i) => i).filter((i) => !keep.has(i))); };
 function wiSum(out) {
-  const { P, T, moves, lam } = WI.d, by = {}, bt = {}, put = (o, st, k) => st.forEach(([y, v]) => { o[y] = (o[y] || 0) + k * v; });      // bt: what the title chances are read at (beyondpay.py)
+  const { moves, lam } = WI.d, P = WI.d.P1 || WI.d.P, T = WI.d.T1 || WI.d.T, by = {}, bt = {}, put = (o, st, k) => st.forEach(([y, v]) => { o[y] = (o[y] || 0) + k * v; });      // bt: what the title chances are read at (beyondpay.py)
   out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; put(by, m.v, 1); put(bt, m.u || m.v, 1); });
   moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st, tt]) => { if (js.some((j) => out.has(j))) { put(by, st, -1); put(bt, tt || st, -1); } }); });   // the trade stands without that piece
   let pts = 0, tit = 0;
@@ -51,19 +51,21 @@ function wiFlip(i) {
 }
 function wiDraw() {
   const W = WI, { d, s } = W, M = d.moves, out = wiOut(), r = wiSum(out), row = (b) => b.file === CURFILE && b.team === s.team && b.start === s.start;
-  const B = s.active ? IDX.boards.active : IDX.boards.all, now = B.findIndex(row) + 1;
-  W.pool = B.filter((b) => !row(b)).map((b) => b.blended);
-  const score = s.blended + r.score, rank = out.size ? wiRank(score) : now, whom = s.active ? 'GMs in charge now' : 'GM jobs since 1979-80', shown = W.show.filter((i) => out.has(i)).length;
+  const B = s.active ? IDX.boards.active : IDX.boards.all, now = (standing(CURFILE, s, HOW0(), s.active ? 'active' : 'all') || {}).n || B.findIndex(row) + 1;
+  // in hindsight, like the rest of the page (P1, T1: whatif.py); a file from before 2.0.1 has only the blend
+  const V = seen(s), base = V.h ? V.gva + d.lam * V.titles : s.blended;
+  W.pool = B.filter((b) => !row(b)).map((b) => (V.h ? b.turned_out[0] + d.lam * b.turned_out[1] : b.blended));
+  const score = base + r.score, rank = out.size ? wiRank(score) : now, whom = s.active ? 'GMs in charge now' : 'GM jobs since 1979-80', shown = W.show.filter((i) => out.has(i)).length;
   $('wiMode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === 'only') === W.only));
   const nm = last(CUR.name), low = (m) => clip(m.l[0].toLowerCase() + m.l.slice(1), 80), pick = [...W.on], one = pick.length === 1 ? M[pick[0]] : null;
   $('wiSay').textContent = W.only ? (pick.length ? one && W.show.length - shown === 1 ? `${nm} with one move: ${low(one)}` : `${nm} with only ${W.show.length - shown} of his ${W.show.length} moves` : `${nm} with none of his moves. Tap one to add it.`)
     : pick.length ? one ? `If ${nm} had not ${low(one)}`.replace('had not left in free agency: ', 'had not let walk: ') : `${nm} without ${shown} of his ${W.show.length} moves` : `${nm} as he is. Tap a move to take it out.`;
   const at = (v) => 100 * (W.pool.length + 1 - v) / Math.max(1, W.pool.length);
   $('wiRank').innerHTML = `<div class="wi-r"><b>${ord(now)}</b><span class="ts">now</span></div><span class="wi-a" aria-hidden="true">→</span><div class="wi-r new ${rank < now ? 'up' : rank > now ? 'dn' : ''}"><b>${ord(rank)}</b><span class="ts">${rank === now ? 'no change' : `${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}`}</span></div>
-    <div class="wi-f"><span>Wins added <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
+    <div class="wi-f"><span>Wins added <b>${sgn(V.gva)}</b> → <b>${sgn(V.gva + r.pts)}</b></span><span>Titles added <b>${tt(V.titles)}</b> → <b>${tt(V.titles + r.tit)}</b></span></div>`;
   $('wiTrack').innerHTML = `<i class="a" style="left:${at(now)}%"></i><i class="b" style="left:${at(rank)}%"></i>`; $('wiOf').textContent = `of ${B.length} ${whom}, everyone else as they are`;
   // the one move his place leans on most: out by itself, with what falls with it, it moves him the furthest
-  if (!W.lean) W.lean = W.show.map((i) => { const v = s.blended + wiSum(wiDown(new Set([i]))).score; return { i, r: wiRank(v), by: Math.abs(v - s.blended) }; }).sort((p, q) => Math.abs(q.r - now) - Math.abs(p.r - now) || q.by - p.by)[0];
+  if (!W.lean) W.lean = W.show.map((i) => { const v = base + wiSum(wiDown(new Set([i]))).score; return { i, r: wiRank(v), by: Math.abs(v - base) }; }).sort((p, q) => Math.abs(q.r - now) - Math.abs(p.r - now) || q.by - p.by)[0];
   const ln = W.lean, m1 = M[ln.i];
   $('wiLean').innerHTML = ln.r === now ? `No single move decides his place: he is ${ord(now)} without any one of them.` : `His place leans most on one move: ${esc(low(m1))} (${m1.d.slice(0, 4)}). Without it he would be <b class="${ln.r > now ? 'b' : 'g'}">${ord(ln.r)}</b>, not ${ord(now)}. <button class="chip" type="button" id="wiLeanB">See it</button>`;
   $('wiReset').disabled = !W.on.size;

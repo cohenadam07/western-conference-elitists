@@ -29,6 +29,7 @@ import class_outlook  # noqa: E402  (how draft classes have played, and what is 
 import context  # noqa: E402  (his market, the team's worth, and whether stars had been signing there)
 import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
+import page_extras as PX  # noqa: E402  (what the page shows beside the grades: rosters by year, honours, pieces, the books)
 import pickledger  # noqa: E402  (every pick a team holds, owes or lost, the next seven drafts)
 import season_ranks  # noqa: E402  (each season's value created, ranked among the teams)
 import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
@@ -140,6 +141,8 @@ CHANGELOG = [
      'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
      'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
      'The rankings now open in hindsight: what his teams won, and what became of the players he took over and left. A switch ranks every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after) or blended (the score, as before). '
+     'The pages are redrawn, with charts where there were paragraphs. Draft: pick a year or a stretch of years, see who each man became and the honors he won with the team, and how a GM drafts by position, age and against the boards. A player passed on counts for less the more teams passed on him too. '
+     'Trades: what was received and what was sent, piece by piece. Roster: every season\'s roster, payroll against the cap, tax and aprons, and future picks on a timeline. Style: the age of his teams, how many minutes go to young, new and drafted players, and payroll. The executive tree moves one person at a time. '
      'Small samples: a grade that leaned on a player who had barely played says so.'),
 ]
 K = '0.05'
@@ -346,8 +349,20 @@ def credit_reasons(d):
     return [f'credit: {f}'] if f else []
 
 
+REASONS = {'the departure is inferred (no transaction; the Contract tab will date it)': 'no source gives the day he left: it is worked out from where he played next',
+           'pending the Contract tab: whether the team could have kept him (a free agent may simply leave)': 'whether the team could have kept him is not on file (a free agent may simply leave)',
+           'pending the Contract tab: a sign-and-trade (ESPN), so the player was a free agent the team could not simply keep': 'a sign-and-trade (ESPN): the player was a free agent the team could not simply keep',
+           'a repaired ledger event in this transaction': 'one piece of this move was missing from the transaction page and filled in from where the player was next'}
+
+
+def reason(text):
+    """A low-confidence reason in a reader's words: a name for a working id, and no note to ourselves."""
+    m = re.fullmatch(r'(\S+) was in an uncertain stretch of the ledger', text)
+    return f"part of how {LT.label(m[1]).split(' [')[0]} moved between teams is not on file" if m else REASONS.get(text, text)
+
+
 for _d in D:                                          # once, so every output (page, Data Room, connector) carries it
-    _d['low_confidence'] = _d['low_confidence'] + credit_reasons(_d)
+    _d['low_confidence'] = [reason(x) for x in _d['low_confidence']] + credit_reasons(_d)
 
 
 def did(d):
@@ -366,12 +381,12 @@ def short(aid):
     if a.get('kind') == 'player':
         return a.get('name') or aid
     if a.get('kind') == 'pick':
-        r = {1: '1st', 2: '2nd'}.get(a.get('round'), f"round-{a.get('round')}")
+        r = {1: '1st', 2: '2nd'}.get(a.get('round'), f"round-{a['round']}" if a.get('round') else 'pick')                 # one 1980s trade's source gives neither the year nor the round
         own = f"{TCODE.pick_code(a['original_owner'], a.get('year'))} " if a.get('original_owner') else ''
         s = f"{own}{a.get('year') or 'undated'} {r}"
         return s + (f" ({a['became_name']})" if a.get('became_name') else '')
     if a.get('kind') == 'swap':
-        return f"{a.get('year')} pick swap"
+        return f"{a.get('year') or 'undated'} pick swap"
     return a.get('kind') or aid
 
 
@@ -527,10 +542,10 @@ def piece(aid):
     """An asset's name in a trail: a pick by its year and round, whose it was where that is known."""
     a = GR.A.get(aid, {})
     if a.get('kind') == 'pick':
-        r = {1: 'first', 2: 'second'}.get(a.get('round'), f"round-{a.get('round')} pick")
+        r = {1: 'first', 2: 'second'}.get(a.get('round'), f"round-{a['round']} pick" if a.get('round') else 'pick')
         return f"{a.get('year') or 'undated'} {r}" + (f" ({TCODE.pick_code(a['original_owner'], a.get('year'))})" if a.get('original_owner') else '')
     if a.get('kind') == 'swap':
-        return f"right to swap {a.get('year')} {({1: 'firsts', 2: 'seconds'}).get(a.get('round'), 'picks')}"
+        return f"right to swap {a.get('year') or 'undated'} {({1: 'firsts', 2: 'seconds'}).get(a.get('round'), 'picks')}"
     return asset_label(aid)
 
 
@@ -830,6 +845,15 @@ def main():
         did_what[(r['person_id'], r['team'], r['start'])] = {'shares': {y: sh for y, sh, _ in spell_seasons(r) if y <= TC.LAST_PLAYED}, 'counts': n_}
     HABITS, n_habits = habits.habits(did_what)
     ARR = habits.arrivals(GR.E, GR.A)
+    STYLES = PX.roster_style({k: (k[1], v['shares']) for k, v in did_what.items()}, PX.team_styles(ARR))
+    DRAFTED = collections.defaultdict(list)                   # every pick of a draft: his position and age
+    for d in D:
+        if d['type'] == 'draft':
+            DRAFTED[int(d['date'][:4])].append(PX.drafted_as(d.get('player_id'), int(d['date'][:4])))
+    CLASSES = PX.draft_classes(D)
+    bad = PX.check_honors(PX.HONORS, TC.LAST_PLAYED)
+    if bad:
+        raise SystemExit(f'the season honours are not whole: {bad[:5]}')
     # portfolio queries, one pass
     q = []
     for r in SP:
@@ -892,6 +916,8 @@ def main():
                 series.append({'date': x, 'value': round(sum(v for v, a in held), 1), 'players': round(sum(v for v, a in held if a.startswith('player:')), 1),
                                'picks': round(sum(v for v, a in held if not a.startswith('player:')), 1), 'top': [asset_label(a) for v, a in held[:4]]})
             card['portfolio'] = series
+            card['rosters'] = PX.rosters(portfolio_dates(r), H, r['team'], ARR, valued, asset_label, pid_num)
+            card['roster_style'] = STYLES.get(key)
             last = portfolio_dates(r)[-1]
             # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
             # half as it looked that day and half as it turned out, or today's projection for what a GM still in office holds (value_counted)
@@ -919,6 +945,8 @@ def main():
                         mix['picks' if not a.startswith('player:') else (habits.arrival(ARR, a, r['team'], day) or ('other',))[0]] += v
                 card['built'] = {k: round(v, 1) for k, v in mix.items()}
             card['habits'] = HABITS.get(key)
+            card['books'] = PX.books(r['team'], [y for y, _, _ in spell_seasons(r) if y <= TC.LAST_PLAYED])
+            card['title_seasons'] = [[y, card_e, TODDS['seasons'].get(season_label(y), {}).get('champion') == r['team'], round(sh, 3)] for y, sh, _ in spell_seasons(r) for card_e in [season_titles(r['team'], y, 1.0)[0]] if card_e is not None]
             card['context'] = CONTEXT.of(r['team'], r['start'], r['active'])
             card['penalties'] = [penalty_card(p) for p in PENALTIES if p['person_id'] == pid and p['team'] == r['team'] and r['start'] <= p['date'] <= end]
             card['title_chances'] = {y: round(e, 4) for y, sh, _ in spell_seasons(r) for e in season_titles(r['team'], y, sh)[:1] if e is not None}
@@ -943,11 +971,14 @@ def main():
                 card['tax_paid'] = card['tax_line']['tax_paid']          # every billed season, not only those whose every salary is on file
             card['top_moves'] = top_moves(r)
             card['report'] = scouting(name, r, card, det, decs)
+            card['report_parts'] = report_parts(name, r, card, det, decs)
+            card['draft_mix'] = PX.draft_mix([(int(d['date'][:4]), PX.drafted_as(d.get('player_id'), int(d['date'][:4]))) for d, _ in decs if d['type'] == 'draft'], DRAFTED)
+            card['draft_classes'] = {y: c for y, c in sorted((int(d['date'][:4]), CLASSES.get((d['team'], int(d['date'][:4])))) for d, _ in decs if d['type'] == 'draft') if c}
             cards.append(card)
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
-                'source_text': d.get('text'), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'at_time_note': d.get('at_time_note'), 'low_confidence': d['low_confidence'],
+                'source_text': d.get('text'), **beside(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'at_time_note': d.get('at_time_note'), 'low_confidence': d['low_confidence'],
                 'models': d.get('models'), 'frozen_on': d.get('frozen_on'), 'grade_version': GR.VERSION, 'player_id': d.get('player_id') or pid_num(d.get('asset') or ''),
-                'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
+                'coach_id': d.get('coach_id'), 'in': deal_side(d, 'in'), 'out': deal_side(d, 'out'),
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
                 **({'class_factor': d['class_factor']} if d.get('class_factor', 1) != 1 else {}),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
@@ -1003,6 +1034,8 @@ def main():
     # each skill a season, over every spell of two or more finished seasons: the lines behind a GM's own on his page
     spread = {k: sorted(round(v / max(r['seasons'], 0.5), 1) for r in ranked if not r['short'] for v in [f(DET.get((r['person_id'], r['team'], r['start']), {}))]
                         if v is not None and not (k == 'coach' and (r['end'] or '9') < COACH_FROM)) for k, f in SPREAD.items()}
+    # his luck, in all, beside every ranked job's
+    luck = {k: sorted(round(v, 3) for r in ranked for v in [f(r, DET.get((r['person_id'], r['team'], r['start']), {}).get('luck') or {})] if v is not None) for k, f in LUCK_OF.items()}
     passes, repeating = REPEAT_PASSES, REPEATING
     live = {did(d) for d in D}
     bad = [f'{o} -> {n}' for o, n in MOVED.items() if n not in live] + [f'{o} is a live id again' for o in MOVED if o in live]
@@ -1029,6 +1062,7 @@ def main():
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
                     'deadlines': {str(y): d for y, d in sorted(gm5_detail.DEADLINE.items())}, 'notes': NOTES,
+                    'roster_style': PX.STYLE,
                     'habits': {'kinds': dict(habits.KINDS), 'spells': n_habits, 'min_seasons': habits.MIN_SHARE, 'through': season_label(TC.LAST_PLAYED)},
                     'board_drafts': board_years(), 'board_sources': board_sources(), 'salaries': SAL.meta(), 'changelog': CHANGELOG,
                     'titles': {'lambda': LAM, 'wins_per_title': round(LAM / GR.POINTS_PER_WIN, 1), 'corr_points_titles': TMETA['corr_points_titles'],
@@ -1036,7 +1070,7 @@ def main():
                                'seasons': f"{min(TODDS['seasons'])} to {max(TODDS['seasons'])}"}},
            'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']])},
            # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
-           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills, 'spread': spread,
+           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills, 'spread': spread, 'luck': luck,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}
     # `generated` is when this content was made: a rebuild that changes nothing else keeps the old stamp, so the file
     # stays byte-identical and a refresh with no news commits nothing (Nov 25, 2026)
@@ -1104,6 +1138,40 @@ SPREAD = {'drafting': _in('drafting', 'over_slot'), 'second_round': _in('draftin
           'fa': lambda det: det['free_agency']['stars'] + det['free_agency']['role'] if det.get('free_agency') else None, 'role': _in('role_players'),
           'development': _in('development', 'value_over_projection'), 'holding': _in('holding', 'turned_out'), 'coach': _in('coach_hiring'), 'resign': _in('re_signing')}
 
+LUCK_OF = {'playoff': lambda r, L: r['playoff_luck'], 'lottery': lambda r, L: r['lottery_luck'][K] if r.get('lottery_luck') else None,
+           'obvious': lambda r, L: r['pick_luck'][K] - r['lottery_luck'][K] if r.get('lottery_luck') else None,
+           'missed': lambda r, L: -abs(L['games_missed_value']) if L.get('games_missed_value') is not None else None, 'grades': lambda r, L: L.get('grade_gap')}
+
+
+def beside(d):
+    """What stands beside a trade's or a pick's grade on the page: the piece it is known by, what a drafted man did for the team, his position and age."""
+    if d['type'] in ('trade', 'sign-and-trade'):
+        v = PX.piece_values(d) or {}
+        big = max((a for a in v if PX.player_of(a) and pid_num(PX.player_of(a))), key=lambda a: (abs(v[a]), a), default=None)
+        return {'lead': {'player_id': pid_num(PX.player_of(big)), 'name': asset_label(PX.player_of(big))}} if big else {}
+    if d['type'] == 'draft' and d.get('player_id'):
+        a = f"player:{d['player_br']}"
+        h = PX.highlights(a, d['team'], d['agreed'])
+        return {**PX.drafted_as(d['player_id'], int(d['date'][:4])), **({'did': h} if h else {})}
+    return {}
+
+
+def deal_side(d, side):
+    """The pieces one way in a deal, the ones that came to most first: each with what it was worth in hindsight and what the man did for the team that got him."""
+    L = [asset_ref(a) for a in d.get(side, [])]
+    if d['type'] not in ('trade', 'sign-and-trade'):
+        return L
+    v = PX.piece_values(d) or {}
+    for x in L:
+        if x['id'] in v:
+            x['v'] = abs(v[x['id']]) if v[x['id']] == 0 else v[x['id']] * (1 if side == 'in' else -1)        # what the piece itself brought: a man sent off who did well is plus here
+        p = PX.player_of(x['id'])
+        if p and side == 'in' and (h := PX.highlights(p, d['team'], d['agreed'])):
+            x['did'] = h
+        if p and p != x['id']:
+            x['became'] = asset_label(p)
+    return sorted(L, key=lambda x: -abs(x.get('v') or 0))
+
 
 def verdict(sk):
     r = REP['results'].get(f'{sk}|turned_out', {})
@@ -1165,7 +1233,7 @@ def scouting(name, r, card, det, decs):
     if r['ranked']:
         pool = [x for x in SP if x['ranked']]
         rank = 1 + sum(1 for x in pool if x['blended'] > r['blended'])
-        s.append(f"{name} ran {ran} {span} and added {wins(gva)} wins ({wins(ps)} a season) and {r['titles_added']:+.2f} titles against an average GM in his seat, "
+        s.append(f"{name} ran {ran} {span} and added {wins(gva)} wins ({wins(ps)} a season) and {r['titles_added']:+z.2f} titles against an average GM in his seat, "
                  f"{ordinal(rank)} of {len(pool)} GM jobs on the two together.")
     else:
         s.append(f"{name} ran {ran} {span}: {r['rank_note']}, so there is nothing of his to rank.")
@@ -1208,7 +1276,7 @@ def scouting(name, r, card, det, decs):
     for k, head in (('best', 'Best move'), ('worst', 'Costliest')):
         m = ((card.get('top_moves') or {}).get(k) or [None])[0]
         if m and abs(m['points'] + LAM * m['titles']) > 300:
-            s.append(f"{head} ({m['date'][:4]}, {wins(m['points'])} wins and {m['titles']:+.2f} titles so far): {m['label'].rstrip('.')}.")
+            s.append(f"{head} ({m['date'][:4]}, {wins(m['points'])} wins and {m['titles']:+z.2f} titles so far): {m['label'].rstrip('.')}.")
     if card['splits']:
         # B37: "listed below" pointed at nothing wherever the report is read without the page (the connector): name them
         sp = card['splits']
@@ -1219,6 +1287,57 @@ def scouting(name, r, card, det, decs):
         s.append('Early era: some decisions here have no at-the-time grade.')
     s.append("This is the model's view, not a verdict.")
     return ' '.join(s)
+
+
+def report_parts(name, r, card, det, decs):
+    """The same report for the page, in short parts [[heading, text]], on the page's first view (in hindsight)."""
+    last, P = name.split()[-1], []
+    add = lambda h, t: P.append([h, t])
+    ran = spell_team_name(r['team'], r['start'], r['end'])
+    span = f"{r['start'][:4]} to {(r['end'] or 'today')[:4] if r['end'] else 'today'}"
+    if r['ranked']:
+        hind = lambda x: x['gm_value_added_turned_out'][K] + LAM * x['titles_added_turned_out']
+        order = sorted(sorted((x for x in SP if x['ranked']), key=lambda x: -x['blended']), key=lambda x: -hind(x))      # the page's order, level scores by the blend
+        g = r['gm_value_added_turned_out'][K]
+        add('In short', f"{ran}, {span}. {wins(g)} wins and {r['titles_added_turned_out']:+z.2f} titles against an average GM in the same seat: {ordinal(1 + next(i for i, x in enumerate(order) if x is r))} of {len(order)} GM jobs since 1979-80.")
+    else:
+        add('In short', f"{ran}, {span}: {r['rank_note']}, so there is nothing to rank.")
+    prod, lef, inh = r['produced_margin_adj'], r['left_turned_out'][K], r['inherited_turned_out'][K]
+    add('Where it came from', f"{wins(prod)} wins on the floor against an average team. Took over players and picks worth {wins(inh, '')} wins and {'holds' if r['active'] else 'left'} {wins(lef, '')}.")
+    won, exp, team_won = r.get('titles_won') or 0, r.get('titles_expected') or 0, r.get('titles_team_won') or 0
+    if won >= 0.5 or exp >= 0.05:
+        w_ = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"
+        add('Titles', (f"The team won {team_won}; {w_} of that is credited to {last}" if team_won > won + 0.05 else f"Won {w_}") + f", against {exp:.1f} expected.")
+    lk, pay = r['pick_luck'][K], r['payroll']
+    if abs(lk) >= 3 * GR.POINTS_PER_WIN:
+        add('Draft luck', f"The lottery and picks any GM would have made {'brought' if lk > 0 else 'cost'} {wins(abs(lk), '')} wins{f", mostly {r['pick_luck_most']['player'].rstrip('.')}" if r.get('pick_luck_most') else ''}. That is {'taken out of' if lk > 0 else 'given back to'} the score.")
+    if abs(pay) >= 3 * GR.POINTS_PER_WIN:
+        add('Payroll', f"The contracts {last} signed cost {'more' if pay > 0 else 'less'} than the league's average, by what {wins(abs(pay), '')} wins cost. That {'comes off' if pay > 0 else 'is added to'} the score.")
+    if r['ranked'] and (card['pct_blended'] or 0) <= 25 and won >= 1:
+        ws, il = worst_stretch(spell_seasons(r)), card.get('inherited_list', [])
+        men = [a['label'] for a in il[:3] if a['value'] >= max(500, 0.2 * il[0]['value'])]
+        why = ([f"{' and '.join(men)} were already there, which counts against {last}" if len(men) > 1 else f"{men[0]} was already there, which counts against {last}"] if men and inh > 2000 else []) + \
+              ([f"the teams from {season_label(ws[0][0])} to {season_label(ws[-1][0])} played below average ({wins(sum(p for _, p in ws))} wins)"] if ws else [])
+        if why:
+            t = '; and '.join(why)
+            add('Why the rank is low', t[0].upper() + t[1:] + '.')
+    if det:
+        dr, tr = det['drafting'], det['trades']
+        if dr['picks'] >= 5:
+            q = (dr.get('passed_on') or [None])[0]
+            add('Drafting', f"{dr['picks']} picks, {wins(dr['over_slot'])} wins against what their slots usually bring." + (f" The one that got away: {q['passed_on']}, taken {ordinal(q['their_slot'])} after {last} chose {q['took']} {ordinal(q['slot'])}." if q else ''))
+        if tr['n'] >= 5:
+            add('Trades', f"{tr['n']} trades: {wins(tr['at_time'])} wins as they looked on the day, {wins(tr['turned_out'])} in hindsight.")
+    for k, head in (('best', 'Best move'), ('worst', 'Costliest move')):
+        m = ((card.get('top_moves') or {}).get(k) or [None])[0]
+        if m and abs(m['points'] + LAM * m['titles']) > 300:
+            add(head, f"{m['date'][:4]}: {m['short'].rstrip('.')}. {wins(m['points'])} wins and {m['titles']:+z.2f} titles so far.")
+    if card['splits']:
+        sp = card['splits']
+        add('Shared credit', '; '.join(f"{x['from'][:4]} to {x['to'][:4]}: " + ', '.join(f"{p} {rnd(w * 100)}%" for p, w in x['people']) for x in sp[:3]) + (f'; and {len(sp) - 3} more' if len(sp) > 3 else '') + '.')
+    if r['early_era']:
+        add('Early era', 'Some decisions here have no grade for how they looked at the time.')
+    return P
 
 
 PAY = json.load(open(os.path.join(OUT, 'trade_pay.json')))['trades'] if os.path.exists(os.path.join(OUT, 'trade_pay.json')) else {}

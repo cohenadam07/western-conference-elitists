@@ -145,19 +145,23 @@ for (const width of [375, 768, 1280]) {
   for (const [where, hash, sel] of [['side by side', '#compare=prestsa99x,moreyda99x', '#compare'], ['season by season', '#g=prestsa99x', '#srPanel'], ['every future pick', `#g=${clippers}&tab=roster`, '#picksPanel']]) {
     await page.goto('about:blank')
     await page.goto('http://gm.test/gm-savant.html' + hash)
-    await page.waitForSelector(`${sel} .track, ${sel} .pk`, { timeout: 15000 }).catch(() => null)
+    await page.waitForSelector(`${sel} .track, ${sel} .tk`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(250)
-    if (sel === '#picksPanel') for (const x of await page.locator('#picks .pk summary').all()) if (await x.isVisible()) await x.click()
+    if (sel === '#picksPanel') { for (const x of await page.locator('#picksPanel details>summary').all()) if (await x.isVisible()) await x.click(); await page.locator('#picks .tk:visible').first().click() }
     const m = await page.evaluate((sel) => {
       const box = document.querySelector(sel), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
       const all = [...box.querySelectorAll('*')].filter(seen), own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), size = (el) => el.getBoundingClientRect()
-      return { n: box.querySelectorAll('.track, .pk').length, over: document.scrollingElement.scrollWidth - W, off: all.filter((el) => !el.closest('svg') && own(el) && (size(el).right > W + 1 || size(el).left < -1)).length,
+      return { n: box.querySelectorAll('.track, .tk').length, over: document.scrollingElement.scrollWidth - W, off: all.filter((el) => !el.closest('svg') && own(el) && (size(el).right > W + 1 || size(el).left < -1)).length,
         side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
         tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).length,
         small: [...box.querySelectorAll('button:not(.ib), select, summary, .pd .gl')].concat(document.querySelector('.cmp') || []).filter((x) => seen(x) && size(x).height < 40).map((x) => x.className || x.tagName) }
     }, sel)
     ok(m.n > 0 && m.over <= 0 && !m.off && !m.side, `${width}px, ${where}: drawn, nothing scrolls sideways or runs off the screen (${m.n} rows or bars, ${m.over}px, ${m.off} cut off)`)
     ok(!m.tiny && !m.small.length, `${width}px, ${where}: text is 12px or more and every control 40px or more (${m.tiny} small text, ${m.small.join(', ') || 'none small'})`)
+    if (sel === '#srPanel') {       // a style meant for another tab hid the seasons' names on a wide screen, and their bars shrank into that column
+      const q = await page.evaluate(() => [...document.querySelectorAll('#sr .srow')].map((r) => [r.querySelector('.sy').getBoundingClientRect().width, r.querySelector('.track').getBoundingClientRect().width, r.getBoundingClientRect().width]))
+      ok(q.length >= 8 && q.every(([a, b, c]) => a > 40 && b > c * 0.4), `${width}px, ${where}: every row has its season's name and a full bar`)
+    }
     if (sel === '#compare') {
       await page.locator('#vsRows .vr').last().scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 300); await page.waitForTimeout(150)
       const y = await page.evaluate(() => document.getElementById('vsBar').getBoundingClientRect().top)
@@ -165,6 +169,10 @@ for (const width of [375, 768, 1280]) {
     }
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-${where.replaceAll(' ', '-')}-${width}.png`), fullPage: true })
   }
+  await page.goto('about:blank'); await page.goto('http://gm.test/gm-savant.html#tree'); await page.waitForSelector('#treeList .tdn li'); await page.waitForTimeout(250)
+  const tr = await page.evaluate(() => { const c = document.querySelector('#treeList').closest('.col').getBoundingClientRect(), W = window.innerWidth, vis = (e) => e.getBoundingClientRect().width > 0
+    return { over: document.scrollingElement.scrollWidth - W, past: [...document.querySelectorAll('#tree .col *')].filter((e) => vis(e) && e.getBoundingClientRect().right > c.right + 1).length, small: [...document.querySelectorAll('#tree .pchip, #tree .fmc, #treeMore')].filter((e) => vis(e) && e.getBoundingClientRect().height < 40).length } })
+  ok(tr.over <= 0 && !tr.past && !tr.small, `${width}px, the executive tree: stays inside its panel, every name big enough to tap (${tr.over}px, ${tr.past} past the edge, ${tr.small} small)`)
   for (const tab of ['over', 'draft', 'trades', 'roster', 'style', 'whatif', 'log']) {
     await page.goto('about:blank')
     await page.goto(`http://gm.test/gm-savant.html#g=prestsa99x&tab=${tab}`)
@@ -211,6 +219,14 @@ for (const width of [375, 1280]) {
   const inside = await page.evaluate(() => [location.hash.startsWith('#web&p='), !document.getElementById('webReset').hidden, document.getElementById('webReset').getBoundingClientRect().height])
   await page.click('#webReset'); await page.waitForTimeout(900)
   ok(inside[0] && inside[1] && inside[2] >= 40 && await page.evaluate(() => location.hash === '#web' && document.getElementById('webReset').hidden && !!document.querySelector('#webCard .chain')), `${width}px, trade web: following a player shows Reset, and one press goes back to the whole web`)
+  let asked = false; page.on('request', (r) => { if (/headshots.*\/1628983\.png/.test(r.url())) asked = true })
+  // one trade: the bar above the picture says which in full
+  await page.evaluate(async () => { const D = await (await fetch('/gms/web.json')).json(), S = D.stays, a = D.assets.findIndex((x) => x[0] === 'Shai Gilgeous-Alexander'), k = S.in.findIndex((x, j) => x === a && S.team[j] === 'OKC'); location.hash = `#web&team=OKC&t=${D.trades[S.t0[k]][0].slice(3)}` }); await page.waitForTimeout(700)
+  const one = await page.evaluate(() => { const b = document.querySelector('#webNow b'); return [b.scrollWidth <= b.clientWidth + 1, b.textContent] })
+  ok(one[0] && /^[A-Z][a-z]{2} \d{4}$/.test(one[1]), `${width}px, trade web: one trade is named in full above the picture (${one[1]})`)
+  const photo = page.waitForRequest((r) => /headshots.*\/1628983\.png/.test(r.url()), { timeout: 5000 }).then(() => true, () => false)
+  await page.evaluate(() => [...document.querySelectorAll('#webCard .nd')].find((x) => x.textContent.includes('Shai Gilgeous-Alexander'))?.scrollIntoView())
+  ok(asked || await photo, `${width}px, trade web: a player in what became of a trade has his photo`)
   await page.close()
 }
 

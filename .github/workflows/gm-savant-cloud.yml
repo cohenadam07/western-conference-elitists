@@ -110,6 +110,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_pickluck.py || rc=1
           # his moves as projected the day he made each ("at the time"): by hand, no result read, and every job added up again (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_day_grades.py || rc=1
+          # what the page shows beside the grades: rosters by year, honours, the pieces of a trade, draft classes (reads out/ and public/gms)
+          python3 -W ignore pipeline/basketball/gm/tests_page_extras.py || rc=1
           # payroll in the score: every season's charges add to zero, each job's added up again, hand-worked seasons (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_payroll.py || rc=1
           # What if: moves taken out, worked out again from the season totals, and the page's own sums against Python's

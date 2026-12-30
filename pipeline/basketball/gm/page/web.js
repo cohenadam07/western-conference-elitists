@@ -366,7 +366,7 @@ const gotBy = (t, c) => pick((WEB.into.get(`${t}|${c}`) || []).map((i) => WEB.S.
 const sentBy = (t, c) => pick((WEB.out.get(`${t}|${c}`) || []).map((i) => WEB.S.out[i]));
 const few = (L, n = 3) => (L.length > n + 1 ? `${L.slice(0, n).map((a) => esc(nameOf(a))).join(', ')} and ${L.length - n} more` : listed(L.map((a) => esc(nameOf(a)))));
 function webNode(i, seen, depth) {      // a stay in the shape the trails on a GM's page have, so both are drawn the same way
-  const S = WEB.S, a = S.out[i], n = { name: nameOf(a), follow: a, kind: ['player', 'pick', 'swap'][WEB.A[a][1]], from: S.from[i] || S.to[i], to: S.to[i], points: S.pts[i] || 0, who: nick(S.team[i], S.from[i] || S.to[i] || WEB.D.through) };
+  const S = WEB.S, a = S.out[i], n = { name: nameOf(a), follow: a, player_id: WEB.A[a][2] || null, kind: ['player', 'pick', 'swap'][WEB.A[a][1]], from: S.from[i] || S.to[i], to: S.to[i], points: S.pts[i] || 0, who: nick(S.team[i], S.from[i] || S.to[i] || WEB.D.through) };
   if (S.in[i] !== a) n.via = nameOf(S.in[i]) + (S.no[i] ? `, No. ${S.no[i]}` : '');
   if (S.went[i] === 'here') n.here = true; else if (S.went[i]) n.fate = S.went[i];
   const t = S.t1[i], c = S.team[i];
