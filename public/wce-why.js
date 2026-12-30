@@ -3,6 +3,10 @@
 
      <wce-why k="nba.rapm3"></wce-why>
 
+   Its twin is the round "i" that opens a definition or a note. This file only draws it; the button, and what it opens, is the page's:
+
+     <button class="ib" aria-label="How is this worked out?"><wce-i>i</wce-i></button>
+
    `k` is the page and the stat. A stat that is not ours has no entry and the tag shows nothing, so a page can put the tag
    on every row. If this script doesn't arrive, the tag is empty and the page is as it was.
 
@@ -890,7 +894,9 @@
   Object.keys(ENTRIES).forEach(function (id) { ENTRIES[id].keys.forEach(function (k) { BY[k] = id; }); });
 
   /* ---------- the icon ---------- */
-  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.3a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.3Z"/><path class="ink" d="M8.6 14.9h2.8"/></svg>';
+  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.7a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.7Z"/><path class="ink" d="M8.6 15.3h2.8"/></svg>';
+  /* drawn, not typed: a letter sits where its font puts it, so it is never quite in the middle of its circle */
+  var INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><circle class="dot" cx="10" cy="5.8" r="1.65"/><path class="stem" d="M10 9.7v4.9"/></svg>';
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
 
   /* each page's own colours and type; the last value is NBA Savant's. A page can set --why-mark (the bulb) or --why-main (our bars) */
@@ -898,13 +904,16 @@
     + '--w-main:var(--why-main,var(--navy,var(--hue,var(--turf,#22395A))));--w-mark:var(--why-mark,var(--gold,var(--flag,var(--hue,#C2A263))));'
     + '--w-disp:var(--disp,var(--font,Georgia,serif));--w-body:var(--body,var(--font,system-ui,sans-serif));--w-mono:var(--mono,var(--fig,ui-monospace,monospace))}';
   var ICON = SKIN + ':host{display:inline;white-space:nowrap;letter-spacing:0;line-height:0}:host([hidden]){display:none}'
-    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:-3px;margin-left:5px;-webkit-tap-highlight-color:transparent}'
-    + 'button::after{content:"";position:absolute;inset:-12px -12px -12px -11px}'
+    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:calc(.3em - 8.5px);margin-left:5px;-webkit-tap-highlight-color:transparent}'
+    + 'button::after{content:"";position:absolute;inset:-12px var(--why-r,-12px) -12px var(--why-l,-11px)}'
     + 'svg{width:17px;height:17px;display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}'
     + '.disc{fill:var(--w-mark)}.ink{stroke:#191B1F;stroke-width:1.35}'
     + ':host([lt]) .ink{stroke:#fff}'
     + 'button:focus-visible{outline:2px solid var(--w-main);outline-offset:3px;border-radius:10px}'
     + '@media (hover:hover){button:hover{filter:brightness(1.08)}}';
+
+  var INFOCSS = SKIN + ':host{display:block;line-height:0}svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round}'
+    + '.disc{fill:var(--w-main)}.dot{fill:var(--why-dot,var(--gold,var(--flag,#fff)))}.stem{stroke:var(--why-stem,#fff);stroke-width:2.5}';
 
   /* ---------- the card ---------- */
   var CARD = SKIN + ':host{all:initial}'
@@ -992,6 +1001,14 @@
     this.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
   };
   customElements.define('wce-why', Why);
+
+  function Info() { return Reflect.construct(HTMLElement, [], Info); }
+  Info.prototype = Object.create(HTMLElement.prototype, { constructor: { value: Info } });
+  Object.setPrototypeOf(Info, HTMLElement);
+  Info.prototype.connectedCallback = function () {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>' + INFOCSS + '</style>' + INFO;
+  };
+  customElements.define('wce-i', Info);
 
   window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open };
 })();

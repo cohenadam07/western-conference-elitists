@@ -140,7 +140,7 @@ CHANGELOG = [
      'Player value: every grade now counts players on the same rating as the Value tab, his box score plus what his lineups did beyond it. Added up by team it goes with results far more closely than before (correlation .97 against .80). '
      'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
      'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
-     'The rankings now open in hindsight: what his teams won, and what became of the players he took over and left. A switch ranks every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after) or blended (the score, as before). '
+     'The rankings now open on how it all aged: what his teams won, and what became of the players he took over and left. A switch ranks every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after) or blended (the score, as before). '
      'The pages are redrawn, with charts where there were paragraphs. Draft: pick a year or a stretch of years, see who each man became and the honors he won with the team, and how a GM drafts by position, age and against the boards. A player passed on counts for less the more teams passed on him too. '
      'Trades: what was received and what was sent, piece by piece. Roster: every season\'s roster, payroll against the cap, tax and aprons, and future picks on a timeline. Style: the age of his teams, how many minutes go to young, new and drafted players, and payroll. The executive tree moves one person at a time. '
      'Small samples: a grade that leaned on a player who had barely played says so.'),
@@ -318,7 +318,7 @@ NOTES = [
     ('The blend', f"GMs are ranked on wins added plus {LAM / GR.POINTS_PER_WIN:.0f} wins for each title added: at that rate wins and titles each account for half of the spread across every GM job. The slider on Leaders moves from wins only to titles only. In the connector and the Data Room the same sum is in points ({GR.POINTS_PER_WIN} to a win, {LAM:,.0f} to a title)."),
     ('Decision titles', "A decision's expected titles are with it minus without it, season by season, with the team moved along the measured curve from player value to margin (more value on a strong team buys less margin); a GM's are his teams' titles shared out. The two answer different questions, so decisions' titles do not add up to a GM's."),
     ('Playoff luck', 'Titles won minus expected titles: how much the bounces, injuries and matchups of the playoffs gave or took. Half of it is in titles added, because half of each season counts as won or lost.'),
-    ('Hindsight', 'A roster handed over counts half as it looked that day and half as it turned out. Judged only on what came later, a GM gets credit for what his successor did with it; judged only on the day, he gets none for seeing what others missed. Tested on 126 people: neither end, nor anything between, predicted their later moves better, so the half is a choice.'),
+    ('How it aged', 'A roster handed over counts half as it looked that day and half as it turned out. Judged only on what came later, a GM gets credit for what his successor did with it; judged only on the day, he gets none for seeing what others missed. Tested on 126 people: neither end, nor anything between, predicted their later moves better, so the half is a choice.'),
     ('Luck in the draft', 'Two kinds come out of the score. The lottery: what the slot his pick landed in is worth, less what the record that earned it was worth before the draw (from 1985). And obvious picks: the more certain that any GM would have taken the same man, by the draft boards of the time, the less of what he became above his slot is credited. Where fewer than two boards are on file, only a first pick a source calls certain counts as one: Olajuwon, Ewing, Duncan, LeBron James and Griffin. A pick traded for on draft night has no such luck.'),
     ('Built for the playoffs', 'Tested and not used: neither the share of a team\'s value in its top seven or eight players nor the share in its top two or three stars predicted playoff games beyond its season strength, out of sample.'),
     ('Discount', f'Ten seasons of projected value, 5% a year; 0%, 10% and 20% are shown. Trades of one pick for a later pick in the same round imply about {100 * (DISCOUNT_IMPLIED or 0):.0f}% a year (median of {DISCOUNT_N} trades), so the rate is a choice, not a measurement.'),
@@ -1290,7 +1290,7 @@ def scouting(name, r, card, det, decs):
 
 
 def report_parts(name, r, card, det, decs):
-    """The same report for the page, in short parts [[heading, text]], on the page's first view (in hindsight)."""
+    """The same report for the page, in short parts [[heading, text]], on the page's first view (how it aged)."""
     last, P = name.split()[-1], []
     add = lambda h, t: P.append([h, t])
     ran = spell_team_name(r['team'], r['start'], r['end'])
@@ -1327,7 +1327,7 @@ def report_parts(name, r, card, det, decs):
             q = (dr.get('passed_on') or [None])[0]
             add('Drafting', f"{dr['picks']} picks, {wins(dr['over_slot'])} wins against what their slots usually bring." + (f" The one that got away: {q['passed_on']}, taken {ordinal(q['their_slot'])} after {last} chose {q['took']} {ordinal(q['slot'])}." if q else ''))
         if tr['n'] >= 5:
-            add('Trades', f"{tr['n']} trades: {wins(tr['at_time'])} wins as they looked on the day, {wins(tr['turned_out'])} in hindsight.")
+            add('Trades', f"{tr['n']} trades: {wins(tr['at_time'])} wins as they looked on the day, {wins(tr['turned_out'])} on how they aged.")
     for k, head in (('best', 'Best move'), ('worst', 'Costliest move')):
         m = ((card.get('top_moves') or {}).get(k) or [None])[0]
         if m and abs(m['points'] + LAM * m['titles']) > 300:

@@ -267,9 +267,17 @@ a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34
 .lc{font-size:12px;color:var(--red)}
 
 /* tap-to-open explainers */
-.ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;padding:0;margin-left:3px;border-radius:50%;border:1px solid #B9BCC1;background:none;color:var(--muted);font-family:var(--disp);font-style:italic;font-weight:600;font-size:11.5px;line-height:1;vertical-align:middle}
+/* the drawing is <wce-i> in wce-why.js, the light bulb's twin; until it arrives, a typed "i" on the same disc */
+.ib{all:unset;position:relative;box-sizing:border-box;display:inline-flex;width:17px;height:17px;margin-left:6px;border-radius:50%;vertical-align:calc(.3em - 8.5px);cursor:pointer;letter-spacing:0;-webkit-tap-highlight-color:transparent}
+.ib wce-i{width:100%;height:100%}
+.ib wce-i:not(:defined){display:grid;place-items:center;border-radius:50%;background:var(--navy);color:#fff;font:600 11px/1 var(--body)}
+/* a finger gets 40px. Beside a light bulb the two split the gap: neither covers the other */
 .ib::after{content:"";position:absolute;inset:-12px}
-.ib:hover,.ib[aria-expanded="true"]{border-color:var(--navy);color:#fff;background:var(--navy)}
+.ib:has(+wce-why[on])::after{inset:-12px -4px -12px -19px}
+.ib+wce-why{--why-l:-3px;--why-r:-20px;margin-left:2px}
+.ib:hover{filter:brightness(1.25)}
+.ib[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(34,57,90,.2)}
+.ib:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .expl{position:absolute;z-index:90;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(20,26,32,.16);padding:10px 14px 4px;font-size:13.5px;line-height:1.5}
 .expl .xh{font-family:var(--disp);font-weight:600;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 .expl .xx{border:none;background:none;font-size:20px;color:var(--faint);width:40px;height:40px;margin:-8px -10px -8px 0}
@@ -338,7 +346,6 @@ td.tn{white-space:nowrap}
   .lrow .sen{min-width:112px;max-width:112px}
   .as{grid-template-columns:minmax(0,1fr) 24% 52px;gap:10px}
   table.t td.dl{min-width:230px}
-  .ib{width:20px;height:20px}
   /* the board on a phone: name, then wins and titles beside it, then the bar and his best and worst move. Nothing scrolls sideways */
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

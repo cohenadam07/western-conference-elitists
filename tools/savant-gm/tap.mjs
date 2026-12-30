@@ -105,9 +105,9 @@ w.location.hash = '';
 await wait(200);
 const homeName = () => (d.querySelector('#homeBoard tr.link .gl') || {}).textContent;
 ok(d.querySelectorAll('#teams a').length === 30 && [...d.querySelectorAll('#teams a')].every((a) => /^#g=/.test(a.getAttribute('href')) && /: /.test(a.getAttribute('aria-label'))), 'thirty teams, each leading to who runs it');
-// the front page opens in hindsight (Adam, Dec 29 2026: "It should probably default to in hindsight"); files without the halves stay on the blend
+// the front page opens on how it aged (Adam, Dec 29 2026: "It should probably default to in hindsight"; renamed Dec 30); files without the halves stay on the blend
 const HALF = !!w.eval('IDX').boards.all[0].turned_out, HS = (r, m) => { const [g, t] = HALF ? r.turned_out : [r.gva, r.titles_added]; return m === 'points' ? g : m === 'titles' ? t : g + w.eval('IDX').meta.titles.lambda * t; }, topOf = (b, m) => w.eval('IDX').boards[b].slice().sort((a, c) => HS(c, m) - HS(a, m))[0].name;
-ok(!HALF || (d.querySelector('#homeHow [aria-pressed="true"]').dataset.v === 'turned_out' && [...d.querySelectorAll('#homeHow button')].map((b) => b.textContent).join() === 'In hindsight,At the time,Blended'), 'the rankings open in hindsight, the leftmost button');
+ok(!HALF || (d.querySelector('#homeHow [aria-pressed="true"]').dataset.v === 'turned_out' && [...d.querySelectorAll('#homeHow button')].map((b) => b.textContent).join() === 'How it aged,At the time,Blended'), 'the rankings open in hindsight, the leftmost button');
 ok(homeName() === topOf('active'), `the front page opens on the front offices in charge now (${homeName()})`);
 tap(d.querySelector('#homeSeg button[data-v="all"]'));
 ok(homeName() === topOf('all'), `all-time, it leads with ${homeName()}`);
@@ -172,7 +172,7 @@ slider.value = '50'; slider.dispatchEvent(new w.Event('input', { bubbles: true }
 w.location.hash = 'g=' + file('Jerry Krause');
 for (let i = 0; i < 60 && !(d.getElementById('name').textContent === 'Jerry Krause' && d.querySelector('#place .pl2')); i++) await wait(50);
 const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.slice().sort((a, b) => HS(b) - HS(a)).findIndex((r) => r.file === file('Jerry Krause')) + 1;
-if (HALF) ok(/in hindsight/.test(d.querySelector('#place b').textContent) && /At the time .*Blended/.test(d.querySelector('#place .alts').textContent), `his card opens in hindsight, like the board, and says the other two (${d.querySelector('#place .alts').textContent})`);
+if (HALF) ok(/how it aged/.test(d.querySelector('#place b').textContent) && /At the time .*Blended/.test(d.querySelector('#place .alts').textContent), `his card opens on how it aged, like the board, and says the other two (${d.querySelector('#place .alts').textContent})`);
 ok(d.querySelectorAll('#place .pl2').length === 2 && d.getElementById('place').textContent.includes(`against those ${nJobs} jobs`) && new RegExp(`\\b${kAt}(st|nd|rd|th)\\b`).test(d.getElementById('place').textContent), `the card shows his rank (${kAt} of ${nJobs}) and the wins and titles bars with their pool (Krause)`);
 ok(/titles? won.*expected from those teams.*added against an average GM/.test(d.getElementById('titleTiles').textContent) && [...d.querySelectorAll('#luck .name')].some((x) => /^Playoffs/.test(x.textContent)), 'titles won, expected titles and playoff luck are on the card');
 // B603: a number asked for by a name the file does not have read as a bare dash inside a sentence

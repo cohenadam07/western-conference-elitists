@@ -279,9 +279,17 @@ a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34
 .lc{font-size:12px;color:var(--red)}
 
 /* tap-to-open explainers */
-.ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;padding:0;margin-left:3px;border-radius:50%;border:1px solid #B9BCC1;background:none;color:var(--muted);font-family:var(--disp);font-style:italic;font-weight:600;font-size:11.5px;line-height:1;vertical-align:middle}
+/* the drawing is <wce-i> in wce-why.js, the light bulb's twin; until it arrives, a typed "i" on the same disc */
+.ib{all:unset;position:relative;box-sizing:border-box;display:inline-flex;width:17px;height:17px;margin-left:6px;border-radius:50%;vertical-align:calc(.3em - 8.5px);cursor:pointer;letter-spacing:0;-webkit-tap-highlight-color:transparent}
+.ib wce-i{width:100%;height:100%}
+.ib wce-i:not(:defined){display:grid;place-items:center;border-radius:50%;background:var(--navy);color:#fff;font:600 11px/1 var(--body)}
+/* a finger gets 40px. Beside a light bulb the two split the gap: neither covers the other */
 .ib::after{content:"";position:absolute;inset:-12px}
-.ib:hover,.ib[aria-expanded="true"]{border-color:var(--navy);color:#fff;background:var(--navy)}
+.ib:has(+wce-why[on])::after{inset:-12px -4px -12px -19px}
+.ib+wce-why{--why-l:-3px;--why-r:-20px;margin-left:2px}
+.ib:hover{filter:brightness(1.25)}
+.ib[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(34,57,90,.2)}
+.ib:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .expl{position:absolute;z-index:90;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(20,26,32,.16);padding:10px 14px 4px;font-size:13.5px;line-height:1.5}
 .expl .xh{font-family:var(--disp);font-weight:600;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 .expl .xx{border:none;background:none;font-size:20px;color:var(--faint);width:40px;height:40px;margin:-8px -10px -8px 0}
@@ -350,7 +358,6 @@ td.tn{white-space:nowrap}
   .lrow .sen{min-width:112px;max-width:112px}
   .as{grid-template-columns:minmax(0,1fr) 24% 52px;gap:10px}
   table.t td.dl{min-width:230px}
-  .ib{width:20px;height:20px}
   /* the board on a phone: name, then wins and titles beside it, then the bar and his best and worst move. Nothing scrolls sideways */
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -753,15 +760,15 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
       </div>
     </div>
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better<wce-why k="gm.blended"></wce-why></h2></div>
-      <div class="ctl say"><div class="cr"><span class="cl" id="homeSegL">Rank</span><div class="seg" id="homeSeg" role="group" aria-labelledby="homeSegL"><button aria-pressed="true" data-v="active">Current GMs</button><button aria-pressed="false" data-v="all">All-time</button></div></div><div class="cr" hidden><span class="cl" id="homeHowL">Graded</span><div class="seg" id="homeHow" role="group" aria-labelledby="homeHowL" hidden><button aria-pressed="true" data-v="turned_out">In hindsight</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="both">Blended</button></div></div><div class="cr"><span class="cl" id="homeMetricL">Counting</span><div class="seg" id="homeMetric" role="group" aria-labelledby="homeMetricL"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div></div>
+      <div class="ctl say"><div class="cr"><span class="cl" id="homeSegL">Rank</span><div class="seg" id="homeSeg" role="group" aria-labelledby="homeSegL"><button aria-pressed="true" data-v="active">Current GMs</button><button aria-pressed="false" data-v="all">All-time</button></div></div><div class="cr" hidden><span class="cl" id="homeHowL">Graded</span><div class="seg" id="homeHow" role="group" aria-labelledby="homeHowL" hidden><button aria-pressed="true" data-v="turned_out">How it aged</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="both">Blended</button></div></div><div class="cr"><span class="cl" id="homeMetricL">Counting</span><div class="seg" id="homeMetric" role="group" aria-labelledby="homeMetricL"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div></div>
       <p class="sub howq" id="homeHowNote"></p>
       <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <details class="fold blendctl" id="homeBlendCtl"><summary>Weigh wins against titles</summary>
         <input type="range" id="homeBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
-        <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="homeBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="How is a title weighed against wins?">i</button></p></details>
+        <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="homeBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="How is a title weighed against wins?"><wce-i>i</wce-i></button></p></details>
       <p class="cap" id="homePool"></p>
     </div>
-    <p class="cap"><b>What's new in v2.0.1.</b> Everything is in wins and titles. Winning the lottery, or taking the player anyone would have taken, no longer counts as skill. A roster handed over is judged half on how it looked that day and half on how it turned out. Every GM's page opens on his best and worst moves, and a new What if tab takes any of them away. The rankings open in hindsight (how it all turned out), and a switch shows them at the time (what our models projected the day of each move) or blended. The full list is in <a href="#method">Method</a>. <span id="through"></span></p>
+    <p class="cap"><b>What's new in v2.0.1.</b> Everything is in wins and titles. Winning the lottery, or taking the player anyone would have taken, no longer counts as skill. A roster handed over is judged half on how it looked that day and half on how it turned out. Every GM's page opens on his best and worst moves, and a new What if tab takes any of them away. The rankings open on how it all aged, and a switch shows them at the time (what our models projected the day of each move) or blended. The full list is in <a href="#method">Method</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
@@ -782,11 +789,11 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
         <div class="sum" id="sum"></div>
         <details class="fold"><summary>Other ways to count it</summary><div class="facts" id="gvaTiles"></div><div id="rates"></div></details>
         <div id="splits"></div></div>
-      <div class="col wide" id="srPanel" hidden><h2 class="col-h">Season by season</h2> <button class="ib" type="button" data-x="season_rank" aria-expanded="false" aria-label="How is a season ranked?">i</button>
+      <div class="col wide" id="srPanel" hidden><h2 class="col-h">Season by season</h2> <button class="ib" type="button" data-x="season_rank" aria-expanded="false" aria-label="How is a season ranked?"><wce-i>i</wce-i></button>
         <p class="sub">The value each season added, ranked among every team that year: what the team did on the floor, plus how much its players and picks gained or lost from one July to the next, as projected then, less the pay it signed for that season above the league's average (from 2005-06). In wins.</p>
         <p class="lead" id="srLead"></p><div id="sr"></div><button class="more" type="button" id="srMore" hidden></button></div>
-      <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
-      <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
+      <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?"><wce-i>i</wce-i></button><div id="pen"></div></div>
+      <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?"><wce-i>i</wce-i></button>
         <p class="sub">Top: what every player and pick on the books was worth in wins, ten seasons ahead. Bottom: the team's title chance each season. The numbers are his biggest moves, as listed above: navy helped, brown hurt.</p>
         <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
         <div class="key" id="portLegend"></div>
@@ -797,7 +804,7 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
         <div id="skills"></div></div>
       <div class="col wide"><h2 class="col-h">Titles</h2><div class="big3" id="titleTiles"></div><p class="sub" id="titleNote"></p><div id="titleBars"></div><h3 class="sh">How titles added is put together</h3><div class="sum" id="titleSum"></div></div>
       <div class="col wide"><h2 class="col-h">Luck</h2><p class="sub">Each thin line is one ranked GM job; the thick one is this one. Lottery from 1985, playoffs from 1979-80.</p><div id="luck"></div></div>
-      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2> <button class="ib" type="button" data-x="context" aria-expanded="false" aria-label="What is this?">i</button><p class="sub">For context. None of it is in the grade.</p><div id="setTiles"></div></div>
+      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2> <button class="ib" type="button" data-x="context" aria-expanded="false" aria-label="What is this?"><wce-i>i</wce-i></button><p class="sub">For context. None of it is in the grade.</p><div id="setTiles"></div></div>
     </div>
 
     <div class="pane" id="p-draft" role="tabpanel" hidden>
@@ -805,11 +812,11 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
       <div class="col wide"><h2 class="col-h">Draft by draft</h2><p class="sub">What each year's picks brought together, in wins, against what their slots usually bring.</p>
         <div class="cbars" id="classBars" role="group" aria-label="Pick a draft"></div>
         <div class="csay"><p id="classSay" aria-live="polite"></p><button class="chip" type="button" id="classAll" hidden>All years</button></div></div>
-      <div class="col wide" id="draftChart"><h2 class="col-h">Every pick, by slot</h2> <button class="ib" type="button" data-x="drafting" aria-expanded="false" aria-label="How is a pick graded?">i</button>
+      <div class="col wide" id="draftChart"><h2 class="col-h">Every pick, by slot</h2> <button class="ib" type="button" data-x="drafting" aria-expanded="false" aria-label="How is a pick graded?"><wce-i>i</wce-i></button>
         <p class="sub">Height is how much the player produced in his first ten seasons, for any team, against what that slot usually produces. Tap a face for the pick.</p>
         <div id="dc"></div></div>
       <div class="col wide"><div class="two" id="pickLists"></div></div>
-      <div class="col wide" id="passedPanel"><h2 class="col-h">Who was still there</h2> <button class="ib" type="button" data-x="passed" aria-expanded="false" aria-label="Who he passed on">i</button><p class="sub">In wins. The more teams passed on a player too, the less he counts against this GM.</p><div id="passed"></div></div>
+      <div class="col wide" id="passedPanel"><h2 class="col-h">Who was still there</h2> <button class="ib" type="button" data-x="passed" aria-expanded="false" aria-label="Who he passed on"><wce-i>i</wce-i></button><p class="sub">In wins. The more teams passed on a player too, the less he counts against this GM.</p><div id="passed"></div></div>
       <div class="col wide" id="dstylePanel"><h2 class="col-h">How he drafts</h2>
         <div id="reachBox"><h3 class="sh">With the boards, or against them?</h3><p class="sub">Right: taken earlier than the consensus board had him. Left: he fell. Up: he beat his slot.</p><ul class="say sm" id="reachSay"></ul><div id="rc"></div></div>
         <div class="two" id="mixBox"></div><p class="cap" id="mixNote">Bars are the share of this GM's picks. The line is every team's picks in the same drafts, the second number.</p>
@@ -818,7 +825,7 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
 
     <div class="pane" id="p-trades" role="tabpanel" hidden>
       <div class="col wide"><ul class="say" id="tradeLead"></ul><div class="facts" id="payTiles"></div></div>
-      <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means">i</button>
+      <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means"><wce-i>i</wce-i></button>
         <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Wins, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. The face is the piece that mattered most. Tap one to open the trade.</p>
         <div id="ts"></div><div id="tradeOne" aria-live="polite"></div></div>
       <div class="col wide"><p class="sub">Each piece's number is what it gave the team that got it, in wins. What came in, less what was sent, is the grade.</p><div class="two" id="tradeLists"></div></div>
@@ -827,33 +834,33 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
     </div>
 
     <div class="pane" id="p-roster" role="tabpanel" hidden>
-      <div class="col wide" id="builtPanel"><h2 class="col-h" id="builtH"></h2> <button class="ib" type="button" data-x="built" aria-expanded="false" aria-label="How is this worked out?">i</button><p class="sub" id="leftDay"></p>
+      <div class="col wide" id="builtPanel"><h2 class="col-h" id="builtH"></h2> <button class="ib" type="button" data-x="built" aria-expanded="false" aria-label="How is this worked out?"><wce-i>i</wce-i></button><p class="sub" id="leftDay"></p>
         <p class="lead" id="builtLead"></p><div class="mix" id="mix"></div><div class="key" id="mixKey"></div>
         <details class="fold" id="leftFold"><summary>Every player and pick on the books</summary><div id="left"></div></details></div>
       <div class="col wide" id="yearPanel" hidden><h2 class="col-h">Year by year</h2><p class="sub">What the players and picks on the books were worth each season, in wins, by how they came. Tap a season for its roster.</p>
         <div class="cbars" id="yearBars" role="group" aria-label="Pick a season"></div><div class="key" id="yearKey"></div>
         <h3 class="sh" id="yearH"></h3><p class="sub" id="yearSub"></p><div class="two" id="yearList" aria-live="polite"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
-      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
+      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?"><wce-i>i</wce-i></button><p class="lead" id="pickLead"></p>
         <p class="sub">Above the line, picks the team holds; below it, hollow, picks sent away or a swap it owes. The number is today's expected value in wins, and a taller tile is worth more. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
         <div id="picks" data-show="1"></div><div id="pickOne" aria-live="polite"></div>
         <details class="fold"><summary>Every pick as a list</summary><div class="two" id="pickAll"></div></details>
         <div id="classOut" hidden></div></div>
-      <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2> <button class="ib" type="button" data-x="tax_line" aria-expanded="false" aria-label="How are tax and aprons counted?">i</button><ul class="say sm" id="capLead"></ul><div class="facts" id="capTiles"></div><div id="capman"></div></div>
-      <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
+      <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2> <button class="ib" type="button" data-x="tax_line" aria-expanded="false" aria-label="How are tax and aprons counted?"><wce-i>i</wce-i></button><ul class="say sm" id="capLead"></ul><div class="facts" id="capTiles"></div><div id="capman"></div></div>
+      <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?"><wce-i>i</wce-i></button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
     </div>
 
     <div class="pane" id="p-style" role="tabpanel" hidden>
       <div class="col wide" id="teamStyle" hidden><h2 class="col-h">The teams he builds</h2><p class="sub">How much, not how well: his seasons against the league's in the same years. Percentiles are against every GM job with two or more such seasons since 1980-81.</p><div id="teamHabits"></div></div>
-      <div class="col wide"><h2 class="col-h">Habits</h2> <button class="ib" type="button" data-x="habits" aria-expanded="false" aria-label="How are habits measured?">i</button>
+      <div class="col wide"><h2 class="col-h">Habits</h2> <button class="ib" type="button" data-x="habits" aria-expanded="false" aria-label="How are habits measured?"><wce-i>i</wce-i></button>
         <p class="sub" id="habitNote"></p><div id="habits"></div><p class="cap" id="styleNote"></p></div>
     </div>
 
     <div class="pane" id="p-whatif" role="tabpanel" hidden>
       <div class="cap" id="wiNone"></div>
       <div id="wiBody" hidden>
-        <div class="col wide wi"><h2 class="col-h">What if he had not made that move?</h2> <button class="ib" type="button" data-x="whatif" aria-expanded="false" aria-label="How does this work?">i</button>
+        <div class="col wide wi"><h2 class="col-h">What if he had not made that move?</h2> <button class="ib" type="button" data-x="whatif" aria-expanded="false" aria-label="How does this work?"><wce-i>i</wce-i></button>
           <div class="seg" id="wiMode" aria-label="What a tap does"><button aria-pressed="true" data-v="out">Take moves out</button><button aria-pressed="false" data-v="only">Keep only some</button></div>
           <div aria-live="polite"><p class="wi-say" id="wiSay"></p><div class="wi-rank" id="wiRank"></div></div>
           <div class="wi-track" id="wiTrack" aria-hidden="true"></div><p class="cap" id="wiOf"></p>
@@ -899,7 +906,7 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
   </section>
 
   <section id="web" hidden>
-    <div class="col wide"><h2 class="col-h">The trade web</h2> <button class="ib" type="button" data-x="web" aria-expanded="false" aria-label="What is the trade web?">i</button>
+    <div class="col wide"><h2 class="col-h">The trade web</h2> <button class="ib" type="button" data-x="web" aria-expanded="false" aria-label="What is the trade web?"><wce-i>i</wce-i></button>
       <p class="sub" id="webSub">Every trade since 1979. A dot is a trade. A line is one player or pick going to a new team.</p>
       <div class="webgrid"><div class="webside">
         <div class="webbar" id="webBar"><button class="chip" type="button" id="webBack" hidden>All teams</button><button class="chip go" type="button" id="webReset" hidden>Reset</button><div class="webnow"><button class="chip" type="button" id="webOld" aria-label="The trade before" hidden>‹</button><div id="webNow"></div><button class="chip" type="button" id="webNew" aria-label="The trade after" hidden>›</button></div><div class="search"><label for="webq" class="sr">Find a player or a team in the trade web</label><input id="webq" type="search" placeholder="Follow a player" autocomplete="off" aria-controls="webRes"/><div class="results" id="webRes" hidden></div></div></div>
@@ -910,14 +917,14 @@ u.cap,.dist i.cap{background:#6D727A;margin:0;max-width:none}.gauge u.cap{margin
   </section>
 
   <section id="tree" hidden>
-    <div class="col wide"><h2 class="col-h">The executive tree</h2> <button class="ib" type="button" data-x="tree" aria-expanded="false" aria-label="What is the executive tree?">i</button>
+    <div class="col wide"><h2 class="col-h">The executive tree</h2> <button class="ib" type="button" data-x="tree" aria-expanded="false" aria-label="What is the executive tree?"><wce-i>i</wce-i></button>
       <p class="sub">Who worked for whom. Pick a GM to see who they worked under, and who worked under them and also ran a team, before or after. Tap any name to move to that person.</p><label class="find"><span class="ts">Find a name</span><input id="treeFind" type="search" autocomplete="off" placeholder="Scott Perry"></label><div class="fmcs" id="treeFams" role="group" aria-label="Pick a GM"></div><button class="more" type="button" id="treeMore" hidden></button><div id="treeList" aria-live="polite"></div></div>
   </section>
 
   <section id="method" hidden>
     <div class="col wide"><h2 class="col-h">How it works</h2>
       <p class="lead" style="margin-bottom:14px">Wins added is what a GM's teams won above an average team, plus the players and picks he left, minus the ones he took over, his luck in the draft, and what the contracts he signed cost above the league's average. Titles added is the same sum counted in titles. GMs are ranked on the two together.</p><div id="notes"></div></div>
-    <div class="col wide"><h2 class="col-h">Is it skill?</h2> <button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?">i</button>
+    <div class="col wide"><h2 class="col-h">Is it skill?</h2> <button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?"><wce-i>i</wce-i></button>
       <p class="sub">Each person's decisions are split in half five ways and the halves correlated across people. A skill repeats when the correlation's 95% interval stays above zero. "Smallest it can detect" is the smallest true correlation the test would find four times in five.</p>
       <div class="scroll"><table class="t cards" id="rep"></table></div></div>
     <div class="col wide"><h2 class="col-h">Changelog</h2><div id="changelog"></div></div>
@@ -1045,7 +1052,7 @@ const EXPL = {
   "limits": "Counts hits only."
  },
  "trades_out": {
-  "title": "Trades, as they turned out",
+  "title": "Trades, how they aged",
   "what": "Whether his trades returned more than they cost, looking back.",
   "how": "For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.",
   "data": "The transaction ledger, player value, our projection and pick models for seasons not yet played.",
@@ -1171,7 +1178,7 @@ const EXPL = {
   "limits": "Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board. Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
  },
  "turned_out": {
-  "title": "How it turned out",
+  "title": "How it aged",
   "what": "The decision's grade looking back.",
   "how": "What the decision actually brought: what came in minus what went out, each until the player left (free agency, a waiver, a sign-and-trade), plus projections for seasons not yet played, by the chance he is still there; up to ten seasons ahead at 5%. A re-signing shows the value it kept, and a departure or a waiver what his next team got; neither is added to the totals. A draft pick is the exception: his first ten seasons count wherever he played them, because the grade is about who was picked.",
   "data": "Player value, the transaction ledger.",
@@ -1318,7 +1325,7 @@ const EXPL = {
   "limits": "Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles."
  },
  "titles_turned_out": {
-  "title": "Titles added, in hindsight",
+  "title": "Titles added, how it aged",
   "what": "Championships added against an average GM, with what he took over and left judged on what became of it.",
   "how": "The titles of the seasons those players and picks went on to give the team, each man by his share of its value that season: half as won, half as the chance the team had. Seasons still ahead are projected. His luck in the draft comes off, and Blended is the average of this and the same sum with the rosters as projected.",
   "data": "Every season since 1979-80 as it was played, and the title curve for the seasons ahead.",
@@ -1458,7 +1465,7 @@ const EXPL = {
   "limits": "For seasons to come, the salary cap is the league's projection, and after that it grows at the yearly rate of the last ten. For some older deals the signing day is not on file, and the July before the new pay began is used. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it."
  },
  "gva_turned_out": {
-  "title": "Wins added, in hindsight",
+  "title": "Wins added, how it aged",
   "what": "How many more wins a GM was worth to his team than an average GM in the same chair, with what he took over and left judged on what became of it. This is the number every page opens on.",
   "how": "What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Seasons after those days count 5% less a year. Payroll above the league's average comes off, and so does his luck in the draft. Blended is the average of this and the same sum as the rosters were projected on the day.",
   "data": "As Wins added.",
@@ -2094,7 +2101,7 @@ function versus() {
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
     ['Where the jobs rank', `Percentiles are against ${poolOf('all')}. The top line ranks the two together.`,
-      row(halves() ? 'Rank, in hindsight' : 'Rank', 'blended', each((s, i, x) => { const q = standing(x.file, s, HOW0()); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
+      row(halves() ? 'Rank, how it aged' : 'Rank', 'blended', each((s, i, x) => { const q = standing(x.file, s, HOW0()); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
       row('Wins added', halves() ? 'gva_turned_out' : 'gva', each((s, i, x) => rank((standing(x.file, s, HOW0(), 'all', 'points') || {}).pct, sgn(seen(s).gva), `${sgn(seen(s).gva / Math.max(s.seasons, 0.25))} a season`))) +
       row('Titles added', halves() ? 'titles_turned_out' : 'titles_added', each((s, i, x) => rank((standing(x.file, s, HOW0(), 'all', 'titles') || {}).pct, tt(seen(s).titles), ''))) +
       (halves() ? row('Rank, blended', 'gva', each((s, i, x) => { const q = standing(x.file, s, 'both'); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} GM jobs` } : { v: 'Not ranked', t: '' }; })) + row('Rank, at the time', 'moves_then', each((s, i, x) => { const q = standing(x.file, s, 'at_time'); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} that can be ranked` } : { v: 'Not ranked', t: 'too many moves before projections begin' }; })) : '') +
@@ -2454,7 +2461,7 @@ function zoomChart(id, o) {
 const rootAxis = (m) => { const c = [0]; [100, 50, 25, 10, 5, 2, 1, 0.5, 200, 75, 35, 15, 7, 3, 1.5, 0.2, 150, 60, 30, 20, 12, 8, 6, 4, 2.5, 0.8, 0.3, 0.1].forEach((q) => { if (q * PPW() <= m) c.push(q * PPW(), -q * PPW()); }); return { f: (v) => 0.5 + 0.5 * Math.sign(v) * Math.sqrt(Math.abs(v) / m), ticks: c, fmt: sgn, base: 0 }; };
 // the card a dot opens: a face or a logo, a name, a line under it, and both grades as bars
 const tipFace = (f) => (f == null ? '' : typeof f === 'string' ? `<img class="tl" src="${esc(f)}" alt="">` : `<img class="tf" src="${FACE(f)}" alt="" onerror="this.remove()">`);
-const twoBars = (a, o2, m, unit = '') => [['At the time', a], ['In hindsight', o2]].map(([l, v]) => `<div class="db"><span>${l}</span><div class="dv"><i class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? 'right' : 'left'}:50%;width:${v == null ? 0 : Math.max(0.6, 50 * Math.sqrt(Math.abs(v) / m))}%"></i></div><b>${sgn(v)}</b></div>`).join('') + (unit ? `<span class="ts">Wins${unit}</span>` : '');
+const twoBars = (a, o2, m, unit = '') => [['At the time', a], ['How it aged', o2]].map(([l, v]) => `<div class="db"><span>${l}</span><div class="dv"><i class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? 'right' : 'left'}:50%;width:${v == null ? 0 : Math.max(0.6, 50 * Math.sqrt(Math.abs(v) / m))}%"></i></div><b>${sgn(v)}</b></div>`).join('') + (unit ? `<span class="ts">Wins${unit}</span>` : '');
 // ---------------------------------------------------------------- leaders: the best at one thing at a time. The overall rankings are the front page's.
 // #leaders shows every skill as a card; #leaders=<skill> is one list whole; #leaders-trades is the chart. Old addresses (#leaders-skills) still open.
 // [key in IDX.skills, address, name, what it counts in one plain sentence, explainer]
@@ -2512,7 +2519,7 @@ function calls() {
   scatter('cs', J.map((r) => ({ a: r.a, o: r.o, n: r.name, h: r.name, s: `${r.team_name || r.team}, ${span(r)}, ${r.n} trades`, face: logoUrl(code3(r.team)), dim: !r.active, w: far(r), unit: ' a season', go: `g=${encodeURIComponent(r.file)}&tab=trades`, gt: 'See his trades' })), 520, null, "Each GM's trades, at the time against how they turned out");
   const L = J.filter((r) => pressed('csWho') === 'all' || r.active).sort((a, b) => b.o - a.o), m = Math.max(...L.map((r) => Math.max(Math.abs(r.a), Math.abs(r.o))), 1);
   const bar = (l, v) => `<div class="db"><span>${l}</span><div class="dv"><i class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? 'right' : 'left'}:50%;width:${Math.max(0.4, Math.abs(v) / m * 50)}%"></i></div><b>${sgn(v)}</b></div>`;
-  $('callsList').innerHTML = L.slice(0, STATE.cs).map((r, i) => `<div class="lr two-b" data-g="${esc(r.file)}">${who(r, i + 1)}<div class="dbs">${bar('At the time', r.a)}${bar('In hindsight', r.o)}</div></div>`).join('');
+  $('callsList').innerHTML = L.slice(0, STATE.cs).map((r, i) => `<div class="lr two-b" data-g="${esc(r.file)}">${who(r, i + 1)}<div class="dbs">${bar('At the time', r.a)}${bar('How it aged', r.o)}</div></div>`).join('');
   $('csMore').hidden = L.length <= STATE.cs; $('csMore').textContent = `Show all ${L.length}`;
 }
 function leadersStart() {
@@ -2589,7 +2596,7 @@ const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
 const info = (k) => (EXPL[k] ? `${info1(k)}<wce-why k="gm.${k}"></wce-why>` : '');
 // the "i" alone, for the headings of the board: its title already carries the light bulb, and three more made it wider than its panel
-const info1 = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
+const info1 = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?"><wce-i>i</wce-i></button>` : '');
 function openExpl(btn) {
   const pop = $('expl'), k = btn.dataset.x, e = EXPL[k];
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }
@@ -2640,8 +2647,8 @@ const lam = () => IDX.meta.titles.lambda;
 const lamAt = (p) => lam() * p / (100 - p);
 // how a GM is graded (Adam, Dec 29 2026): his moves as our models projected them the day he made them (at_time: no result in it),
 // what his teams did and became (turned_out), or the score everywhere else. [wins added in points, titles added]
-// In hindsight comes first and is what every number on a GM's page is, unless it says otherwise (Adam, Dec 29 2026)
-const VIEWS = { turned_out: ['In hindsight', 'gva_turned_out', 'titles_turned_out'], at_time: ['At the time', 'moves_then', 'titles_then'], both: ['Blended', 'gva', 'titles_added'] };
+// How it aged ("In hindsight" until Dec 30, 2026: Adam's name for it) comes first and is what every number on a GM's page is, unless it says otherwise (Adam, Dec 29 2026)
+const VIEWS = { turned_out: ['How it aged', 'gva_turned_out', 'titles_turned_out'], at_time: ['At the time', 'moves_then', 'titles_then'], both: ['Blended', 'gva', 'titles_added'] };
 const halves = () => !!IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have only the blend
 const HOW0 = () => (halves() ? 'turned_out' : 'both');
 const parts = (r, how) => (how === 'both' ? [r.gva, r.titles_added] : r[how]);
@@ -2701,15 +2708,15 @@ function poolLine(which, st) {
   const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
   const blind = IDX.boards[which].length - ranked(which, st).length;
   if (st.how === 'at_time') return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what} projected at the time, against an average GM making the same kinds of moves.${blind ? ` ${blind} jobs are not ranked: they made no graded move, or too many before our projections begin in the late 1980s.` : ''} Drafts before 2008 go by who was left on the board. Titles won and expected, seasons ${IDX.meta.titles.seasons}.`;
-  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'turned_out' ? 'in hindsight, ' : ''}against an average GM in the same chair. Zero is average. Payroll above or below the average team's counts, and luck in the draft is taken out. Titles, seasons ${IDX.meta.titles.seasons}.`;
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}${st.how === 'turned_out' ? ' as it all aged' : ''}, against an average GM in the same chair. Zero is average. Payroll above or below the average team's counts, and luck in the draft is taken out. Titles, seasons ${IDX.meta.titles.seasons}.`;
 }
 // what the switch means, under it: the question it answers, then what goes into the answer (Adam, Dec 29 2026: "clearer")
 function howNote(k, which) {
   const { how, metric } = STATE[k], now = which === 'active', won = metric === 'points' ? 'games' : metric === 'titles' ? 'titles' : 'games and titles';
   $(k + 'How').hidden = $(k + 'How').parentNode.hidden = !halves();
   const [q, t] = how === 'at_time' ? ['Was each move smart the day he made it?', 'Every trade, pick and contract, scored on what our models projected that day. How it worked out does not count.']
-    : how === 'turned_out' ? ['How did it all turn out?', `The ${won} his teams won, plus what became of the players and picks he ${now ? 'has' : 'left'}, against those he was handed. How it looked at the time does not count.`]
-      : ['Did he win, and is the roster better?', `The ${won} his teams won, plus the players and picks he ${now ? 'has' : 'left'} against those he was handed. The roster is judged half on the day, half in hindsight.`];
+    : how === 'turned_out' ? ['How has it all aged?', `The ${won} his teams won, plus what became of the players and picks he ${now ? 'has' : 'left'}, against those he was handed. How it looked at the time does not count.`]
+      : ['Did he win, and is the roster better?', `The ${won} his teams won, plus the players and picks he ${now ? 'has' : 'left'} against those he was handed. The roster is judged half on the day, half on how it aged.`];
   $(k + 'HowNote').innerHTML = `<b>${q}</b> ${t}`;
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
@@ -2779,7 +2786,7 @@ function card() {
   const two = (l, v, m, k) => `<div class="pl2"><div><span>${l} ${info(k)}</span><b>${v}</b></div>${track(standing(CURFILE, s, H, 'all', m).pct)}</div>`;
   const other = !at || !V.h ? '' : `<p class="alts">${['at_time', 'both'].map((h) => { const o = standing(CURFILE, s, h, now ? 'active' : 'all'); return `<span><i>${VIEWS[h][0]}</i> ${o ? ord(o.n) : 'not ranked'}</span>`; }).join('')}</p>`;
   $('place').innerHTML = s.pct_blended == null || !at ? `<b>Not ranked</b><p>${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>`
-    : `<b>${now ? `${ord(now.n)} <span>of ${now.of} in office${V.h ? ', in hindsight' : ''}</span>` : `${ord(at.n)} <span>of ${at.of} since 1979-80${V.h ? ', in hindsight' : ''}</span>`}</b>${other}<p>${now ? `${ord(at.n)} of ${at.of} GM jobs since 1979-80${s.short ? `, on ${shortFor(s)}` : ''}` : 'Every GM job, on wins and titles together'}</p>` +
+    : `<b>${now ? `${ord(now.n)} <span>of ${now.of} in office${V.h ? ', on how it aged' : ''}</span>` : `${ord(at.n)} <span>of ${at.of} since 1979-80${V.h ? ', on how it aged' : ''}</span>`}</b>${other}<p>${now ? `${ord(at.n)} of ${at.of} GM jobs since 1979-80${s.short ? `, on ${shortFor(s)}` : ''}` : 'Every GM job, on wins and titles together'}</p>` +
       `<div class="pl2s">${two('Wins added', sgn(V.gva), 'points', V.h ? 'gva_turned_out' : 'gva')}${two('Titles added', tt(V.titles), 'titles', V.h ? 'titles_turned_out' : 'titles_added')}</div><p class="pp">Percentiles ${info('pct')} are against those ${at.of} jobs.</p>`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
@@ -2847,7 +2854,7 @@ function over(s) {
   $('sum').innerHTML = waterfall(parts, sgn, ['Wins added', gva, V.h ? 'gva_turned_out' : 'gva', `${sgn(gva / Math.max(s.seasons, 0.25))} a season over ${s.seasons.toFixed(1)} seasons`]);
   const od = s.on_the_day;
   $('gvaTiles').innerHTML = (od && od.moves ? fact('His moves, at the time', sgn(od.points), `${MADE.filter(([q]) => od.by[q]).map(([q, l]) => `${l.toLowerCase()} ${sgn(od.by[q])}`).join(', ')}${od.ranked ? '' : `; ${Math.round(100 * od.not_projected / od.moves)}% of his moves came before there are projections`}`, 'moves_then') : '') + fact('On what players did', sgn(s.gm_value_added_player[K]), 'wins, from player value instead of the team’s margin', 'player_line') +
-    (!V.h ? '' : fact('Blended', sgn(s.gm_value_added[K]), `what he took over and left judged half on the day, half in hindsight: took over ${num(s.inherited[K])}, left ${num(s.left[K])}`, 'gva')) +
+    (!V.h ? '' : fact('Blended', sgn(s.gm_value_added[K]), `what he took over and left judged half on the day, half on how it aged: took over ${num(s.inherited[K])}, left ${num(s.left[K])}`, 'gva')) +
     (s.gm_value_added_at_time == null ? '' : fact('With both rosters as projected', sgn(s.gm_value_added_at_time[K]), `took over ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}`, 'gva_at_time'));
   $('rates').innerHTML = `<h4>Wins added, by discount a year ${info('rates')}</h4><div class="rates">${[['0.0', '0%'], ['0.05', '5%, used'], ['0.1', '10%'], ['0.2', '20%']].map(([k, l]) => `<div${k === K ? ' class="on"' : ''}><span>${l}</span><b>${sgn(seen(s, k).gva)}</b></div>`).join('')}</div>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((q) => `${q.from} to ${q.to}: ${q.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(q.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
@@ -2879,7 +2886,7 @@ function setting(s) {
     (c.worth_rank ? line('Team worth', c.worth_rank, 30, `$${c.worth.toFixed(c.worth % 1 ? 1 : 0)} billion, ${c.as_of.slice(0, 4)}`) : '') +
     (n != null ? `<div class="cw"><div><b>Stars it had signed</b><span class="ts">top free agents from other teams, ${c.stars_from - 1} to ${c.stars_to}, before him</span></div><div>${b('This team', n, 'on')}${b('Average team', c.stars_average, '')}</div><div class="rv"></div></div>` : '');
 }
-// the titles: three figures, what each season's team was worth, then how titles added is put together (all in hindsight)
+// the titles: three figures, what each season's team was worth, then how titles added is put together (all on how it aged)
 function titles(s) {
   const V = seen(s), E = s.title_seasons || Object.entries(s.title_chances || {}).filter(([y]) => +y <= playedTo()).map(([y, q]) => [+y, q, false, 1]);
   const top = E.slice().sort((a, b) => b[1] - a[1])[0], cups = E.filter((e) => e[2]), M = Math.max(0.2, ...E.map((e) => e[1]));
@@ -2889,7 +2896,7 @@ function titles(s) {
   $('titleBars').innerHTML = E.length ? `<div class="tcols${E.length > 9 ? ' many' : ''}">${E.map(([y, q, won, sh]) => `<div class="${won ? 'won' : ''}${top[0] === y ? ' hi' : ''}${y > playedTo() ? ' now' : ''}"><em>${q >= 0.005 ? place(q) : ''}</em><i style="height:${Math.max(2, 110 * q / M).toFixed(0)}px"></i><span>${E.length > 9 ? `’${String(y).slice(2)}` : seasonOf(y)}</span>${E.some((e) => e[3] < 0.995) ? `<span class="sh1">${sh < 0.995 ? place(sh) : '&nbsp;'}</span>` : ''}</div>`).join('')}</div><p class="cap">Each column is that season’s chance of the title${E.some((e) => e[0] > playedTo()) ? '; the hatched one is this season, as projected, and not in the figures above' : ''}.${cups.length ? ' <i class="cup"></i> The team won it.' : s.title_seasons ? ' None of these teams won it.' : ''}${E.some((e) => e[3] < 0.995) ? ' A small percentage under a year is his share of that season.' : ''}</p>` : '';
   const pl0 = V.h && s.pick_luck ? V.tLeft - V.tInh + s.titles_produced_above_average - V.titles : null;
   $('titleSum').innerHTML = V.titles == null ? '' : waterfall([['While he ran it', s.titles_produced_above_average, 'above an average team, half as won, half as expected', 'titles_produced'], [s.active ? 'What the team holds today' : 'What he left behind', V.tLeft, 'ten seasons ahead', 'titles_left'], ['What he took over', -V.tInh, 'counted against', 'titles_left'],
-    ...(pl0 != null && Math.abs(pl0) >= 0.005 ? [['Luck in the draft', -pl0, pl0 > 0 ? 'taken out' : 'given back', 'pick_luck']] : [])], tt, ['Titles added', V.titles, V.h ? 'titles_turned_out' : 'titles_added', 'in hindsight']);
+    ...(pl0 != null && Math.abs(pl0) >= 0.005 ? [['Luck in the draft', -pl0, pl0 > 0 ? 'taken out' : 'given back', 'pick_luck']] : [])], tt, ['Titles added', V.titles, V.h ? 'titles_turned_out' : 'titles_added', 'how it aged']);
   luckRows(s);
 }
 // luck, each kind against every ranked job's
@@ -3108,7 +3115,7 @@ const mineOf = (s) => [s.team, ...String(s.team_era || '').split(/[^A-Z]+/)].fil
 function tradeCard(q) {
   const mine = mineOf(CUR.spells[SPELL]);
   const f = (l, v, x) => `<span><i>${l}</i> <b class="${sgcls(v)}">${x || sgn(v)}</b></span>`;
-  return `<article class="trd"><header><div><span class="ts">${mon(q.date)}</span><h4>${esc(tradeName(q.label, 90))}</h4></div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}<i>wins, in hindsight</i></b></header>
+  return `<article class="trd"><header><div><span class="ts">${mon(q.date)}</span><h4>${esc(tradeName(q.label, 90))}</h4></div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}<i>wins, how it aged</i></b></header>
     <p class="tm">${f('At the time', q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.05 ? f('Titles', q.titles_turned_out, tt(q.titles_turned_out)) : ''}${q.after_pay == null ? '' : f('After pay', q.after_pay)}</p>${wonWith(q)}
     <div class="sds">${tradeSide('Received', q.in || [], q, mine)}${tradeSide('Sent', q.out || [], q, mine)}</div></article>`;
 }
@@ -3122,7 +3129,7 @@ function tradeTab(s) {
   $('tradeLists').innerHTML = `<div><h3 class="sh">Paid off</h3>${by.filter((q) => q.turned_out > 0).slice(0, 5).map(tradeCard).join('') || '<p class="cap">None yet.</p>'}</div><div><h3 class="sh">Cost the team</h3>${by.filter((q) => q.turned_out < 0).slice(-5).reverse().map(tradeCard).join('') || '<p class="cap">None yet.</p>'}</div>`;
   const w = d.by_window || {}, b = d.buying_vs_selling || {};
   const R = [['Deadline', w.deadline], ['Offseason', w.offseason], ['Rest of the season', w.other], null, ['When buying', b.buying], ['When selling', b.selling], ...(d.best_partner ? [null, [`Best against ${esc(team(d.best_partner[0]))}`, d.best_partner[1]], [`Worst against ${esc(team(d.worst_partner[0]))}`, d.worst_partner[1]]] : [])], m = Math.max(...R.filter(Boolean).map((r) => Math.abs(r[1] || 0)), 1);
-  $('windows').innerHTML = d.n ? `<h3 class="sh">When, and with whom</h3> ${info('windows')}<p class="sub">Every trade added up, in hindsight, in wins.</p>${R.map((r) => (r ? `<div class="wn"><span>${r[0]}</span><div class="dv"><i class="${r[1] < 0 ? 'neg' : ''}" style="${r[1] < 0 ? 'right' : 'left'}:50%;width:${Math.max(0.6, 50 * Math.abs(r[1] || 0) / m)}%"></i></div><b>${sgn(r[1])}</b></div>` : '<div class="wg"></div>')).join('')}` : '';
+  $('windows').innerHTML = d.n ? `<h3 class="sh">When, and with whom</h3> ${info('windows')}<p class="sub">Every trade added up, on how it aged, in wins.</p>${R.map((r) => (r ? `<div class="wn"><span>${r[0]}</span><div class="dv"><i class="${r[1] < 0 ? 'neg' : ''}" style="${r[1] < 0 ? 'right' : 'left'}:50%;width:${Math.max(0.6, 50 * Math.abs(r[1] || 0) / m)}%"></i></div><b>${sgn(r[1])}</b></div>` : '<div class="wg"></div>')).join('')}` : '';
   $('tradeOne').innerHTML = '';
 }
 function tradeChart(s) {
@@ -3321,7 +3328,7 @@ function moves(s) {
     const f = (l, v) => (v == null ? '' : `<span><i>${l}</i> <b class="${sgcls(v)}">${sgn(v)}</b></span>`);
     const root = gave ? `<div class="nd rt"><div class="fcs">${T.gave.slice(0, 3).filter((g) => nbaId(g.player_id)).map((g) => headOf(g.player_id)).join('')}</div><div><span class="ts">${mon(m.date)}. Gave up</span><span class="pn">${T.gave.map((g) => (g.player_id ? pl(g.player_id, g.name, endYear(m.date)) : esc(g.name))).join(', ')}</span></div></div>` : `<div class="nd rt"><div><span class="ts">${mon(m.date)}</span><span class="pn">${esc(m.label.replace(/^Drafted /, 'Drafted '))}</span></div></div>`;
     return `<details class="mvc"${i ? '' : ' open'}><summary><span><b>${gave ? `What ${esc(T.gave[0].name)}${T.gave.length > 1 ? ` and ${T.gave.length - 1} more` : ''} turned into` : esc(m.label)}</b><span class="ts">${mon(m.date)}${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}</span></span><b class="v ${sgcls(m.turned_out)}">${m.turned_out == null ? '—' : sgn(m.turned_out)}<i>wins</i></b></summary>
-    <p class="tm">${f('At the time', m.at_time)}${f('In hindsight', m.turned_out)}${f('After pay', m.after_pay)}${T ? `<span><i>Everything down the line gave the team</i> <b class="${sgcls(tot)}">${sgn(tot)}</b></span>` : ''}</p>${wonWith(m)}
+    <p class="tm">${f('At the time', m.at_time)}${f('How it aged', m.turned_out)}${f('After pay', m.after_pay)}${T ? `<span><i>Everything down the line gave the team</i> <b class="${sgcls(tot)}">${sgn(tot)}</b></span>` : ''}</p>${wonWith(m)}
     ${T ? `<div class="ch-r${deep(T.got) > 3 ? ' far' : ''}" style="--n:${Math.max(1, deep(T.got))}"><div class="ch-0">${root}</div>${pieces(T.got, end)}</div><p class="cap">${stands(T, end)}</p>` : ''}</details>`;
   }).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
 }

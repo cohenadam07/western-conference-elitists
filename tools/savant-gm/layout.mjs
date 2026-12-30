@@ -141,6 +141,35 @@ for (const width of [375, 768, 1280]) {
       await page.screenshot({ path: path.join(SHOTS, `gm-${where.split(' ')[0]}-${width}-table.png`), fullPage: false })
     }
   }
+  // The round "i" and the light bulb (Adam, Dec 30 2026: "not even centered", "ugly"): drawn, in the middle of their disc, the same size,
+  // in line with each other, 40px to a finger, and neither one's tap area over the other's
+  for (const [where, hash] of [['home', ''], ['overview', '#g=prestsa99x'], ['trades', '#g=prestsa99x&tab=trades'], ['leaders', '#leaders']]) {
+    await page.goto('about:blank')
+    await page.goto('http://gm.test/gm-savant.html' + hash)
+    await page.waitForSelector('.ib:visible, wce-why[on]:visible', { timeout: 15000 }).catch(() => null)
+    await page.waitForTimeout(300)
+    const m = await page.evaluate(() => {
+      const mid = (q) => [(q.left + q.right) / 2, (q.top + q.bottom) / 2], bad = []
+      let n = 0, pairs = 0
+      const look = (host, btn, ink) => {
+        const s = (btn.shadowRoot || host.shadowRoot || btn.querySelector('wce-i').shadowRoot).querySelector('svg'), d = s.querySelector('.disc').getBoundingClientRect(), c = mid(d), u = [...s.querySelectorAll(ink)].map((x) => { const q = x.getBoundingClientRect(); return q })
+        const i = mid({ left: Math.min(...u.map((q) => q.left)), right: Math.max(...u.map((q) => q.right)), top: Math.min(...u.map((q) => q.top)), bottom: Math.max(...u.map((q) => q.bottom)) })
+        if (Math.abs(i[0] - c[0]) > 0.3 || Math.abs(i[1] - c[1]) > 0.8) bad.push(`off center by ${(i[0] - c[0]).toFixed(1)}, ${(i[1] - c[1]).toFixed(1)}`)
+        const a = getComputedStyle(btn, '::after'); if (parseFloat(a.width) < 40 || parseFloat(a.height) < 40) bad.push(`tap area ${a.width} by ${a.height}`)
+        host.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const q = s.getBoundingClientRect()
+        for (const x of [q.left + 1.5, (q.left + q.right) / 2, q.right - 1.5]) { const h = document.elementFromPoint(x, (q.top + q.bottom) / 2); if (!h || !(host === h || host.contains(h))) bad.push(`a tap on it lands on ${h && (h.className || h.tagName)}`) }
+        return s.getBoundingClientRect()
+      }
+      for (const b of [...document.querySelectorAll('.ib')].filter((x) => x.checkVisibility())) {
+        n++; const q = look(b, b, '.dot, .stem'), w = b.nextElementSibling
+        if (w && w.matches('wce-why[on]')) { pairs++; const r = look(w, w.shadowRoot.querySelector('button'), '.ink'), q2 = b.querySelector('wce-i').shadowRoot.querySelector('svg').getBoundingClientRect(); if (Math.abs(r.width - q.width) > 0.6) bad.push(`sizes ${q.width} and ${r.width}`); if (Math.abs(r.top - q2.top) > 0.8 && r.left > q2.left) bad.push(`out of line by ${(r.top - q2.top).toFixed(1)}`) }
+      }
+      for (const w of [...document.querySelectorAll('wce-why[on]')].filter((x) => x.checkVisibility() && !(x.previousElementSibling && x.previousElementSibling.matches('.ib')))) { n++; look(w, w.shadowRoot.querySelector('button'), '.ink') }
+      return { n, pairs, bad: [...new Set(bad)] }
+    })
+    ok(m.n > 0 && !m.bad.length, `${width}px, ${where}: the i and the light bulb are centered, matched and easy to tap (${m.n} icons, ${m.pairs} pairs${m.bad.length ? '; ' + m.bad.slice(0, 5).join('; ') : ''})`)
+  }
   // Two front offices side by side, one season list and one pick ledger, at every width: no sideways scroll, nothing cut off, nothing small
   for (const [where, hash, sel] of [['side by side', '#compare=prestsa99x,moreyda99x', '#compare'], ['season by season', '#g=prestsa99x', '#srPanel'], ['every future pick', `#g=${clippers}&tab=roster`, '#picksPanel']]) {
     await page.goto('about:blank')

@@ -162,7 +162,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** Counts hits only.
 
-## Trades, as they turned out
+## Trades, how they aged
 
 **What it is.** Whether his trades returned more than they cost, looking back.
 
@@ -342,7 +342,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board. Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight.
 
-## How it turned out
+## How it aged
 
 **What it is.** The decision's grade looking back.
 
@@ -552,7 +552,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles.
 
-## Titles added, in hindsight
+## Titles added, how it aged
 
 **What it is.** Championships added against an average GM, with what he took over and left judged on what became of it.
 
@@ -752,7 +752,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** For seasons to come, the salary cap is the league's projection, and after that it grows at the yearly rate of the last ten. For some older deals the signing day is not on file, and the July before the new pay began is used. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it.
 
-## Wins added, in hindsight
+## Wins added, how it aged
 
 **What it is.** How many more wins a GM was worth to his team than an average GM in the same chair, with what he took over and left judged on what became of it. This is the number every page opens on.
 

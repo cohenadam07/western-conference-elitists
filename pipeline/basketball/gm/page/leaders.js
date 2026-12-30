@@ -55,7 +55,7 @@ function calls() {
   scatter('cs', J.map((r) => ({ a: r.a, o: r.o, n: r.name, h: r.name, s: `${r.team_name || r.team}, ${span(r)}, ${r.n} trades`, face: logoUrl(code3(r.team)), dim: !r.active, w: far(r), unit: ' a season', go: `g=${encodeURIComponent(r.file)}&tab=trades`, gt: 'See his trades' })), 520, null, "Each GM's trades, at the time against how they turned out");
   const L = J.filter((r) => pressed('csWho') === 'all' || r.active).sort((a, b) => b.o - a.o), m = Math.max(...L.map((r) => Math.max(Math.abs(r.a), Math.abs(r.o))), 1);
   const bar = (l, v) => `<div class="db"><span>${l}</span><div class="dv"><i class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? 'right' : 'left'}:50%;width:${Math.max(0.4, Math.abs(v) / m * 50)}%"></i></div><b>${sgn(v)}</b></div>`;
-  $('callsList').innerHTML = L.slice(0, STATE.cs).map((r, i) => `<div class="lr two-b" data-g="${esc(r.file)}">${who(r, i + 1)}<div class="dbs">${bar('At the time', r.a)}${bar('In hindsight', r.o)}</div></div>`).join('');
+  $('callsList').innerHTML = L.slice(0, STATE.cs).map((r, i) => `<div class="lr two-b" data-g="${esc(r.file)}">${who(r, i + 1)}<div class="dbs">${bar('At the time', r.a)}${bar('How it aged', r.o)}</div></div>`).join('');
   $('csMore').hidden = L.length <= STATE.cs; $('csMore').textContent = `Show all ${L.length}`;
 }
 function leadersStart() {

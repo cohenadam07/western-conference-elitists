@@ -221,7 +221,7 @@ const INSTRUCTIONS = [
   'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching page. Name searches ignore accents and punctuation and tolerate typos.',
   'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, team and lineup ratings; nba_contract_value: pay, worth, new deals, stats per $1M; nba_fantasy_, nba_injury_report and nba_schedule: fantasy.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups, timeouts, challenges, wins vs talent and the market, coaching tree.',
-  'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
+  'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and on how they aged, asset trees.',
   'nba_draft_: NBA Draft Savant, college and pre-draft data on prospects, not NBA stats.',
   'nfl_: NFL Savant and NFL Coaching Savant: players since 1999, ranked only within their position (season and all-time); All-Savant Team, leaderboards, team pages, careers, game logs, splits, maps and route trees, playoff games; head coaches and play-callers, Leaders and coaching tree.',
   'cbb_: CBB Savant and CBB Coaching Savant: men\'s D1 since 2009-10, opponent-adjusted percentiles vs D1 at the same position, per 70 possessions; RAPM, shot zones, lineups, WCE team ratings; play context and shot charts from 2025-26, rotation maps from 2023-24.',

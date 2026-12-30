@@ -112,7 +112,7 @@
   "limits": "Counts hits only."
  },
  "trades_out": {
-  "title": "Trades, as they turned out",
+  "title": "Trades, how they aged",
   "what": "Whether his trades returned more than they cost, looking back.",
   "how": "For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.",
   "data": "The transaction ledger, player value, our projection and pick models for seasons not yet played.",
@@ -238,7 +238,7 @@
   "limits": "Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board. Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
  },
  "turned_out": {
-  "title": "How it turned out",
+  "title": "How it aged",
   "what": "The decision's grade looking back.",
   "how": "What the decision actually brought: what came in minus what went out, each until the player left (free agency, a waiver, a sign-and-trade), plus projections for seasons not yet played, by the chance he is still there; up to ten seasons ahead at 5%. A re-signing shows the value it kept, and a departure or a waiver what his next team got; neither is added to the totals. A draft pick is the exception: his first ten seasons count wherever he played them, because the grade is about who was picked.",
   "data": "Player value, the transaction ledger.",
@@ -385,7 +385,7 @@
   "limits": "Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles."
  },
  "titles_turned_out": {
-  "title": "Titles added, in hindsight",
+  "title": "Titles added, how it aged",
   "what": "Championships added against an average GM, with what he took over and left judged on what became of it.",
   "how": "The titles of the seasons those players and picks went on to give the team, each man by his share of its value that season: half as won, half as the chance the team had. Seasons still ahead are projected. His luck in the draft comes off, and Blended is the average of this and the same sum with the rosters as projected.",
   "data": "Every season since 1979-80 as it was played, and the title curve for the seasons ahead.",
@@ -525,7 +525,7 @@
   "limits": "For seasons to come, the salary cap is the league's projection, and after that it grows at the yearly rate of the last ten. For some older deals the signing day is not on file, and the July before the new pay began is used. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it."
  },
  "gva_turned_out": {
-  "title": "Wins added, in hindsight",
+  "title": "Wins added, how it aged",
   "what": "How many more wins a GM was worth to his team than an average GM in the same chair, with what he took over and left judged on what became of it. This is the number every page opens on.",
   "how": "What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Seasons after those days count 5% less a year. Payroll above the league's average comes off, and so does his luck in the draft. Blended is the average of this and the same sum as the rosters were projected on the day.",
   "data": "As Wins added.",
