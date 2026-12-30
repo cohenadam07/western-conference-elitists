@@ -151,7 +151,7 @@
       why: 'Big scoring nights can hide a player who gives it all back on defense, and a good team can make anyone look good. This starts from everything in his box score, then checks what really happened with him on the floor against what the other nine players would lead you to expect.',
       read: '+5 means his team is about five points a game better with him than with an average player at his position.',
       proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Points added', '2.7', 1], ['Savant value alone', '3.1', 1]],
-        note: 'Lower is better. Points per 100 possessions, given who played. It came closer in 14 of 17 seasons.' },
+        note: 'Lower is better. Points per 100 possessions, given who played. It came closer in 16 of 17 seasons.' },
       limit: 'Players a few places apart are close to even, so look at the likely range, not just the rank.'
     },
     'nba.titleodds': {
