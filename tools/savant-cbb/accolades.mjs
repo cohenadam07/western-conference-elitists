@@ -16,11 +16,11 @@ const AP = JSON.parse(readFileSync(new URL('./ap-all-americans.json', import.met
 const SCHOOL = { '2010-11 Jordan Hamilton': 'Texas', '2013-14 Kyle Anderson': 'UCLA', '2016-17 Justin Jackson': 'North Carolina' }
 const plain = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '')
 
-/* [season, what, which conference]: p Player of the Year, n1 to n3 the national teams, fp and f the freshmen, cp and c1 to c3 a conference, a1 to a3 the AP */
+/* [season, what, which conference]: p Player of the Year (ps when it is shared, and fps and cps), n1 to n3 the national teams, fp and f the freshmen, cp and c1 to c3 a conference, a1 to a3 the AP */
 export function build() {
   const men = {}, lost = [], idx = read('index'), teams = new Map(read('search').teams.map((t) => [String(t[0]), t[1]])), seasons = idx.seasons.filter((s) => s.season !== idx.current).map((s) => s.season).sort()
   const add = (d, i, ...x) => { (men[d.players[i][C.id]] ||= []).push([d.season, ...x]) }
-  const won = (d, k, r, ...c) => { if (r) add(d, r.i, k, ...c) }
+  const won = (d, k, w, ...c) => { for (const r of w ? w.shared : []) add(d, r.i, k + (w.shared.length > 1 ? 's' : ''), ...c) }
   for (const s of seasons) {
     const d = read('s/' + s), t = M.allAmericans(d), P = d.players
     if (!t) continue

@@ -70,9 +70,9 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
   conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
   `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
 - **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
-  One winner, always (Adam, Dec 30, 2026, on a few hours of co-winners: "We can't be having co winners every year"). When others are within 3% of the top total it goes to whoever of them was
-  better per possession, by one rule for every season, conference and class, and the card says so. Close so far: 2018-19 (Williamson over Winston), 2020-21 (Garza over Mobley), 2021-22
-  (Tshiebwe over Murray) and 2022-23 (Edey over Nowell and Jackson-Davis). The 3% rule waits for Adam's yes.
+  One winner (Adam, Dec 30, 2026, on a few hours of co-winners: "We can't be having co winners every year"). When others are within 3% of the top total it goes to whoever of them was
+  better per possession, by one rule for every season, conference and class, and the card says so. Close so far: 2018-19 (Williamson over Winston), 2020-21 (Garza over Mobley)
+  and 2022-23 (Edey over Nowell and Jackson-Davis). Only a near-perfect tie is shared, totals less than 1 point apart: Murray and Tshiebwe in 2021-22 (271.9 and 271.6).
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
 - **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
   What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).

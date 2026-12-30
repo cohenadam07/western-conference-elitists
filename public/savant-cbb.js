@@ -455,16 +455,19 @@
     return { national, conference, freshman: five(T.rows.filter((r) => P[r.i][COL.cls] === 'Fr'), none), cut, zero: T.zero, posOf: T.posOf }
   }
   /* The All-Savant Player of the Year: the most Savant value in the country, whatever his position, or the most in one conference or
-     class. The teams count from a man's own position because each seat is for a position; this award isn't. One winner, always (Adam,
+     class. The teams count from a man's own position because each seat is for a position; this award isn't. One winner (Adam,
      Dec 30, 2026: "We can’t be having co winners every year jeez"). When others are within POY_CLOSE of the top total, a gap far inside
-     what the number can tell apart, it goes to whoever of them was better per possession (rate). One rule for every season, conference and
-     class. Returns his row of topSeasons with close: the men that close, best total first, or null when it wasn't. Null when nobody is ranked. */
-  const POY_CLOSE = 0.03
+     what the number can tell apart, it goes to whoever of them was better per possession (rate). Only a near-perfect tie is
+     shared: a man that close whose total is less than POY_TIE points from the winner's. One rule for every season, conference and class.
+     Returns the winner's row of topSeasons with close, the men within POY_CLOSE (null when nobody else is), and shared, everyone who gets the
+     award (just him, unless it is a tie), both best total first. Null when nobody is ranked. */
+  const POY_CLOSE = 0.03, POY_TIE = 1
   function playerOfYear(doc, conf, cls) {
     const T = topSeasons(doc, Infinity), P = doc.players, L = T ? T.rows.filter((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && inClass(P[r.i], cls)) : []
     if (!L.length) return null
     const close = L.filter((r, k) => !k || (L[0].total > 0 && r.total >= L[0].total * (1 - POY_CLOSE)))
-    return { ...close.reduce((a, r) => (r.rate > a.rate ? r : a)), close: close.length > 1 ? close : null }
+    const w = close.reduce((a, r) => (r.rate > a.rate ? r : a)), tenths = (x) => Math.round(x * 10)
+    return { ...w, close: close.length > 1 ? close : null, shared: close.filter((r) => Math.abs(tenths(r.total) - tenths(w.total)) < tenths(POY_TIE)) }
   }
   /* Where a player stands on the lists that rank players: his player rating, Savant value, and Savant value at his own position. A
      part is null when that list does not rank him. Returns a function of his row, so each order is worked out once. */
@@ -590,5 +593,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { careerRows, PARTS, seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, POY_CLOSE, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { careerRows, PARTS, seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, POY_CLOSE, POY_TIE, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

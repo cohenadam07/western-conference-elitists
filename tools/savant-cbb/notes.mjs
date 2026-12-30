@@ -67,7 +67,7 @@ test('the Player of the Year is the most Savant value in the country, and the wi
   }
 })
 
-test('one Player of the Year, and a close season goes to the better man per possession', () => {
+test('one Player of the Year, a close season goes to the better man per possession, and only a near-perfect tie is shared', () => {
   // by hand: [rate, possessions]. 97 of 100 is close and 96.9 is not; no close call where the top total is not above zero
   const made = (L) => ({ season: '2025-26', players: L.map((_, i) => { const p = []; p[C.id] = String(i); p[C.qual] = true; return p }), values: { prtg: { r: L.map((m) => m[0]) } }, samples: { poss: L.map((m) => m[1]) } })
   const won = (L) => { const w = M.playerOfYear(made(L)); return [w.i, w.close && w.close.map((r) => r.i)] }
@@ -77,15 +77,20 @@ test('one Player of the Year, and a close season goes to the better man per poss
   assert.deepEqual(won([[10, 1000], [9.8, 1000]]), [0, [0, 1]], 'close, and the top total is better anyway')
   assert.deepEqual(won([[10, 1000], [20, 485], [15, 660]]), [1, [0, 2, 1]], 'three of them')
   assert.deepEqual(won([[-1, 1000], [-1.01, 1000]]), [0, null])
+  // shared: .9 apart is, 1.0 is not; it is the winner a man has to be level with; and under 3% comes first, so 10 and 9.5 points are not a tie
+  const both = (L) => M.playerOfYear(made(L)).shared.map((r) => r.i)
+  assert.equal(M.POY_TIE, 1)
+  assert.deepEqual([both([[10, 1000], [9.91, 1000]]), both([[10, 1000], [9.9, 1000]])], [[0, 1], [0]])
+  assert.deepEqual([both([[10, 1000], [9.95, 1000], [20, 490]]), both([[1, 1000], [0.95, 1000]])], [[2], [0]])
   // every finished season: who won it, and who was close
   const WON = {
     '2009-10': 'Jon Scheyer', '2010-11': 'Kemba Walker', '2013-14': 'Shabazz Napier', '2014-15': 'Frank Kaminsky', '2015-16': 'Kay Felder', '2016-17': 'Lonzo Ball', '2017-18': 'Trae Young',
-    '2018-19': 'Zion Williamson: Cassius Winston, Zion Williamson', '2019-20': 'Luka Garza', '2020-21': 'Luka Garza: Luka Garza, Evan Mobley', '2021-22': 'Oscar Tshiebwe: Keegan Murray, Oscar Tshiebwe',
+    '2018-19': 'Zion Williamson: Cassius Winston, Zion Williamson', '2019-20': 'Luka Garza', '2020-21': 'Luka Garza: Luka Garza, Evan Mobley', '2021-22': 'Keegan Murray and Oscar Tshiebwe: Keegan Murray, Oscar Tshiebwe',
     '2022-23': 'Zach Edey: Zach Edey, Markquis Nowell, Trayce Jackson-Davis', '2023-24': 'Zach Edey', '2024-25': 'Johni Broome', '2025-26': 'Cameron Boozer',
   }
   for (const [s, say] of Object.entries(WON)) {
     const d = docs.get(s), w = M.playerOfYear(d), nm = (r) => d.players[r.i][C.name]
-    assert.equal(nm(w) + (w.close ? ': ' + w.close.map(nm).join(', ') : ''), say, s)
+    assert.equal(w.shared.map(nm).join(' and ') + (w.close ? ': ' + w.close.map(nm).join(', ') : ''), say, s)
   }
   const z = M.playerOfYear(docs.get('2018-19'))
   near(z.close[0].total, 300.4, 0.05); near(z.total, 297.8, 0.05); near(z.rate, 14.92, 0.005); near(z.close[0].rate, 12.65, 0.005); assert.equal(z.gp, 33, 'Zion has all 33 of his games')
