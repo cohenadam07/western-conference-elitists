@@ -55,6 +55,9 @@ class Terms(unittest.TestCase):
         June 2004, the second entry) and two picks that went home before they were used (Memphis 2010, Toronto 2011)."""
         home = {key(2010, 'henryxa01'), key(2011, 'valanjo01')}
         for k, t in SN.TERMS.items():
+            if A[k].get('overall') is None:                       # its draft is still to come
+                self.assertGreater(A[k]['year'], max(a['year'] for a in A.values() if a.get('overall') and a.get('year')), k)
+                continue
             lo, hi = max(t, key=lambda x: x.get('from') or '')['years'][str(A[k]['year'])]
             self.assertEqual(lo <= A[k]['overall'] <= hi, k not in home, k)
 

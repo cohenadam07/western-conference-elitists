@@ -363,10 +363,10 @@ PRESS_TRADES = [
      'sources': [HR + '08/timberwolves-to-trade-josh-green-to-jazz.html'],
      'says': 'Aug 29, 2026 10:04 am: "The trade is official, according to a Timberwolves press release." "Minnesota is also trading cash to the Jazz"'},
     {'agreed': '2026-09-08', 'official': '2026-09-08',
-     'legs': [('NOP', 'MEM', [('player', 'Jordan Hawkins', None), ('player', 'Micah Peavy', None), ('pick', None, 2, 'NOP', None), ('swap', None, 2, ('NOP', 'MEM'))]),
+     'legs': [('NOP', 'MEM', [('player', 'Jordan Hawkins', None), ('player', 'Micah Peavy', None), ('pick', 2031, 2, 'TOR', None), ('swap', 2032, 2, ('NOP', 'MEM'))]),
               ('MEM', 'NOP', [('player', 'AJ Johnson', None), ('player', 'Taj Gibson', None)])],
-     'sources': [HR + '09/pelicans-grizzlies-agree-to-four-player-trade.html'],
-     'says': 'Sept 8, 2026: agreed 7:52 am ("Hawkins and Micah Peavy to the Grizzlies along with a future second-round pick and a second-round swap"), official 11:41 am "according to press releases from both the Pelicans and Grizzlies". The page does not say which year the pick and the swap are'},
+     'sources': [HR + '09/pelicans-grizzlies-agree-to-four-player-trade.html', HR + '06/2026-nba-offseason-trades.html'],
+     'says': 'Sept 8, 2026: agreed 7:52 am ("Hawkins and Micah Peavy to the Grizzlies along with a future second-round pick and a second-round swap"), official 11:41 am "according to press releases from both the Pelicans and Grizzlies". The day\'s report gave no years; Hoops Rumors\' trade list does (B649): "the Raptors\' 2031 second-round pick, and the right to swap either the Grizzlies\', Sixers\', or Jazz\'s 2032 second-round pick (whichever is most favorable) for the Pelicans\' 2032 second-round pick"'},
     {'agreed': '2026-09-22', 'official': '2026-09-22',
      'legs': [('CHO', 'ATL', [('player', 'Dorian Finney-Smith', None)]), ('ATL', 'CHO', [('player', 'Buddy Hield', None), ('player', 'Ryan Nembhard', None), ('cash',)])],
      'sources': [HR + '09/hawks-trading-hield-nembhard-to-hornets-for-finney-smith.html'],
@@ -451,4 +451,50 @@ PICK_GROUPS = [
     {'date': '2024-06-26', 'text': 'two most favorable of DAL, PHO, HOU', 'year': 2029, 'round': 1,
      'legs': {('BRK', 'HOU'): ['DAL', 'PHO'], ('HOU', 'BRK'): ['HOU']},
      'source': 'https://basketball.realgm.com/nba/draft/future_drafts/detailed'},
+]
+
+# The picks of a trade Basketball-Reference lists wrongly (B649): it leaves some out ("traded Bennett Stirtz to the Oklahoma City Thunder for Ebuka
+# Okorie": two seconds went with him), names the wrong team's, or lists its notes in another order than its sentence. The picks and swap rights
+# here take the place of all of the ones its line lists; players and cash stay as listed. ('pick', year, round, whose, the terms); ('swap', year,
+# round, (who owes it, who may use it)): a new right; ('right', year, round, teams): one the giver already held, passed on.
+# Each was read from Hoops Rumors' list of the summer's trades (LIST), checked against the teams' own releases and against who held each pick on
+# our own books the day before. "The most favorable of" several is booked as one of the picks the giver held on our books: the one likeliest to land highest.
+LIST = HR + '06/2026-nba-offseason-trades.html'
+TRADE_PICKS = [
+    {'date': '2026-06-23', 'players': ['Bennett Stirtz', 'Ebuka Okorie'],
+     'legs': [('OKC', 'MEM', [('pick', 2030, 2, 'MIA', 'most favorable of DEN, HOU and MIA'), ('pick', 2033, 2, 'OKC', None)])],
+     'sources': [LIST, HR + '06/grizzlies-to-trade-no-16-pick-bennett-stirtz-to-thunder.html', 'https://www.nba.com/news/grizzlies-swap-first-round-picks-thunder-pistons'],
+     'says': 'Hoops Rumors: "a 2030 selection (the most favorable of Denver\'s, Miami\'s, and Houston\'s picks) and Oklahoma City\'s 2033 pick, reports Jake Fischer". NBA.com: "2 future second-round picks (via OKC)"'},
+    {'date': '2026-06-23', 'players': ['Karim Lopez', 'Ebuka Okorie'],
+     'legs': [('DET', 'MEM', [('pick', 2029, 2, 'DET', 'most favorable of DET, NYK and MIL'), ('pick', 2031, 2, 'DAL', None), ('pick', 2032, 2, 'DET', None)])],
+     'sources': [LIST, HR + '06/pistons-to-acquire-no-17-pick-ebuka-okorie-from-grizzlies.html', 'https://www.nba.com/pistons/news/pistons-acquire-draft-rights-to-ebuka-okorie'],
+     'says': 'the Pistons: "Detroit sent the draft rights to Karim Lopez (No. 21 overall) and three future second round picks to the Memphis Grizzlies". Hoops Rumors names them; the same three went back to Detroit on July 8'},
+    {'date': '2026-06-24', 'players': ['Jack Kayil', 'Bruce Thornton'],
+     'legs': [('HOU', 'NYK', [('pick', 2029, 2, 'SAC', None)])],
+     'sources': [LIST, HR + '06/knicks-to-trade-no-31-pick-to-rockets.html', 'https://www.nba.com/news/knicks-rockets-trade-second-round-2026-nba-draft'],
+     'says': 'NBA.com: "2029 Second-Round pick (via Sacramento)"'},
+    {'date': '2026-07-06', 'players': ['Dorian Finney-Smith'],
+     'legs': [('HOU', 'CHO', [('pick', 2027, 2, 'MEM', None), ('pick', 2028, 2, 'HOU', None), ('pick', 2033, 2, 'HOU', None)])],
+     'sources': [LIST, HR + '07/rockets-to-trade-finney-smith-three-second-round-picks-to-hornets.html'],
+     'says': 'Basketball-Reference has Charlotte sending Houston "a 2033 2nd round draft pick (cash was later selected)": it sent cash alone ("Rockets acquire cash ($110K)"). Read as a pick, it undid the 2033 second Houston gave up'},
+    {'date': '2026-07-06', 'players': ['Isaiah Joe'],
+     'legs': [('DET', 'OKC', [('pick', 2030, 2, 'MIN', None), ('pick', 2031, 2, 'DET', None)])],
+     'sources': [LIST, HR + '08/nba-2026-offseason-check-in-oklahoma-city-thunder.html', 'https://www.nba.com/thunder/news/thunder-trade-detroit-260706'],
+     'says': 'Basketball-Reference names Dallas\'s 2031 second. Detroit had sent that one to Memphis on June 24 and got it back only on July 8. Hoops Rumors: "the Timberwolves\' 2030 second-round pick and the Pistons\' 2031 second-round pick"'},
+    {'date': '2026-07-08', 'players': ['Santi Aldama', 'John Collins'],
+     'legs': [('DAL', 'MEM', [('pick', 2030, 1, 'GSW', 'top-20 protected'), ('pick', 2029, 2, 'HOU', None)]), ('DAL', 'WAS', [('pick', 2033, 2, 'DAL', None)]),
+              ('DET', 'LAC', [('pick', 2030, 2, 'DET', 'top-55 protected')]),
+              ('DET', 'MIL', [('pick', 2027, 2, 'MIL', None), ('pick', 2027, 2, 'DAL', 'least favorable of BRK and DAL')]),
+              ('MEM', 'DET', [('pick', 2029, 2, 'DET', 'second-most favorable of DET, NYK and MIL'), ('pick', 2031, 2, 'DAL', None), ('pick', 2032, 2, 'DET', None)]),
+              ('WAS', 'MEM', [('pick', 2029, 2, 'LAL', None), ('pick', 2033, 2, 'WAS', None), ('swap', 2032, 2, ('WAS', 'MEM'))])],
+     'sources': [LIST, HR + '07/mavs-pistons-grizzlies-clippers-bucks-wizards-finalize-six-team-trade.html', HR + '07/pistons-to-trade-levert-second-rounders-to-bucks-for-prince-harris.html',
+                 'https://www.nba.com/mavs/news/aldama-among-three-players-mavericks-acquire-in-multi-team-trade'],
+     'says': 'Basketball-Reference lists the notes by who received, not in the order of its sentence, so the Lakers\' second was read as Memphis\'s and Detroit\'s as Washington\'s. The Mavericks: "two 2027 second-round draft picks to Milwaukee", '
+             '"two second-round picks to Memphis" from Washington. Hoops Rumors: the Clippers\' pick is Detroit\'s 2030 second, not a 2028 one as first reported'},
+    {'date': '2026-07-19', 'players': ['Luguentz Dort', 'Zaccharie Risacher'],
+     'legs': [('ATL', 'DAL', [('pick', 2027, 2, 'ATL', 'top-55 protected')]), ('DAL', 'OKC', [('pick', 2027, 2, 'CHI', None)]),
+              ('ATL', 'OKC', [('pick', 2031, 2, 'ATL', None), ('right', 2031, 2, ('HOU', 'ATL')), ('pick', 2032, 2, 'ATL', 'most favorable of LAL and ATL')])],
+     'sources': [LIST, HR + '07/dort-to-hawks-risacher-to-mavericks-in-three-team-trade.html', 'https://www.nba.com/news/hawks-trade-for-lu-dort-thunder-mavericks', 'https://www.nba.com/thunder/news/release-trade-260719'],
+     'says': 'the Thunder: "acquired three second-round picks". NBA.com: "2027 Chicago via Dallas, 2031 most favorable from Atlanta, plus a 2032 most favorable from Atlanta"; "a top-55 protected 2027 second-round pick from the Atlanta Hawks". '
+             'The 2031 one is Atlanta\'s own with the right it held to take Houston\'s instead if that lands 31st to 55th'},
 ]
