@@ -162,6 +162,13 @@ def stage(site, run, season, cache):
                   {"schema": XFL.SCHEMA, "season": season, "through": d.get("through"),
                    "generated": d.get("generated"), "players": len(d.get("players", {}))})
         changed.append("savant-ext")
+    # assist quality (playmaking.py): written only when its checks passed, so a failed night keeps the last files
+    pm = os.path.join(run, "out", "ext-playmaking")
+    if os.path.exists(os.path.join(pm, "index.json")):
+        dst = os.path.join(pub, "savant-ext", "playmaking")
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(pm, dst)
+        changed.append("savant-ext/playmaking")
     lu = os.path.join(run, "out", "site", "lineups")
     if os.path.isdir(lu):
         os.makedirs(os.path.join(pub, "lineups"), exist_ok=True)

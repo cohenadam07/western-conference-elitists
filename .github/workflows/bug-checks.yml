@@ -149,7 +149,7 @@ jobs:
         run: >-
           node --test --test-concurrency=1 tools/savant-contracts/check.mjs tools/savant-gm/check.mjs tools/savant-gm/market.mjs tools/savant-draft/check.mjs
           tools/savant-coaching/check.mjs tools/savant-bcoaching/check.mjs tools/savant-value/check.mjs tools/savant-value/allsavant.mjs
-          tools/savant-ballscreens/check.mjs tools/savant-mtchc/check.mjs
+          tools/savant-ballscreens/check.mjs tools/savant-playmaking/check.mjs tools/savant-mtchc/check.mjs
       - name: College pages
         if: always()
         run: >-
