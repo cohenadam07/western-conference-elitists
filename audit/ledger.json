@@ -2539,7 +2539,7 @@
    "totals": "A locked row never changes and is never dropped; home score less away score is the margin; the reasons shown add up to it; no more games graded than locked; voided and missed games are counted on the page",
    "cases": "test_predictions.py Score (three games worked by hand: 3.16 and 5.52), Lock, Gate and Accuracy; predictions.mjs, three games by hand through every chart",
    "outside": "The closing line itself, shown beside ours: 11.17 against 11.19 in 2025-26",
-   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room. The charts' file must agree with the scoreboard",
+   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room. The charts' file must agree with the scoreboard. predictions.py corrected brings the replayed games up to ESPN's corrected results before each refresh; a failure there turns the same light red",
    "checks": [
     "pipeline/college/test_predictions.py",
     "tools/savant-cbb/predictions.mjs"

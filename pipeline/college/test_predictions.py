@@ -7,6 +7,7 @@ import copy
 import datetime as dt
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 
@@ -250,6 +251,100 @@ class Accuracy(unittest.TestCase):
                         self.assertEqual([d[k][i], d[k + "a"][i]], made[t, day[5:], pts])
                         seen += 1
             self.assertGreater(seen, 25)
+
+
+class Corrected(unittest.TestCase):
+    """A result ESPN corrects after it was graded (B622: Southern at Oregon, 100-85 one night and 100-84 two weeks on)."""
+
+    def setUp(self):
+        self.was, self.dir = P.OUT, tempfile.TemporaryDirectory()
+        self.files = {f: P.load(f) for f in ("games-replay-2026-27.json.gz", "replay-2026-27.json.gz", "accuracy.json.gz")}
+        P.OUT = self.dir.name
+
+    def tearDown(self):
+        P.OUT = self.was
+        self.dir.cleanup()
+
+    def saved(self, **change):
+        """The files as they stood before a correction: {column: {row: value}}."""
+        f = copy.deepcopy(self.files)
+        d = f["games-replay-2026-27.json.gz"]
+        for k, v in change.items():
+            for i, y in v.items():
+                d[k][i] = y
+        for name, doc in f.items():
+            P.save(name, doc)
+        return d
+
+    def oregon(self):
+        d = self.files["games-replay-2026-27.json.gz"]
+        t = [x[0] for x in d["teams"]]
+        return next(i for i in range(len(d["m"])) if d["days"][d["d"][i]] == "2026-12-16" and t[d["h"][i]] == "2483")
+
+    def test_nothing_to_correct_writes_nothing(self):
+        for name, doc in self.files.items():
+            P.save(name, doc)
+        for name in self.files:
+            os.utime(os.path.join(P.OUT, name), (1, 1))
+        self.assertEqual(P.corrected("2026-27"), [])
+        self.assertEqual({os.path.getmtime(os.path.join(P.OUT, name)) for name in self.files}, {1})
+
+    def test_a_corrected_score_is_scored_again(self):
+        i = self.oregon()
+        right = self.files["games-replay-2026-27.json.gz"]["ap"][i]
+        old = self.saved(ap={i: right + 1})
+        (c,) = P.corrected("2026-27")
+        self.assertEqual((c["date"], c["was"]["ap"], c["now"]["ap"]), ("2026-12-16", right + 1, right))
+        d = P.load("games-replay-2026-27.json.gz")
+        self.assertEqual(d["ap"][i], right)
+        self.assertEqual([k for k in d if d[k] != old[k] and k != "old"], ["ap"], "the prediction and every other game stay")
+        miss = round((sum((m / 10 - h + a) ** 2 for m, h, a in zip(d["m"], d["hp"], d["ap"])) / len(d["m"])) ** .5, 2)
+        self.assertEqual(next(t for t in P.load("accuracy.json.gz")["files"] if t["f"] == "games-replay-2026-27")["miss"], miss)
+        lined = [(m, h, a) for m, h, a, l in zip(d["m"], d["hp"], d["ap"], d["l"]) if l is not None]
+        s = P.load("replay-2026-27.json.gz")["score"]
+        self.assertEqual((s["n"], s["us"]), (len(lined), round((sum((m / 10 - h + a) ** 2 for m, h, a in lined) / len(lined)) ** .5, 2)))
+        self.assertAlmostEqual(d["old"][0], self.files["games-replay-2026-27.json.gz"]["old"][0], delta=.5)
+        self.assertEqual(P.corrected("2026-27"), [], "once is enough")
+
+    def test_corrected_threes_leave_the_misses_alone(self):
+        i = self.oregon()
+        n = self.files["games-replay-2026-27.json.gz"]["a3a"][i]
+        self.saved(a3a={i: n + 1})
+        self.assertEqual(len(P.corrected("2026-27")), 1)
+        for f in ("games-replay-2026-27.json.gz", "replay-2026-27.json.gz"):
+            self.assertTrue(P.load(f) == self.files[f], f)
+
+    def test_another_floor_is_not_a_correction(self):
+        i = self.oregon()
+        d = self.saved(n={i: 1})
+        with self.assertRaises(SystemExit):
+            P.corrected("2026-27")
+        self.assertEqual(P.load("games-replay-2026-27.json.gz"), d)
+
+    def test_a_locked_game_is_graded_on_the_score_of_the_day(self):
+        g = M.gm.iloc[0]
+        led = dict(games={g.gid: [g.date + "T23:00Z", g.home, g.away, int(g.neutral), 1.0, 71.0, 70.0, 53.5, 11.0, 0.0, 0.0, 0.0, "2026-10-31T12:00Z"]}, void={})
+        fixed = M.gm.assign(ap=M.gm.ap.where(M.gm.gid != g.gid, g.ap - 1))
+        a, b = P.graded(led, M.gm).iloc[0], P.graded(led, fixed).iloc[0]
+        self.assertEqual((b.ap, b.actual, b.pred), (a.ap - 1, a.actual + 1, a.pred))
+
+    def nightly(self, fails=""):
+        """cloud_run.sh's own predictions step, with each command written down instead of run."""
+        sh = open(os.path.join(P.HERE, "cloud_run.sh")).read()
+        step = sh[sh.index("\npredictions() {"):]
+        step = step[:step.index("\n}\n") + 3]
+        stub = f'''CC=x; MODE=once; dr_branch_run() {{ return 1; }}
+python3() {{ echo "ran $4" >&3; echo "$4 said"; [ "$4" != "{fails}" ]; }}
+git() {{ :; }}
+bash() {{ echo "light $3: $4" >&3; }}'''
+        return subprocess.run(["bash", "-c", f"exec 3>&1 >/dev/null\n{stub}\n{step}\npredictions"], capture_output=True, text=True, check=True).stdout.splitlines()
+
+    def test_the_nightly_step(self):
+        ran = ["ran corrected", "ran refresh", "ran rivals"]
+        self.assertEqual(self.nightly(), ran + ["light success: refresh said"])
+        *same, light = self.nightly("corrected")
+        self.assertEqual(same, ran, "tonight's games are still locked when a correction fails")
+        self.assertTrue(light.startswith("light failure:") and "a corrected past result is not" in light, light)
 
 
 class Rivals(unittest.TestCase):

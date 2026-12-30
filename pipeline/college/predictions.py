@@ -433,6 +433,42 @@ def replay(season):
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
 
 
+def corrected(season):
+    """ESPN corrects box scores days later. The locked games are graded again by every refresh, the replay is written once:
+    this gives its games the results, lines and threes of today's files and scores it again. What was predicted stays.
+    Runs before refresh, whose charts and page read these files. -> the games that changed"""
+    f = f"games-replay-{season}"
+    d = load(f + ".json.gz")
+    if not d:
+        return []
+    now, ids, rows = {(g.date, g.home, g.away): g for g in F.games(season).itertuples()}, [t[0] for t in d["teams"]], []
+    for i, m in enumerate(d["m"]):
+        key = d["days"][d["d"][i]], ids[d["h"][i]], ids[d["a"][i]]
+        g = now.get(key)
+        if g is None or int(g.neutral) != d["n"][i]:
+            raise SystemExit(f"predictions: the replayed game {key} has another day, team or floor now: run predictions.py replay")
+        rows.append((g.gid, g.date, m / 10, g.hp - g.ap, g.spread, g.home, g.away, d["n"][i], int(g.hp), int(g.ap), d["w"][i] / 1000))
+    x = pd.DataFrame(rows, columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap", "win"])
+    new = columns(x, season, "replay", names(season), threes(F.logs(season)))
+    if any(new[k] != d[k] for k in ("days", "d", "n", "m", "w")) or [t[0] for t in new["teams"]] != ids or new["h"] != d["h"] or new["a"] != d["a"]:
+        raise SystemExit("predictions: a correction would change more than results")
+    said = lambda t: "{hp}-{ap}, line {l}, threes {h3}/{h3a} and {a3}/{a3a}".format(**t)  # noqa: E731
+    keys = ("hp", "ap", "l", "h3", "h3a", "a3", "a3a")
+    was, are = ([{k: q[k][i] for k in keys} for i in range(len(x))] for q in (d, new))
+    out = [dict(gid=x.gid[i], date=x.date[i], was=p, now=q) for i, (p, q) in enumerate(zip(was, are)) if p != q]
+    if any(c["was"][k] != c["now"][k] for c in out for k in ("hp", "ap", "l")):      # the misses move, the old ratings' too
+        x["old"] = x.gid.map(F.site(season))
+        new = columns(x, season, "replay", names(season), threes(F.logs(season)))
+        save_games({f: new})
+        save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
+    elif out:
+        save_games({f: dict(new, old=d["old"])})
+    for c in out:
+        print(f"corrected: game {c['gid']} of {c['date']}, {said(c['was'])}; now {said(c['now'])}")
+    print(f"corrected: {len(out)} of {len(x)} replayed games")
+    return out
+
+
 if __name__ == "__main__":
     import config as C
     S = os.environ.get("CBB_SEASON") or C.CURRENT
@@ -440,6 +476,8 @@ if __name__ == "__main__":
         replay(S)
     elif sys.argv[1] == "past":
         past(sys.argv[2:])
+    elif sys.argv[1] == "corrected":
+        corrected(S)
     elif sys.argv[1] == "rivals":
         rivals(S)
     elif sys.argv[1] == "published":

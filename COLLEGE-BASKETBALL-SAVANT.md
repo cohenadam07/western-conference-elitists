@@ -232,6 +232,10 @@ made and taken, and the miss of the team ratings alone over every game and over 
 refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
 until 100 locked games are graded, then on the record, and never adds the two together.
 
+**Corrected results.** ESPN changes a box score days later. Every refresh grades the locked games again from today's files, and
+first runs `predictions.py corrected`, which gives this season's replayed games the same results, lines and threes and scores
+them again (B622). No prediction changes. A replayed game with another day, team or floor is not corrected: the light goes red.
+
 
 - Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
   locked row are counted and said too.

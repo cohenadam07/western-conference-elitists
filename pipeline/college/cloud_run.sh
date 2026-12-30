@@ -168,9 +168,15 @@ coaching() {
 # The Predictions tab (/cbb-savant#predictions, predictions.py) rides along too, after the season's files it reads. A failed
 # check keeps the tab's last good files and turns its own light red in the Control Room (cbb-predictions); College
 # Savant publishes either way. A run of a branch says nothing to the Control Room. Then other sites' scores beside ours
-# (predictions.py rivals): a failure there keeps the last good comparison, with its own dates, and turns the same light red.
+# (predictions.py rivals), and first the replayed games take ESPN's corrected results (predictions.py corrected): a failure there keeps the last good comparison, with its own dates, and turns the same light red.
 predictions() {
-  local out rc more
+  local out rc more fix
+  if fix=$(python3 -W ignore $CC/predictions.py corrected 2>&1); then echo "$fix" | tail -8; fix=
+  else
+    fix="predictions are up to date, a corrected past result is not: $(echo "$fix" | tail -1)"
+    git checkout -q -- public/cbb/predictions 2>/dev/null
+    echo "::warning::$(echo "$fix" | cut -c1-240)"
+  fi
   out=$(python3 -W ignore $CC/predictions.py refresh 2>&1); rc=$?
   echo "$out" | tail -5
   if [ $rc -ne 0 ]; then
@@ -182,6 +188,7 @@ predictions() {
     git checkout -q -- public/cbb/predictions/rivals.json.gz 2>/dev/null
     echo "::warning::$(echo "$out" | cut -c1-240)"
   fi
+  if [ $rc -eq 0 ] && [ -n "$fix" ]; then rc=1; out="$fix"; fi
   [ "$MODE" = dry ] || dr_branch_run && return 0
   if [ $rc -eq 0 ]; then bash .github/scripts/control-room.sh cbb-predictions success "$(echo "$out" | tail -1 | cut -c1-240)" || true
   else bash .github/scripts/control-room.sh cbb-predictions failure "Not updated, last good predictions kept: $(echo "$out" | tail -1 | cut -c1-200)" || true; fi
