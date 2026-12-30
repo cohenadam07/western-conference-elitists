@@ -422,7 +422,7 @@ def main():
             nf = parse_notes(t.get('notes', {}).get(p['br_id'] or p['name'], {}).get('notes', []))
             if p.get('br_id') and not any(e['kind'] == 'waived' for e in nf['events']):
                 br_teams_of[p['br_id']].add(nba_team(code, 'br'))
-    # B623: the ledger takes its trades from Basketball-Reference, so when that lags the B104 rule below had nothing to go on
+    # B624: the ledger takes its trades from Basketball-Reference, so when that lags the B104 rule below had nothing to go on
     # and the refresh stopped itself (Anthony Davis, Dec 29 2026). ESPN's transactions with ESPN's and Sleeper's rosters stand in.
     listed = [(p['br_id'], p['name'], nba_team(code, 'br'), p['seasons'].get(SEASON, {}).get('amount')) for code, t in raw['br'].items()
               for p in t.get('players', []) if p.get('br_id') and nba_team(code, 'br') in br_teams_of[p['br_id']]]
@@ -626,7 +626,7 @@ def main():
             if a['espn_id'] in seen_espn:
                 continue
             held = trades.same_contract(a['name'], team, a['contract'].get('salary'), waiting_trades)
-            if held:                                      # B623: one contract, still counted where Basketball-Reference has it
+            if held:                                      # B624: one contract, still counted where Basketball-Reference has it
                 TRADE_MOVES.append(held)
                 continue
             espn_only.append(f"{a['name']} ({team})")
@@ -707,7 +707,7 @@ for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
 
 
 def add_reported_trades(listed, on_espn, read=follow_trades.reported):
-    """B623: adds to LAST_TRADE the trades ESPN and Sleeper agree on and the ledger lacks. listed: [(br_id, name, team, amount)],
+    """B624: adds to LAST_TRADE the trades ESPN and Sleeper agree on and the ledger lacks. listed: [(br_id, name, team, amount)],
     Basketball-Reference's live rows. -> the rows ESPN has on another team and no trade explains yet. A source that cannot be
     read adds nothing: the B104 gate still stops a double count."""
     ask = [x for x in listed if on_espn(x[1]) and x[2] not in on_espn(x[1]) and not (LAST_TRADE.get(x[0], {}).get('from') == x[2] and LAST_TRADE[x[0]]['to'] in on_espn(x[1]))]

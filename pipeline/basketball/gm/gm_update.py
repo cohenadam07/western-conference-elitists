@@ -59,7 +59,7 @@ def refresh_sources(today, offline):
     if pagefacts.ONLY:
         # the cloud: Basketball-Reference and NBA.com pages come only as parsed facts from the Mac lane; ESPN directly
         if not offline:
-            for cy in espn_tx.years(today):         # B624: calendar years; url(season's end) was next year's page all fall
+            for cy in espn_tx.years(today):         # B625: calendar years; url(season's end) was next year's page all fall
                 c, b = get(espn_tx.url(cy), delay=4, max_age_h=age)
                 notes.append(f'{espn_tx.url(cy).split("/")[2]} {c}')
             scoreboard(today)

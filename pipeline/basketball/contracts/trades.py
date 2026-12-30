@@ -33,7 +33,7 @@ def placed(team, trade, espn_teams, br_teams):
 
 
 def same_contract(name, team, salary, waiting):
-    """B623: ESPN lists him on a new team, Basketball-Reference still on the old one, and no trade is confirmed yet. When the two
+    """B624: ESPN lists him on a new team, Basketball-Reference still on the old one, and no trade is confirmed yet. When the two
     salaries are the same money it is one contract, so ESPN's row is left out and he counts once, where he was. A different
     salary can be a new deal after a waiver, so that row stays. waiting: [(br_id, name, team, amount)] -> a line, or None."""
     for _, n, old, amount in waiting:

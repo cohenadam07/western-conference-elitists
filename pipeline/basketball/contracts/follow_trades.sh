@@ -1,5 +1,5 @@
 #!/bin/bash
-# follow_trades.sh: the last step of GM Savant's cloud refresh (B623, B625). Moves a traded player's contract when the
+# follow_trades.sh: the last step of GM Savant's cloud refresh (B624, B626). Moves a traded player's contract when the
 # sources agree (follow_trades.py), checks that every player's team is the same everywhere (../teams_agree.py), pushes what
 # changed and checks in with the Control Room (job teams-agree). Needs GM Savant's working files (gm_path.py).
 #   FOLLOW_NO_PUSH=1 ...   builds and reports; no commit, no push, no check-in

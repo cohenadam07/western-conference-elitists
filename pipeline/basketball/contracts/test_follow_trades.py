@@ -1,4 +1,4 @@
-"""test_follow_trades.py: a traded player's contract follows him without Basketball-Reference (B623).
+"""test_follow_trades.py: a traded player's contract follows him without Basketball-Reference (B624).
 
     python3 -W ignore pipeline/basketball/contracts/test_follow_trades.py
 

@@ -1,4 +1,4 @@
-"""tests_espn_year.py: GM Savant reads ESPN's transactions across New Year (B624, Dec 30 2026).
+"""tests_espn_year.py: GM Savant reads ESPN's transactions across New Year (B625, Dec 30 2026).
 
     python3 -W ignore pipeline/basketball/gm/tests_espn_year.py
 

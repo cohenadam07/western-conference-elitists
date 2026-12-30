@@ -3015,8 +3015,8 @@
      "pipeline/basketball/teams_agree.py"
     ],
     "bugs": [
-     "B623",
-     "B625"
+     "B624",
+     "B626"
     ]
    }
   ]

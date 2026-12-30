@@ -4,7 +4,7 @@ from the cloud; the daily lane in Module 8 reads the same endpoint.
 
     python3 espn_tx.py [first] [last]     # -> out/espn_tx.json (2000 to this year)
 
-ESPN files them by calendar year, so an NBA season is on two pages (B624): years() says which ones are still changing.
+ESPN files them by calendar year, so an NBA season is on two pages (B625): years() says which ones are still changing.
 """
 import datetime as dt
 import json, os, sys
@@ -34,7 +34,7 @@ def year(y):
 
 
 if __name__ == '__main__':
-    a, z = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (2000, dt.date.today().year)      # B624: the last year was typed (2026)
+    a, z = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (2000, dt.date.today().year)      # B625: the last year was typed (2026)
     rows = []
     for y in range(a, z + 1):
         r = year(y)

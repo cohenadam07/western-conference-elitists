@@ -1,4 +1,4 @@
-"""follow_trades.py: a traded player's contract follows him without Basketball-Reference (B623, Dec 30 2026).
+"""follow_trades.py: a traded player's contract follows him without Basketball-Reference (B624, Dec 30 2026).
 
 The contracts are read from Basketball-Reference's team pages, which only Adam's Mac can open and which can list a traded
 player on his old team for days. trades.py already moves such a row when GM Savant's ledger has the trade, but the ledger

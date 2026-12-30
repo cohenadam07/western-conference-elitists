@@ -1,4 +1,4 @@
-"""tests_teams_agree.py: the check that every player is on the same team everywhere (B625), and the cloud step that runs it.
+"""tests_teams_agree.py: the check that every player is on the same team everywhere (B626), and the cloud step that runs it.
 
     python3 -W ignore pipeline/basketball/tests_teams_agree.py"""
 import json

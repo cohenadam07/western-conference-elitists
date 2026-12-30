@@ -1,4 +1,4 @@
-"""teams_agree.py: is every NBA player on the same team everywhere on the site? (B625, Dec 30 2026)
+"""teams_agree.py: is every NBA player on the same team everywhere on the site? (B626, Dec 30 2026)
 
 Each product learns of a trade its own way: cards, projections and fantasy from ESPN's rosters, contracts from Basketball-
 Reference (or follow_trades.py), GM Savant and the trade web from its ledger. When Anthony Davis was traded, the cards moved
