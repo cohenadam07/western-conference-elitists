@@ -296,7 +296,7 @@
     'cbb.onoff': {
       keys: ['cbb.onoff_luck'], name: 'Luck-adjusted on/off', kind: 'back',
       ask: 'Is his team really better with him, or did the other team just go cold?',
-      tldr: 'Well above zero says yes, but it jumps around. Check his player rating too.',
+      tldr: 'It can’t tell you yet: one college season of this is mostly luck. Trust his player rating first.',
       why: 'On/off compares the score with him on the floor and with him on the bench. Opponents sometimes just miss their threes, and he gets the credit. This version evens that out.',
       read: '+10 means his team has been 10 points per 100 possessions better with him on the floor than without him.',
       proof: { text: 'It is the easiest impact number to picture, and the one that jumps around most. That is why the player rating and RAPM sit next to it.' },
