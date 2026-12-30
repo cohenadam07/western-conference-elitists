@@ -250,48 +250,6 @@ def signed_seasons(T):
     return out
 
 
-def snapshot_index():
-    by = defaultdict(list)
-    for v in json.load(open(os.path.join(GM_OUT, 'snapshots.json'))):
-        if v.get('expected') and v.get('origin_season') is not None and str(v.get('asset', '')).startswith('player:'):
-            by[v['asset'][7:]].append(v)
-    for v in by.values():
-        v.sort(key=lambda x: x['as_of'])
-    return by
-
-
-_LAST_GAME = None
-
-
-def origin_for(date):
-    """The last regular season complete before a date, by its end year (as GM Savant's snapshots count it)."""
-    global _LAST_GAME
-    if _LAST_GAME is None:
-        g = json.load(open(os.path.join(GM_OUT, 'games.json')))
-        _LAST_GAME = sorted((max(d for v in t.values() for d in v), int(s[:4]) + 1) for s, t in g.items() if any(t.values()))
-    done = [y for d, y in _LAST_GAME if d < date]
-    return done[-1] if done else None
-
-
-_PLAYED_END = None
-
-
-def his_origin(br_id, date):
-    """His last season played (by its end year) whose regular season ended before the date: what a projection made
-    that day starts from (GM Savant's snapshots count origin_season this way)."""
-    global _PLAYED_END
-    if _PLAYED_END is None:
-        import contextlib
-        import io
-        with contextlib.redirect_stdout(io.StringIO()):
-            import build_tab as T
-        _PLAYED_END = T.PLAYED
-    origin_for(date)
-    ends = {int(s[:4]) + 1: d for d, s in ((d, f'{y - 1}-{str(y)[2:]}') for d, y in _LAST_GAME)}
-    done = [int(s[:4]) + 1 for s, _ in _PLAYED_END.get(br_id, []) if ends.get(int(s[:4]) + 1, '9999') < date]
-    return max(done) if done else None
-
-
 _SNM, _PID = None, None
 
 
@@ -306,7 +264,7 @@ class _Pids:
 
 def live_projection(sg):
     """GM Savant's own point-in-time projection (snapshots.project: reads its stored models, writes nothing) for a
-    signing with no stored snapshot, e.g. a re-signing with no other move since his last season."""
+    signing or a re-signing."""
     global _SNM, _PID
     if _SNM is None:
         gm = os.path.dirname(GM_OUT)
@@ -328,21 +286,14 @@ def live_projection(sg):
     return sn if str(sn.get('basis', '')).startswith('projection') and sn.get('origin_season') is not None else None
 
 
-def projected_at_signing(sg, SN):
-    """{season: projected value} from GM Savant's point-in-time projection for the signing day (snapshots.project,
-    which agrees with the stored snapshots where both have the same information: 193 of 202 checked; the 9 others
-    are mid-season signings, where the signing day knows more games). Else his latest stored snapshot
-    before the signing date that projects from his own last season completed before that day, as one made that day
-    (same information, nothing after the signing). GM Savant stores snapshots for signings, not re-signings, so a
-    re-signing uses the one made at his last earlier move that summer or season. Seasons counted as GM Savant does:
-    origin_season + k."""
-    sn = live_projection(sg)              # GM Savant's projection made for the signing day itself
+def projected_at_signing(sg):
+    """{season: projected value} from GM Savant's point-in-time projection for the signing day (snapshots.project), or
+    None when it has none. Seasons counted as GM Savant does: origin_season + k. Until Dec 30, 2026 a projection stored
+    in out/snapshots.json stood in for a missing one. None of 3,140 deals used it, and the file is not in the state the
+    cloud carries (state_bundle.LEAVE_OUT), so the first live run that graded contracts stopped on it (B634)."""
+    sn = live_projection(sg)
     if not sn:
-        need = his_origin(sg['br_id'], sg['date'])
-        cand = [v for v in SN.get(sg['br_id'], []) if v['as_of'] <= sg['date'] and v['origin_season'] == need]
-        if not cand:
-            return None
-        sn = cand[-1]                     # else his stored one with the same information
+        return None
     return {f'{sn["origin_season"] + k - 1}-{str(sn["origin_season"] + k)[2:]}': x
             for k, x in enumerate(sn['expected'], 1) if x is not None}
 
@@ -350,7 +301,6 @@ def projected_at_signing(sg, SN):
 def market_expected(T, pool_max):
     """Refit (Adam, Nov 25): salary share = floor + price x the value projected for that season on the day he signed.
     pool_max: 'excluded' (max deals left out) or 'included'."""
-    SN = snapshot_index()
     pts = defaultdict(list)
     n = {'signings': 0, 'with_projection': 0, 'max_deals': 0}
     for sg in signed_seasons(T):
@@ -359,7 +309,7 @@ def market_expected(T, pool_max):
             n['max_deals'] += 1
             if pool_max == 'excluded':
                 continue
-        pr = projected_at_signing(sg, SN)
+        pr = projected_at_signing(sg)
         if pr is None:
             continue
         n['with_projection'] += 1

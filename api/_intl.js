@@ -52,7 +52,17 @@ const front = () => files.load('front.json')
 const playersDoc = (lg, s) => files.load(`${lg}/${s}/players.json`)
 const teamsDoc = (lg, s) => files.load(`${lg}/${s}/teams.json`)
 const gamesDoc = (lg, s) => files.load(`${lg}/${s}/games.json`)
-const teamDoc = (lg, s, t) => files.load(`${lg}/${s}/team/${t}.json`)
+// A team's plus-minuses add up to five times its margin, so a game where every man has 0 was never tracked (the feed
+// before 2012-13): null, never 0 (B617).
+export function realPM(d) {
+  const i = ((d && d.log_cols) || []).indexOf('pm')
+  if (i < 0) return d
+  const rows = Object.values(d.logs || {}).flat()
+  const has = new Set(rows.filter((r) => r[i]).map((r) => r[0]))
+  for (const r of rows) if (!has.has(r[0])) r[i] = null
+  return d
+}
+const teamDoc = (lg, s, t) => files.load(`${lg}/${s}/team/${t}.json`).then(realPM)
 export const shardOf = (id, n = SHARDS_DEFAULT) => parseInt(createHash('md5').update(String(id)).digest('hex').slice(0, 4), 16) % n
 async function career(id) {
   const idx = await index()
@@ -244,7 +254,7 @@ export function statRow(ctx, st) {
   const notTracked = (since) => ({ ...base, tracked: false, value: null, shown: null, percentile: null, note: `not tracked in ${doc.season}${since}` })
   if (i < 0 || !doc.tracked[st.key]) {
     const from = fam === 'box' ? L.box_from : L.pbp_from
-    const why = (doc.drops || []).find((d) => (fam === 'pbp' && /play-by-play stats/i.test(d)) || (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
+    const why = (st.key === 'fd' && (doc.drops || []).find((d) => /^fouls drawn/i.test(d))) || (doc.drops || []).find((d) => (fam === 'pbp' && /play-by-play stats/i.test(d)) || (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
     return notTracked(why ? ` (${why})` : from ? ` (${fam === 'box' ? 'box scores' : 'play-by-play'} from ${from})` : '')
   }
   if (m.gt && !(doc.families || {}).pbp) {
@@ -317,7 +327,7 @@ async function leagues({ league }) {
     out.push({ key: L.key, name: L.name, short: L.short, level: L.level, tier: L.tier, minors: !!L.minors, box_from: L.box_from, pbp_from: L.pbp_from, pools: L.pools, terms: L.terms, seasons: ss.map((s) => ({ season: s.season, tier: s.tier, families: s.families, games: s.games, through: s.through, players: s.players, qualified: s.qualified, teams: s.teams, drops: s.drops, pool_n: s.pool_n })), latest_round: week, url: pageUrl({ league: L.key }) })
     const fam = (s) => Object.entries(s.families || {}).filter(([, v]) => v).map(([k]) => k).join('/') || 'none'
     lines.push(`${L.name} (${L.key}; ${L.level}${L.minors ? '; players under 18' : ''}): box scores from ${L.box_from || '—'}, play-by-play from ${L.pbp_from || '—'}. ${ss.length ? `${ss.length} season${ss.length === 1 ? '' : 's'} on file: ${ss.slice(0, 8).map((s) => `${s.season} (${fam(s)}; ${s.games} games, through ${day(s.through)}; ${s.qualified} of ${s.players} players qualified${(s.drops || []).length ? `; dropped: ${s.drops.join('; ')}` : ''})`).join(', ')}${ss.length > 8 ? `, and ${ss.length - 8} earlier (in structured)` : ''}.` : 'No season published yet.'}`)
-    if (week) lines.push(`  Latest round${week.round != null ? ` (round ${week.round})` : ''}, ${week.from === week.to ? week.from : `${week.from} to ${week.to}`}, per game: ${Object.entries(week.leaders).map(([k, rows]) => `${k === 'pir' ? L.pir_label || 'PIR' : k} ${rows.slice(0, 3).map((r) => `${r.name} ${r.per_game}`).join(', ')}`).join('; ')}. Top teams by adjusted net: ${week.top_teams.map((t) => `${t.team} ${t.net > 0 ? '+' : ''}${t.net} (${t.w}-${t.l})`).join(', ')}.`)
+    if (week) lines.push(`  Latest round${week.round != null ? ` (${typeof week.round === 'number' ? 'round ' : ''}${week.round})` : ''}, ${week.from === week.to ? week.from : `${week.from} to ${week.to}`}, per game: ${Object.entries(week.leaders).map(([k, rows]) => `${k === 'pir' ? L.pir_label || 'PIR' : k} ${rows.slice(0, 3).map((r) => `${r.name} ${r.per_game}`).join(', ')}`).join('; ')}. Top teams by adjusted net: ${week.top_teams.map((t) => `${t.team} ${t.net > 0 ? '+' : ''}${t.net} (${t.w}-${t.l})`).join(', ')}.`)
   }
   const families = 'Families: box = box-score rates; pbp = play-by-play (assisted makes, garbage time); court = lineups, on/off, RAPM; shots = WCE shot zones and charts. A family a season lacks is not tracked, never zero.'
   lines.push(families, pageUrl())
@@ -357,7 +367,7 @@ async function profile({ player, league, season, pool, values, per, group }) {
   const labels = [...new Set(stats.map((s) => s.pool).filter(Boolean))]
   const settleKnown = Object.values(doc.settle || {}).some((k) => k != null)
   const url = pageUrl({ league: L.key, season: row.season, p: P.id, pool: pool === 'position' ? null : pool, per: per === 75 ? null : per, adj: values === 'raw' ? 0 : null, gt: values === 'with_garbage_time' ? 1 : null })
-  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs} start${P.gs === 1 ? '' : 's'}), ${minutes(P) == null ? 'minutes not listed in the box score' : `${minutes(P)} minutes${P.gp_min != null ? ` in the ${P.gp_min} with minutes listed` : ''}, ${P.poss} possessions${P.min_all != null ? ' outside garbage time' : ''}`}${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
+  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs == null ? 'starts not tracked' : `${P.gs} start${P.gs === 1 ? '' : 's'}`}), ${minutes(P) == null ? 'minutes not listed in the box score' : `${minutes(P)} minutes${P.gp_min != null ? ` in the ${P.gp_min} with minutes listed` : ''}, ${P.poss} possessions${P.min_all != null ? ' outside garbage time' : ''}`}${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
   const lines = [head, `Percentiles ${labels.length === 1 ? labels[0] : `by pool: ${labels.join(' | ')}`}. ${withinOne(L, row.season)} Rates ${perWord(per)}; values ${modeWord[values]}${values === 'adjusted' ? ' where the stat has it' : ''}.`]
   const notes = [withinOne(L, row.season)]
   if (P.min_all != null) notes.push('His possessions are counted outside garbage time; his minutes are all he played.')
@@ -411,7 +421,7 @@ async function playerCareer({ player, per }) {
   return { text: lines.join('\n'), structured: { player: { id: P0.id, name: c.name, nationality: c.nat, nationality_iso: c.iso, under_18: !!c.minor, links }, per, seasons, notes: [within], data_through: day(idx.through), source: SOURCE } }
 }
 
-const SPLIT_LABEL = { home: 'home', away: 'away', regular: 'regular season', playin: 'play-in', playoffs: 'playoffs', finalfour: 'Final Four', vs_top_half: 'vs top-half teams (by adjusted net)' }
+const SPLIT_LABEL = { home: 'home', away: 'away', regular: 'regular season', second: 'second stage', playin: 'play-in', playoffs: 'playoffs', finalfour: 'Final Four', vs_top_half: 'vs top-half teams (by adjusted net)' }
 async function playerSplits({ player, league, season, per }) {
   if (!PERS.includes(per)) throw new SavantError('per is 75, 100 or 40 (minutes).')
   const { L, row, P } = await loadPlayer(player, league, season)
@@ -606,8 +616,9 @@ async function game({ game_id, league, season }) {   // league and season narrow
   const ls = league ? [await pickLeague(league)] : idx.leagues
   // the id carries its year: E2026_82 (season 2026-27), or a Next Gen tournament's two digits, JTR26_1,
   // which can be either half of a season (an autumn tournament or a winter one)
+  // the ABA League's has one digit before 2010: ABA9_6 is 2009-10
   const id = String(game_id)
-  const m4 = id.match(/^[A-Z]+(\d{4})_/), m2 = id.match(/(\d{2})_\d+$/)
+  const m4 = id.match(/^[A-Z]+(\d{4})_/), m2 = id.match(/(\d{1,2})_\d+$/)
   const lab = (y) => `${y}-${String(y + 1).slice(-2)}`
   const y = m4 ? +m4[1] : m2 ? 2000 + +m2[1] : null      // Next Gen's J2008 is the 2007-08 final, so both
   const hints = y ? [lab(y), lab(y - 1)] : []

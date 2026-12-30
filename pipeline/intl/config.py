@@ -19,7 +19,7 @@ No league is named here; a league's own labels (its PIR's name) come from league
 """
 from collections import namedtuple
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CURRENT_YEAR = 2026
 QUAL_MIN_SHARE = 0.25          # share of team minutes to enter a pool (Next Gen: same, per tournament year)
 QUAL_MIN_GAMES = 5             # and this many games (Next Gen tournaments are 4-6 games: 3)
@@ -161,4 +161,5 @@ def registry(leagues):
             "thresholds": {"rapm_show_poss": RAPM_SHOW_POSS, "min_pool": MIN_POOL, "qual_min_share": QUAL_MIN_SHARE,
                            "qual_min_games": QUAL_MIN_GAMES, "qual_min_games_short": QUAL_MIN_GAMES_SHORT},
             "stats": [s._asdict() for s in STATS],
-            "pir_labels": {k: l.get("pir_label") for k, l in leagues.items() if l.get("pir_label")}}
+            "pir_labels": {k: l.get("pir_label") for k, l in leagues.items()
+                           if l.get("pir_label") and l.get("publish")}}

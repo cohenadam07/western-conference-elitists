@@ -426,6 +426,19 @@ def load_draft(stats=None):
     return out
 
 
+def load_public():
+    """The products as far as the published files go, for a machine without the Mac's private caches: NBA Savant's
+    players with a birthdate and the draft file. No college: its published ages can be stand-ins made from class."""
+    men = {}
+    for f in ("savant-data.json", "savant-current.json"):
+        d = json.load(open(os.path.join(PUBLIC, f)))
+        for s in d["seasons"]:
+            for x in d["data"][s]["players"]:
+                if isinstance(x.get("id"), int) and x.get("birthdate"):
+                    men[x["id"]] = (x["name"], _iso(x["birthdate"]))
+    return {"nba": [_person(i, n, [(b, "savant-data")], None) for i, (n, b) in sorted(men.items())], "cbb": [], "draft": load_draft()}
+
+
 def load_products(stats=None):
     """{"nba": [...], "cbb": [...], "draft": [...]}. Each person: id, name, bdate|None, bdate_alt
     (other sources' differing dates), ht_cm|None, plus seasons/teams/years for a reader."""

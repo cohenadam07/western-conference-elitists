@@ -858,7 +858,7 @@ export function buildCfbLab({ publicDir }) {
 
 // ---- International ------------------------------------------------------------------------
 //
-// International Savant: one entity per competition (EuroLeague, EuroCup, Next Gen U18), each
+// International Savant: one entity per competition (EuroLeague, EuroCup, ABA League, Next Gen U18), each
 // season its own pool. Values are the card's default: schedule-adjusted where the stat has an
 // adjustment, garbage time out, per-possession stats per 75. Percentiles follow the page's
 // own rule (Python's round, half to even, not held to 1..99: `rule: 'rhe'`). A thin position
@@ -874,7 +874,7 @@ export function buildIntlLab({ publicDir }) {
   const files = {}
   const entities = {}
   for (const L of idx.leagues.filter((l) => l.publish)) {
-    const stats = reg.stats.map((s) => ({
+    const every = reg.stats.map((s) => ({
       key: s.key, label: s.key === 'pir' && L.pir_label ? L.pir_label : s.label, group: s.group, sub: '', unit: INTL_UNITS[s.unit] || s.unit, lower: !!s.lower,
       since: s.family === 'box' ? L.box_from : L.pbp_from || L.box_from, thr: 0, ctx: s.kind === 'context',
       what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.sample || '',
@@ -939,6 +939,9 @@ export function buildIntlLab({ publicDir }) {
       }
       info[season] = { rows: n, qualified: P.filter((p) => p.q).length, in_progress: !!inProg }
     }
+    // a stat this league has in no season (the ABA League's shot locations) is not offered for it
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}/`)).flatMap((f) => Object.keys(files[f].v)))
+    const stats = every.filter((s) => held.has(s.key))
     const has = (k) => stats.some((s) => s.key === k)
     entities[L.key] = {
       label: L.name,
@@ -1758,6 +1761,8 @@ export function buildIntlTeams({ publicDir }) {
       }
       info[s] = { rows: T.length, qualified: T.length, in_progress: inProg }
     }
+    const held = new Set(Object.keys(files).filter((f) => f.startsWith(`${L.key}_team/`)).flatMap((f) => Object.keys(files[f].v)))
+    const mine = stats.filter((st) => held.has(st.key)), has = (k) => held.has(k)
     entities[`${L.key}_team`] = {
       label: `${L.name} teams`,
       noun: 'team',
@@ -1772,19 +1777,19 @@ export function buildIntlTeams({ publicDir }) {
       bases: [['league', `All of the ${L.name} that season`], ['cohort', 'Your filters']],
       pool: `the ${L.name} teams that season`,
       qualify: 'Every team ranks, as on the team pages (1 + the teams with a better value). The percentile is that rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Grey bars are context (1st = most).',
-      groups: INTL_TEAM_STATS.map((g) => g[0]),
+      groups: INTL_TEAM_STATS.map((g) => g[0]).filter((g) => mine.some((st) => st.group === g)),
       filters: ['team'],
       minStat: null,
       link: `/international-savant?league=${L.key}&season={season}&team={id}`,
-      stats,
+      stats: mine,
       presets: [
         { name: 'Best teams', rank: 'net', cols: ['adjo', 'adjd', 'ortg', 'drtg', 'sos'] },
         { name: 'Best offenses', rank: 'adjo', cols: ['efg', 'tov', 'orb', 'ftr', 'rim'] },
         { name: 'Best defenses', rank: 'adjd', cols: ['oefg', 'otov', 'drb', 'oftr'] },
         { name: 'Luckiest', rank: 'luck', cols: ['net', 'ortg', 'drtg'] },
-      ],
-      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']],
-      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'] },
+      ].filter((q) => has(q.rank)).map((q) => ({ ...q, cols: q.cols.filter(has) })),
+      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']].filter((c) => has(c[0]) && has(c[1])),
+      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'].filter(has) },
     }
   }
   return { entities, files }
@@ -1804,45 +1809,65 @@ export const LAB_SPORTS = [
   ['intl', buildIntlLab],
 ]
 
-export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn }) {
-  const root = path.join(dist, LAB_BASE)
-  rmSync(root, { recursive: true, force: true })
-  const index = { schema: LAB_SCHEMA, sports: [] }
-  let bytes = 0
-  for (const [sport, build] of LAB_SPORTS) {
-    try {
-      const { meta, files } = build({ publicDir, dist })
-      for (const [key, extra] of LAB_EXTRAS[sport] || []) {
-        try {
-          const x = extra({ publicDir, dist })
-          // one builder may add several entities (International: one team table per competition)
-          if (x.entities) Object.assign(meta.entities, x.entities)
-          else meta.entities[key] = x.entity
-          for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
-        } catch (e) {
-          warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
-        }
+// The sports built from public/ alone. The others read the connector files this build wrote into dist/ a moment earlier.
+// The build does these beside the rest of its work (side-work.mjs).
+export const LAB_ALONE = ['cbb', 'cfb', 'intl']
+
+// One sport's files. Returns its line for the index and its size, or null when it could not be read (logged, never fatal).
+export function writeLabSport(sport, { publicDir, dist, log = console.log, warn = console.warn }) {
+  const build = LAB_SPORTS.find(([s]) => s === sport)[1]
+  try {
+    const { meta, files } = build({ publicDir, dist })
+    for (const [key, extra] of LAB_EXTRAS[sport] || []) {
+      try {
+        const x = extra({ publicDir, dist })
+        // one builder may add several entities (International: one team table per competition)
+        if (x.entities) Object.assign(meta.entities, x.entities)
+        else meta.entities[key] = x.entity
+        for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
+      } catch (e) {
+        warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
       }
-      try { addLabFaces({ sport, meta, files, publicDir }) } catch (e) { warn(`  lab-data/${sport}: photos SKIPPED — ${e.message}`) }
-      const dir = path.join(root, sport)
-      const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
-      for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])
-      for (const [name, buf] of out) {
-        mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
-        writeFileSync(path.join(dir, name), buf)
-        bytes += buf.length
-      }
-      index.sports.push({
+    }
+    try { addLabFaces({ sport, meta, files, publicDir }) } catch (e) { warn(`  lab-data/${sport}: photos SKIPPED — ${e.message}`) }
+    const dir = path.join(dist, LAB_BASE, sport)
+    rmSync(dir, { recursive: true, force: true })
+    const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
+    for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])
+    let bytes = 0
+    for (const [name, buf] of out) {
+      mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
+      writeFileSync(path.join(dir, name), buf)
+      bytes += buf.length
+    }
+    log(`  lab-data/${sport}: ${out.length} files`)
+    return {
+      bytes,
+      entry: {
         sport,
         name: meta.name,
         product: meta.product,
         page: meta.page,
         entities: Object.fromEntries(Object.entries(meta.entities).map(([k, e]) => [k, { label: e.label, seasons: e.seasons.length, open: e.open }])),
-      })
-      log(`  lab-data/${sport}: ${out.length} files`)
-    } catch (e) {
-      warn(`  lab-data/${sport}: SKIPPED, not written — ${e.message}`)
+      },
     }
+  } catch (e) {
+    warn(`  lab-data/${sport}: SKIPPED, not written — ${e.message}`)
+    return null
+  }
+}
+
+// `ready`: sports already written into dist/ by the side work, as { sport: what writeLabSport returned }.
+export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn, ready = {} }) {
+  const root = path.join(dist, LAB_BASE)
+  if (!Object.keys(ready).length) rmSync(root, { recursive: true, force: true })
+  const index = { schema: LAB_SCHEMA, sports: [] }
+  let bytes = 0
+  for (const [sport] of LAB_SPORTS) {
+    const r = sport in ready ? ready[sport] : writeLabSport(sport, { publicDir, dist, log, warn })
+    if (!r) continue
+    index.sports.push(r.entry)
+    bytes += r.bytes
   }
   mkdirSync(root, { recursive: true })
   writeFileSync(path.join(root, 'index.json'), JSON.stringify(index))

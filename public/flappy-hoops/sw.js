@@ -9,23 +9,23 @@
 // saved whole, every file checked against its fingerprint, before it replaces the old one: a download cut off half way
 // leaves the last good copy in place and carries on from there next time.
 const HOME = '/flappy-hoops/';           // '/flappy-hoops/'
-const BUILD = '00e482d9c3a7';      // changes whenever any file does
+const BUILD = '2762fd9b8d9d';      // changes whenever any file does
 const FILES = {
  "app/icon-180.png": "sha256-ayFzzZONvdIMkkuC8LUGD2dARTAxWcNXsQ1vFM3IOvg=",
  "app/icon-192.png": "sha256-CTP+W+zub/n0Yg7Qrt3SO4G4jKjzEWncymvWdHsE2vI=",
  "app/icon-512.png": "sha256-7Pe5G7j0JbGdHpkSWjK2lhQtxli0C2yU7LyUq9ASQ2c=",
  "app/icon-maskable-512.png": "sha256-Zqmnclvbzy6tILz2MhKi+GWk6qXACTNUrWBPUp7yzb4=",
  "app/manifest.webmanifest": "sha256-GyCgvNXeYByQO0WRvWfcwVrZxzfzhbmFRZs+EV2px0s=",
- "assets/college3d-BdAk5QDT.js": "sha256-VWj0qMoKErF5g1iU9Ce1yzUs2cxD75TXlzUyqVid9m8=",
+ "assets/college3d-CWNom-ho.js": "sha256-1YqdVKOuJH10+AQBnSO81UVSRcSIhbousmLxvH3m9EU=",
  "assets/fredoka-latin-DM6njrJ3.woff2": "sha256-mdbHjgQ3ENT4PtkHFneXmLewTraQ9z4K0OjzLR8OmMI=",
  "assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2": "sha256-bmGDRDNcxDb/0l3rpPTLWmDKbDpIMuZ/I2ykOSL3Tuo=",
  "assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2": "sha256-zsuPC8WLmWqCi8CiPigU5KzsM/D1Ma31ZcAkjiQgYeE=",
- "assets/index-BcvrGfMh.js": "sha256-QCLPTe/0bZ3cZBpTBUv6bIzKCcRRPiCX5BTKkNt5LQE=",
- "assets/index-D2CdZrxp.css": "sha256-qcTeQICGdU0hHAaY5BN4cIXEeiPyH0mrbTALIQJE+Rw=",
+ "assets/index-8bPPL4zW.css": "sha256-0R6JJyJK9zlnwhG3HorO0dTSlj7sXlcEvcX4NqHQccQ=",
+ "assets/index-B5U_vPW7.js": "sha256-6TURvnbaUj8QNs+YD4Xx0tpkuFblF8HUBG65TPJf3Bk=",
  "assets/kit3d-CdeAK6Xe.js": "sha256-XmThEITBX9O8shzhpYTVrQjOspiGIwXZNP96yRhvycw=",
- "assets/roadtrip3d-jka06CUH.js": "sha256-MkMisKEurvAy0RkhIUp+ed3BugYKFDaP58gDd5Ib7N8=",
+ "assets/roadtrip3d-hCKjXw06.js": "sha256-n8XVfndoZM2bZdrsTVTpIeCaduj98LjpLyW1v3twOxg=",
  "door.html": "sha256-A4HEKEtkE4ah8Eg3mi+7FZRX/X0lu5YUFE7ScCslY48=",
- "index.html": "sha256-3OfX3kplMkj31tmkwUYJPyVtuLx9W940w4kC7FwqtN8="
+ "index.html": "sha256-0mZ4evRBd3kLduEveUpWr1hmIL/uBtw+e2W6r+8KDX4="
 };           // { 'assets/index-abc.js': 'sha256-…' }: everything the game can ask for
 const PAGE = 'index.html';
 const WAIT = 3500;                    // how long a page may take to answer before the saved copy opens instead (ms)

@@ -72,6 +72,7 @@
     #lock p { color: var(--dim); line-height: 1.5; }
     #lock form { display: flex; gap: 8px; margin-top: 18px; }
     #lock input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; color: var(--cream); font-family: var(--mono); font-size: 14px; }
+    @media (pointer: coarse) { #lock input { font-size: 16px; } } /* under 16px an iPhone zooms the page in on a tap (no wce-nav.js here to stop it) */
     #key-error { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; }
     body[data-state="locked"] #live, body[data-state="live"] #lock { display: none; }
     #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 16px; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }

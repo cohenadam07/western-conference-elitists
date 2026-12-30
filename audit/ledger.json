@@ -3540,6 +3540,22 @@
      "B537"
     ]
    },
+    {
+     "id": "intl ABA League player and team seasons",
+     "definition": "Every box, per-75, rating and lineup stat of International Savant for the ABA League, by the same formulas as the EuroLeague's, from the league's own box scores and play-by-play. Percentiles are inside one ABA season and position (guard, wing, big).",
+     "covers": "2002-03 to 2026-27: box scores, with play-by-play from 2017-18. 2001-02 is left out (scores disagree in 15 of 135 games). Fouls drawn is not tracked in 2002-03, plus-minus before 2014-15, starters before 2017-18. Shot locations are not tracked: the league closes those files to automated readers.",
+     "inputs": "aba-liga.com calendar, game and roster pages, read at one request every 2.5 seconds",
+     "second_calc": "each player-game's box rebuilt from the play-by-play against the printed box: 99% or better in every season, all of them in five; possessions against the box formula within 0.5% in every season",
+     "totals": "calendar score, box score and points in the play-by-play must agree or the game is left out (2017-18 game 28 and five from 2002-03 to 2009-10) or gives a box score only; five men on the floor in 97.9% of team-games or better",
+     "cases": "pipeline/intl/manual/aba_cases.json: ten men's season lines, 20 numbers each",
+     "outside": "the league's own player pages (all 200 numbers equal) and 15 final scores in outside reports",
+     "gate": "pipeline/intl/season.py season gates; cases.py stops the build; crosswalk.py asks rather than joins two men",
+     "checks": [
+      "pipeline/intl/test_aba.py",
+      "tools/savant-intl/check.mjs"
+     ],
+     "bugs": ["B600", "B617", "B636"]
+    },
    {
     "id": "NBA GM Savant draft by year, who a pick became, and how he drafts (draft_classes, draft_mix, did)",
     "definition": "A draft's value is the sum of its picks' wins over what their slots usually bring (as they turned out), placed among the teams that drafted that year and among every team's draft on file. Position is the one a player has played most; age is on the first February of his would-be rookie season. The league's shares are every team's picks in the same drafts, weighted by the GM's picks in each. Honors are the ones a player won in a season he played for the team, 'first' if he had none before",
@@ -3589,6 +3605,27 @@
     ],
     "bugs": [
      "none"
+    ]
+   },
+   {
+    "id": "nba.salaries and nba.team_payroll 2026-27, after a trade (Contract tab, team salary lines): the team a contract is counted on",
+    "definition": "The contract of a player traded this season is counted on his new team from the first refresh after three facts agree: ESPN's rosters list him there and not on the old team, a dated ESPN transaction line this season names him and both teams as a trade, and Sleeper's rosters list him there too. Only the team moves; every salary, option and guarantee stays as last read. A trade bonus that changes a salary waits for the next read of Basketball-Reference.",
+    "covers": "2026-27, live contracts (not dead money), from Dec 30 2026",
+    "inputs": "ESPN rosters and transactions, Sleeper's player list, contracts_current.json",
+    "second_calc": "follow_trades.payrolls adds the payrolls apart from build_contracts.team_payroll; each team must change by exactly what came in less what went out",
+    "totals": "League payroll unchanged; no contract added or lost; every published figure the same before and after",
+    "cases": "pipeline/basketball/contracts/test_follow_trades.py: the Davis trade (four contracts, both payrolls), 15 moves from ESPN's real 2026 lines and none of them backwards, a waiver then a signing, each fact missing, a build that fails",
+    "outside": "ESPN's rosters of Dec 30 2026: the four men in the Davis trade were the only rostered players whose card and contract teams differed",
+    "gate": "A failed check puts every file back and turns teams-agree red; teams_agree.py compares cards, contracts and GM Savant after every GM Savant refresh, amber at once and red from the third day",
+    "checks": [
+     "pipeline/basketball/contracts/test_follow_trades.py",
+     "pipeline/basketball/tests_teams_agree.py",
+     "pipeline/basketball/contracts/follow_trades.py",
+     "pipeline/basketball/teams_agree.py"
+    ],
+    "bugs": [
+     "B624",
+     "B626"
     ]
    },
     {
