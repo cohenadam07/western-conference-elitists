@@ -532,6 +532,23 @@ def team_files(league, lbl, out, people):
     return sizes
 
 
+def rosters(league, df):
+    """{club: [[player, his minutes for it, his games for it]]}, most minutes first, from its own games. A man who moved is
+    on both rosters with what he did for each (B526): the season row has only his totals, under his last club."""
+    out = {}
+    df = df.assign(pid=df.eid.map(lambda e: ID.wid_for(league, e)))         # two of the feed's ids can be one man
+    for team, g in df.groupby("team"):
+        rows = [[i, r1(x["min"].sum(min_count=1), 1), int(x.gid.nunique())] for i, x in g.groupby("pid")]
+        out[team] = sorted(rows, key=lambda z: (-(z[1] or 0), z[0]))
+    return out
+
+
+def shown(p, i):
+    """The value on his card: schedule-adjusted where the stat has one. His percentile is this number's, so a career row or a
+    draft card that prints the raw one beside it shows two numbers for one season (B525)."""
+    return p["adj"][i] if p["adj"][i] is not None else p["raw"][i]
+
+
 def teams_file(league, lbl, out):
     sf = out["sf"]
     rt = sf["ratings"]
@@ -546,7 +563,10 @@ def teams_file(league, lbl, out):
     if tm.empty:
         return 0
     g = tm.groupby("team").sum(numeric_only=True)
-    have = {p["team"] for p in out["players"]}
+    ros = rosters(league, sf["df"])
+    here = {p["id"] for p in out["players"]}
+    ros = {t: [r for r in rows if r[0] in here] for t, rows in ros.items()}
+    have = {t for t, rows in ros.items() if rows}       # every club with a man on file, his last or not (Next Gen's select side)
     for team in g.index:
         if team not in have:
             continue        # no player on the box all season (Next Gen 2004-05 JPU: two empty boxes)
@@ -560,8 +580,7 @@ def teams_file(league, lbl, out):
         drb = x.dreb / max(1, x.dreb + x.opp_oreb)
         oftr = x.opp_fta / max(1, x.opp_fga)
         r = rt["table"].loc[team] if rt is not None and team in rt["table"].index else None
-        roster = [[p["id"], p["min_all"]] for p in out["players"] if p["team"] == team]
-        roster.sort(key=lambda z: -(z[1] or 0))
+        roster = ros[team]
         # shot diet from the rebuilt shots
         diet = {}
         if sf["fam"]["shots"]:
@@ -660,7 +679,7 @@ def careers_and_people(pubs):
             c["links"] = p["links"]
             c["seasons"].append({"league": league, "season": lbl, "team": p["team"], "pos": p["pos"], "gp": p["gp"],
                                  "min": p["min"], "min_all": p.get("min_all"), "poss": p["poss"], "age": p["age"], "q": p["q"],
-                                 **{k: p["raw"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm", "pir") if k in ix},
+                                 **{k: shown(p, ix[k]) for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm", "pir") if k in ix},
                                  "pc": {k: p["pc"]["pos"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm") if k in ix}})
     shards = defaultdict(dict)
     for pid, c in car.items():
@@ -785,7 +804,7 @@ def draft_file(pubs, links):
         for k in DRAFT_KEYS:
             if k not in ix or not o["tracked"].get(k):
                 continue
-            v = me["raw"][ix[k]]
+            v = shown(me, ix[k])
             if v is None:
                 continue
             s = reg[k]

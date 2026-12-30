@@ -99,11 +99,33 @@ def run(*a):
         raise SystemExit(f"step failed: {' '.join(a)}")
 
 
+LOST_OK = 3      # ESPN now and then drops a game or gives it a new id
+
+
+def lost(b, finals):
+    """Games the site already shows that this copy of the season does not have."""
+    have = {str(e["id"]) for e in finals}
+    return sorted(g for g in map(str, b.get("games") or []) if g not in have)
+
+
+def keep_games(b, finals):
+    """A refresh may not take games off the site. Dec 29 2026: a Mac copy missing three days (151 games) passed every
+    other gate, because each of them judges only the games it is given."""
+    if b.get("season") != SEASON:
+        return
+    gone = lost(b, finals)
+    if gone:
+        print(f"::warning::{len(gone)} published game(s) not in this copy: {' '.join(gone[:12])}")
+    if len(gone) > LOST_OK:
+        raise SystemExit(f"stopped: this copy lacks {len(gone)} games the site already shows")
+
+
 def refresh(site):
     b = beat(site)
     source, fails = "espn-cloud", int(b.get("espn_fails") or 0)
     try:
         seen = E.sweep(SEASON)
+        keep_games(b, E.finals(seen))
         # finals already held are asked again by the rule (espn_cbb.due), and any named in CBB_REFETCH
         E.pull_summaries(SEASON, seen, wanted=(os.environ.get("CBB_REFETCH") or "").replace(",", " ").split())
         E.write_manifest(os.path.join(site, MANIFEST), SEASON, E.manifest(SEASON, seen))

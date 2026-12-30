@@ -37,9 +37,11 @@ import math
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from statistics import NormalDist
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # many() runs a process a season; their threads fought (minutes, not seconds)
+os.environ.setdefault("OMP_NUM_THREADS", "1")        # and so did the trees'
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -758,7 +760,8 @@ def _site(T):
 
 
 def many(f, jobs):
-    with ProcessPoolExecutor() as ex:
+    """f of each job, a process a job. Each starts fresh: one forked from a process that has fitted trees waits for ever."""
+    with ProcessPoolExecutor(mp_context=get_context("spawn")) as ex:
         return list(ex.map(f, jobs))
 
 
