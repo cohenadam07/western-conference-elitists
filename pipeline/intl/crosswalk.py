@@ -85,9 +85,9 @@ def match(men, have, ruled=None):
     dated = sorted((o["lo"], i) for i, o in have.items() if o["lo"] is not None and o["lo"] <= o["hi"] + 1)
     out, ask = {}, []
     for code, m in sorted(men.items(), key=lambda kv: int(kv[0])):
-        fixed = [i for (c, i), v in ruled.items() if c == code and v == "same"]
+        fixed = [i for (c, i), v in ruled.items() if c == code and v in ("same", "twice")]
         if fixed:
-            out[code] = (fixed[0], "ruled")
+            out[code] = (fixed[0], ruled[(code, fixed[0])] if ruled[(code, fixed[0])] == "twice" else "ruled")
             continue
         if not m.get("bdate"):
             continue
@@ -110,7 +110,7 @@ def match(men, have, ruled=None):
         elif fits:
             ask.append([code, m["name"], "; ".join(f"{i} {have[i]['name']}" for _, i in fits), "more than one, or heights apart"])
     n = Counter(i for i, _ in out.values())
-    for code in [c for c, (i, r) in out.items() if n[i] > 1 and r != "ruled"]:
+    for code in [c for c, (i, r) in out.items() if n[i] > 1 and r not in ("ruled", "twice")]:
         i, _ = out.pop(code)
         ask.append([code, men[code]["name"], f"{i} {have[i]['name']}", "two of the source's codes fit one man"])
     return out, ask
@@ -145,8 +145,9 @@ def busy(root, ids):
 
 
 def clashes(found, played, logs):
-    """Men who would have to be in two games on one day: [(code, id, day)]. played: {code: {date}}."""
-    return sorted((c, i, day) for c, (i, _) in found.items() for day in played.get(c, ()) if day in logs.get(i, {}))
+    """Men who would have to be in two games on one day: [(code, id, day)]. played: {code: {date}}.
+    A pair ruled "twice" is a junior who did play for the club's first team and its U18s on one day."""
+    return sorted((c, i, day) for c, (i, r) in found.items() if r != "twice" for day in played.get(c, ()) if day in logs.get(i, {}))
 
 
 def run_aba():

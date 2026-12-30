@@ -274,9 +274,9 @@ class OneMan(unittest.TestCase):
     def test_every_ruling_names_a_man_in_the_file(self):
         with open(os.path.join(os.path.dirname(X.path("aba")), "..", "manual", "aba_same.csv"), newline="") as f:
             rows = list(csv.DictReader(f))
-        self.assertTrue(all(r["verdict"] in ("same", "apart") and r["why"] for r in rows))
+        self.assertTrue(all(r["verdict"] in ("same", "apart", "twice") and r["why"] for r in rows))
         for r in rows:
-            if r["verdict"] == "same":
+            if r["verdict"] != "apart":
                 self.assertEqual(ID.wid_for("aba", r["code"]), r["wce_intl_id"], r["why"])
 
     def test_two_codes_for_one_man_are_asked(self):
@@ -287,13 +287,18 @@ class OneMan(unittest.TestCase):
     def test_nobody_plays_two_games_on_one_day(self):
         self.assertEqual(X.clashes({"7": ("el1", "name")}, {"7": {"2025-10-06", "2025-10-09"}}, {"el1": {"2025-10-09": "Club"}}),
                          [("7", "el1", "2025-10-09")])
+        for ruling, left in (("same", 1), ("twice", 0)):       # only a ruling about that very day lets it through
+            found, _ = X.match({"7": {"name": "Uroš Example", "bdate": "2001-04-03", "ht": "200"}}, self.HAVE, {("7", "el1"): ruling})
+            self.assertEqual(len(X.clashes(found, {"7": {"2025-10-09"}}, {"el1": {"2025-10-09": "Club"}})), left)
 
     def test_the_file_holds_ids_and_names_only(self):
         if os.path.exists(X.path("aba")):
             with open(X.path("aba"), newline="") as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(list(rows[0]), ["source_person_id", "wce_intl_id", "rule", "name"])
-            self.assertEqual(len({r["wce_intl_id"] for r in rows}), len(rows))
+            own = [r["wce_intl_id"] for r in rows if r["rule"] not in ("ruled", "twice")]
+            self.assertEqual(len(set(own)), len(own))          # two league codes on one man only where someone ruled so
+            self.assertFalse(set(own) & {r["wce_intl_id"] for r in rows if r["rule"] in ("ruled", "twice")})
             self.assertEqual(ID.wid_for("aba", rows[0]["source_person_id"]), rows[0]["wce_intl_id"])
         self.assertEqual(ID.wid_for("aba", "999999999"), "ab999999999")
         self.assertEqual(ID.wid_for("euroleague", "000001"), "el000001")

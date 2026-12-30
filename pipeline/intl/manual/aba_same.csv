@@ -37,3 +37,13 @@ code,wce_intl_id,verdict,why
 3466,el003326,apart,Mike Green and Caleb Green: two men
 3591,el004844,same,Reginald Edward Redding Jr is Reggie Redding: same birthdate window and Partizan in both competitions in 2019-20
 795,el000624,apart,Petar Maric and Han Marin: two names
+182,elANE,same,Aleksandar Pavlovic is Sasha Pavlovic: same birthdate window and height (201) and country (Montenegro) and Partizan in 2013-14
+936,el000184,same,Christopher Monroe Booker is Chris Booker: same birthdate window and height (208) and country (USA)
+1040,el001354,same,Franklin Robinson is Frank Robinson: same birthdate window and height (193) and country (USA)
+1071,el001922,same,Aleksandar Maric is Aleks Maric: same birthdate window and surname and height (211)
+2216,el001433,same,Darryl Strawberry is DJ Strawberry: same birthdate window and height (196) and country (USA) and Cibona in 2013-14
+2364,elBXH,same,Giorgi Tsintsadze is George Tsintsadze: same birthdate window and country (Georgia) and heights a centimetre apart
+2554,el005729,apart,Lamont Jones (183) and Dequan Jones (203): two men
+2416,el004711,same,Ivan Vucic: same birthdate window and country and Cedevita in both (U18 2013-14 and ABA 2014-15)
+5635,el004711,same,Ivan Vucic again under a second league code from 2026-27: same name and country and forward with birthdates two days apart
+2203,el004401,twice,Lovro Mazalin: same birthdate window and Cedevita in both. On 2014-02-22 he played 6 minutes for the first team and 30 for its U18s
