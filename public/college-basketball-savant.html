@@ -2898,12 +2898,12 @@ document.addEventListener('click',function(e){
 /* Every team. On a computer the ratings are one table with every column in named groups (Adam, Dec 29, 2026: "I'm missing a lot of
    columns"); on a phone the same table shows one group at a time, picked from its title, so nothing runs off the side. A column: [its
    key in teams/<season>.json, its heading, how it prints, shaded?, what it is]. Shading is the D1 rank, on the percentile scale, and
-   only where more or less is better: how a team plays and who it has played are not grades. */
+   only where more or less is better: how a team plays is not a grade. Schedule is shaded too, red for tough and blue for easy (Adam, Dec 30, 2026). */
 var TC={
   net:['net','Net','sg',1,'points better than an average D1 team per 100 possessions, opponent adjusted'],
   adjo:['adjo','Off','num',1,'points scored per 100 possessions, opponent adjusted'],
   adjd:['adjd','Def','num',1,'points allowed per 100 possessions, opponent adjusted. Lower is better'],
-  sos:['sos','Schedule','sg',0,'strength of schedule: the average net rating of the D1 teams they have played. Higher is harder'],
+  sos:['sos','Schedule','sg',1,'strength of schedule: the average net rating of the D1 teams they have played. Higher is harder'],
   luck:['luck','Luck','sg',0,'wins above what their game-by-game play should have earned. It barely carries over to the next season'],
   tempo:['tempo','Pace','num',0,'possessions per 40 minutes, adjusted for how fast their opponents play'],
   market:['market','Market','sg',1,'how good the betting lines say they are, in points against an average D1 team'],
@@ -2965,7 +2965,7 @@ function vTeams(h){
       +listHead(views.map(function(v,i){return [String(i),v[0]];}),(h==='teams'?'<b class="oadj on'+vi+'">Opponent adjusted. </b><span class="ogap on'+vi+'">Gap: how many places higher we have them than the betting market does. </span>':'')+sub,sn,pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,sn)];})),S.tconf),['tview','Numbers',String(vi)])
       +teamTable(tb,sn,rows.slice(0,n),cols,{at:at,k:k,grp:grp,on:vi,four:views[vi][1].length>3,top:top,sort:1})+'</section>';
     if(n<rows.length)body+='<button type="button" class="btn more gls" data-tmore="1">Show all '+rows.length+'</button>';
-    body+='<details class="posn"><summary>What the columns mean</summary>'+views.map(function(v){return '<p><b>'+v[0]+'</b></p><ul>'+v[1].map(function(x){var c=TC[x];return '<li><b>'+c[1]+':</b> '+c[4]+'.</li>';}).join('')+'</ul>';}).join('')+'<p>Color is the national rank: red is good, blue is not. A number with no color is not a grade.</p>'+(h==='teams'?'<p>Opponent adjusted means each game is measured against how good the other team is, and where it was played. The market’s number comes from the closing point spreads, adjusted for opponents the same way. We compare places with the market, not points, because its numbers sit closer to the middle than ours do.</p>':'')+'<p>Games between D1 teams only.'+(h==='teams'?' Our ratings follow T-Rank’s published method.'+(sn===IDX.current?' Early on, part of a rating is still last season’s. It fades with every game.':''):'')+' All of it is the model’s view, not a verdict.</p></details></div>';
+    body+='<details class="posn"><summary>What the columns mean</summary>'+views.map(function(v){return '<p><b>'+v[0]+'</b></p><ul>'+v[1].map(function(x){var c=TC[x];return '<li><b>'+c[1]+':</b> '+c[4]+'.</li>';}).join('')+'</ul>';}).join('')+'<p>Color is the national rank: red is good, blue is not.'+(h==='teams'?' For schedule, red is tough and blue is easy.':'')+' A number with no color is not a grade.</p>'+(h==='teams'?'<p>Opponent adjusted means each game is measured against how good the other team is, and where it was played. The market’s number comes from the closing point spreads, adjusted for opponents the same way. We compare places with the market, not points, because its numbers sit closer to the middle than ours do.</p>':'')+'<p>Games between D1 teams only.'+(h==='teams'?' Our ratings follow T-Rank’s published method.'+(sn===IDX.current?' Early on, part of a rating is still last season’s. It fades with every game.':''):'')+' All of it is the model’s view, not a verdict.</p></details></div>';
     return {html:body,cur:'teams'};
   });
 }

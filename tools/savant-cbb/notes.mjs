@@ -96,6 +96,12 @@ test('one Player of the Year, a close season goes to the better man per possessi
   near(z.close[0].total, 300.4, 0.05); near(z.total, 297.8, 0.05); near(z.rate, 14.92, 0.005); near(z.close[0].rate, 12.65, 0.005); assert.equal(z.gp, 33, 'Zion has all 33 of his games')
 })
 
+test('Schedule is shaded in every team table: red for the toughest, blue for the easiest', () => {
+  assert.match(html, /sos:\['sos','Schedule','sg',1,/)
+  assert.equal(M.TEAM_RANKS.sos, 'high', 'a harder schedule ranks first, and first is red')
+  assert.ok(html.includes('For schedule, red is tough and blue is easy.'))
+})
+
 /* ---------- ages ---------- */
 test('an age that is a stand-in is not shown as his age', () => {
   assert.deepEqual([[19.3, '2025-26'], [19.31, '2025-26'], [19.3, '2010-11'], [null, '2025-26']].map(([a, s]) => { const p = []; p[C.age] = a; return M.ageOf(p, s) }), [null, 19.31, 19.3, null])
