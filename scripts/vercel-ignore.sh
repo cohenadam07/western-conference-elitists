@@ -12,9 +12,11 @@
 #   - code changes (Adam's commits, Claude's, merged pull requests)
 #   - the deploy batch's own commits
 #   - any commit with [deploy] in its first line
+# except a pull request merged on GitHub that changes only pipelines, tests, workflows or notes
+# (.github/scripts/site_change.sh has the rule): the site it would build is the one already up.
 #
 # Preview deployments (pull request branches) build only when asked for, because each build
-# costs about 10 CPU minutes and PR branches get pushed again and again: on Dec 20, 2026 about
+# costs real money (OPERATIONS.md, section 2) and PR branches get pushed again and again: on Dec 20, 2026 about
 # 60 of the day's 135 builds were previews, and build minutes were most of the month's bill.
 # A preview builds when
 #   - the branch name contains "preview" (every push to it builds), or
@@ -51,6 +53,12 @@ case "$subject" in
 esac
 if [ -n "$author" ] && [[ "$BOTS" == *" $author "* ]]; then
   echo "skip: data commit from $author ($subject). It goes live with the next deploy batch (deploy-batch.yml)."
+  exit 0
+fi
+# A merged pull request that touches nothing the site is built from: the same site would go up again.
+bash .github/scripts/site_change.sh HEAD
+if [ $? -eq 10 ]; then
+  echo "skip: nothing in this merge is part of the site ($subject). To build anyway, push a commit with [deploy] in its first line."
   exit 0
 fi
 echo "build: ${author:-unknown author} ($subject)"

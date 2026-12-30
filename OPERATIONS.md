@@ -61,9 +61,11 @@ The site does not deploy on every data commit.
 - **Any other commit builds production at once** and ships every data commit waiting before it. That includes a
   person's commit, a merged PR, and a bot commit whose first line contains `[deploy]`. So a hand commit to `main`
   is also a deploy.
+- **Except a PR merged on GitHub that changes nothing on the site** (only `pipeline/`, `tools/`, `audit/`, `.github/`,
+  `.claude/`, `research/`, `design/` or notes at the root). It isn't built, ships no waiting data and doesn't reset the
+  4 hours. One rule for both scripts: `.github/scripts/site_change.sh`. `[deploy]` in the merge's first line builds it anyway.
 - **Pull request previews build only when asked for:** the branch name contains `preview`, or the newest commit's
-  message contains `[preview]`. Each build costs about 10 CPU minutes, and unasked previews were about half of all
-  builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
+  message contains `[preview]`. Unasked previews were about half of all builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
 - `.github/scripts/deploy_batch.py` ships waiting data commits in one deploy:
   - at most one batch every 4 hours (`GAP_H = 4`), counted from the last commit Vercel built of any kind: a merged
     PR or a hand commit resets the clock too;
@@ -73,6 +75,12 @@ The site does not deploy on every data commit.
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.
+- **What a build costs.** Vercel bills its minutes, rounded up, times the machine's processors, at $0.0035 each. The
+  "elastic" machine setting moved from 4 processors to 8 on Dec 28, 2026 and one build went from about $0.06 to $0.14
+  without getting faster: the build hardly uses a second processor. Skipped commits and canceled builds cost nothing. Three slow jobs run
+  beside the rest (`scripts/lib/side-work.mjs`), and `tools/ops/build_cost.mjs` holds all of this.
+- **Leave "On-Demand Concurrent Builds" on "Run all builds immediately".** With one build per branch, a data bot's commit
+  (skipped) could take the queue place of a merged PR waiting to build, and the PR would not go live.
 - **The watcher also starts jobs GitHub skipped** (`.github/scripts/job_starter.py`; today only Football Savant
   injuries). When a time on the job's schedule has passed with no run, and its last run is at least 2 hours old (1 hour
   on Sundays), it starts one. Never while one is queued or running; after 3 failures in a row it waits 6 hours; at most
@@ -88,7 +96,7 @@ The site does not deploy on every data commit.
   3. Confirm the forced run is in progress, not pending (`gh run list --workflow "Deploy batch" --limit 3`). If a
      new run got in between steps 1 and 2, the forced one is pending behind it again: repeat 1 and 2.
   4. Confirm the deployment is READY (Vercel), then check the live site (section 5).
-- A merged PR builds production too, so merging a PR last is the other way to ship once.
+- A merged PR that changes the site builds production too, so merging one last is the other way to ship once.
 
 ## 3. Some red lights are alarms doing their job
 

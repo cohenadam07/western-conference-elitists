@@ -19,7 +19,9 @@ games went out together at 6am.
 
 "Waiting" is read from git alone: walking main back from the tip, the bots' commits are waiting
 until the first commit Vercel builds (anyone else's, or a deploy commit). Code changes still
-deploy the moment they land, and take every waiting data commit with them.
+deploy the moment they land, and take every waiting data commit with them. A merged pull request
+that touches nothing on the site isn't built (site_change.sh), so the walk goes on past it: it
+neither ships what waits behind it nor starts the 4 hours again.
 
 After each look it also starts any job GitHub's schedule has skipped (job_starter.py; today NFL injuries). Trouble there
 is printed and never stops or fails a deploy.
@@ -39,11 +41,12 @@ from zoneinfo import ZoneInfo
 # Keep in step with BOTS in scripts/vercel-ignore.sh.
 BOTS = {"bot@wcehoops.com", "actions@users.noreply.github.com"}
 GAP_H = 4
-INJURY_GAP_MIN = 30   # game-day injury news waits at most this long; each build costs about 10 CPU minutes
+INJURY_GAP_MIN = 30   # game-day injury news waits at most this long; each one is a full build
 QUIET = (1, 6)   # no batch deploys from 1am to 6am ET: nobody is reading, and the 5:41am rebuild lands just before
 ET = ZoneInfo("America/New_York")
 INJURY = "Football Savant: injury status"
 WATCHER = "[watcher]"   # football-injuries.yml ends its message with this when job_starter.py started the run
+SITE_CHANGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site_change.sh")
 DEPLOYER = ("wce-deploy-bot", "deploy@wcehoops.com")
 
 # Short names for the summary line, by the start of the bots' commit messages.
@@ -79,6 +82,11 @@ def fetch_main(tries=4):
             time.sleep(15 * n)
 
 
+def off_site(sha):
+    """True for a merge Vercel skips because nothing in it is part of the site (the rule both of us ask: site_change.sh)."""
+    return subprocess.run(["bash", SITE_CHANGE, sha], capture_output=True).returncode == 10
+
+
 def waiting(ref="origin/main", depth=120):
     """The bots' commits since the last commit Vercel built, newest first, and that commit."""
     out = git("log", "--first-parent", f"-n{depth}", "--format=%H%x1f%ae%x1f%ct%x1f%s%x1e", ref)
@@ -91,6 +99,8 @@ def waiting(ref="origin/main", depth=120):
         c = {"sha": sha, "email": email.lower(), "t": int(ct), "subject": subject}
         if c["email"] in BOTS and "[deploy]" not in subject:
             pending.append(c)
+        elif "[deploy]" not in subject and off_site(sha):
+            continue
         else:
             return pending, c
     return pending, None   # no build in the last `depth` commits: treat it as long ago
