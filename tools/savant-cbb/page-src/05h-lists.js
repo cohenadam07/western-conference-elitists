@@ -134,7 +134,7 @@ function tuck(root){
     });
     if(!n)return;
     var k=h.textContent,on=!!NOTES[k];c.classList.toggle('notes',on);
-    h.insertAdjacentHTML('afterend','<button type="button" class="ib" data-notes="'+esc(k)+'" aria-expanded="'+on+'" aria-label="About these numbers: '+esc(k)+'">i</button>');
+    h.insertAdjacentHTML('afterend','<button type="button" class="ib" data-notes="'+esc(k)+'" aria-expanded="'+on+'" aria-label="About these numbers: '+esc(k)+'"><wce-i>i</wce-i></button>');
   });
 }
 document.addEventListener('click',function(e){

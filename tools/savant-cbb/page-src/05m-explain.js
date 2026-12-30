@@ -37,7 +37,7 @@ document.addEventListener('click',function(e){
 function ageLine(p,sn,rows){
   if(M.ageOf(p,sn)!=null)return M.ageOf(p,sn).toFixed(1);
   var a=M.roughAge(p,sn,rows);if(a==null)return 'Not on file';
-  return 'About '+a+'<button type="button" class="agei" aria-expanded="false" aria-controls="agex" aria-label="How we guessed his age">i</button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his '+ord(a-18)+' year. On players whose birthday we know, it’s within a year 94% of the time.</small>';
+  return 'About '+a+'<button type="button" class="agei" aria-expanded="false" aria-controls="agex" aria-label="How we guessed his age"><wce-i>i</wce-i></button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his '+ord(a-18)+' year. On players whose birthday we know, it’s within a year 94% of the time.</small>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest('.agei');if(!b)return;var x=$('#agex');x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);});
 /* what a team tile adds to the column's own definition (05i-teams.js, TC) */
