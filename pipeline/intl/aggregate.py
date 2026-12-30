@@ -21,6 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from intl import config as C  # noqa: E402
+from intl import leagues as L  # noqa: E402
 from intl import season as SZ  # noqa: E402
 from intl import zones as Z  # noqa: E402
 
@@ -34,6 +35,16 @@ def load(league, lbl, name):
         return None
     with gzip.open(p, "rt", encoding="utf-8") as f:
         return json.load(f)
+
+
+def has_fouls_drawn(df, league):
+    """Does each row's game print fouls drawn? In a league with "fd_gaps" (leagues.py) a game where nobody drew a foul
+    is a box score that leaves them out, not a zero. The other leagues are read as they always were."""
+    if "fd" not in df:
+        return pd.Series(False, index=df.index)
+    if not L.LEAGUES[league].get("fd_gaps"):
+        return pd.Series(True, index=df.index)
+    return df.groupby("gid").fd.transform(lambda x: x.fillna(0).sum() > 0).astype(bool)
 
 
 def frame(league, lbl):
@@ -55,8 +66,7 @@ def frame(league, lbl):
     df["phase"] = df.gid.map(lambda g: ((meta.get(g) or {}).get("meta") or {}).get("phase"))
     gates = {g["gid"]: g for g in (load(league, lbl, "game_gates") or [])}
     df["clean"] = df.gid.map(lambda g: bool((gates.get(g) or {}).get("clean")))
-    # a game where nobody drew a foul is a box score that leaves them out (ABA before 2005-06), not a zero
-    df["has_fd"] = df.groupby("gid").fd.transform(lambda x: x.fillna(0).sum() > 0).astype(bool) if "fd" in df else False
+    df["has_fd"] = has_fouls_drawn(df, league)
     df["est_poss"] = df.get("est_poss", pd.Series(False, index=df.index)).fillna(False).astype(bool)
     return df
 

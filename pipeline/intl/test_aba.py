@@ -439,6 +439,16 @@ class NotTracked(unittest.TestCase):
         df.loc[0, "has_fd"] = False
         self.assertTrue(B.no_fouls_drawn(df))
 
+    def test_the_fouls_drawn_rule_is_the_aba_leagues_alone(self):
+        """B636, Dec 30 2026: two Next Gen games with none took the stat off that league's whole season."""
+        import pandas as pd
+        from intl import aggregate as A, build as B
+        df = pd.DataFrame({"gid": ["g1", "g1", "g2", "g2"], "fd": [3, 1, 0, 0]})
+        for lg in L.LEAGUES:
+            got = A.has_fouls_drawn(df, lg)
+            self.assertEqual(got.tolist(), [True, True, False, False] if lg == "aba" else [True] * 4, lg)
+            self.assertEqual(B.no_fouls_drawn(df.assign(has_fd=got)), lg == "aba", lg)
+
     def test_a_game_of_zeros_has_no_plus_minus(self):
         import pandas as pd
         from intl import build as B

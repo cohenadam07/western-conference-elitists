@@ -3554,7 +3554,7 @@
       "pipeline/intl/test_aba.py",
       "tools/savant-intl/check.mjs"
      ],
-     "bugs": ["B600", "B617"]
+     "bugs": ["B600", "B617", "B636"]
     },
    {
     "id": "NBA GM Savant draft by year, who a pick became, and how he drafts (draft_classes, draft_mix, did)",
