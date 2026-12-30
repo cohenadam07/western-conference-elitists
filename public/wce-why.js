@@ -678,7 +678,7 @@
       ask: 'Did his team surprise the people with money on it?',
       why: 'Betting lines are the hardest expectation in sports to beat. This counts how many more games he won than they said he would.',
       read: '+3 means three more wins than the lines expected.',
-      proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: over 3,453 pairs of seasons the match is about zero.' },
+      proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: over 3,448 pairs of seasons the match is about zero.' },
       limit: 'It is a record of surprises, not a skill you can count on next year.'
     },
     'cbcs.net': {
@@ -703,7 +703,7 @@
       ask: 'Were the right five on the floor?',
       why: 'It is the argument after every loss. We rate every player he had, then check who closed the close games, who played more than he had earned, and how much time went to weaker groups.',
       read: 'Lower is better on all three. Zero would mean he always used the best he had.',
-      proof: { title: 'Overplayed minutes: how well one season matches the next', rows: [['Same school', '.51', 1], ['New school', '.42', 1]],
+      proof: { title: 'Overplayed minutes: how well one season matches the next', rows: [['Same school', '.51', 1], ['New school', '.43', 1]],
         note: 'Higher means it is more of a habit; 1 would be a perfect match. This one follows a coach. The other two are newer and we know less about them.' },
       limit: 'It goes by our ratings of the players. He sees them in practice and we don’t.'
     },
@@ -721,7 +721,7 @@
       ask: 'Do players get better when they play for him?',
       why: 'Every recruit is told he will improve. Most sophomores do, wherever they go. This compares how much his players improved with how much players of the same class and level usually do.',
       read: 'Above zero, his players improved more than normal. It is in points per 100 possessions.',
-      proof: { text: 'Be careful with it. One season matches the next at .08, where 1 would be a perfect match. One big year is not proof of a system; look for the coach who does it over and over.' },
+      proof: { text: 'Be careful with it. One season matches the next at .07, where 1 would be a perfect match. One big year is not proof of a system; look for the coach who does it over and over.' },
       limit: 'It can’t tell teaching from picking the right players in the first place.'
     },
     'cbcs.portal': {

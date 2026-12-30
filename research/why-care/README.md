@@ -60,7 +60,7 @@ is guessed without having seen it. Typical miss on a team's net rating: 6.27 fro
 
 ## Coaches: does it show up again (`coach-repeat.json`)
 
-`node tools/why/coach_repeat.mjs`, Dec 28, 2026, seasons through 2025-26, each number taken against that season's average. Same
+`node tools/why/coach_repeat.mjs`, Dec 30, 2026 (rerun on the rebuilt college seasons), seasons through 2025-26, each number taken against that season's average. Same
 team, then his next season with a new team.
 
 | | Same team | New team |
@@ -69,7 +69,7 @@ team, then his next season with a new team.
 | NBA wins above the market | -.02 | -.03 |
 | NBA win % | .63 | .11 |
 | NBA stint length, a habit | .82 | .56 |
-| CBB wins above the roster | -.04 (3,167) | .09 (239) |
+| CBB wins above the roster | -.04 (3,162) | .09 (241) |
 | CBB adjusted net | .85 | .51 |
 | NFL wins above expectation | -.02 (617) | -.15 (59) |
 | NFL fourth-down aggression, a habit | .40 | .11 |
