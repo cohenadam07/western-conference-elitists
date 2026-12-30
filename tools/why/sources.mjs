@@ -36,6 +36,7 @@ const TITLES = 'pipeline/basketball/gm/TITLES_REPORT.md', GMX = 'pipeline/basket
 /* how well a coach's season matches his next one, same team or new; .1511 below zero is shown as -.15 */
 const again = (sport, key, where = 'same') => near(() => Math.abs(json('research/why-care/coach-repeat.json')[sport][key][where].r))
 const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.json')[sport][key].same.pairs)
+const looks = () => json('research/playmaking/results.json')
 const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
 const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
 const weeks8 = '| 8 | 4,211 | 0.484 | 0.538 | +0.054 |'
@@ -69,6 +70,17 @@ export const SOURCES = {
     '2024-25': from(NBA, 'validated on a season it never saw: trained through 2024-25'), '2025-26': from(NBA, 'it scored 2025-26 better than a shot-zone table'),
     2: from(NBA, 'calibrated within 2 points in every decile', 2)
   },
+  'nba.looks': {
+    say: ['70', '3', '10', '1'],
+    '.48': near(() => looks().halves.good.r), '.49': near(() => looks().halves.look.r), '.30': near(() => looks().halves.gain.r),
+    71: calc(() => looks().passers), 100: from('research/playmaking/measure.py', 'keep = n[n >= 100].index', 100), 85: near(() => looks().halves.good.settles),
+    28: calc(() => +looks().through.slice(8)), 2026: calc(() => looks().through.slice(0, 4))
+  },
+  'nba.looksgain': {
+    say: ['0.10', '1'],
+    '.49': near(() => looks().halves.look.r), '.30': near(() => looks().halves.gain.r), 185: near(() => 5 * Math.round(looks().halves.gain.settles / 5))
+  },
+  'nba.looksopen': { say: ['50'] },
   'nba.shotmk': {
     say: ['+5', '5', '100', '1200'],
     530: settles('shotmk'), 210: striped('shotmk'), 16: calc(() => believe(() => nbaK('shotmk'), 100)), 50: calc(() => believe(() => nbaK('shotmk'), 530)), 69: calc(() => believe(() => nbaK('shotmk'), 1200))

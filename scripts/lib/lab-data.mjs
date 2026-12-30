@@ -59,6 +59,7 @@ const NBA_PRESETS = [
   { name: 'Young risers', rank: 'sv', cols: ['sv100', 'pts', 'ts', 'usg'], ageMax: 23 },
   { name: 'High-usage efficiency', rank: 'ts', cols: ['usg', 'pts', 'ts', 'tov'], min: 28 },
   { name: 'Glass cleaners', rank: 'reb75', cols: ['reb75', 'dreb', 'oreb', 'blk'] },
+  { name: 'Looks created', rank: 'pmgood', cols: ['pmlook', 'pmgain', 'pmopen', 'ast', 'ast75'] },
   { name: 'Pick-and-roll', rank: 'bsh75', cols: ['bshppp', 'bshrej', 'bss75', 'bssppp', 'bssroll'] },
 ]
 
@@ -68,6 +69,7 @@ const NBA_CHARTS = [
   ['ast', 'tov', 'Who creates without giving it away?'],
   ['tp3a', 'tp3', 'Who shoots threes often and makes them?'],
   ['blk', 'stl', 'Who wrecks plays at both levels?'],
+  ['ast', 'pmgood', 'Who creates the most, and are they good looks?'],
   ['bsh75', 'bshppp', 'Who runs the most pick-and-roll, and does it work?'],
 ]
 

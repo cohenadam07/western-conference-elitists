@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-30",
+    "product": "NBA Savant",
+    "version": "2.16.0",
+    "text": "Looks created, on every player's card: how good the shots behind his assists were for the player who took them. See who he finds and where on the floor, what kinds of shots he sets up, and what each one was worth. Passers with 100 assists are ranked, and the numbers are in the Leaderboard Builder and WCE Lab",
+    "href": "/nba-savant"
+  },
+  {
     "date": "2026-12-28",
     "product": "WCE",
     "text": "Why you should care: tap the light bulb beside the stats we work out ourselves, now on every Savant. It says in plain words what the stat is for, how to read it, how it did when we tested it, and what it can't tell you",

@@ -385,6 +385,8 @@ class Live:
             self.alarm(f"playmaking {season}: {len(problems)} check(s) failed, nothing new published: " + "; ".join(problems[:3]))
             WHY[season] = {k: f"not shown: tonight's {season} numbers failed a check" for k in KEYS}
             return None
+        if not any(r["n"] >= POOL and r["open"] is not None for r in doc["rows"].values()):
+            WHY[season] = {"pmopen": f"not tracked yet: the NBA's {season} defender ranges have not been read for enough days"}
         self.write(season, doc, pages, s, od)
         return doc
 
@@ -400,8 +402,6 @@ class Live:
                    players={str(i): [r["n"], r["g"], r["good"], r["look"], r["gain"], r["open"], r["os"], r.get("rank")]
                             + [r["pct"].get(k) for k in ("good", "look", "gain", "open")] for i, r in sorted(doc["rows"].items())})
         names = self.names() if self.names else {}
-        with open(os.path.join(d, "index.json"), "w") as g:
-            json.dump(_round(idx), g, separators=(",", ":"))
         for i, pg in pages.items():
             # what moves every night for everyone (rank, percentiles, dates) is in index.json alone, so a man who
             # didn't play keeps nearly the same file
@@ -409,6 +409,8 @@ class Live:
             pg["mates"] = [[m[0], names.get(m[0], "")] + m[1:] for m in pg["mates"]]
             with open(os.path.join(d, "p", f"{i}.json"), "w") as g:
                 json.dump(_round(pg), g, separators=(",", ":"))
+        with open(os.path.join(d, "index.json"), "w") as g:      # last: cloud_publish.stage copies nothing without it
+            json.dump(_round(idx), g, separators=(",", ":"))
 
 
 def put(season, players, doc, setter):
