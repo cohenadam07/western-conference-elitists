@@ -117,7 +117,7 @@ async function tableSvg(body, x, y, w, h, size) {
   body.rows.forEach((row, i) => {
     const ry = y + headH + i * rowH, cy = ry + rowH / 2
     if (i) s += `<line x1="${x}" x2="${x + w}" y1="${ry}" y2="${ry}" stroke="${LINE2}" stroke-width="1.5"/>`
-    s += `<text x="${x}" y="${cy + 6}" font-family='${MONO}' font-size="17" fill="${FAINT}">${i + 1}</text>`
+    s += `<text x="${x}" y="${cy + 6}" font-family='${MONO}' font-size="17" fill="${FAINT}">${row.n || i + 1}</text>`
     s += face(x + rankW + r, cy, r, photos[i], kind)
     const nx = x + rankW + 2 * r + 16
     const maxCh = Math.floor((nameW - 2 * r - 26) / 12)
@@ -142,7 +142,8 @@ async function tableSvg(body, x, y, w, h, size) {
       s += `<rect x="${mx}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="7" fill="${BG3}"/>`
       s += `<rect x="${mx}" y="${cy - bh / 2}" width="${fw}" height="${bh}" rx="7" fill="${fill}"/>`
       if (m.low) s += `<rect x="${mx}" y="${cy - bh / 2}" width="${fw}" height="${bh}" rx="7" fill="url(#hatch)"/>`
-      s += `<text x="${mx + 12}" y="${cy + 6.5}" font-family='${MONO}' font-size="18" font-weight="600" fill="#fff">${esc(m.text)}${m.est ? ' ◆' : ''}</text>`
+      const inBar = fw >= 22 + 11 * (m.text.length + (m.est ? 2 : 0)) // a short bar can't hold its number: it goes beside the bar, in ink
+      s += `<text x="${inBar ? mx + 12 : mx + fw + 8}" y="${cy + 6.5}" font-family='${MONO}' font-size="18" font-weight="600" fill="${inBar ? '#fff' : INK}">${esc(m.text)}${m.est ? ' ◆' : ''}</text>`
       if (m.pc != null && !body.pctOnly) s += `<text x="${mx + bw + 10}" y="${cy + 6}" font-family='${MONO}' font-size="16" fill="${FAINT}">${ordinal(m.pc)}</text>`
     }
     // other stats: value and a percentile tag, outlined under the settle point

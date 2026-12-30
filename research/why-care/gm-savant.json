@@ -1,0 +1,36 @@
+{
+ "titles": {
+  "brier": 0.0237,
+  "best_record": 0.0401,
+  "every_team": 0.0339,
+  "seasons": 43,
+  "favorite_won": 22,
+  "mid": {
+   "teams": 62,
+   "expected": 13.1,
+   "won": 9
+  }
+ },
+ "drafting": {
+  "at_time": {
+   "r": 0.3303,
+   "lo": 0.0738,
+   "hi": 0.5458,
+   "people": 56
+  },
+  "turned_out": {
+   "r": -0.0284,
+   "lo": -0.2097,
+   "hi": 0.1547,
+   "people": 116
+  }
+ },
+ "trades": {
+  "turned_out": {
+   "r": -0.082,
+   "lo": -0.2429,
+   "hi": 0.0833,
+   "people": 143
+  }
+ }
+}

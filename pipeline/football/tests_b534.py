@@ -8,6 +8,8 @@ The three-week season here is made up: DET's week 2 is in the file with sacks al
 
     python3 -W ignore pipeline/football/tests_b534.py
 """
+import gzip
+import json
 import os
 import sys
 import tempfile
@@ -69,6 +71,34 @@ class Uncharted(unittest.TestCase):
         x[x.week == 1].to_csv(d, index=False)
         r = pfr_week.season_rows(2026, {'x': 'g'}, self.raw)[('g', 2026)]
         self.assertNotIn('def_chart_g', r)
+
+
+class FinishedSeasons(unittest.TestCase):
+    """The adjusted EPA of 2023 to 2025 (adjepa/past.json.gz) leaves the uncharted games out too: a season built before the
+    rule would bring them back. The cases are read from the file itself against the same file as it was before Dec 28 2026."""
+
+    @classmethod
+    def setUpClass(cls):
+        with gzip.open(os.path.join(HERE, 'adjepa', 'past.json.gz'), 'rt') as f:
+            cls.past = json.load(f)
+
+    def test_a_man_with_no_charted_game_has_no_number(self):
+        for season, man in (('2024', '00-0032774'), ('2024', '00-0039313'), ('2025', '00-0033463')):
+            for kind in ('cov', 'rush'):
+                self.assertNotIn(man, self.past[season][kind], f'{man} {season} {kind}')
+            self.assertIn(kind, self.past[season])
+
+    def test_only_charted_snaps_are_counted(self):
+        # pass snaps: all he played, then those in the games that were charted
+        for season, man, played, charted in (('2023', '00-0034485', 438, 388), ('2024', '00-0037191', 614, 536), ('2025', '00-0036380', 642, 548)):
+            for kind in ('cov', 'rush'):
+                n = self.past[season][kind][man][0]
+                self.assertNotEqual(n, played, f'{man} {season}: the uncharted games are back in')
+                self.assertEqual(n, charted)
+
+    def test_the_page_shows_the_same_season(self):
+        """build.py puts past.json.gz into the archive: both must have been written from the same build."""
+        self.assertTrue(all(len(self.past[y]['cov']) == len(self.past[y]['rush']) > 900 for y in ('2023', '2024', '2025')))
 
 
 if __name__ == '__main__':

@@ -94,12 +94,50 @@ def person(v):
     """(display name, linked title or None, interim?) from an infobox value."""
     if not v:
         return None, None, False
-    interim = bool(re.search(r"interim|acting", v, re.I))
     raw = W.strip_refs(v)
     link = W.first_link(raw)
+    # one segment per man; a tag on its own line ("Smith<br>(interim)") belongs to the man above it, a second man's tag does not (B522)
+    parts = [x.strip() for x in re.split(r"<br\s*/?>|\n|;| / ", raw, flags=re.I) if x.strip()]
+    mine = parts[:1]
+    for x in parts[1:]:
+        if not re.fullmatch(r"[\W_]*(?:(?:interim|acting|head|coach)[\W_]*)+", W.plain(x), re.I):
+            break
+        mine.append(x)
+    own = " ".join(mine)
+    links = [m.start() for m in re.finditer(r"\[\[", own)]
+    if len(links) > 1:                          # "[[Neptune]] (fired), [[Nardi]] (interim)": the tag is the second man's
+        own = own[:links[1]]
+    interim = bool(re.search(r"interim|acting", own, re.I))
     name = W.clean_name(W.plain(re.sub(r"\((?:interim|acting)\)", "", raw, flags=re.I)))
     name = re.split(r"<br|\n|;| / ", name)[0].strip(" ,")
     return (name or None), link, interim
+
+
+COUNT = re.compile(r"\b(first|final|last)\s+(\d+)\s+games?\b|^\W*(\d+)\s+games?\b", re.I)
+
+
+def men(ib):
+    """Every head coach the infobox names, in its order: [{name, title, interim, first, last}]. first/last: "(First 9 games)",
+    "(interim; final 5 games)", "(8 games)", when it says how many were his (B163)."""
+    vals = [ib.get(k) for k in ("head_coach", "hcoach", "head_coach2", "hcoach2", "head_coach3", "hcoach3")]
+    out = []
+    for v in vals:
+        raw = W.strip_refs(v or "")
+        m = re.match(r"\s*\{\{\s*(?:ubl|unbulleted list|plainlist)\s*\|(.*)\}\}\s*$", raw, re.S | re.I)
+        parts = W.split_top(m.group(1)) if m else [raw]
+        for part in parts:
+            at = [x.start() for x in re.finditer(r"\[\[", part)]
+            for seg in ([part[a:b] for a, b in zip(at, at[1:] + [len(part)])] if len(at) > 1 else [part]):
+                name, link, interim = person(seg)
+                if not name:
+                    continue
+                name = re.split(r"\s*[(,/]| first \d| remainder", name)[0].strip()
+                note = W.plain(re.sub(r"\[\[.*?\]\]", "", seg))
+                c = COUNT.search(re.sub(r"^[^(]*\(", "", note))
+                kind = (c.group(1) or "first").lower() if c else None
+                n = int(c.group(2) or c.group(3)) if c else None
+                out.append(dict(name=name, title=link, interim=interim, first=n if kind == "first" else None, last=n if kind in ("final", "last") else None))
+    return out
 
 
 def parse():
@@ -121,6 +159,8 @@ def parse():
             if not ib:
                 continue
             name, link, interim = person(ib.get("head_coach") or ib.get("hcoach"))
+            if not name and men(ib):                # a list in one field, "{{ubl|[[Chris Holtmann]] (first 25 games)|[[Jake Diebler]]}}"
+                name, link, interim = (men(ib)[0][k] for k in ("name", "title", "interim"))
             if not name:
                 continue
             ok += 1
@@ -134,7 +174,7 @@ def parse():
             lead = rec["wikitext"][rec["wikitext"].find("'''"):][:2500]
             out.setdefault(tid, {})[s] = dict(coach=name, coach_title=link, interim=interim,
                                              w=int(m.group(1)) if m else None, l=int(m.group(2)) if m else None,
-                                             assistants=asst, source_url=W.page_url(rec["resolved"]),
+                                             assistants=asst, men=men(ib), source_url=W.page_url(rec["resolved"]),
                                              lead_interim=bool(re.search(r"interim head coach|acting head coach", lead, re.I)))
     json.dump(out, open(os.path.join(OUT, "wiki", "seasons.json"), "w"))
     W.log(f"team-season articles: {n} found, {ok} with a head coach")

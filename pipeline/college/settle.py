@@ -87,7 +87,7 @@ def rows(season):
     df = df[df.non_d1 == 0].sort_values(["eid", "date", "gid"])
     c = AJ.columns(df)
     c["Tu"] = c.Tfga + 0.475 * c.Tfta + c.Ttov
-    c["n_fg"] = c.rim_a + c.pnt_a + c.mid_a + c.c3_a + c.ab3_a
+    c["n_fg"] = c.pfga
     c["astpts"] = 2 * c.astp + c.ast_three
     sh = shot_sums(season, df).reindex(pd.MultiIndex.from_arrays([df.gid, df.eid.astype(str)]))
     for k in SHOT_SUMS:

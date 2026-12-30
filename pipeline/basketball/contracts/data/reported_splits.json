@@ -351,17 +351,17 @@
    "player": "Kevin Huerter",
    "br_id": "huertke01",
    "team": "DET",
-   "fact": "$27 million over three years, with $8.7M due next season",
-   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "fact": "$27 million over three years, $8,746,479 of it in 2028-29; the first salary is that one before an 8% drop, and the three add up to the total",
+   "precision": "the published total and last season, filled in by the CBA raise rule",
    "before": {
     "2026-27": 8333333,
     "2027-28": 9000000,
     "2028-29": 9666667
    },
    "salaries": {
-    "2026-27": 9500000,
-    "2027-28": 8750000,
-    "2028-29": 8750000
+    "2026-27": 9507042,
+    "2027-28": 8746479,
+    "2028-29": 8746479
    },
    "sources": [
     {
@@ -373,6 +373,11 @@
      "source": "Hoops Rumors",
      "url": "https://www.hoopsrumors.com/players/kevin-huerter",
      "dated": "2026-06-29"
+    },
+    {
+     "source": "Hoops Rumors, 2028 free agents",
+     "url": "https://www.hoopsrumors.com/2026/11/2028-nba-free-agents.html",
+     "dated": "2026-12-17"
     }
    ]
   },
@@ -380,15 +385,15 @@
    "player": "Andrew Wiggins",
    "br_id": "wiggian01",
    "team": "MIA",
-   "fact": "$33,830,356 over two seasons: $16.5M, then $17.3M",
-   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "fact": "$33,830,356 over two seasons, $17,320,356 of it in 2028-29",
+   "precision": "to the dollar",
    "before": {
     "2027-28": 16346154,
     "2028-29": 17653846
    },
    "salaries": {
-    "2027-28": 16502612,
-    "2028-29": 17327744
+    "2027-28": 16510000,
+    "2028-29": 17320356
    },
    "sources": [
     {
@@ -400,6 +405,11 @@
      "source": "ESPN (Bobby Marks)",
      "url": "https://www.espn.com/nba/story/_/id/50782048/trade-deadline-preview-30-team-priorities",
      "dated": "2026-12"
+    },
+    {
+     "source": "Hoops Rumors, 2028 free agents",
+     "url": "https://www.hoopsrumors.com/2026/11/2028-nba-free-agents.html",
+     "dated": "2026-12-17"
     }
    ]
   },
@@ -882,19 +892,24 @@
    "listed_through": "2026-27",
    "salaries": {
     "2027-28": 2530000,
-    "2028-29": 2740000
+    "2028-29": 2735698
    },
    "options": {
     "2028-29": "team"
    },
    "guarantee": {},
-   "fact": "$2.53M in 2027-28 and a $2.74M team option in 2028-29, neither guaranteed",
-   "precision": "rounded as published",
+   "fact": "$2.53M in 2027-28 and a $2,735,698 team option in 2028-29, neither guaranteed",
+   "precision": "2027-28 rounded as published, 2028-29 to the dollar",
    "sources": [
     {
      "source": "Hoops Rumors",
      "url": "https://www.hoopsrumors.com/2026/02/kings-convert-dylan-cardwell-to-four-year-standard-deal.html",
      "dated": "2026-02"
+    },
+    {
+     "source": "Hoops Rumors, 2028 free agents",
+     "url": "https://www.hoopsrumors.com/2026/11/2028-nba-free-agents.html",
+     "dated": "2026-12-17"
     }
    ]
   },

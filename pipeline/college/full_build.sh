@@ -28,7 +28,7 @@ python3 -W ignore rapm.py check 2024-25 2025-26
 python3 -W ignore rapm.py fit 2024-25 2025-26
 python3 -W ignore rapm.py build $ALL
 python3 -W ignore confidence.py
-rm -f seed/value_model.json
+# value_model.json stays: the player rating (player_rating.apply_doc) reads its weights while the seasons are built, and team_fit.py fit replaces it below
 python3 -W ignore build.py $ALL
 python3 -W ignore college_value.py test
 python3 -W ignore team_fit.py compare

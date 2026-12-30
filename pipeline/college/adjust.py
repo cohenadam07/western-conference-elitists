@@ -114,6 +114,18 @@ def mult_values(df, c, keys=None):
     return out, fac
 
 
+def level_at(rate, b, w):
+    """The level that makes the published rates, none below zero, average the league's own over everyone's chances (B569:
+    lifting the men under zero after the level was set raised the average, by 1.7% in an opening week of blocks and free throws)."""
+    lv = rate - float(np.average(b, weights=w))
+    for _ in range(200):
+        gap = rate - float(np.average(np.maximum(lv + b, 0.0), weights=w))
+        lv += gap
+        if abs(gap) < 1e-13:
+            break
+    return lv
+
+
 def reg_values(df, c, keys=None, damp=1.0):
     """Regression terms: {key: Series by eid} (league + player term), and opponent effects."""
     out, eff = {}, {}
@@ -125,6 +137,9 @@ def reg_values(df, c, keys=None, damp=1.0):
         n, d = RATE[key]
         nn, dd = c[n].values, c[d].values
         m = dd > 0
+        if not m.any():      # a season whose games never recorded this (no play-by-play): no value for anyone, not a zero
+            out[key], eff[key] = pd.Series(np.nan, index=pl.categories), pd.Series(0.0, index=op.categories)
+            continue
         y = nn[m] / dd[m]
         w = np.sqrt(dd[m])
         lg = nn[m].sum() / dd[m].sum()
@@ -132,6 +147,13 @@ def reg_values(df, c, keys=None, damp=1.0):
         pc, oc = pl.codes[m].astype(np.int64), op.codes[m].astype(np.int64)    # small seasons get int8 codes
         X = sp.csr_matrix((np.r_[w, w, w * home[m]], (np.r_[rows, rows, rows], np.r_[pc, np_ + oc, np.full(m.sum(), np_ + no)])), shape=(m.sum(), np_ + no + 1))
         b = lsqr(X, w * (y - lg), damp=damp * float(np.sqrt(np.median(dd[m]))), iter_lim=120)[0]
+        # B524 (Dec 2026): the fit splits the league's rate between the men, their opponents and the home court, and
+        # only the men's part was kept, so nearly everyone came out above his raw rate (2025-26 college scoring .189
+        # raw, .212 adjusted). The level is the league's own: over all chances the adjusted rates average the raw one.
+        # Over every game: free throws in a game with no shot count in the raw free-throw rate, and the fit has no row for them.
+        # A man with free throws and no shot all season has no free-throw rate, so his free throws are not in the average (B569).
+        rated = np.isin(pl.codes, pc)
+        level = level_at(nn[rated].sum() / dd[m].sum(), b[pc], dd[m])
         # a rate is a count over a count: the regression's term can dip below zero on a thin sample
         # B132 (Dec 2026): a player with no chances for the rate (no game with dd > 0) has an all-zero column, so
         # lsqr gives him 0 and he came out as exactly the league rate: a qualified big with no threes read 34.2%
@@ -139,9 +161,25 @@ def reg_values(df, c, keys=None, damp=1.0):
         seen = np.zeros(np_, dtype=bool)
         seen[pc] = True
         seen &= chances(df, c, d).reindex(pl.categories, fill_value=False).values
-        out[key] = pd.Series(np.where(seen, np.maximum(lg + b[:np_], 0.0), np.nan), index=pl.categories)
+        out[key] = pd.Series(np.where(seen, np.maximum(level + b[:np_], 0.0), np.nan), index=pl.categories)
         eff[key] = pd.Series(b[np_:np_ + no], index=op.categories)
     return out, eff
+
+
+def level_gate(df, c, vals, tol=0.01):
+    """B524's check: over everyone's chances, the adjusted rates average what the raw ones do. -> [what is off]"""
+    bad = []
+    for key, s in vals.items():
+        n, d = RATE[key]
+        t = pd.DataFrame({"e": df.eid.values, "n": np.asarray(c[n], float), "d": np.asarray(c[d], float)}).groupby("e").sum()
+        t["a"] = s.reindex(t.index).astype(float)
+        t = t[(t.d > 0) & t.a.notna()]
+        if t.d.sum() <= 0 or t.n.sum() <= 0:
+            continue
+        raw, adj = t.n.sum() / t.d.sum(), (t.a * t.d).sum() / t.d.sum()
+        if abs(adj / raw - 1) > tol:
+            bad.append(f"{key}: adjusted averages {adj:.4f}, raw {raw:.4f}")
+    return bad
 
 
 def conf_of(season):

@@ -80,10 +80,11 @@ test('B518: nobody under a stat\'s sample line is ranked above a man over it, an
 
 test('B518: the page ranks by the same rule', () => {
   const src = html.match(/function lbLow\(p,m\)\{[\s\S]*?\n\}/)[0]
-  const lbLow = new Function('LB', 'lbSettling', 'settleEst', 'smpl', 'lbWhole', `${src}; return lbLow`)
-  const at = (n, est) => lbLow({ window: 'season', season: 'x' }, () => est, () => est, () => n, () => false)({}, { key: 'k', thr: 150 })
+  const lbLow = new Function('LB', 'lbSettling', 'settleEst', 'smpl', 'lbWhole', 'lbPer', `${src}; return lbLow`)
+  const at = (n, est, per) => lbLow({ window: 'season', season: 'x' }, () => est, () => est, () => n, () => false, () => !!per)({}, { key: 'k', thr: 150 })
   assert.equal(at(2, false), true); assert.equal(at(150, false), false); assert.equal(at(null, false), false)
   assert.equal(at(2, true), false, 'a number shown where it is likely to settle is not low')
+  assert.equal(at(2, false, true), false, 'a count divided by pay (per $1M) has no sample line')
   assert.ok(html.includes('return a.low-b.low ||'), 'lbRender sorts small samples last')
 })
 

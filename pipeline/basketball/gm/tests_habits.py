@@ -96,7 +96,7 @@ class Built(unittest.TestCase):
             name[(r['person'], r['team'])] = r['person_id']
         for y, r in self.rows('gm_decisions'):
             for p in (r['credited'] or '').split(' | '):
-                if ':' in p and r['type'] in TYPE:
+                if ':' in p and r['type'] in TYPE and not (r['at_time_note'] or '').startswith('no grade of its own'):        # a pick's first contract (B481)
                     who, w = p.rsplit(':', 1)
                     y_ = int(r['agreed'][:4]) + (r['agreed'][5:7] >= '07')
                     did[(name.get((who, r['team'])), r['team'], y_, TYPE[r['type']])] += float(w)
