@@ -49,7 +49,7 @@ def main():
         a = c["seasons"][0]
         y = int(a["season"][:4])
         prev = f"{y - 1}-{y % 100:02d}"
-        if a["type"] != "negotiated" or c["max_deal"] or prev < "2005-06" or c["br_id"] not in ids:
+        if a.get("to_come") or a["type"] != "negotiated" or c["max_deal"] or prev < "2005-06" or c["br_id"] not in ids:
             continue
         if prev not in done:
             done[prev] = S.work(prev)

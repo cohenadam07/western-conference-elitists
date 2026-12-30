@@ -124,7 +124,7 @@ def main():
         a = c["seasons"][0]
         was = name(int(a["season"][:4]) - 1)
         i = ids.get(c["br_id"])
-        if was not in priced or not (a["type"] == "negotiated" or c["max_deal"]) or i not in worth[was]["wins"][1.0]:
+        if a.get("to_come") or was not in priced or not (a["type"] == "negotiated" or c["max_deal"]) or i not in worth[was]["wins"][1.0]:
             continue
         if a["season"] not in caps:
             caps[a["season"]] = load("public", "contracts", "s", a["season"] + ".json")["cap"]

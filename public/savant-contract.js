@@ -120,6 +120,7 @@
      this season on, or an extension that has not started). Otherwise neither is said. */
   function deal(d) {
     var c = d.current, x = d.contracts.filter(function (q) { return q.current && q.signed === (c || {}).signed; })[0] || d.contracts.filter(function (q) { return q.current; })[0] || {}, out = {kind: KIND[(c || {}).type] || '', years: x.years, total: x.total}, m, a;
+    if (x.start && x.start > d.season) out.starts = x.start;      // an extension has its own line and terms, so it says here when it starts (B502)
     if (!c || (x.years && x.total) || c.type === 'two-way') return out;
     m = d.extension && d.extension.status === 'already extended' && /(\d+) seasons?, starting (\d{4}-\d\d)/.exec(d.extension.reason || '');
     if (m) { out.starts = m[2]; a = d.years.filter(function (y) { return y.season >= m[2]; }); if (a.length !== +m[1]) a = []; }
@@ -245,7 +246,7 @@
       var on = x.signed ? (+x.signed.slice(5, 7) > 6 ? 0 : -1) + +x.signed.slice(0, 4) : x.signed_in ? +x.signed_in.slice(0, 4) : null;      // the season he signed in: an extension starts later
       if (when && on != null && x.start && +x.start.slice(0, 4) > on) when += ', from ' + x.start;
       return '<div class="ct-dl' + (x.current ? ' now' : '') + '">' + mark(x.team) + '<p><b>' + esc(KIND[x.type] || 'Contract') + '</b><small>' + (when ? esc(when) : 'date not on file') + '</small></p><p class="m"><b>' + (mine.total ? esc($nice(mine.total)) : '') + '</b><small>' + (mine.years ? count(mine.years, 'season') : '') + (mine.total || mine.years ? '' : 'terms not on file') + '</small></p></div>';
-    }).join('') + '<p class="ct-ln">Signings on file. A deal and a later extension can show as one.</p>');
+    }).join('') + '<p class="ct-ln">Signings on file. Before July 2019, a deal and a later extension can show as one.</p>');
   }
 
   // the one line that opens: the fine print, the CBA rules used above and the sources
@@ -263,7 +264,7 @@
       use(f.rules); t.push('Free agent in ' + esc(f.summer) + ': ' + esc(f.type) + '. ' + esc(up1(f.basis)) + '.');
       if (f.team_rights) { use(f.team_rights.rules); t.push('His team holds <b>' + esc(f.team_rights.rights) + '</b> rights (' + count(f.team_rights.seasons, 'season') + '; ' + esc(f.team_rights.basis) + ').'); }
     }
-    if (d.contracts.length) t.push('Current contracts are as reported, or the sum of their seasons where all of them are on file. Earlier totals add up the seasons on file after each signing. Extensions are not in the transaction record yet, so a deal and a later extension show as one.');
+    if (d.contracts.length) t.push('Current contracts are as reported, or the sum of their seasons where all of them are on file. Earlier ones count the seasons they ran and add up the pay on file, on every team a trade took them to. Extensions signed since July 2019 have their own line; before that, a deal and a later extension can show as one.');
     return '<details class="ct-card ct-more"' + (MORE ? ' open' : '') + '><summary>Rules and sources</summary>' + (t.length ? '<ul class="ct-sent">' + t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '')
       + (USED.length ? '<h4>The CBA rules behind this page</h4>' + USED.map(function (r) {
         return '<p class="ct-rl"><b>' + esc(r.cba) + ' CBA, ' + esc(r.section) + (r.page ? ', p.' + esc(r.page) : '') + '.</b> ' + esc(r.plain)

@@ -13,7 +13,7 @@ import { grade } from './ufc_rating.mjs'
 const win = { customElements: { get: () => null, define() {} } }
 new Function('window', 'customElements', 'HTMLElement', 'document', read('public/wce-why.js'))(win, win.customElements, class {}, {})
 const { entries, by } = win.wceWhy
-const words = (e) => [e.name, e.ask, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
+const words = (e) => [e.name, e.ask, e.tldr, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
 export const numbers = (t) => [...new Set((t.match(/\b(?:19|20)\d\d-\d\d\b|[+]?\d[\d,]*(?:\.\d+)?|\.\d+/g) || []).map((n) => n.replace(/,/g, '')))]
 const plain = (n) => String(n).replace(/,/g, '')
 /* the card may round its source, never bend it */
@@ -104,6 +104,15 @@ test('a stat may only say it looks ahead with a measured test on the card, and e
     if (e.kind === 'ahead') assert.ok(Object.keys(SOURCES[id]).some((k) => k !== 'say'), `${id} looks ahead with nothing measured`)
     if (e.proof.rows) for (const r of e.proof.rows) assert.ok(Number.isFinite(parseFloat(r[1])), id)
   }
+})
+
+/* Adam, Dec 30 2026: "a bold, one line answer to the question at the top. Basically a TLDR". The other pages' entries get theirs in their own pull request */
+test('every GM card answers its question in one bold line', () => {
+  for (const [id, e] of Object.entries(entries)) if (id.startsWith('gm.')) {
+    assert.ok(e.tldr, `${id}: no tldr`)
+    assert.ok(e.tldr.length <= 110 && /\.$/.test(e.tldr), `${id}: ${e.tldr.length} characters`)
+  }
+  assert.match(read('public/wce-why.js'), /\(e\.tldr \? '<p class="tl">' \+ esc\(e\.tldr\) \+ '<\/p>' : ''\)/, 'the card does not show it')
 })
 
 test('no card claims what we never claim', () => {

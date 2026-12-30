@@ -3,6 +3,10 @@
 
      <wce-why k="nba.rapm3"></wce-why>
 
+   Its twin is the round "i" that opens a definition or a note. This file only draws it; the button, and what it opens, is the page's:
+
+     <button class="ib" aria-label="How is this worked out?"><wce-i>i</wce-i></button>
+
    `k` is the page and the stat. A stat that is not ours has no entry and the tag shows nothing, so a page can put the tag
    on every row. If this script doesn't arrive, the tag is empty and the page is as it was.
 
@@ -767,54 +771,96 @@
     },
     /* ---------- NBA GM Savant ---------- */
     'gm.gva': {
-      keys: ['gm.gva', 'gm.gva_at_time'], name: 'GM Value Added', kind: 'back',
+      keys: ['gm.gva', 'gm.gva_at_time', 'gm.gva_turned_out'], name: 'Wins added', kind: 'back',
       ask: 'Did he leave the place better than he found it?',
-      why: 'A GM can win for three years by trading away the next ten, and another can lose for three years and leave behind a champion. This counts both: how good his teams were, plus what he left behind, minus what he was handed on day one.',
-      read: 'Zero is an average GM in the same chair. Above zero, he added value.',
-      proof: { text: 'The biggest choice in it is how much to care about later seasons. We tried counting each one 3% to 8% less than the one before, and the top four never changed.' },
-      limit: 'It looks back. Coaching, health and luck are in it, and in the middle of the list a small change can move a GM 25 places.'
+      tldr: 'Above zero, yes: his teams won more, or he left more behind, than an average GM would have.',
+      why: 'A GM can win for three years by trading away the next ten, and another can lose for three years and leave behind a champion. This counts both: how good his teams were, plus what he left behind, minus what he was handed on day one. Draft luck comes out, and so does what his contracts cost.',
+      read: 'Zero is an average GM in the same chair. Above zero, he added wins.',
+      proof: { text: 'The biggest choice in it is how to judge what he left: as it looked that day, or as it turned out. We tried every mix on how 126 GMs’ later moves went, and none was better than another. So the blended score counts half of each.' },
+      limit: 'It looks back. Coaching and health are in it, and for a GM still in office the seasons ahead are a projection.'
     },
     'gm.blended': {
-      keys: ['gm.blended', 'gm.dec_blended'], name: 'Blended', kind: 'back',
+      keys: ['gm.blended', 'gm.dec_blended'], name: 'Wins and titles together', kind: 'back',
       ask: 'Would you rather have good teams or a title?',
-      why: 'Some GMs win 50 games every year and never a ring. Others tear it down for one run at it. This puts both in one number, and the slider lets you say how much a title is worth to you.',
+      tldr: 'You don’t have to choose. This score counts both, and a slider lets you weigh them yourself.',
+      why: 'Some GMs win 50 games every year and never a ring. Others tear it down for one run at it. This puts both in one number, and the slider under the rankings lets you say how much a title is worth to you.',
       read: 'Slide to wins only or titles only and watch who moves. A GM who stays near the top either way has no argument against him.',
-      proof: { text: 'There is no right setting, so there is nothing to test. We set it where wins and titles count the same: one title is worth about 150 wins.' },
+      proof: { text: 'There is no right setting, so there is nothing to test. We set it where wins and titles count the same.' },
       limit: 'It is a choice, not a measurement. Reasonable people will pick a different spot.'
     },
     'gm.titles': {
-      keys: ['gm.titles_added', 'gm.titles_expected', 'gm.title_chance', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
+      keys: ['gm.titles_added', 'gm.titles_turned_out', 'gm.titles_expected', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
       ask: 'Did he build champions, or did he get lucky?',
+      tldr: 'Expected titles show how good a shot he gave his teams. The rest is playoff luck.',
       why: 'Rings depend on a healthy May and a few bounces. We play every season out 10,000 times, on its real schedule and bracket, and count how often his team wins it all. That tells you how good a shot he gave them, whether or not it went in.',
-      read: 'An expected title of 1.5 means his teams were good enough to win one and a half. Playoff luck is what he really won, minus that.',
-      proof: { title: 'How far off the title chances were', low: 1, rows: [['Our title chances', '.027', 1], ['Every team the same', '.034'], ['The best record always wins', '.040']],
-        note: 'Lower is better. Graded on 43 seasons, and our favorite won 20 of them. Its weak spot is teams with a 15 to 30% chance: they should have won about 12 titles and won 5.' },
+      read: 'An expected title of 1.5 means his teams were good enough to win one and a half. Playoff luck is what he really won, minus that. Titles added counts half of each.',
+      proof: { title: 'How far off the title chances were', low: 1, rows: [['Our title chances', '.024', 1], ['Every team the same', '.034'], ['The best record always wins', '.040']],
+        note: 'Lower is better. Graded on 43 seasons, and our favorite won 22 of them. Its weak spot is teams with a 15 to 30% chance: they should have won about 13 titles and won 9.' },
       limit: 'It rates the team he had, not everything he tried to do. It doesn’t know who got hurt in the playoffs.'
     },
     'gm.day': {
-      keys: ['gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
+      keys: ['gm.moves_then', 'gm.titles_then', 'gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
       ask: 'Was it a good move, or did it just work out?',
+      tldr: 'If the grade on the day is high, it was a good move, however it ended.',
       why: 'Hindsight makes everyone a genius. This grades a move with only what anyone could have known that day, from models that had never seen what came next. A smart bet that lost still gets a good grade.',
-      read: 'Look at it next to how it turned out. A big gap between the two is luck, good or bad.',
-      proof: { title: 'Drafting: does a GM’s first half match his second?', rows: [['Graded on the day', '.31', 1], ['As it turned out', '-.18', 1]],
+      read: 'Look at it next to how it aged. A big gap between the two is luck, good or bad.',
+      proof: { title: 'Drafting: does a GM’s first half match his second?', rows: [['Graded on the day', '.33', 1], ['As it turned out', '-.03', 1]],
         note: 'Higher is better; 1 would be a perfect match. On the day, good drafters stay good, which mostly means they don’t pass on the player everyone had next. How the picks turned out doesn’t repeat at all.' },
       limit: 'It can’t see a private workout or a medical report. The team could.'
     },
     'gm.hindsight': {
-      keys: ['gm.turned_out', 'gm.drafting', 'gm.trades_out', 'gm.fa', 'gm.resign', 'gm.cost_fa', 'gm.cost_resign'], name: 'How it turned out', kind: 'back',
+      keys: ['gm.turned_out', 'gm.drafting', 'gm.trades_out', 'gm.fa', 'gm.resign', 'gm.cost_fa', 'gm.cost_resign'], name: 'How it aged', kind: 'back',
       ask: 'Who won the trade?',
+      tldr: 'The team above zero. It got more from the players and picks than it gave up.',
       why: 'Everyone argues about it on the day and nobody goes back to check. This does. It adds up what every player and pick really gave the teams that got them, for as long as they had them.',
       read: 'Above zero, he got more than he gave up, or more than that spot in the draft usually brings.',
-      proof: { text: 'It is the real result, and it is not a sign of what he will do next. We split every GM’s moves in half, and the ones whose picks turned out well in one half did no better in the other.' },
+      proof: { text: 'It is the real result, and it is not a sign of what he will do next. We split every GM’s moves in half, and the ones whose picks or trades turned out well in one half did no better in the other.' },
       limit: 'Recent moves are still mostly a projection. Give them time.'
     },
+    'gm.luck': {
+      keys: ['gm.pick_luck'], name: 'Luck in the draft', kind: 'back',
+      ask: 'Was that a great pick, or the one everybody would have made?',
+      tldr: 'The more teams that would have made the same pick, the less credit he gets for it.',
+      why: 'Winning the lottery the year Victor Wembanyama comes out isn’t scouting. This works out how likely another GM in that spot was to take the same player, and takes that much of what he became out of the score.',
+      read: 'A first pick every draft board had first counts as about 92% obvious, so the GM keeps about 8% of it. It works both ways: a bust anyone would have taken is mostly forgiven.',
+      proof: { text: 'The chances come from how often real GMs took the best player left on the boards, by how early the pick was and whether the boards agreed. They count the past; they don’t predict anything.' },
+      limit: 'Older drafts have few boards on file, so some obvious picks from the 1980s and 1990s still get too much credit.'
+    },
+    'gm.payroll': {
+      keys: ['gm.payroll'], name: 'Payroll', kind: 'back',
+      ask: 'Did he build it, or just outspend everyone?',
+      tldr: 'Below zero, he outspent people, and the wins that money should buy come off his score.',
+      why: 'Anyone can win more by spending more. This takes off the wins that extra money should have bought, and it charges each contract to the GM who signed it, so nobody pays for the mess he was handed.',
+      read: 'Below zero, his contracts cost more than the league’s average and he has to win that much more to break even. Above zero, he spent less.',
+      proof: { text: 'We checked the price on every team since 2005-06. Extra payroll has brought about 63% of the wins it says, and all of them since 2017-18. We charge it whole; at 63%, most GMs in office would move three places or fewer.' },
+      limit: 'Salaries before 2005-06 aren’t on file, so nobody is charged for those seasons.'
+    },
+    'gm.whatif': {
+      keys: ['gm.whatif'], name: 'What if', kind: 'back',
+      ask: 'Where would he rank without his best move?',
+      tldr: 'Take the move out and his new rank shows right away.',
+      why: 'Every GM has one move people bring up. Take it out and see if the rest holds up. Or take out the worst one and see what it really cost him.',
+      read: 'Turn a move off and his wins, titles and rank change on the spot. If he hardly moves, it was never about that one deal.',
+      proof: { text: 'It is arithmetic on the same grades, not a forecast, so there is no result to test it on.' },
+      limit: 'It takes out one move and what came of it. It can’t know what he would have done instead.'
+    },
+    'gm.classes': {
+      keys: ['gm.classes'], name: 'How draft classes have played', kind: 'back',
+      ask: 'Was that a bad pick, or a bad year to have one?',
+      tldr: 'Check the class first: some years were loaded and some had very little.',
+      why: 'Some drafts are loaded and some are thin, and a GM doesn’t get to choose his year. This lines up every class since 2014 by what its players have really given.',
+      read: 'Higher means a better class. One still inside its first five seasons is an estimate, from where older classes stood at the same point.',
+      proof: { text: 'We also tried to call the next class early. Of ten readings we tried in December on past drafts, none told a strong class from a weak one better than luck would, so we give none.' },
+      limit: 'It is in no grade. College numbers before a draft are a weak guide to a whole class.'
+    },
     'gm.coach': {
-      keys: ['gm.coach'], name: 'Coach hiring and firing', kind: 'back',
-      ask: 'Did changing the coach help?',
-      why: 'Firing the coach is the easiest move there is. This checks whether the new one got more out of the roster than an ordinary replacement would have, and whether the old one was really the problem.',
-      read: 'Above zero, the team did better for it.',
-      proof: { text: 'Go easy on this one. It rests on wins above talent, and when we checked, a coach’s number one season said almost nothing about his next (.04, where 1 would be a perfect match).' },
-      limit: 'It says how it went, not whether it was the right call.'
+      keys: ['gm.coach'], name: 'Results under his coaches', kind: 'back',
+      ask: 'Did his coaches win more than they should have?',
+      tldr: 'Above zero, yes. But it changes a lot from year to year, so it isn’t in his ranking.',
+      why: 'A roster says roughly how many games a team ought to win. This adds up how far his coaches finished above or below that, while he had them.',
+      read: 'Above zero, his teams won more than their talent said.',
+      proof: { text: 'Go easy on this one. When we checked, a coach’s number one season said almost nothing about his next (.04, where 1 would be a perfect match). So it isn’t part of his ranking.' },
+      limit: 'It says how it went, not how well he picks coaches.'
     },
     /* ---------- NBA Draft Savant ---------- */
     'draft.signals': {
@@ -858,7 +904,9 @@
   Object.keys(ENTRIES).forEach(function (id) { ENTRIES[id].keys.forEach(function (k) { BY[k] = id; }); });
 
   /* ---------- the icon ---------- */
-  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.3a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.3Z"/><path class="ink" d="M8.6 14.9h2.8"/></svg>';
+  var BULB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><path class="ink" d="M10 4.7a4 4 0 0 0-2.35 7.25c.45.33.7.75.7 1.25h3.3c0-.5.25-.92.7-1.25A4 4 0 0 0 10 4.7Z"/><path class="ink" d="M8.6 15.3h2.8"/></svg>';
+  /* drawn, not typed: a letter sits where its font puts it, so it is never quite in the middle of its circle */
+  var INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="disc" cx="10" cy="10" r="9.25"/><circle class="dot" cx="10" cy="5.8" r="1.65"/><path class="stem" d="M10 9.7v4.9"/></svg>';
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
 
   /* each page's own colours and type; the last value is NBA Savant's. A page can set --why-mark (the bulb) or --why-main (our bars) */
@@ -866,13 +914,16 @@
     + '--w-main:var(--why-main,var(--navy,var(--hue,var(--turf,#22395A))));--w-mark:var(--why-mark,var(--gold,var(--flag,var(--hue,#C2A263))));'
     + '--w-disp:var(--disp,var(--font,Georgia,serif));--w-body:var(--body,var(--font,system-ui,sans-serif));--w-mono:var(--mono,var(--fig,ui-monospace,monospace))}';
   var ICON = SKIN + ':host{display:inline;white-space:nowrap;letter-spacing:0;line-height:0}:host([hidden]){display:none}'
-    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:-3px;margin-left:5px;-webkit-tap-highlight-color:transparent}'
-    + 'button::after{content:"";position:absolute;inset:-12px -12px -12px -11px}'
+    + 'button{all:unset;position:relative;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;vertical-align:calc(.3em - 8.5px);margin-left:5px;-webkit-tap-highlight-color:transparent}'
+    + 'button::after{content:"";position:absolute;inset:-12px var(--why-r,-12px) -12px var(--why-l,-11px)}'
     + 'svg{width:17px;height:17px;display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}'
     + '.disc{fill:var(--w-mark)}.ink{stroke:#191B1F;stroke-width:1.35}'
     + ':host([lt]) .ink{stroke:#fff}'
     + 'button:focus-visible{outline:2px solid var(--w-main);outline-offset:3px;border-radius:10px}'
     + '@media (hover:hover){button:hover{filter:brightness(1.08)}}';
+
+  var INFOCSS = SKIN + ':host{display:block;line-height:0}svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round}'
+    + '.disc{fill:var(--w-main)}.dot{fill:var(--why-dot,var(--gold,var(--flag,#fff)))}.stem{stroke:var(--why-stem,#fff);stroke-width:2.5}';
 
   /* ---------- the card ---------- */
   var CARD = SKIN + ':host{all:initial}'
@@ -887,6 +938,7 @@
     + 'h2{margin:0;font:600 25px/1.16 var(--w-disp);letter-spacing:-.005em;text-wrap:balance}h2:focus{outline:0}'
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
     + 'p{margin:0 0 14px;text-wrap:pretty}'
+    + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'
     + '.pf{border-top:1px solid var(--w-line);padding-top:16px;margin-top:2px}'
     + '.k{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px}.k b{font:600 15px/1.3 var(--w-body)}.k span{font-size:13px;line-height:1.35;color:var(--w-mut)}'
@@ -907,7 +959,7 @@
   };
   function card(e, how) {
     var k = KIND[e.kind], p = e.proof;
-    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2><p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
+    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
       + '<section class="pf"><p class="k"><b>' + esc(k[0]) + '</b><span>' + esc(e.test || k[1]) + '</span></p>'
       + (p.text ? '<p>' + esc(p.text) + '</p>' : '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) + '<p class="n">' + esc(p.note) + '</p>')
       + (e.more ? '<a class="more" href="' + esc(e.more[0]) + '">' + esc(e.more[1]) + '</a>' : '')
@@ -960,6 +1012,14 @@
     this.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
   };
   customElements.define('wce-why', Why);
+
+  function Info() { return Reflect.construct(HTMLElement, [], Info); }
+  Info.prototype = Object.create(HTMLElement.prototype, { constructor: { value: Info } });
+  Object.setPrototypeOf(Info, HTMLElement);
+  Info.prototype.connectedCallback = function () {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>' + INFOCSS + '</style>' + INFO;
+  };
+  customElements.define('wce-i', Info);
 
   window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open };
 })();

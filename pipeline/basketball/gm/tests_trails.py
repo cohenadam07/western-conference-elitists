@@ -54,10 +54,12 @@ class Trails(unittest.TestCase):
         self.assertGreater(n, 300)
 
     def test_known_trails(self):
-        """By hand: Boston's 2015 trade for Isaiah Thomas led to Kyrie Irving; Oklahoma City's Harden trade to Adams."""
+        """By hand: Boston's 2013 trade with Brooklyn became Jaylen Brown and Jayson Tatum, and its 2014 Rondo trade brought Jae Crowder, who went
+        for Kyrie Irving; Oklahoma City's Harden trade led to Adams. (The 2015 Isaiah Thomas trade is no longer one of Danny Ainge's six biggest.)"""
         def names(team, day):
             return {x['name'] for g, s, m in MOVES if s['team'] == team and m['date'][:7] == day for r in m['trail']['got'] for x in walk(r)}
-        self.assertLessEqual({'Isaiah Thomas', 'Kyrie Irving'}, names('BOS', '2015-02'))
+        self.assertLessEqual({'Jaylen Brown', 'Jayson Tatum', 'Kyrie Irving'}, names('BOS', '2013-07'))
+        self.assertLessEqual({'Jae Crowder', 'Kyrie Irving'}, names('BOS', '2014-12'))
         self.assertTrue(any((x.get('via') or '').startswith('right to swap') for g, s, m in MOVES for r in m['trail']['got'] for x in walk(r)))
         self.assertLessEqual({'Steven Adams', 'Jeremy Lamb', 'Kevin Martin', 'Kenrich Williams'}, names('OKC', '2012-10'))
 

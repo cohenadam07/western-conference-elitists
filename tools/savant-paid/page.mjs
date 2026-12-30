@@ -579,3 +579,13 @@ test('the Contract tab: an extension says when it starts, a signing with no date
   assert.match(rows[3], /Rookie deal\s*date not on file\s*terms not on file/)
   assert.ok(!/null|undefined|NaN/.test(p.d.getElementById('ctab').innerHTML)); assert.deepEqual(p.errors, [])
 })
+
+// B502, Curry's deals as the contract build now writes them: the line at the top says when the extension he signed starts
+test('the Contract tab: the top says when a signed extension starts', async () => {
+  const d = JSON.parse(file('contracts/p/201939.json')), row = (start, signed, signed_in, years, total, current = false) => ({ start, team: 'GSW', team_name: 'Golden State Warriors', signed, signed_in, type: 'extension', years, total, total_basis: 'as reported', current })
+  Object.assign(d, { season: '2026-27', current: { ...d.current, type: 'extension', signed: '2026-09-25' }, contracts: [row('2027-28', '2026-09-25', '2026-27', 2, 115856000, true), row('2026-27', null, '2024-25', 1, 62587158)] })
+  const p = await visit('?p=201939&tab=contract', (f) => f === 'contracts/p/201939.json' ? d : undefined)
+  await p.until('#ctab .ct-top')
+  assert.match(p.words(p.d.querySelector('#ctab .ct-top')), /2 years, \$116M\s*Extension, signed Sep 25, 2026, starts in 2027-28/)
+  assert.deepEqual(p.errors, [])
+})
