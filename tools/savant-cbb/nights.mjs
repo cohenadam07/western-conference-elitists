@@ -149,10 +149,16 @@ test('the best nights against each team, worked out again here from every teamâ€
 })
 
 test('who beats them: the card leads with the positions, and never sells one big night as a pattern', () => {
-  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')) + fn('beatSay') + fn('slEx'), F = new Function('clamp', 'acAnd', src + ';return {beatSay,slEx}')((v) => v, (L) => L.join(' and '))
+  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')) + fn('beatSay') + fn('slAmt') + fn('slEx'), F = new Function('clamp', 'acAnd', src + ';return {beatSay,slAmt,slEx}')((v) => v, (L) => L.join(' and '))
   const r = (pts, fga = [0, 0, 0, 0]) => ({ pts: [[], pts], fga: [[], fga] })
   assert.match(F.beatSay(r([-8, -6, -4, -9])), /No position does.*every kind of player to score less/); assert.match(F.beatSay(r([-1, 1, 0, 2])), /nobody to score much more/); assert.match(F.beatSay(r([1, 2, 3, 7.4])), /Mostly centers\..*7% more than usual/)
-  assert.equal(F.slEx(r([-8, -6, -4, -9], [8, 7, 12, 2])), 'How to read it: the next center they play should score 9% fewer points than he usually does, on 2% more shots, for the same minutes.')
+  const x = { ...r([-7.8, -6.4, 0.2, 4], [7.6, 6.6, 0.3, -2.4]), n: [50, 1, 9, 0] }; x.pts[0] = [-15.6, 1.4, 0.1, null]
+  assert.deepEqual([F.slAmt(-7.8, 'points'), F.slAmt(4, 'points'), F.slAmt(0.2, 'points')], ['8% fewer points', '4% more points', 'About as many points'])
+  assert.equal(F.slEx(x, 0), 'They should also take 8% more shots. So far this season: 16% fewer points, over 50 nights.')
+  assert.equal(F.slEx(x, 1), 'They should also take 7% more shots. So far this season: 1% more points, over 1 night.')
+  assert.equal(F.slEx(x, 2), 'They should also take about as many shots as usual. So far this season: about as many points as usual, over 9 nights.')
+  assert.equal(F.slEx(x, 3), 'They should also take 2% fewer shots.')
+  assert.ok(html.includes('slowCard(a[7],id,r.name)'), 'the card names the team')
   assert.ok(html.includes('A big night doesnâ€™t mean he has their number'))
 })
 

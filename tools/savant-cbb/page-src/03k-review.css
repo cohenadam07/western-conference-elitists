@@ -64,3 +64,4 @@
 @media (max-width:374px){.ap .tt.c4 th.r:not(:first-child){width:46px}.ap .tt.c4 td.r{font-size:11.5px!important}.hg .tt.c4 th.r:last-child{width:52px!important}.ap .tt.c4 .tm b{font-size:12.5px}}
 @media (max-width:350px){.ap .tt.c4 .tl,.hg .tt.c4 tr>:last-child{display:none}.ap .tt.c4 th.r:not(:first-child){width:43px}.gt{grid-template-columns:minmax(0,1fr) 36px 44px 44px;gap:6px}}
 .ap .rw th:first-child{width:36%}
+.slp{list-style:none;margin:8px 0 12px;padding:0}.slp li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}.slp li>b{font-size:16px}.slp p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.slp .hc{min-width:138px;padding-left:10px;padding-right:10px;white-space:nowrap}
