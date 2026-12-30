@@ -62,6 +62,34 @@ def iso(code):
     return m[0] if m else None
 
 
+# ISO 3166 three-letter codes that differ from the EuroLeague engine's, for a source that writes ISO (the ABA League)
+ISO3 = {"DZA": "ALG", "AGO": "ANG", "ATG": "ANT", "BHS": "BAH", "BRB": "BAR", "BMU": "BEM", "BLZ": "BIZ", "BGR": "BUL",
+        "BFA": "BUR", "KHM": "CAM", "CYM": "CAY", "COG": "CGO", "TCD": "CHA", "CHL": "CHI", "HRV": "CRO", "DNK": "DEN",
+        "GMB": "GAM", "GNB": "GBS", "DEU": "GER", "GRC": "GRE", "GIN": "GUI", "HTI": "HAI", "IRN": "IRI", "VIR": "ISV",
+        "VGB": "IVB", "XKX": "KOS", "LVA": "LAT", "LBN": "LIB", "MDG": "MAD", "MCO": "MON", "NLD": "NED", "NGA": "NGR",
+        "NER": "NIG", "PRY": "PAR", "PHL": "PHI", "PRT": "POR", "PRI": "PUR", "ZAF": "RSA", "SYC": "SEY", "KNA": "SKN",
+        "SVN": "SLO", "SDN": "SUD", "CHE": "SUI", "TTO": "TRI", "ARE": "UAE", "ZWE": "ZIM"}
+
+
+def from_iso3(code):
+    """The engine's code for an ISO one. None when there is no flag for it: the build lists those."""
+    code = str(code or "").split("/")[0]                       # "USA/NGA", two passports: the one the league lists first
+    k = ISO3.get(key(code), key(code))
+    return k if k in MAP else None
+
+
+NAMES = {"USA": "United States of America", "RUS": "Russian Federation", "CZE": "Czech Republic", "TUR": "Turkiye",
+         "CIV": "Cote D’Ivoire", "NAT": None, "FYR": None}
+
+
+def name(code):
+    """The country's name as the EuroLeague engine writes it, for a source that sends only the code."""
+    k = key(code)
+    if k in NAMES or k not in MAP:
+        return NAMES.get(k)
+    return " ".join(w if w in ("and", "of", "the") else w.capitalize() for w in MAP[k][1].split())
+
+
 def check(seen):
     """seen: {code: name the source sent}. -> (ok, problems). Every code must be mapped and its name
     must start with the expected name (case-insensitive)."""

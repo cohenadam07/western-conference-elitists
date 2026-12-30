@@ -1,0 +1,75 @@
+{
+ "note": "Guarantees reported one deal at a time, for deals whose Basketball-Reference notes leave them out (reported_terms.py, B456). 'guaranteed' is dollars by season; 0 is not guaranteed. Facts and links only.",
+ "deals": [
+  {
+   "player": "Isaiah Crawford",
+   "br_id": "crawfis01",
+   "team": "HOU",
+   "guaranteed": {
+    "2027-28": 0,
+    "2028-29": 0,
+    "2029-30": 0
+   },
+   "fact": "Four years at the minimum, not guaranteed, with a team option on the last",
+   "source": "https://www.hoopsrumors.com/2026/07/rockets-re-sign-isaiah-crawford.html",
+   "dated": "2026-07"
+  },
+  {
+   "player": "Trevon Brazile",
+   "br_id": "brazitr01",
+   "team": "DEN",
+   "guaranteed": {
+    "2028-29": 0,
+    "2029-30": 0
+   },
+   "fact": "Four years at the minimum with the first two seasons fully guaranteed",
+   "source": "https://www.hoopsrumors.com/2026/07/nuggets-sign-trevon-brazile-to-standard-contract.html",
+   "dated": "2026-07-13"
+  },
+  {
+   "player": "Dean Wade",
+   "br_id": "wadede01",
+   "team": "PHI",
+   "guaranteed": {
+    "2029-30": 1650000
+   },
+   "fact": "$38.7 million over four years, $1.65 million of the last season guaranteed",
+   "source": "https://www.hoopsrumors.com/2026/07/contract-details-wade-simons-sharpe-minott-george-more.html",
+   "dated": "2026-07"
+  },
+  {
+   "player": "Khris Middleton",
+   "br_id": "middlkh01",
+   "team": "WAS",
+   "guaranteed": {
+    "2027-28": 908878,
+    "2028-29": 0
+   },
+   "fact": "Three years, $17,612,204: $908,878 of the second season guaranteed, none of the third",
+   "source": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-washington-wizards.html",
+   "dated": "2026-08"
+  },
+  {
+   "player": "Luke Kornet",
+   "br_id": "kornelu01",
+   "team": "SAS",
+   "guaranteed": {
+    "2027-28": 2550000
+   },
+   "fact": "Guaranteed for two seasons, $2.55 million of the third (2027-28), then a team option",
+   "source": "https://www.hoopsrumors.com/2025/06/spurs-to-sign-luke-kornet-to-four-year-deal.html",
+   "dated": "2025-07"
+  },
+  {
+   "player": "Noah Penda",
+   "br_id": "pendano01",
+   "team": "ORL",
+   "guaranteed": {
+    "2027-28": 0
+   },
+   "fact": "Four years, $8.7 million: the third season (2027-28) is not guaranteed, the fourth is a team option",
+   "source": "https://www.hoopsrumors.com/2025/07/magic-sign-second-rounder-noah-penda.html",
+   "dated": "2025-07"
+  }
+ ]
+}

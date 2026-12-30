@@ -1,5 +1,5 @@
 """
-picks.py — Module 3's pick value model, built fresh: the expected Savant value of a draft pick by slot
+picks.py — Module 3's pick value model, built fresh: the expected value (rating.py) of a draft pick by slot
 and draft year, smooth across slots, with its error.
 
 A pick's realized value is what its player produced in his first five seasons after the draft (82-game
@@ -11,6 +11,7 @@ itself chosen by cross-validation); the best is kept. Point in time: fit(T) uses
 five-season window ended by season T, so a decision in season T+1 sees nothing later.
 
     python3 picks.py eval    # -> out/picks_eval.txt
+    python3 picks.py choose  # the same, and the window it picks -> model_settings.json (in the repo: a change is a pull request)
     python3 picks.py fit     # -> out/models/picks_<T>.json
 """
 import collections, json, math, os, sys
@@ -21,10 +22,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VKEY = os.environ.get('GM_VALUE', 'valuer')      # valuer: era footing (each season scaled to the all-season league total); value82: raw
 OUT = os.path.join(HERE, 'out')
 sys.path.insert(0, os.path.join(HERE, '..'))
+import proj                              # noqa: E402  (settings)
 from br_crosswalk import canonical_id   # noqa: E402
 from ledger import drafts               # noqa: E402
 
-VERSION = 'picks-1.0'
+VERSION = 'picks-1.1'            # 1.1 (Dec 23, 2026): the same curve on the player rating of rating.py
 H = 5            # the curve's headline (and its tests) are five seasons; by_season_after_draft runs to HMAX
 HMAX = 10
 MAXSLOT = 60
@@ -84,14 +86,14 @@ def lodo(R, form, h=None):
     return math.sqrt(np.mean(err))
 
 
-def evaluate():
+def evaluate(keep=False):
     R = [r for r in realized() if r['complete']]
     rep = [f'{VERSION}: {len(R)} picks, drafts {min(r["year"] for r in R)}-{max(r["year"] for r in R)}, slots 1-{MAXSLOT}; value = first {H} seasons (82-game footing)', '']
     scores = {f: lodo(R, f) for f in FORMS}
     hs = {h: lodo(R, 'kernel', h) for h in (1, 2, 3, 4, 6, 8)}
     hbest = min(hs, key=hs.get)
     scores[f'kernel (bandwidth {hbest} slots)'] = hs[hbest]
-    rep.append('Leave-one-draft-out RMSE per pick (Savant points over five seasons):')
+    rep.append('Leave-one-draft-out RMSE per pick (points over five seasons):')
     for f, e in sorted(scores.items(), key=lambda x: x[1]):
         rep.append(f'   {f:32} {e:7.1f}')
     rep.append(f'   (kernel bandwidths tried: ' + ', '.join(f'{h}: {e:.1f}' for h, e in hs.items()) + ')')
@@ -137,13 +139,14 @@ def evaluate():
     rep.append(f'kept: log-linear on the latest {wbest if wbest < 99 else "all"} complete drafts')
     open(os.path.join(OUT, 'picks_eval.txt'), 'w').write('\n'.join(rep) + '\n')
     print('\n'.join(rep))
-    json.dump({'form': 'log-linear', 'window': wbest}, open(os.path.join(OUT, 'picks_hp.json'), 'w'))
+    if keep:
+        proj.keep_settings('picks', {'form': 'log-linear', 'window': wbest})
 
 
 def fit_all():
     """Point-in-time curves: fit(T) uses drafts whose five-season window ended by season T."""
     R = realized()
-    hp = json.load(open(os.path.join(OUT, 'picks_hp.json')))
+    hp = proj.settings('picks')
     only = os.environ.get('GM_FIT_ONLY')
     for T in ([int(only)] if only else range(1990, int(os.environ.get('GM_LAST_COMPLETE', 2026)) + 1)):
         use = [r for r in R if T - H - hp['window'] < r['year'] <= T - H]
@@ -162,4 +165,4 @@ def fit_all():
 
 
 if __name__ == '__main__':
-    {'eval': evaluate, 'fit': fit_all}[sys.argv[1] if len(sys.argv) > 1 else 'eval']()
+    {'eval': evaluate, 'fit': fit_all, 'choose': lambda: evaluate(keep=True)}[sys.argv[1] if len(sys.argv) > 1 else 'eval']()

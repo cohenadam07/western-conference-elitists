@@ -23,6 +23,7 @@ import blank_windows as BW  # noqa: E402
 import espn_shim as SH  # noqa: E402
 import mirror as MI  # noqa: E402
 import savant_engine as E  # noqa: E402
+import split_days as SD  # noqa: E402
 
 # The mirror's header for player_shooting/very_tight.csv (2027, read Dec 19 2026), and the NBA's for the same table.
 MIRROR_COLS = ["PLAYER_ID", "PLAYER", "TEAM", "AGE", "GP", "G", "FREQ%", "FGM", "FGA", "FG%", "EFG%", "2FG FREQ%",
@@ -165,9 +166,15 @@ class Gate(unittest.TestCase):
     def test_every_published_season_passes(self):
         files = sorted(glob.glob(os.path.join(HERE, "..", "..", "public", "savant-ext", "panels", "*.json")))
         self.assertGreater(len(files), 10)
+        # the season in progress: while the Mac's upload is behind, its older splits are held to the box scores (B588)
+        public = os.path.join(HERE, "..", "..", "public")
+        rd = lambda p: json.load(open(p)) if os.path.exists(p) else None  # noqa: E731
+        now, shots = rd(os.path.join(public, "savant-current.json")), rd(SD.path(public))
         for f in files:
+            season = os.path.basename(f)[:-5]
+            box = SD.box_for(now, season, shots) if season in now["seasons"] else None
             with open(f) as fh:
-                self.assertEqual(BW.panels(json.load(fh)), [], f)
+                self.assertEqual(BW.panels(json.load(fh), box), [], f)
 
     def test_a_partial_season_loss_and_empty_cells(self):
         part = savant_doc(lambda i: {"x": {"l10": {"v": 1.0, "n": 9}, **({"season": {"v": 1.0, "n": 99}} if i == 0 else {})}})

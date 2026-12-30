@@ -2,12 +2,11 @@
 
 The value grade counts what a player gives. This one, shown beside it and never added to it, takes off his pay:
 
-  after pay = value while his contract lasts, less the points his pay above the minimum buys at the going price
+  after pay = value while his contract lasts, less the points a salary like his buys (pay_buys.py)
 
-The going price of a point: over the era's negotiated contracts (gm_feed/contract_grades.json: signings and extensions, no minimum or
-maximum deal), all pay above the minimum divided by all the points projected on the day, each season as a share of its cap. So the
-average contract is worth zero after pay, and so is a replacement player on the minimum. It runs through zero on purpose: the signing
-grade's market line starts at about 5% of the cap for a zero-point player, which would credit a team for every minimum body it took in.
+What a salary buys: the points that players worth that much gave, by the Value tab's price of a player (1.1, Dec 24, 2026; until then one price for
+every point above the minimum, which charged a star's salary too little and a small one too much). So a man paid what he is worth counts nothing after pay, and
+neither does a replacement player on the minimum.
 
 Only seasons under contract count (after them he must be paid again, by whoever wants him): the season in progress by the share left
 of it, at the time and as it turned out. A pick counts his four rookie-scale seasons at 120% of the scale of his slot; a second-round
@@ -20,13 +19,14 @@ import collections, datetime as dt, json, os
 import numpy as np
 import grade as GR
 import control_model as CM
+import pay_buys
 import salary_slots as SAL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-VERSION = 'trade-pay-1.0'
+VERSION = 'trade-pay-1.1'
 ROOKIE_YEARS = 4
-ERAS = ((2006, 2011), (2012, 2017), (2018, 2023), (2024, 2099))          # one collective bargaining agreement each
+ERAS, FIRST = pay_buys.ERAS, pay_buys.ERAS[0][0]
 TH = {int(k[:4]) + 1: v for k, v in json.load(open(os.path.join(SAL.DATA, '..', 'cba_thresholds.json')))['seasons'].items()}
 LAST_SET = max(y for y, v in TH.items() if (v.get('salary_cap') or {}).get('value') and (v.get('rookie_scale') or {}).get('picks'))
 
@@ -51,35 +51,24 @@ def era(y):
     return next(e for e in ERAS if e[0] <= y <= e[1])
 
 
-def going_price():
-    """{era: share of the cap per point}: pay above the minimum over points projected, negotiated seasons."""
-    pay, pts, n = collections.Counter(), collections.Counter(), collections.Counter()
-    for c in SAL._load('grades')['contracts']:
-        for s in c['seasons']:
-            y = int(s['season'][:4]) + 1
-            if s['type'] != 'negotiated' or s['projected'] is None or y > LAST_SET:
-                continue
-            e = era(y)
-            pay[e] += s['pay'] / cap(y) - minimum(y, 5)
-            pts[e] += s['projected']
-            n[e] += 1
-    return {e: pay[e] / pts[e] for e in pay}, n
+BUYS = json.load(open(os.path.join(OUT, 'pay_buys.json')))
 
 
-PRICE, PRICE_N = going_price()
-
-
-def price(y):
-    return PRICE[era(y)]
+def bought(y, share):
+    """The points a salary of this share of the cap buys that season, on the Value tab's price of a player (pay_buys.py)."""
+    return pay_buys.buys(BUYS['%d-%d' % era(max(FIRST, y))], share)
 
 
 SALARY = collections.defaultdict(dict)
+DEAD = {}                                           # (player, season, team): what a team still owes a man it waived, this season and after
 for (_b, _s, _t), _v in SAL._data()['sal'].items():
     SALARY[(_b, int(_s[:4]) + 1)][_t] = _v
 for _c in json.load(open(os.path.join(SAL.DATA, 'contracts_current.json')))['contracts']:          # this season's and the ones after it
     for _s in _c['seasons'] or []:
         if _c.get('br_id') and _s.get('cap_hit') and not _s.get('dead_money'):
             SALARY[(_c['br_id'], int(_s['season'][:4]) + 1)].setdefault(_c['team'], _s['cap_hit'])
+        elif _c.get('br_id') and _s.get('cap_hit'):
+            DEAD[(_c['br_id'], int(_s['season'][:4]) + 1, _c['team'])] = _s['cap_hit']
 
 
 def pay_share(br, y, team):
@@ -88,6 +77,12 @@ def pay_share(br, y, team):
     if not v:
         return None
     return v.get(SAL._team(team, y), max(v.values())) / cap(y)
+
+
+def owed_after(br, y, team):
+    """What a team pays for a season to a man it waived before it or during it, as a share of the cap; 0 with none on file."""
+    t = SAL._team(team, y)
+    return max(SALARY.get((br, y), {}).get(t, 0), DEAD.get((br, y, t), 0)) / cap(y)
 
 
 SEASON_DAYS = {int(s[:4]) + 1: (min(d for v in t.values() for d in v), max(d for v in t.values() for d in v))
@@ -111,7 +106,7 @@ def scale(y, slot, k):
     p = th(y - k + 1)['rookie_scale']['picks'].get(str(min(slot, 30))) if (th(y - k + 1).get('rookie_scale') or {}).get('picks') else None
     if not p:
         return None
-    amt = p[k - 1] if k <= 3 else p[2] * (1 + p[3] / 100) if len(p) > 3 else p[2]
+    amt = p[k - 1] if k <= 3 else p[2] * (1 + p[3] / 100) if len(p) > 3 and p[3] else p[2]
     return 1.2 * amt / cap(y)
 
 
@@ -130,7 +125,7 @@ def pick_costs(first, slot, rnd):
         s = scale(y, slot, k) if rnd == 1 else minimum(y, k - 1)
         if s is None:
             return None
-        out[y] = max(0.0, s - minimum(y, k - 1)) / price(max(2006, y))
+        out[y] = bought(y, s)
     return out
 
 
@@ -149,9 +144,14 @@ def contract(aid, frm, day):
     the same team signs him again (Chris Paul 2013, Kyrie Irving 2023), and starts it again on his new team without an extension
     already signed (Anthony Davis 2025): the first is cut at his next free-agent deal, the second carried through the extension."""
     L, _ = CM.contract(aid, frm, day)
+    y0, br = GR.season_of(day), aid[7:]
+    for d in EXTENDED.get(aid, ()):                           # an extension on record, from its first season as reported: the file has its
+        if d <= day:                                          # seasons on the team he went to, or not at all (Aaron Gordon, traded in 2026)
+            y1, n = SAL._data()['terms'].get((br, SAL._label(GR.season_of(d))), (0, 0))
+            if n and y1 <= y0 + (L or 0) < y1 + n:
+                L = y1 + n - y0
     if not L:
         return L
-    y0, br = GR.season_of(day), aid[7:]
     after = [x for x in GR.EV[aid] if x[0] > day]
     ended = next((x[0] for x in after if x[2]['kind'] in ('waive', 'release')), '9999')
     new = [y for d, y in SIGNED.get(br, ()) if d > day and d < ended and y0 < y == GR.season_of(d) and not GR.SN.in_season(d)]
@@ -191,7 +191,8 @@ def player(aid, frm, day, e, tx):
         c = pick_costs(rw[0] + 1, rw[1], 1 if rw[1] <= 30 else 2)
         if c is None:
             return None, None, 'no rookie scale on file'
-        s, u = dict(GR.slot_seasons(*rw, by_class=True)), dict(GR.slot_seasons(*rw))
+        # (traded on in a later deal of its own: what he went on to give, since the draft grade stays with the team that picked him)
+        s, u = dict(GR.slot_seasons(*rw, by_class=True)), dict(GR.slot_seasons(*rw) if GR.in_rights(aid, pos) else GR.held(aid, pos))
         return {y: s.get(y, 0.0) - c[y] for y in c}, {y: u.get(y, 0.0) - c[y] for y in c}, None
     if GR.signed_and_traded(aid, pos):
         return None, None, 'a sign-and-trade: his next contract was part of it'
@@ -217,7 +218,7 @@ def player(aid, frm, day, e, tx):
                 continue
             return None, None, 'a salary not on file'
         f = left_of(y, day)
-        c = max(0.0, p - minimum(y, CM.years_in(pid, y))) / price(max(2006, y)) * f
+        c = bought(y, p) * f
         at[y] = s.get(y, 0.0) - c
         out[y] = c
     # as it turned out: the seasons he gave them on that contract, and its cost while he was theirs (in proportion to the
@@ -288,11 +289,11 @@ def build(decisions):
 def main():
     D = json.load(open(os.path.join(OUT, 'gm_decisions.json')))
     P = build(D)
-    json.dump({'version': VERSION, 'price': {f'{a}-{b}': round(v, 7) for (a, b), v in PRICE.items()}, 'trades': P}, open(os.path.join(OUT, 'trade_pay.json'), 'w'))
+    json.dump({'version': VERSION, 'buys': BUYS, 'trades': P}, open(os.path.join(OUT, 'trade_pay.json'), 'w'))
     G = [(d, P[d['decision_id']]) for d in D if d['decision_id'] in P]
     ok = [(d, p) for d, p in G if 'note' not in p]
     rep = [f'{VERSION}: {len(ok)} of {len(G)} trade sides since July 2005', 'left out: ' + str(dict(collections.Counter(p['note'] for _, p in G if 'note' in p))),
-           'price of a point, dollars at the 2026-27 cap: ' + ', '.join(f'{a}-{b} ${v * cap(2027):,.0f} (n {PRICE_N[(a, b)]})' for (a, b), v in PRICE.items())]
+           'points a salary buys, by share of the cap: ' + '; '.join(f"{e} " + ', '.join(f'{x:.0%} {v:.0f}' for x, v in p if x in (0.05, 0.1, 0.2, 0.3)) for e, p in BUYS.items())]
     sums = collections.defaultdict(lambda: [0.0, 0.0, 0])
     for d, p in ok:
         s = sums[d['tx']]

@@ -34,6 +34,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -680,6 +681,20 @@ class Callers(Fake):
         self.assertIn('state_upload "$T/gm-mac.enc" gm-mac.enc || rc=1', s)
         self.assertIn('state_upload "$T/gm-state.enc" gm-state.enc || rc=1', s)
         self.assertIn('state_download gm-state.enc "$T0"', s)
+
+    def test_the_checks_read_what_the_page_read(self):
+        """B505: the refresh reads the Mac's parsed facts only (GM_FACTS_ONLY). The checks after it did not say so, and read
+        tonight's totals page from the web by themselves: with the Mac offline on Dec 24 2026 two of them failed on a right page."""
+        s = open(os.path.join(HERE, '..', '..', '..', '.github', 'workflows', 'gm-savant-cloud.yml')).read()
+        step = s[s.index('- name: Bug-squash checks on what was built'):]
+        step = step[:step.index('\n      - name:', 10)]
+        self.assertIn('export GM_FACTS_ONLY=1', self.src('gm_cloud_run.sh'))
+        self.assertLess(step.index('export GM_FACTS_ONLY=1'), step.index('python3 '))
+        for only, want in (('1', []), ('0', [2027])):                 # and that setting is what keeps a check off the web
+            r = subprocess.run([sys.executable, '-c', 'import sys, types\nasked = []\nsys.modules["br_more"] = types.SimpleNamespace(totals=asked.append)\nimport pagefacts\n'
+                                'pagefacts.totals_rows(2027)\nprint(asked)'], capture_output=True, text=True, cwd=HERE,
+                               env={**os.environ, 'GM_FACTS_ONLY': only})
+            self.assertEqual(r.stdout.strip(), str(want), r.stderr)
 
     def test_shell_syntax(self):
         for n in ('state_release.sh', 'gm_cloud_run.sh', 'mac_pull.sh'):

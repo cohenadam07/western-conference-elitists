@@ -84,6 +84,21 @@ season is noisy, so this doesn't rule out a small lasting difference between coa
 On the 3,361 fights where the two methods could both pick, the rating was right 55.3% of the time and "whoever has won more of his
 UFC fights" 57.9%. The rating's odds are well calibrated (said 57.0, won 57.3), but it loses to the plain record. Worth improving.
 
+## GM Savant (`gm-savant.json`)
+
+`python3 tools/why/gm_savant.py` copies these out of a finished build (Dec 27, 2026, version 2.0.1).
+
+| | |
+|---|---|
+| Title chances, on seasons not seen (Brier score, lower is better) | .024, against .034 for every team alike and .040 for the best record |
+| Seasons the favorite won | 22 of 43 |
+| Teams given a 15 to 30% chance | 62, with 13.1 titles expected and 9 won |
+| Drafting on the day, a GM's first half against his second | .33 (.07 to .55, 56 GMs) |
+| Drafting as it turned out | -.03 (-.21 to .16, 116 GMs) |
+| Trades as they turned out | -.08 (-.24 to .09, 143 GMs) |
+
+GMs whose picks or trades turned out well in one half did no better in the other.
+
 ## Draft signals (`draft-signals.json`)
 
 `python3 tools/why/draft_signals.py DIR`, Dec 28, 2026. First-round picks, 2010 to 2021, against VORP over the five seasons after

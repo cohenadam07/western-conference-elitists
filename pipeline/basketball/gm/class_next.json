@@ -1,0 +1,140 @@
+{
+ "note": "By hand, Dec 23, 2026. board: order of the average place on the boards below. ours: what CBB Savant said of his play through the date (null: too few minutes). lottery: chance of a top-14 pick from board place and our numbers together, tested on held-out drafts 2014 to 2026. Refresh with the scripts in the project folder gm-redesign/class-strength/outlook, or drop it.",
+ "year": 2027,
+ "hide_after": "2027-06-01",
+ "through": "2026-12-20",
+ "drop_after": "2027-02-05",
+ "line": "NBA teams are not high on it, ESPN reported on December 17. But nothing we tested in December has told a strong class from a weak one.",
+ "boards": [
+  "ESPN (Dec 17)",
+  "Tankathon (mid December)",
+  "FanSided (Dec 4)",
+  "NBADraft.net (Dec 1)",
+  "CBS Sports (Nov 23)"
+ ],
+ "players": [
+  {
+   "name": "Tyran Stokes",
+   "where": "Kansas",
+   "board": 1,
+   "ours": "strong",
+   "lottery": 99
+  },
+  {
+   "name": "Quentin Coleman",
+   "where": "Illinois",
+   "board": 2,
+   "ours": "strong",
+   "lottery": 97
+  },
+  {
+   "name": "Caleb Holt",
+   "where": "Arizona",
+   "board": 4,
+   "ours": "strong",
+   "lottery": 93
+  },
+  {
+   "name": "Jordan Smith Jr.",
+   "where": "Arkansas",
+   "board": 5,
+   "ours": "strong",
+   "lottery": 90
+  },
+  {
+   "name": "Stefan Joksimovic",
+   "where": "Baskonia, 15 min a game in the EuroLeague at 18",
+   "board": 3,
+   "ours": null,
+   "lottery": 89
+  },
+  {
+   "name": "Bruce Branch III",
+   "where": "BYU",
+   "board": 6,
+   "ours": "strong",
+   "lottery": 80
+  },
+  {
+   "name": "Alijah Arenas",
+   "where": "USC",
+   "board": 8,
+   "ours": "strong",
+   "lottery": 67
+  },
+  {
+   "name": "Motiejus Krivas",
+   "where": "Arizona",
+   "board": 7,
+   "ours": "low",
+   "lottery": 60
+  },
+  {
+   "name": "Ivan Kharchenkov",
+   "where": "Arizona",
+   "board": 11,
+   "ours": "fair",
+   "lottery": 45
+  },
+  {
+   "name": "Amari Allen",
+   "where": "Alabama",
+   "board": 9,
+   "ours": "low",
+   "lottery": 41
+  },
+  {
+   "name": "Colben Landrew",
+   "where": "UConn",
+   "board": 14,
+   "ours": "fair",
+   "lottery": 38
+  },
+  {
+   "name": "Jason Crowe Jr.",
+   "where": "Missouri",
+   "board": 15,
+   "ours": "strong",
+   "lottery": 38
+  }
+ ],
+ "higher": {
+  "names": [
+   "Jason Crowe Jr.",
+   "Tounde Yessoufou",
+   "Adonis Ratliff"
+  ],
+  "went": 7,
+  "of": 27
+ },
+ "lower": {
+  "names": [
+   "Motiejus Krivas",
+   "Amari Allen",
+   "Patrick Ngongba II",
+   "Thomas Haugh"
+  ],
+  "went": 24,
+  "of": 46
+ },
+ "tested": [
+  [
+   70,
+   100,
+   66,
+   77
+  ],
+  [
+   40,
+   70,
+   39,
+   63
+  ],
+  [
+   20,
+   40,
+   27,
+   97
+  ]
+ ]
+}

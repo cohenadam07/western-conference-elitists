@@ -421,7 +421,7 @@ class Review(unittest.TestCase):
 
 class Reply08(unittest.TestCase):
     """Reply 08 (Dec 9 2026). Each fails on 55ff528aaf.
-    2. "Not retained" is graded as a firing, flagged with what the source says (Brooks 2021, Silas 2023).
+    2. "Not retained" is listed as a firing, flagged with what the source says (Brooks 2021, Silas 2023).
     3. Sacramento named Mike Woodson interim the day it fired Doug Christie (Dec 3 2026)."""
 
     def moves(self, tenures, extra=()):
@@ -444,7 +444,7 @@ class Reply08(unittest.TestCase):
         self.assertEqual(got["brooksc01c"], ("2021-06-16", "not retained", "contract not renewed"))   # "will not extend the contract"
         self.assertEqual(got["silasst01c"], ("2023-04-10", "not retained", "option declined"))        # "not to pick up his option"
 
-    def test_2_graded_and_flagged(self):
+    def test_2_listed_and_flagged(self):
         import collections
         mv, ev, CM = self.not_retained()
         pages = {c: ({"name": c}, {(t, y): (v, 82.0) for t, y, v in rows}) for c, rows in {
@@ -453,12 +453,14 @@ class Reply08(unittest.TestCase):
         ns = grade_functions(("coach_firings", "season_of", "w", "_season", "stable_id"), HERE, collections=collections,
                              coach_moves_loaded=lambda: (mv, ev, CM), coach_pages=lambda: pages, np=__import__("numpy"),
                              credit=lambda team, d: {"people": [{"person": "GM " + team, "weight": 1.0}]}, TODAY="2026-12-08",
-                             POINTS_PER_WIN=31.7, HORIZON=10, DISCOUNT=0.0, KEPT={})
+                             POINTS_PER_WIN=31.7, HORIZON=10, DISCOUNT=0.0, KEPT={}, FIRING_NOTE="not graded on its own")
         out = {d["coach_id"]: d for d in ns["coach_firings"]()}
         self.assertEqual(out["brooksc01c"]["low_confidence"], ["contract not renewed", CM.HAND_NOTE])
         self.assertEqual(out["silasst01c"]["low_confidence"], ["option declined", CM.HAND_NOTE])
         self.assertEqual((out["silasst01c"]["date"], out["silasst01c"]["credit"]["people"][0]["person"]), ("2023-04-10", "GM HOU"))
-        self.assertIsNotNone(out["silasst01c"]["at_time"])
+        self.assertEqual((out["silasst01c"]["at_time"], out["silasst01c"]["turned_out"], out["silasst01c"]["turned_out_note"]),
+                         (None, None, "not graded on its own"))               # B461: the next coach's wins count once, in his own hire
+        self.assertEqual(out["silasst01c"]["replacement"], "udokaim01c")
 
     def test_3_woodson_interim_the_day_christie_was_fired(self):
         mv, ev, CM = self.moves([ten("2026-27", "SAC", "chrisdo01c", "2026-10-21", "2026-12-02", g=21),

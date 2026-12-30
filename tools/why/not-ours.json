@@ -113,7 +113,7 @@
   "pct", "per_season", "season_rank", "produced", "left", "inherited", "player_line", "rates", "shared", "lottery", "games_missed",
   "grade_gap", "second_round", "undrafted", "role", "development", "windows", "passed", "style", "portfolio", "lists", "built",
   "picks", "cap", "penalty", "share", "low_conf", "repeat", "web", "tree", "graded_by", "board", "field", "holding", "deviation",
-  "fit", "lambda", "titles_produced", "titles_left", "titles_at_time", "titles_won", "left_fa", "cap_management", "tax_line",
+  "fit", "lambda", "titles_produced", "titles_left", "titles_won", "left_fa", "cap_management", "tax_line",
   "move_tax", "value_per_dollar", "habits", "after_pay", "context"
  ],
  "draft": [
