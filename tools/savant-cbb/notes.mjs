@@ -51,21 +51,41 @@ test('by hand: a second team only where it has five men at their own positions',
   assert.deepEqual(cut().map(nm), ['g0 g1 w0 w1 c0'], 'two guards left: no second team')
   assert.deepEqual(cut('1').map(nm), ['g0 g2 w0 w1 c0'], 'g1 plays in another league')
   assert.deepEqual(cut('1', 'Fr').map((t) => t.map((r) => r.i).sort().join()), ['0,2,4,6'], 'freshmen of one league: the four there are')
-  assert.equal(men[M.playerOfYear(d).i][0], 'g0'); assert.equal(men[M.playerOfYear(d, '2').i][0], 'g1'); assert.equal(men[M.playerOfYear(d, null, 'Jr').i][0], 'g1')
-  assert.equal(M.playerOfYear(d, '9'), null, 'nobody there: no award')
+  const poy = (...a) => M.playersOfYear(d, ...a).map((r) => men[r.i][0])
+  assert.equal(poy()[0], 'g0'); assert.equal(poy('2')[0], 'g1'); assert.equal(poy(null, 'Jr')[0], 'g1')
+  assert.deepEqual(poy('9'), [], 'nobody there: no award')
 })
 
 test('the Player of the Year is the most Savant value in the country, and the winners the page has named stay named', () => {
   for (const s of seasons) {
     const d = docs.get(s), P = d.players, V = d.values, poss = d.samples.poss_g || d.samples.poss, best = { v: -1e9 }
     P.forEach((p, i) => { if (!p[C.qual] || V.prtg.r[i] === null || !(poss[i] > 0)) return; const v = (V.prtg.r[i] - ((d.rparts.recruiting || [])[i] || 0)) * poss[i] / 100; if (v > best.v) Object.assign(best, { v, i }) })
-    const w = M.playerOfYear(d)
+    const w = M.playersOfYear(d)[0]
     if (w.i !== best.i) near(w.total, best.v, best.v * 0.12, `${s} ${P[w.i][C.name]} against ${P[best.i][C.name]}`)   // full-game possessions are not raw ones: blowouts are evened out
     assert.equal(w.total, Math.max(...M.topSeasons(d, 1e5).rows.map((r) => r.total)), s)
   }
-  for (const [s, n, v] of [['2021-22', 'Oscar Tshiebwe', 260.2], ['2023-24', 'Zach Edey', 366], ['2024-25', 'Johni Broome', 304.4], ['2025-26', 'Cameron Boozer', 360.1]]) {
-    const d = docs.get(s), w = M.playerOfYear(d); assert.equal(d.players[w.i][C.name], n, s); near(w.total, v, 0.6, s)
+})
+
+test('co-winners: everyone within 5% of the top total shares it, by one cutoff in every season', () => {
+  // by hand: 95 of 100 is in, 94.9 is out; nobody shares a total that is not above zero
+  const at = (t) => { const p = []; p[C.id] = String(t); p[C.qual] = true; return p }
+  const made = (L) => ({ season: '2025-26', players: L.map(at), values: { prtg: { r: L.map((t) => t / 10) } }, samples: { poss: L.map(() => 1000) } })
+  assert.equal(M.POY_CLOSE, 0.05)
+  assert.deepEqual(M.playersOfYear(made([94.9, 100, 95])).map((r) => r.total), [100, 95])
+  assert.deepEqual(M.playersOfYear(made([-10, -10.1])).map((r) => r.total), [-10])
+  // every finished season, as Adam was shown them on Dec 30, 2026
+  const WON = {
+    '2009-10': 'Jon Scheyer', '2010-11': 'Kemba Walker', '2013-14': 'Shabazz Napier', '2014-15': 'Frank Kaminsky', '2015-16': 'Kay Felder, Denzel Valentine', '2016-17': 'Lonzo Ball, Ethan Happ', '2017-18': 'Trae Young',
+    '2018-19': 'Cassius Winston, Zion Williamson', '2019-20': 'Luka Garza', '2020-21': 'Luka Garza, Evan Mobley', '2021-22': 'Keegan Murray, Oscar Tshiebwe', '2022-23': 'Zach Edey, Markquis Nowell, Trayce Jackson-Davis',
+    '2023-24': 'Zach Edey', '2024-25': 'Johni Broome', '2025-26': 'Cameron Boozer',
   }
+  for (const [s, names] of Object.entries(WON)) {
+    const d = docs.get(s), L = M.playersOfYear(d), all = M.topSeasons(d, 1e5).rows
+    assert.equal(L.map((r) => d.players[r.i][C.name]).join(', '), names, s)
+    assert.equal(all.filter((r) => r.total / all[0].total >= 0.95).length, L.length, s)
+  }
+  const d = docs.get('2018-19'), [w, z] = M.playersOfYear(d)
+  near(w.total, 300.4, 0.05); near(z.total, 297.8, 0.05); assert.equal(z.gp, 33, 'Zion has all 33 of his games')
 })
 
 /* ---------- ages ---------- */

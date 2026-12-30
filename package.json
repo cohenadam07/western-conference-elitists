@@ -47,7 +47,7 @@
     "check:page-src": "node --test tools/page-assembly/check.mjs",
     "check:savant-cfb": "node --test --test-concurrency=1 tools/savant-cfb/check.mjs",
     "check:savant-intl": "node --test tools/savant-intl/check.mjs",
-    "check:savant-cbb": "node --test --test-concurrency=1 tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/lists.mjs tools/savant-cbb/notes.mjs tools/savant-cbb/nights.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/next.mjs tools/savant-cbb/questions.mjs tools/savant-cbb/context.mjs && python3 -W ignore tools/savant-cbb/test_gates.py && python3 -W ignore pipeline/college/test_player_rating.py && python3 -W ignore pipeline/college/test_rating_proof.py",
+    "check:savant-cbb": "node --test --test-concurrency=1 tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/lists.mjs tools/savant-cbb/notes.mjs tools/savant-cbb/nights.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/next.mjs tools/savant-cbb/questions.mjs tools/savant-cbb/context.mjs && python3 -W ignore tools/savant-cbb/test_gates.py && python3 -W ignore pipeline/college/test_player_rating.py && python3 -W ignore pipeline/college/test_full_games.py && python3 -W ignore pipeline/college/test_rating_proof.py",
     "check:savant-query": "node --test tools/savant-mcp/query.mjs",
     "check:savant-ballscreens": "node --test tools/savant-ballscreens/check.mjs",
     "check:savant-rapm": "python3 -W ignore tools/savant-rapm/test_rapm.py && python3 -W ignore tools/savant-rapm/test_live.py && node --test tools/savant-rapm/check.mjs",

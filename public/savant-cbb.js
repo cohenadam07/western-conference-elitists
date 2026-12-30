@@ -348,19 +348,20 @@
      much he has played. How good is his player rating with the recruiting stars taken out: they help call next season, and a
      high school ranking is no part of what he has done in this one. Times his possessions, it is the points his team is better
      off for having had him out there and not an average D1 man.
-     A blowout doesn't count against him (Adam, Dec 27, 2026). Stars sit once a game is decided, and leaving garbage
-     time out made the game itself shorter for a man whose team wins big. So a game counts in full, at the share of it he
-     plays while it is undecided: his possessions, garbage time in, times his share of the floor outside garbage time over
-     his share with it in (clean-lineup games, from 2024-25; before that, the possessions he played). */
+     A blowout doesn't count against him (Adam, Dec 27, 2026): stars sit once a game is decided, most of all on good teams. A game
+     decided by 15 or more counts at the share of a game he plays in his closer ones, in every season, and a game left out of the
+     table because the other team's box score is broken is back in (Zion Williamson was short two, Dec 30, 2026). Both are worked out in
+     pipeline/college/full_games.py: doc.full.poss is what each man's season counts for, and doc.full.back[i] is [games, possessions,
+     rating points] the lost games gave him. A table built before that has the lineups' version, from 2024-25, or none. */
   function seasonValue(doc) {
-    const c = doc.values.prtg && doc.values.prtg.r, stars = (doc.rparts || {}).recruiting || [], S = doc.samples, poss = S.poss_g || S.poss
+    const c = doc.values.prtg && doc.values.prtg.r, stars = (doc.rparts || {}).recruiting || [], S = doc.samples, poss = S.poss_g || S.poss, F = doc.full
     if (!c) return null
     const share = (on, off, i) => (on && off && ok(on[i]) && ok(off[i]) && on[i] > 0 ? on[i] / (on[i] + off[i]) : null)
-    return doc.players.map((_, i) => {
+    return doc.players.map((p, i) => {
       if (!ok(c[i]) || !ok(poss[i])) return null
-      const live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
-      const full = Math.round(live === null || all === null ? poss[i] : poss[i] * live / all), rate = Math.round(100 * (c[i] - (stars[i] || 0))) / 100
-      return { rate, poss: poss[i], full, total: Math.round(rate * full / 10) / 10 }
+      const [games, more, better] = (F && F.back[i]) || [0, 0, 0], live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
+      const full = F ? F.poss[i] : Math.round(live === null || all === null ? poss[i] : poss[i] * live / all), rate = Math.round(100 * (c[i] - (stars[i] || 0) + better)) / 100
+      return { rate, gp: p[COL.gp] + games, poss: poss[i] + more, full, total: Math.round(rate * full / 10) / 10 }
     })
   }
   /* The best seasons in D1 on one list, any position. Ties go by id, so the list never depends on the file's order. */
@@ -384,7 +385,7 @@
      it is a running total, not a rate that closes in on something. */
   const VALUE_WORDS = {
     what: 'Points added this season over an average D1 player: how good he has been times how much he has played. Missed games cost value. The Savant value list is ranked on it, with no votes and no recruiting stars in it. The model’s view, not a verdict.',
-    formula: '(Player rating - its recruiting part) × possessions ÷ 100. A blowout counts in full, at the share of the game he plays while it is undecided (from 2024-25, when lineups start)',
+    formula: '(Player rating - its recruiting part) × possessions ÷ 100. A game decided by 15 or more counts at the share of a game he plays in closer ones',
     k: null, settle_sample: null,
   }
   const PTS_WORDS = {
@@ -454,10 +455,13 @@
     return { national, conference, freshman: five(T.rows.filter((r) => P[r.i][COL.cls] === 'Fr'), none), cut, zero: T.zero, posOf: T.posOf }
   }
   /* The All-Savant Player of the Year: the most Savant value in the country, whatever his position, or the most in one conference or
-     class. The teams count from a man's own position because each seat is for a position; this award isn't. */
-  function playerOfYear(doc, conf, cls) {
-    const T = topSeasons(doc, Infinity), P = doc.players
-    return (T && T.rows.find((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && inClass(P[r.i], cls))) || null
+     class. The teams count from a man's own position because each seat is for a position; this award isn't. Everyone within
+     POY_CLOSE of the top total shares it (Adam, Dec 30, 2026: "If it’s really close maybe we should have co-winners?"): a gap that small is
+     far inside what the number can tell apart. One cutoff for every season. Best total first; empty when nobody is ranked. */
+  const POY_CLOSE = 0.05
+  function playersOfYear(doc, conf, cls) {
+    const T = topSeasons(doc, Infinity), P = doc.players, L = T ? T.rows.filter((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && inClass(P[r.i], cls)) : []
+    return L.filter((r, k) => !k || (L[0].total > 0 && r.total >= L[0].total * (1 - POY_CLOSE)))
   }
   /* Where a player stands on the lists that rank players: his player rating, Savant value, and Savant value at his own position. A
      part is null when that list does not rank him. Returns a function of his row, so each order is worked out once. */
@@ -583,5 +587,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { careerRows, PARTS, seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { careerRows, PARTS, seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, POY_CLOSE, playersOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

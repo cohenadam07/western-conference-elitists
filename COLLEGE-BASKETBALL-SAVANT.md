@@ -69,7 +69,9 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **The older All-Savant Teams are off this page.** The tab of that name picks by the new Savant value at each position, for the country or any
   conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
   `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
-- **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
+- **The Player of the Year** (`playersOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
+  Everyone within 5% of the top total shares it (Adam, Dec 30, 2026: "If it's really close maybe we should have co-winners?"), by one cutoff for every season, conference and class:
+  Felder and Valentine 2015-16, Ball and Happ 2016-17, Winston and Williamson 2018-19, Garza and Mobley 2020-21, Murray and Tshiebwe 2021-22, Edey, Nowell and Jackson-Davis 2022-23.
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
 - **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
   What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).
@@ -134,12 +136,11 @@ savant value to be the all American teams replacement with no bias or voting. Ju
 points over an average D1 player. It ranks the Savant value page. Recruiting stars come out because a high
 school ranking is no part of what a man did this season. They stay in the player rating, where they help call next season.
 
-- **Against the AP, a check and never a target:** 134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points,
-  100 for the older Savant value and 115 for the rating alone (`lists.mjs` counts them on every run). Picked as three teams by position: 127, 80 for points and 98 for the older one; with the
-  recruiting part left in, 129.
+- **Against the AP, a check and never a target:** 133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points,
+  101 for the older Savant value and 116 for the rating alone (`lists.mjs` counts them on every run). Picked as three teams by position: 128, 79 for points and 100 for the older one.
 - **Team credit stays in.** Without his team's strength the three teams' matches fall from 127 to 102 and 39 of 225 picks come from teams outside our top 100, against 6.
-- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 3 of 14 seasons (the older value: 5). It has
-  Cassius Winston over Zion Williamson in 2018-19.
+- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 4 of 14 seasons (the older value: 5) and shares the top in two more. It has
+  Cassius Winston 2.6 points over Zion Williamson in 2018-19, which is a shared Player of the Year.
 - **Why the older value went.** It was box score value over a replacement at his position. Its one win was on absences: 6,502 times a regular missed three
   games or more, it tracked what his team lost at r .174, the rating at .145. That gap is the rating's credit for being on a good team. Take that part out and the rating is at
   .178, level with it (gap -.004, 95% -.013 to .005). The pages no longer make the claim.
@@ -156,6 +157,13 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
 
 **Waiting for Adam's yes:** the AI connector and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`), in a commit of their own. He also has to say what
 becomes of past All-Savant honours, still shown on NBA player pages, Draft Savant and in the connector.
+
+**What a season counts for (Dec 30, 2026, `pipeline/college/full_games.py`, B644).** Adam asked how Zion Williamson was not Player of the Year, and two flaws came out.
+Through 2021-22 a game is left out for both teams when either box score does not add up, so Williamson had 31 of 33 games; a side whose own box adds up now gets it back,
+with its possessions and what it does to the men's ratings (the rating worked out twice by its own code, without the lost games and with them, and only the difference used). And the credit for
+sitting out blowouts came from lineups, so it existed only from 2024-25; it now comes from minutes and final scores, one rule for every season. Each season table carries the result as
+`full`; the displayed player rating and stats are not touched and still leave the lost games out until past seasons are rebuilt. After merging a season table that lacks `full`, run
+`python3 pipeline/college/full_games.py fill public <season>`; `test_full_games.py` fails until then.
 
 ### The Savant value list (`#savant-value`; Best seasons for a day, and the Top 20 page, `#top-20`, in 1.11.0)
 
@@ -177,7 +185,7 @@ plays 33 minutes in close games plays 31 when his team wins by 16 to 20, 28 by 2
 outside garbage time, as the draft did, made it worse: the game itself got shorter for a team that wins big, and Coleman and Stojakovic
 (Illinois, 8 of 11 games decided by more than 15) lost a fifth of their total. So a game counts in full, at the share he plays while it is undecided:
 `poss_g x [on_poss / (on_poss + off_poss)] / [on_poss_g / (on_poss_g + off_poss_g)]`, all published columns. No lineups before
-2024-25, so those seasons use `poss_g` as it is. On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
+2024-25, so those seasons used `poss_g` as it is (until Dec 30, 2026, when `full_games.py` above took over in every season). On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
 it is fair, not because it predicts better. Against what regulars play in games decided by 10 or fewer, on teams with more than 35% blowouts (2022-23 to 2025-26), it is 1.4 minutes
 low where raw minutes are 2.6 low: coaches rest stars before garbage time starts. A league-wide curve by final margin gets closer on average (0.4 low) but hands every star
 the same minutes back whatever his own coach does (Coleman 32 a game; he plays 27 in his close ones), and needs a stored column, so it isn't used.

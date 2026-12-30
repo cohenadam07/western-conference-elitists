@@ -16,21 +16,20 @@ const AP = JSON.parse(readFileSync(new URL('./ap-all-americans.json', import.met
 const SCHOOL = { '2010-11 Jordan Hamilton': 'Texas', '2013-14 Kyle Anderson': 'UCLA', '2016-17 Justin Jackson': 'North Carolina' }
 const plain = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '')
 
-/* [season, what, which conference]: p Player of the Year, n1 to n3 the national teams, fp and f the freshmen, cp and c1 to c3 a conference, a1 to a3 the AP */
+/* [season, what, which conference]: p Player of the Year (ps when it is shared, and fps and cps), n1 to n3 the national teams, fp and f the freshmen, cp and c1 to c3 a conference, a1 to a3 the AP */
 export function build() {
   const men = {}, lost = [], idx = read('index'), teams = new Map(read('search').teams.map((t) => [String(t[0]), t[1]])), seasons = idx.seasons.filter((s) => s.season !== idx.current).map((s) => s.season).sort()
   const add = (d, i, ...x) => { (men[d.players[i][C.id]] ||= []).push([d.season, ...x]) }
+  const won = (d, k, L, ...c) => L.forEach((r) => add(d, r.i, k + (L.length > 1 ? 's' : ''), ...c))
   for (const s of seasons) {
     const d = read('s/' + s), t = M.allAmericans(d), P = d.players
     if (!t) continue
-    const poy = M.playerOfYear(d), fp = M.playerOfYear(d, null, 'Fr')
-    if (poy) add(d, poy.i, 'p')
+    won(d, 'p', M.playersOfYear(d))
     t.national.forEach((five, k) => five.forEach((r) => add(d, r.i, 'n' + (k + 1))))
-    if (fp) add(d, fp.i, 'fp')
+    won(d, 'fp', M.playersOfYear(d, null, 'Fr'))
     ;(t.cut(null, 'Fr')[0] || []).forEach((r) => add(d, r.i, 'f'))
     for (const c of Object.keys(t.conference).sort()) {
-      const w = M.playerOfYear(d, c)
-      if (w) add(d, w.i, 'cp', c)
+      won(d, 'cp', M.playersOfYear(d, c), c)
       t.cut(c, null).forEach((five, k) => five.forEach((r) => add(d, r.i, 'c' + (k + 1), c)))
     }
     for (const k of ['1', '2', '3']) for (const n of (AP[s] || {})[k] || []) {

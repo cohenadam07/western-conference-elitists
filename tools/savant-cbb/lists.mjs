@@ -280,11 +280,14 @@ test('by hand: a team is two guards, two wings or forwards and a center, and nob
   assert.equal(M.allAmericans({ players: d.players, values: {}, samples: d.samples }), null, 'a season with no ratings has no teams')
 })
 
+const LOST = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'pipeline/college/seed/lost_games.json.gz'))))
 test('every season: the position averages, the numbers and the teams, worked out a second way', () => {
   let checked = 0
   for (const s of seasons) {
     const d = docs.get(s), P = d.players, V = d.values, S = d.samples, rec = d.rparts.recruiting, sum = {}
-    const rate = P.map((_, i) => (V.prtg.r[i] === null ? null : V.prtg.r[i] - (rec[i] || 0))), poss = S.poss_g || S.poss
+    // with the games the season table leaves out back in, read from the seed and not from the column the page reads
+    const lost = P.map((p) => (LOST[s] || {})[p[C.id]]), more = (i) => (lost[i] ? lost[i].g.reduce((a, g) => a + g[4], 0) : 0)
+    const rate = P.map((_, i) => (V.prtg.r[i] === null ? null : V.prtg.r[i] - (rec[i] || 0) + (lost[i] ? lost[i].r : 0))), poss = (S.poss_g || S.poss).map((n, i) => (n === null ? null : n + more(i)))
     P.forEach((p, i) => { if (rate[i] === null || !(poss[i] > 0) || !p[C.pos]) return; const a = (sum[p[C.pos]] ??= { t: 0, n: 0 }); a.t += rate[i] * poss[i]; a.n += poss[i] })
     const T = M.positionSeasons(d), all = Object.values(sum).reduce((x, a) => [x[0] + a.t, x[1] + a.n], [0, 0])
     assert.deepEqual(Object.keys(T.zero).sort(), ['Center', 'Forward', 'Guard', 'Wing'], s)
@@ -449,7 +452,7 @@ test('the freshman and sophomore All-Savant teams are the best of both, and one 
     let left = M.positionSeasons(d).rows.filter((r) => two(d.players[r.i]))
     const hand = [1, 2, 3].map(() => { const at = (pos, n) => left.filter((r) => pos.includes(r.pos)).slice(0, n), t = [...at(['Guard'], 2), ...at(['Wing', 'Forward'], 2), ...at(['Center'], 1)].map((r) => r.i); left = left.filter((r) => !t.includes(r.i)); return t })
     assert.deepEqual(ids(T.cut(null, two)), hand)
-    const top = (c) => M.playerOfYear(d, null, c)
+    const top = (c) => M.playersOfYear(d, null, c)[0]
     assert.equal(top(two).i, [top('Fr'), top('So')].sort((a, b) => b.value - a.value || a.rank - b.rank)[0].i)
   }
 })

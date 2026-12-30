@@ -2606,17 +2606,18 @@
   },
   {
    "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: its own list (once the Top 20, then Best seasons), the player tile and the roster",
-   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. The list ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: a D1 game decided by 15 or more counts at his share of the floor in his closer games, pulled toward his whole-season share by five games, unless he played under 40% of that (hurt, fouled out, benched); the same rule in every season. Through 2021-22 a game left out of the season table because the other team's box score does not add up is back in, with its possessions and what it does to his rating (Dec 30, 2026). The list ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
    "covers": "every rated player of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
-   "inputs": "the published season tables: values.prtg, rparts.recruiting and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out where it is read (public/savant-cbb.js, seasonValue and withSeasonValue): CBB Savant's pages, the site's home page tile, the Lab and, through pipeline/college/season_value.py, CBB Coaching Savant's list of men who transferred out. Never stored in the season tables",
-   "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way; lists.mjs holds the Python twin to the page's code, every man of every season, and fails if a new reader skips the conversion",
+   "inputs": "the published season tables: values.prtg, rparts.recruiting, samples.poss_g and full, which pipeline/college/full_games.py writes from minutes, overtimes and final scores and from pipeline/college/seed/lost_games.json.gz (ESPN's box scores of the 625 lost D1 games, 2009-10 to 2021-22; 564 have a side that adds up). Worked out where it is read (public/savant-cbb.js, seasonValue and withSeasonValue): CBB Savant's pages, the site's home page tile, the Lab and, through pipeline/college/season_value.py, CBB Coaching Savant's list of men who transferred out. Never stored in the season tables",
+   "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart, works out what each season counts for again game by game from the teams' logs, and finds the best 20 of every season a second way; lists.mjs holds the Python twin to the page's code, every man of every season, and fails if a new reader skips the conversion",
    "totals": "every list has 20 names, ranked with ties shared",
-   "cases": "five hand-worked players, an average man at zero whatever he plays, a man who sits out garbage time level with one who never sees any, seasons and men without lineups, a tie in two file orders, players left out (not qualified, no rating, no possessions), a season with no ratings and one with nobody qualified (tools/savant-cbb/top20.mjs)",
-   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 134 of the 226 men named are in the top 15 of their season, against 70 by total points, 100 by the older Savant value and 115 by the player rating. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 11 times in the top five and first 3 times",
+   "cases": "five hand-worked players, an average man at zero whatever he plays, a man who sits out garbage time level with one who never sees any, seasons and men without lineups, a man with two lost games, four made-up seasons of blowouts, injuries and overtime, both sides of a broken box score, Zion Williamson 2018-19 at 33 games and 990 minutes as Sports Reference has him (pipeline/college/test_full_games.py), a tie in two file orders, players left out (not qualified, no rating, no possessions), a season with no ratings and one with nobody qualified (tools/savant-cbb/top20.mjs)",
+   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 133 of the 226 men named are in the top 15 of their season, against 70 by total points, 101 by the older Savant value and 116 by the player rating. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 12 times in the top five and first 4 times",
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/top20.mjs",
-    "tools/savant-cbb/lists.mjs"
+    "tools/savant-cbb/lists.mjs",
+    "pipeline/college/test_full_games.py"
    ],
    "bugs": [
     "none"
@@ -2630,7 +2631,7 @@
    "second_calc": "tools/savant-cbb/lists.mjs works out each position's average again from the published columns, checks each man's number against his Savant value less the average man's in the same possessions, and fills the three teams a second way, all 16 seasons; tools/tiles/check.mjs works the home page tile's five out again from the season's table",
    "totals": "15 different men on the national teams every season; the same men are ranked as on Savant value; the four averages together come out within 0.35 of the average D1 player",
    "cases": "four made-up men with an average that includes one who does not qualify, 16 made-up men in three teams, a league with no center, a freshman team with one freshman, a season with no ratings (tools/savant-cbb/lists.mjs)",
-   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 127 of the 226 men named are on our three teams that year, against 80 by total points and 98 by the older Savant value",
+   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 128 of the 226 men named are on our three teams that year, against 79 by total points and 100 by the older Savant value",
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/lists.mjs"
@@ -2641,13 +2642,13 @@
   },
   {
    "id": "cbb.poy (CBB Savant): the All-Savant Player of the Year, and the All-Savant teams of one conference and one class together",
-   "definition": "Player of the Year: the most Savant value in the country at any position (or the most in the conference or class picked), among qualified men. Teams cut by conference, class or both: the best man left at each position by Savant value against his own position; a second or third team only where five men are left at their own positions; an empty seat goes to the best man left only after everybody has his own position, and says so",
+   "definition": "Player of the Year: the most Savant value in the country at any position (or the most in the conference or class picked), among qualified men; everyone within 5% of the top total shares it, one cutoff for every season and every cut. Teams cut by conference, class or both: the best man left at each position by Savant value against his own position; a second or third team only where five men are left at their own positions; an empty seat goes to the best man left only after everybody has his own position, and says so",
    "covers": "every season on the site, every conference and class in it",
-   "inputs": "the same as cbb.top20 and cbb.value_pos. Worked out on the page (public/savant-cbb.js, playerOfYear and allAmericans(doc).cut), never stored",
+   "inputs": "the same as cbb.top20 and cbb.value_pos. Worked out on the page (public/savant-cbb.js, playersOfYear and allAmericans(doc).cut), never stored",
    "second_calc": "tools/savant-cbb/notes.mjs: the award from the published rating and possessions, every season; 247 teams over five seasons picked again position by position",
    "totals": "no cut gives the three national teams exactly; nobody is on a team twice",
-   "cases": "seven made-up men in two leagues and two classes; Tshiebwe 2021-22 (260.2), Edey 2023-24 (366.0), Broome 2024-25 (304.4), Boozer 2025-26 (360.1)",
-   "outside": "the Wooden Award, a check and never an input: its winner is first in 3 of our 14 finished seasons with one and in the top five in 11",
+   "cases": "seven made-up men in two leagues and two classes; made-up totals just inside and outside 5%, and one below zero; the winners and co-winners of all 15 finished seasons by name, Winston (300.4) and Williamson (297.8) sharing 2018-19",
+   "outside": "the Wooden Award, a check and never an input: its winner is first or shares first in 6 of our 14 finished seasons with one (alone at the top of the list in 4) and in the top five in 12",
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/notes.mjs"
