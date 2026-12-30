@@ -32,9 +32,12 @@ const settles = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:
 const nbaK = (key) => key === 'tp3' ? +read(K).match(/\btp3=(\d+)/)[1] : +settles(key).fn().replace(/,/g, '')
 const cbbK = (key) => json('public/cbb/registry.json.gz').stats.find((s) => s.key === key).k
 const CFB = 'research/cfb/BACKTEST.md', CFBX = 'COLLEGE-FOOTBALL-SAVANT.md', INTL = 'INTERNATIONAL-SAVANT.md', COACH = 'pipeline/basketball/coaching/BUILD-NOTES.md'
-const TITLES = 'pipeline/basketball/gm/TITLES_REPORT.md', GMX = 'pipeline/basketball/gm/page/explainers.json', SKILL = 'pipeline/basketball/gm/PART5_REPORT.md'
+const LEDGER = 'audit/ledger.json', FORE = 'public/contract-value/forecast.json', MODEL = 'public/contract-value/model.json'
+const GMX = 'pipeline/basketball/gm/page/explainers.json'
 /* how well a coach's season matches his next one, same team or new; .1511 below zero is shown as -.15 */
 const again = (sport, key, where = 'same') => near(() => Math.abs(json('research/why-care/coach-repeat.json')[sport][key][where].r))
+/* GM Savant's own tests, saved from its last full rebuild by tools/why/gm_savant.py */
+const gm = () => json('research/why-care/gm-savant.json')
 const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.json')[sport][key].same.pairs)
 const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
 const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
@@ -83,6 +86,22 @@ export const SOURCES = {
     ...all(['2.39', '2.52'], from(NBA, 'preseason points-per-game error 2.39 vs 2.52')), ...all(['1.90', '2.27'], from(NBA, 'after 10 games 1.90 vs 2.27')), 4191: from(NBA, 'Backtested on 4,191 player-seasons', 4191)
   },
   'nba.vers': { say: ['100', '0'], 1100: settles('vers') },
+  // the Value tab (Value rows in audit/ledger.json; tools/savant-paid/check.mjs holds the files to what was tested)
+  'nba.worth': {
+    say: ['30', '40', '10'], 2: from(LEDGER, 'Went on to be worth less than their pay: 1.5% of heavily underpaid', 1.5), 17: from(LEDGER, '17% of underpaid', 17), 65: from(LEDGER, '65% of fair value', 65), 92: from(LEDGER, '92% of overpaid', 92), 97: from(LEDGER, '97% of heavily overpaid', 97),
+    1101: calc(() => json(FORE).tested.span.all.contracts)
+  },
+  'nba.addpg': {
+    say: ['+5', '100'], '2.7': near(() => json(MODEL).mix.tested.teams), '3.1': near(() => json(MODEL).mix.tested.alone), 16: calc(() => json(MODEL).mix.tested.better), 17: calc(() => json(MODEL).mix.tested.seasons)
+  },
+  'nba.titleodds': { say: ['12', '27', '15', '100'], ...all(['17', '21', '2005-06', '2025-26'], from(LEDGER, "17 of the 21 champions from 2005-06 to 2025-26 had one of that season's ten highest")) },
+  'nba.homeodds': { say: ['16'], ...all(['20', '28', '10', '7', '8'], from('public/savant-paid-guide.js', 'In 20 past seasons, 28 games in, favorites won 10 titles where this said 7 or 8.')) },
+  'nba.deal': {
+    say: ['30', '8', '10', '100'], '2.8': near(() => json(FORE).tested.teams.miss), '2.9': near(() => json(FORE).tested.bpm.miss), '3.2': near(() => json(FORE).tested.savant.miss), 540: calc(() => json(FORE).tested.teams.teams),
+    '2008-09': calc(() => json(FORE).tested.from), '2025-26': calc(() => json(FORE).tested.to)
+  },
+  'nba.dealedge': { say: ['58', '45', '13'], 1101: calc(() => json(FORE).tested.span.all.contracts) },
+  'nba.per1m': { say: ['28', '36'] },
   'nba.settle': {
     say: ['25', '300'],
     133: calc(() => nbaK('tp3')), 16: calc(() => believe(() => nbaK('tp3'), 25)), 27: calc(() => believe(() => nbaK('tp3'), 50)), 50: calc(() => believe(() => nbaK('tp3'), 133)), 69: calc(() => believe(() => nbaK('tp3'), 300))
@@ -198,15 +217,24 @@ export const SOURCES = {
   'nflc.waa': { say: ['+10'], 617: pairsOf('nfl', 'waa') },
   'nflc.fourth': { say: ['1', '4'], '.40': again('nfl', 'go_oe'), '.11': again('nfl', 'go_oe', 'moved') },
   'nflc.tells': {},
-  'gm.gva': { 3: from(GMX, 'between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four)', 3), 8: from(GMX, 'between 3% and 8% the board barely changes', 8), 25: from(GMX, 'mid-table GMs can shift up to about 25 places', 25) },
-  'gm.blended': { say: ['50'], 150: from(TITLES, '**One title = 4,746 points, about 150 wins**', 150) },
+  'gm.gva': { 126: from(GMX, 'We tested every weight on how 126 people\'s later moves went and none was better than another', 126) },
+  'gm.blended': { say: ['50'] },
   'gm.titles': {
     say: ['1.5'],
-    10000: from(TITLES, 'is replayed 10,000 times', 10000), ...Object.fromEntries([['.027', .0266], ['.040', .0401], ['.034', .0339]].map(([n, w]) => [n, from(TITLES, '0.0266, against 0.0401 for "best record wins" (34% better) and 0.0339 for "every team alike"', w)])),
-    ...Object.fromEntries([['20', 20], ['43', 43]].map(([n, w]) => [n, from(TITLES, 'The favourite won 20 of 43 seasons', w)])), ...Object.fromEntries([['15', 15], ['30', 30], ['12', 12], ['5', 5]].map(([n, w]) => [n, from(TITLES, '| 15–30% | 56 | 12.0 | 5 |', w)]))
+    10000: from('pipeline/basketball/gm/titles.py', "SIMS = int(os.environ.get('TITLE_SIMS', 10000))", 10000),
+    '.024': near(() => gm().titles.brier), '.034': near(() => gm().titles.every_team), '.040': near(() => gm().titles.best_record),
+    43: calc(() => gm().titles.seasons), 22: calc(() => gm().titles.favorite_won), 13: near(() => gm().titles.mid.expected), 9: calc(() => gm().titles.mid.won),
+    ...all(['15', '30'], from('tools/why/gm_savant.py', '15% to +30%'))
   },
-  'gm.day': { say: ['1'], '.31': from(SKILL, '| Drafting | at the time | **+0.31 [+0.07, +0.52]** |', .31), '.18': from(SKILL, '| Drafting | turned out | −0.18 [−0.34, −0.00] |', .18) },
+  'gm.day': { say: ['1'], '.33': near(() => gm().drafting.at_time.r), '.03': near(() => Math.abs(gm().drafting.turned_out.r)) },
   'gm.hindsight': {},
+  'gm.luck': { 92: from(GMX, 'counts as about 92% obvious', 92), 8: from(GMX, 'keeps about 8% of what he becomes', 8), ...all(['1980', '1990'], from(GMX, 'an obvious pick from the 1980s and 1990s that no source calls certain keeps too much credit')) },
+  'gm.payroll': {
+    63: from(GMX, 'extra payroll has brought about 63% of the wins it says', 63), '2017-18': from(GMX, 'and all of them since 2017-18'),
+    '2005-06': from(GMX, 'Seasons before 2005-06 are not charged, because salaries are not on file')
+  },
+  'gm.whatif': {},
+  'gm.classes': { 2014: from(GMX, 'Each draft class since 2014', 2014) },
   'gm.coach': { say: ['1'], '.04': again('nba', 'w_talent') },
   'draft.signals': {
     say: ['1'],
@@ -240,6 +268,6 @@ export const CLAIMS = {
   'intl.rapm': from(INTL, '| EuroCup (joint) | +50 ± 17 | +80 ± 38 |'),
   'intl.shotmk': from(INTL, '**xFG beats distance-only, but barely**'),
   'bcs.market': from(WHY, '| NBA wins above the market | -.02 | -.03 |'),
-  'gm.hindsight': from(SKILL, '| Drafting | turned out | −0.18 [−0.34, −0.00] | −0.14 | +0.01 | −0.19 | −0.14 | does not repeat |'),
+  'gm.hindsight': from(WHY, 'GMs whose picks or trades turned out well in one half did no better in the other'),
   'ufc.elo': from(WHY, "The rating's odds are well calibrated (said 57.0, won 57.3), but it loses to the plain record")
 }

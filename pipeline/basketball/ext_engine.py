@@ -37,6 +37,7 @@ import ext_fetch as F
 import ext_config as XC
 import nba_extra_endpoints as NX
 import ball_screens as BS
+import split_days as SD
 
 FAM = {m["key"]: m["fam"] for m in XC.EXT_METRICS}
 WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
@@ -580,7 +581,11 @@ def rebase_defender(out):
     (Gilgeous-Alexander 2026-27: 53 of 590), so the four shares summed to 91 and read as if a band were
     missing. Each share is now band FGA / banded FGA, the same base Self-creation uses, and "defn" keeps
     [banded FGA, all FGA] (all = the dribble split's total, which covers every shot) so the panel can say
-    how many have none. Changes `out` in place."""
+    how many have none. Changes `out` in place.
+
+    B588 (Dec 2026): not while the bands hold games the dribble split does not (split_days.py). The two totals are
+    then of different games and their difference counts nothing, so no man gets a "defn"."""
+    apart = SD.newer_defender(out.values())
     for v in out.values():
         d = v.get("def")
         if not d:
@@ -589,7 +594,7 @@ def rebase_defender(out):
         for x in d.values():
             x[0] = round(100 * x[2] / banded, 1)
         total = sum(x[2] for x in v["drib"].values()) if v.get("drib") else None
-        if total and total > banded:
+        if total and total > banded and not apart:
             v["defn"] = [banded, total]
 
 

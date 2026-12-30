@@ -14,6 +14,8 @@ and the panels ship beside it in public/savant-ext/, fetched only for what a rea
                                    splits, on/off four factors, turnover mix, Handle Score, Dunk
                                    Score, position estimate, and the offense play types' extra
                                    columns): {"schema", "season", "players": {pid: {panel: ...}}}
+  savant-ext/shots-through.json    while the Mac's upload is behind: every man's box-score shots
+                                   through its last day, which the shot splits are held to (split_days.py)
   savant-ext/p/<pid>.json          one player's finished seasons, for his career chart and
                                    career highs: {"schema", "id", "keys", "seasons": {season:
                                    [[value, league pct, position pct]|null, ...]}}
