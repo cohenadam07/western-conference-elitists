@@ -44,6 +44,8 @@ jobs:
           bad = age > 30
           if bad:
               print(f"::error::International Savant last refreshed {age:.0f} hours ago")
+          for league, why in (b.get("down") or {}).items():
+              print(f"::error::{league}: its source refused or failed at the last refresh ({why}); its numbers are old"); bad = True
           # the league's own finals, more than a day old, against what was counted (3-6 requests)
           os.environ["INTL_RAW"] = "/tmp/intl-raw"
           from intl import cloud_intl as CI
