@@ -37,6 +37,8 @@
   const POOLS = { pos: 'position', all: 'all', hm: 'high-major', conf: 'conference', cls: 'class', age: 'age' }
   /* a class in words: one, more than one, and in front of a position ("freshman guards") */
   const CLASS = { Fr: ['freshman', 'freshmen', 'freshman'], So: ['sophomore', 'sophomores', 'sophomore'], Jr: ['junior', 'juniors', 'junior'], Sr: ['senior', 'seniors', 'senior'], Gr: ['graduate', 'graduates', 'graduate'] }
+  /* cls: nothing for everybody, one class, or the page's own test for more than one (Adam, Dec 30, 2026: "select multiple grades") */
+  const inClass = (p, cls) => !cls || (typeof cls === 'function' ? !!cls(p) : p[COL.cls] === cls)
   /* His age on Feb 1, or null where nobody has his birthdate. T-Rank's file, which most ages come from, fills a missing birthdate with
      October 15 of the year his class suggests, so those men are all exactly .30 past a birthday: 23 of 1,040 ages in 2017-18, 3,477 of
      4,895 in 2025-26, against about 1 in 100 in the seasons before. A stand-in says his class again, not his age, and is not shown as
@@ -441,7 +443,7 @@
     /* The teams of one conference, one class, or both at once (Adam, Dec 29, 2026: "conference and age"). A second or third team
        only where there are men left to seat all five at their own positions; the first takes whoever there is. */
     const cut = (conf, cls) => {
-      const rows = T.rows.filter((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && (!cls || P[r.i][COL.cls] === cls)), taken = new Set(), out = []
+      const rows = T.rows.filter((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && inClass(P[r.i], cls)), taken = new Set(), out = []
       for (let k = 0; k < 3; k++) {
         const t = five(rows, taken, true)
         if (!t.length || (k && (t.length < 5 || t.some((r) => r.filled)))) break
@@ -455,7 +457,7 @@
      class. The teams count from a man's own position because each seat is for a position; this award isn't. */
   function playerOfYear(doc, conf, cls) {
     const T = topSeasons(doc, Infinity), P = doc.players
-    return (T && T.rows.find((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && (!cls || P[r.i][COL.cls] === cls))) || null
+    return (T && T.rows.find((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && inClass(P[r.i], cls))) || null
   }
   /* Where a player stands on the lists that rank players: his player rating, Savant value, and Savant value at his own position. A
      part is null when that list does not rank him. Returns a function of his row, so each order is worked out once. */

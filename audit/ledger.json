@@ -3469,6 +3469,25 @@
     "B627: 21 men lost their ranking in 2026-27, because the source had given them a new id",
     "Dec 30, 2026: ESPN gives junior college men a rank of 1 or 2; left out"
    ]
+  },
+  {
+   "id": "cbb.class_year (CBB Savant: 5th year, 6th year and later beside a player's name, and 5th year or more in the class menu)",
+   "definition": "How many seasons since the one he started college, that one counted, so a redshirt year counts. Only for men our source calls Sr or Gr, and only where his own record proves the season he started; everybody else keeps the label he had. No rating, percentile pool or forecast reads it",
+   "covers": "2013-14 on: 3,430 player seasons; 173 of 1,560 seniors and graduates in 2026-27. 273 more look like a fifth year or later there and can't be proven, so they read Sr. None in 2009-10 and 2010-11, where nothing on file proves one",
+   "inputs": "public/cbb/s/<season>.json (class, birthday, school); ESPN's public rosters from fall 2004 and lists of recruits from the class of 2007",
+   "second_calc": "on 1,832 men whose recruiting class is known, the proof by age gives the same season for 99.1%. T-Rank's freshman label was tried too and left out at 96.6%",
+   "totals": "a man's start is the same in every season he is in, and he is never here before it (lists.mjs)",
+   "cases": "Fermin, Handlogten and Logan 5th, Haynes and Kaufman-Renn 6th in 2026-27; Falslev, Iwuchukwu and Natt not proven",
+   "outside": "10 men drawn at random from the 173, looked up on their schools' own pages Dec 30, 2026: 10 of 10 right",
+   "gate": "class_years.py gate: the proof by age right on 98.5% of 300 men or more, years 5 to 9, one start a man, a floor on the share proven, no season 10% under the last file, and rosters, recruits and provable new men checked fall by fall",
+   "checks": [
+    "tools/savant-cbb/lists.mjs",
+    "pipeline/college/test_bug_squash.py"
+   ],
+   "bugs": [
+    "B619: ESPN's class stops at Senior, so men in a fifth year or later read Sr all season",
+    "Dec 30, 2026: the floor on the share proven went from 10% to 8% (2025-26 has 9.1%, with no input missing), and the checks on the inputs were added with it"
+   ]
   }
   ]
 }

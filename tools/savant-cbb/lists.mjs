@@ -213,7 +213,7 @@ test('a season built before the change is put right as it loads, once, and one b
   assert.deepEqual([d.values.value.r, d.value_basis], [[100, -30], 'rating'])
   assert.deepEqual(M.withSeasonValue({ ...d, values: { ...d.values, value: { r: [1, 2] } } }).values.value.r, [1, 2])
   assert.deepEqual(M.withSeasonValue({ players: [], values: { value: { r: [] } }, samples: {} }).values.value.r, [], 'no ratings: untouched')
-  assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
+  assert.ok(html.includes('M.withSeasonValue(noGhosts(markYears(d,a[1])))'), 'the page does it to every season it opens')
 })
 
 test('its words go with it, wherever the registry is read, and only over the older ones', () => {
@@ -395,4 +395,61 @@ test('a table with a rank of 100 or more gives it room, so it never runs into th
 test('the explanation of Pace is what ratings.py does', () => {
   assert.ok(html.includes("'possessions per 40 minutes, adjusted for how fast their opponents play'"))
   const py = readFileSync(path.join(ROOT, 'pipeline/college/ratings.py'), 'utf8'); assert.ok(py.includes('tp = 40 * poss / gm.minutes.values') && py.includes('np.add.at(num, h, w * tp * lt / T[a])'), 'pace is worked out another way now: say so on the page')
+})
+
+/* ---------- 5th year and later, and more than one class at once (Dec 30, 2026) ---------- */
+
+const years = new Map(seasons.map((s) => [s, read('years/' + s)])), fall = (s) => +s.slice(0, 4)
+test('5th year: only men our source stops at Senior or calls a graduate, who started in the same season every time and were here no earlier', () => {
+  const start = new Map(), first = new Map()
+  for (const s of seasons) for (const p of docs.get(s).players) if (!first.has(String(p[C.id]))) first.set(String(p[C.id]), fall(s))
+  for (const s of seasons) {
+    const Y = years.get(s), men = new Map(docs.get(s).players.map((p) => [String(p[C.id]), p]))
+    assert.equal(Y.season, s)
+    for (const [id, n] of Object.entries(Y.men)) {
+      const p = men.get(id), F = fall(s) - n + 1
+      assert.ok(p && ['Sr', 'Gr'].includes(p[C.cls]), `${s} ${id}`)
+      assert.ok(Number.isInteger(n) && n >= 5 && n <= 9, `${s} ${id}: ${n}`)
+      assert.ok(first.get(id) >= F, `${s} ${p[C.name]}: here in ${first.get(id)}, before he started in ${F}`)
+      assert.equal(start.get(id) ?? F, F, `${p[C.name]} started twice`); start.set(id, F)
+    }
+  }
+  const now = years.get('2026-27').men, is = (id) => now[id]
+  // Fermin, Handlogten, Logan, Haynes (looked up on their schools' own pages Dec 30, 2026) and Kaufman-Renn
+  assert.deepEqual(['5106041', '5108992', '5105866', '4709151', '4897438'].map(is), [5, 5, 5, 6, 6])
+  assert.deepEqual(['5107864', '5105641', '5117648'].map(is), [undefined, undefined, undefined], 'Falslev, Iwuchukwu, Natt: not proven, so left alone')
+})
+
+const fn = (name) => new RegExp(`function ${name}\\([\\s\\S]*?\\n(?=function |var |/\\*|document)`).exec(code)[0]
+const pageBits = () => new Function('M', 'C', 'CLS2', 'S', 'REG', `${/var CLO=.*\n/.exec(code)[0]}${['markYears', 'clsOf', 'clsKey', 'rcSet', 'rcKeep', 'wordList', 'inWho', 'whoWord'].map(fn).join('')};return {markYears,clsOf,clsKey,rcSet,rcKeep,inWho,whoWord}`)
+test('his label says 5th or 6th year, stays as it was without a file, and never changes the class the numbers use', () => {
+  const P = pageBits()(M, C, { Sr: 'Senior', Gr: 'Graduate' }, {}, {}), d = structuredClone(docs.get('2026-27')), was = d.players.map((p) => p[C.cls])
+  P.markYears(d, null); assert.ok(d.players.every((p) => P.clsOf(p) === p[C.cls]))
+  P.markYears(d, years.get('2026-27')); const by = (id) => d.players.find((p) => String(p[C.id]) === id)
+  assert.deepEqual([P.clsOf(by('5105866')), P.clsOf(by('4709151'), 1), P.clsOf(by('5107864')), P.clsOf(by('5107864'), 1)], ['5th year', '6th year', 'Sr', 'Senior'])
+  assert.deepEqual(d.players.map((p) => p[C.cls]), was)
+  assert.equal(d.players.filter((p) => P.clsKey(p) === '5th').length, Object.keys(years.get('2026-27').men).length)
+  assert.ok(!/esc\(p\[C\.cls\]/.test(code), 'every page that prints his class goes through clsOf')
+})
+
+test('more than one class at once: the picks add up, and the words say which', () => {
+  const S = { rcls: 'Fr+So', rpos: 'all', rconf: 'all' }, P = pageBits()(M, C, {}, S, {}), d = P.markYears(structuredClone(docs.get('2026-27')), years.get('2026-27'))
+  const n = (k) => { S.rcls = k; return d.players.filter(P.inWho).length }, have = ['Fr', 'So', 'Jr', 'Sr', '5th']
+  assert.equal(n('Fr+So'), n('Fr') + n('So')); assert.equal(n('left'), n('Fr') + n('So') + n('Jr'))
+  assert.equal(n('Sr+5th'), d.players.filter((p) => ['Sr', 'Gr'].includes(p[C.cls])).length); assert.equal(have.reduce((a, k) => a + n(k), 0) + d.players.filter((p) => !p[C.cls]).length, n('all'))
+  S.rcls = 'Fr+So'; assert.deepEqual([P.whoWord(2), P.whoWord(1)], ['freshmen and sophomores', 'freshman or sophomore'])
+  assert.deepEqual([P.rcKeep(['So', 'Fr'], have), P.rcKeep(have, have), P.rcKeep([], have), P.rcKeep(['Gr'], have), P.rcKeep(['Fr', 'So', 'Jr'], have)], ['Fr+So', 'all', 'all', 'all', 'left'])
+})
+
+test('the freshman and sophomore All-Savant teams are the best of both, and one class alone is what it was', () => {
+  for (const s of [current, '2025-26']) {
+    const d = M.withSeasonValue(structuredClone(docs.get(s))), T = M.allAmericans(d), two = (p) => ['Fr', 'So'].includes(p[C.cls]), ids = (t) => t.map((f) => f.map((r) => r.i))
+    assert.deepEqual(ids(T.cut(null, (p) => p[C.cls] === 'Fr')), ids(T.cut(null, 'Fr')))
+    // by hand: everybody in both classes in order, two guards, two wings or forwards and a center at a time
+    let left = M.positionSeasons(d).rows.filter((r) => two(d.players[r.i]))
+    const hand = [1, 2, 3].map(() => { const at = (pos, n) => left.filter((r) => pos.includes(r.pos)).slice(0, n), t = [...at(['Guard'], 2), ...at(['Wing', 'Forward'], 2), ...at(['Center'], 1)].map((r) => r.i); left = left.filter((r) => !t.includes(r.i)); return t })
+    assert.deepEqual(ids(T.cut(null, two)), hand)
+    const top = (c) => M.playerOfYear(d, null, c)
+    assert.equal(top(two).i, [top('Fr'), top('So')].sort((a, b) => b.value - a.value || a.rank - b.rank)[0].i)
+  }
 })

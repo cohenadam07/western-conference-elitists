@@ -1135,7 +1135,7 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   (100,000 seasons, one fixed seed), wins above bubble, wins needed (`wins`) and biggest games (`big-games`) from those same seasons,
   best games, last five, NBA chances, next season, the translator's men, twins, freshmen and most improved (`risers`), the portal
   (`portal`) and this season's `made-` file. It also writes real shooting (`shooters`) and the roster
-  builder (`roster`). Past seasons' `made-` files change once a year (`next_refresh.py --made 2025-26`), and so does each finished season's `best-games-of-` file (`--best 2025-26`; next.mjs fails when one is missing) and `ranks`, the rankings our own recruiting list lacks (`next_ranks.py --work DIR`), and `home` with `research/cbb-next/pack.py`.
+  builder (`roster`). Past seasons' `made-` files change once a year (`next_refresh.py --made 2025-26`), and so does each finished season's `best-games-of-` file (`--best 2025-26`; next.mjs fails when one is missing) and `ranks`, the rankings our own recruiting list lacks (`next_ranks.py --work DIR`), and `public/cbb/years/`, which men are in a fifth year of college or later (`class_years.py --work DIR`, B619), and `home` with `research/cbb-next/pack.py`.
 - **Two more yearly files,** `freshmen-past` and `recruits`, once the season and the NBA's are over: `research/cbb-next/classes/make.py`
   (about 12 minutes; needs the working files of `future/` and `translate/`), then the `freshmen-past` and `recruits` lines of `pack2.py`.
   Move the years on first: the scripts in `classes/` name 2025, 2026 and 2026-27. `pack2.py` as a whole also writes the four daily

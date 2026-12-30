@@ -44,27 +44,50 @@ var HOWB='<button type="button" class="cap" data-sheet="how" aria-haspopup="dial
 /* who is on a list: a position, a class and a conference, each with a menu of its own (Adam, Dec 29, 2026: "position and age should be 2
    separate ones"). Class stands in for age: every man has one, and most have no birthdate on file. Shared by the lists of the Leaders tab,
    the All-Savant teams included, so a pick stays on from one to the next. A pick the season does not have falls back to everyone. */
-var CLN=M.CLASS;
+var CLO=['Fr','So','Jr','Sr','5th','Gr'],CLN=Object.assign({'5th':['5th-year+ player','5th-year+ players','5th-year+']},M.CLASS);
+/* S.rcls is 'all', 'left' (a year or more left) or the classes picked, 'Fr+So' (Adam, Dec 30, 2026: "make it so people can select multiple grades") */
+function rcSet(){return S.rcls==='all'?null:S.rcls==='left'?['Fr','So','Jr']:S.rcls.split('+');}
+function rcKeep(L,have){var k=CLO.filter(function(c){return L&&L.indexOf(c)>=0&&have.indexOf(c)>=0;}).join('+');return !k||k===have.join('+')?'all':k==='Fr+So+Jr'?'left':k;}
+function wordList(L,or){return L.length<2?L.join(''):L.slice(0,-1).join(', ')+(or?' or ':' and ')+L[L.length-1];}
+function rcName(c){return c==='5th'?'5th year or more':CLN[c][1].charAt(0).toUpperCase()+CLN[c][1].slice(1);}
+function rcButton(k){return 'Show '+(k==='all'?'every class':k==='left'?'a year or more left':wordList(k.split('+').map(function(c){return CLN[c][1];})));}
+/* the class menu: a sheet with a tick for each class, because a phone's own menu takes one pick or reopens. What was picked is drawn when the sheet closes */
+function classPick(have,noPos){
+  var L=rcSet()||[],on=S.rcls==='left'&&noPos?'':S.rcls,tick=function(k,t,c){return '<label class="ck"><input type="checkbox" data-rc="'+k+'"'+(c?' checked':'')+'><span>'+t+'</span></label>';},
+    t=on==='all'?'Every class':on==='left'?'A year or more left':L.length===1?rcName(L[0]):L.map(function(c){return c==='5th'?'5th+':c;}).join(' + ');
+  return '<label class="ctl" for="rcls"><button type="button" class="sel" id="rcls" data-sheet="rclsd" aria-haspopup="dialog" aria-label="Class: '+esc(t)+'">'+esc(t)+'</button></label>'
+    +'<dialog class="sheet clsd" id="rclsd" closedby="any" aria-labelledby="rclst" data-have="'+have.join('+')+'" data-was="'+S.rcls+'"><div class="sheeth"><h2 id="rclst">Class</h2><button type="button" class="shx" data-shut aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div><p class="shn">Pick as many as you like.</p><div class="ckl">'
+    +tick('all','Every class',S.rcls==='all')+have.map(function(c){return tick(c,rcName(c),L.indexOf(c)>=0);}).join('')+(noPos?'':tick('left','A year or more left',S.rcls==='left'))+'</div><button type="button" class="ckd" data-shut>'+esc(rcButton(S.rcls))+'</button></dialog>';
+}
+function rcRead(el){return rcKeep(CLO.filter(function(c){var b=el.querySelector('[data-rc="'+c+'"]');return b&&b.checked;}),el.dataset.have.split('+'));}
+document.addEventListener('change',function(e){
+  var k=e.target.dataset&&e.target.dataset.rc;if(!k)return;
+  var el=e.target.closest('dialog'),box=function(c){return el.querySelector('[data-rc="'+c+'"]');},on=e.target.checked;
+  if(k==='all'||k==='left')CLO.forEach(function(c){var b=box(c);if(b)b.checked=k==='left'&&on&&['Fr','So','Jr'].indexOf(c)>=0;});
+  var now=rcRead(el);box('all').checked=now==='all';if(box('left'))box('left').checked=now==='left';
+  el.querySelector('.ckd').textContent=rcButton(now);
+});
+document.addEventListener('close',function(e){var el=e.target;if(el.id!=='rclsd'||!el.isConnected)return;var k=rcRead(el);if(k!==el.dataset.was){S.rcls=k;S.rmore=null;render();}},true);
 function whoMenus(d,noPos){
-  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[p[C.cls]])cl[p[C.cls]]=1;});
+  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[clsKey(p)])cl[clsKey(p)]=1;});var have=CLO.filter(function(k){return cl[k];});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
   if(pos.indexOf(S.rpos)<0)S.rpos='all';
-  if(!cl[S.rcls]&&S.rcls!=='left')S.rcls='all';
+  S.rcls=rcKeep(rcSet(),have);
   if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
-  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+pick('rcls','Class',[['all','Every class']].concat(Object.keys(CLN).filter(function(k){return cl[k];}).map(function(k){return [k,CLN[k][1].charAt(0).toUpperCase()+CLN[k][1].slice(1)];}),noPos?[]:[['left','A year or more left']]),S.rcls)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+classPick(have,noPos)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
 /* Adam, Dec 30, 2026: "let's just add a freshman toggle to the savant value instead of having an entire section in the riser section" */
 function freshSwitch(d){return d.players.some(function(p){return p[C.qual]&&p[C.cls]==='Fr';})?seg('fro',[['0','Everyone'],['1','Freshmen']],S.rcls==='Fr'?'1':S.rcls==='all'?'0':'','Everyone or freshmen'):'';}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-fro]');if(b){S.rcls=b.dataset.fro==='1'?'Fr':'all';S.rmore=null;render();}});
-function inWho(p){return (S.rpos==='all'||p[C.pos]===S.rpos)&&(S.rcls==='all'||(S.rcls==='left'?['Fr','So','Jr'].indexOf(p[C.cls])>=0:p[C.cls]===S.rcls))&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
+function inWho(p){var L=rcSet();return (S.rpos==='all'||p[C.pos]===S.rpos)&&(!L||L.indexOf(clsKey(p))>=0)&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
 /* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
-function whoWord(n){var c=CLN[S.rcls];return (S.rpos==='all'?(c?c[n===1?0:1]:n===1?'player':'players'):(c?c[2]+' ':'')+S.rpos.toLowerCase()+(n===1?'':'s'))+(S.rcls==='left'?' with a year or more left':'');}
+function whoWord(n){var L=S.rcls==='left'?null:rcSet(),k=n===1?0:1;return (S.rpos==='all'?(L?wordList(L.map(function(c){return CLN[c][k];}),!k):k?'players':'player'):(L?wordList(L.map(function(c){return CLN[c][2];}),!k)+' ':'')+S.rpos.toLowerCase()+(k?'s':''))+(S.rcls==='left'?' with a year or more left':'');}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
   var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all',w=whoWord(n);
   return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
 }
-function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'');}
+function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(clsOf(p)):'');}
 function moreButton(n,of){return n<of?'<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show '+Math.min(50,of-n)+' more</button>':'';}
 /* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
    outside the view, so the dots can slide when the list changes. (03f-lists.css) */
