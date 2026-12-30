@@ -398,13 +398,14 @@ def refresh(season, sched=None, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     today = now.astimezone(ET).date()
     sched = schedule(today) if sched is None else sched
-    model = Model(season, today)
+    # before the model: worker processes started once it has fitted its trees can wait for ever (forecast.many)
     wrong = outdated(season)
     if wrong:
         print(f"predictions: {len(wrong)} replayed games were corrected since, the replay is made again: {wrong[:3]}")
         replay(season)
         if outdated(season):
             raise SystemExit(f"predictions: the replay still differs from the season's games: {outdated(season)[:3]}")
+    model = Model(season, today)
     old = load(f"locked-{season}.json.gz", {})
     ledger, up, other = lock(old, sched, model, now)
     done = graded(ledger, model.gm)
