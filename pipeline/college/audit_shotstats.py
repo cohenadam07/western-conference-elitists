@@ -69,6 +69,22 @@ KNOWN_ID_GAPS = {
 UNBOXED_MAX = 3
 
 
+# B530: baskets by man, the plays against ESPN's box score. In every season since 2022-23 no man with 20 or more is
+# outside these; when a deleted man's shots went to the passer, 2022-23 had 32 men under and 24 over.
+CREDIT = dict(min_fgm=20, low=0.70, high=1.15, most=3)
+
+
+def credit(P, ok):
+    """[(eid, baskets in the box, in the plays)] for men far apart, over the games whose plays are used (`ok`, pbp_ok: a
+    game ESPN lists twice, 401925079, is already left out). Three such men can be ESPN's own slip and are named in a
+    warning; more is shots landing on the wrong man."""
+    P = P[P.gid.astype(str).isin(ok)]
+    P = P.assign(c=P.c_fgm.fillna(0) + P.g_fgm.fillna(0))
+    t = P.groupby("eid")[["b_fgm", "c"]].sum()
+    t = t[(t.b_fgm >= CREDIT["min_fgm"]) & ((t.c < CREDIT["low"] * t.b_fgm) | (t.c > CREDIT["high"] * t.b_fgm))]
+    return [(str(e), int(b), int(n)) for e, b, n in t.itertuples()]
+
+
 def verdict(probs, what):
     if probs:
         print(f"FAIL {what}: {len(probs)} problem(s)")
@@ -84,7 +100,9 @@ def shot_counts(season):
     d = os.path.join(SZ.OUT, season)
     S = pd.read_pickle(os.path.join(d, "shots.pkl"))
     P = pd.read_pickle(os.path.join(d, "pg.pkl"))[["gid", "eid", "team"]]
-    S = S[S.eid.notna()].copy()
+    # B530: a shot whose shooter ESPN deleted has no shooter, and its assist is still the passer's. Only the shooter's
+    # own counts leave it out; dropping it before the assists were counted read as an assist too many on his row
+    S = S.assign(named=S.eid.notna())
     S["gid"], S["eid"] = S.gid.astype(str), S.eid.astype(str)
     P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).drop_duplicates(["gid", "eid"])
     made = S.made.astype(int).values
@@ -97,7 +115,7 @@ def shot_counts(season):
     sides = set(zip(P.gid, P.team.astype(str)))
     S = S[[(g, str(t)) in sides for g, t in zip(S.gid, S.team)]]
     made = S.made.astype(int).values
-    shooter = S.groupby(["gid", "eid", "g"])[["dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts"]].sum()
+    shooter = S[S.named].groupby(["gid", "eid", "g"])[["dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts"]].sum()
     # assists: to the assister, and only for his own team (rebuild.py's rule; shots.pkl keeps any name)
     A = S[(made == 1) & S.ast.notna()].copy()
     A["ast"] = A.ast.astype(str)
@@ -154,6 +172,14 @@ def check_tables(season):
         facts["unboxed_player_games"] = len(unboxed)
         print(f"::warning::{season}: shots in the plays by men with no box row: " + ", ".join(f"player {e} in game {g}" for g, e in sorted(unboxed)))
     facts["player_game_mismatches"] = off
+    far = credit(P.reset_index(), set(G[G.pbp_ok.astype(bool)].gid.astype(str)))
+    facts["men_far_from_box"] = len(far)
+    if far:
+        line = f"{season}: {len(far)} men whose baskets in the plays are far from the box score (id, box, plays), e.g. {far[:3]}"
+        if len(far) > CREDIT["most"]:
+            probs.append(line)
+        else:
+            print("::warning::" + line)
     # shot types and locations that cannot be: a three called a dunk, tip or layup is the play text's names
     # leaking into the type (a "Dunkley" made every shot a dunk until 1.7.0); a shot on the hoop is ESPN's
     # no-location placeholder, which rebuild.py clears

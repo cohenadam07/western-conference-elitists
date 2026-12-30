@@ -276,5 +276,73 @@ class NoPossessions(unittest.TestCase):
         self.assertTrue(SZ.season_gates([dict(g, gid=str(i), poss={"A": 98, "B": 98}) for i in range(30)], True)["pass_poss"])
 
 
+class B524Level(unittest.TestCase):
+    """The schedule-adjusted rates ran high for nearly everyone (2025-26: 100% of regulars above their raw scoring).
+    Made-up league: every opponent is the same, so there is no schedule to adjust for."""
+
+    def frame(self):
+        import numpy as np
+        import pandas as pd
+        rng, R = np.random.default_rng(1), []
+        for g in range(30):
+            o = rng.permutation(12)
+            for i in range(0, 12, 2):
+                for t, u in ((o[i], o[i + 1]), (o[i + 1], o[i])):
+                    for p in range(10):
+                        q = 70 - 6.5 * p
+                        R.append((f"{t}-{p}", str(t), str(u), q, rng.poisson(q * (0.26 - 0.012 * p)), bool(t < u)))
+        df = pd.DataFrame(R, columns=["eid", "team", "opp", "poss", "pts", "home"])
+        return df.assign(tm_opp=df.opp, tm_home=df.home, neutral=False), df[["poss", "pts"]].copy()
+
+    def values(self, df, c):
+        from intl import adjust as AJ
+        r = AJ.reg_values(df, c, ["pts"])
+        return AJ, (r[0] if isinstance(r, tuple) else r)
+
+    def test_the_average_is_the_raw_average(self):
+        import numpy as np
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        t = c.groupby(df.eid).sum()
+        raw, a = t.pts / t.poss, v["pts"].reindex(t.index)
+        self.assertAlmostEqual(np.average(a, weights=t.poss), t.pts.sum() / t.poss.sum(), places=6)
+        self.assertTrue(0.3 < (a > raw).mean() < 0.7, (a > raw).mean())
+        self.assertEqual(AJ.level_gate(df, c, v), [])
+
+    def test_the_gate_sees_the_old_level(self):
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
+
+    def test_the_level_holds_when_men_are_lifted_to_zero(self):      # B569, made-up rates
+        import numpy as np
+
+        from intl import adjust as AJ
+        b, w = np.array([-.05, -.02, 0.0, .09]), np.array([10.0, 10.0, 30.0, 10.0])
+        lv = AJ.level_at(.02, b, w)
+        self.assertAlmostEqual(float(np.average(np.maximum(lv + b, 0.0), weights=w)), .02, 10)
+        self.assertLess(lv + b[0], 0)                                # the case: he is under zero before the lift
+        self.assertAlmostEqual(AJ.level_at(.5, b, w), .5 - float(np.average(b, weights=w)), 12)      # nobody under zero: the plain level
+
+
+class RostersAndShownValues(unittest.TestCase):
+    """B525, B526: a man who moved is on both rosters with what he did for each; a career row prints the card's number."""
+
+    def test_a_man_who_moved(self):
+        from intl import build as B
+        df = pd.DataFrame([("P1", "BAY", "g1", 20.0), ("P1", "BAY", "g2", 10.5), ("P1", "TEL", "g3", 30.0), ("P2", "TEL", "g3", 5.0),
+                           ("P3", "TEL", "g3", None), ("p2", "TEL", "g4", 4.0)], columns=["eid", "team", "gid", "min"])
+        keep, B.ID.wid_for = B.ID.wid_for, lambda league, e: e.upper()      # the feed's P2 and p2 are one man
+        try:
+            self.assertEqual(B.rosters("euroleague", df), {"BAY": [["P1", 30.5, 2]], "TEL": [["P1", 30.0, 1], ["P2", 9.0, 2], ["P3", None, 1]]})
+        finally:
+            B.ID.wid_for = keep
+
+    def test_the_card_s_number(self):
+        from intl import build as B
+        p = {"adj": [26.4, None, 0.0], "raw": [25.1, 7.0, 3.0]}
+        self.assertEqual([B.shown(p, i) for i in range(3)], [26.4, 7.0, 0.0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

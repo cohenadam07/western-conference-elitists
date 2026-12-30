@@ -7,6 +7,7 @@ because both import a module called `config`. What differs for college is said w
 """
 import bisect
 import math
+import statistics
 from collections import defaultdict
 
 import config as CF
@@ -83,6 +84,33 @@ def career(rows):
             out[k] = (round(30.0 * s / w, 4), int(w), ns, round(s, 2))     # per 30 games, games, seasons, raw sum
         else:
             out[k] = (round(s / w, 4), int(round(n)), ns)
+    return out
+
+
+# Stats whose scale moved for everybody at once: the clock on ESPN's plays changed over 2018-19 and 2019-20, and the median
+# coach's transition share went from 7.8% to 15.4% while steals and points off them stood still. A career averaged over the
+# move ranks the years a man coached, not the man (B521), so a career ranks on the gap to each season's own middle.
+AGAINST_YEAR = ("trans", "o_trans", "crash_cost")
+
+
+def middles(rows):
+    """rows: [(season, values, ranked keys)] of every coach-team-season -> {season: {key: median of the ranked}}."""
+    got = defaultdict(lambda: defaultdict(list))
+    for season, vals, ranked in rows:
+        for key in AGAINST_YEAR:
+            if key in ranked and key in vals and vals[key][0] is not None:
+                got[season][key].append(vals[key][0])
+    return {s: {k: statistics.median(v) for k, v in d.items()} for s, d in got.items()}
+
+
+def on_his_years(careers, rows_of, mids):
+    """careers as they are ranked: the value shown stays his plain average, and for AGAINST_YEAR the number ranked is the
+    average of (his season less that season's median). rows_of: {id: [(season, values, games)]}."""
+    out = {}
+    for cid, cv in careers.items():
+        gap = career([({k: (vals[k][0] - mids[s][k], vals[k][1]) for k in AGAINST_YEAR
+                        if k in vals and vals[k][0] is not None and k in mids.get(s, {})}, g) for s, vals, g in rows_of[cid]])
+        out[cid] = {**{k: v for k, v in cv.items() if k not in AGAINST_YEAR}, **gap}
     return out
 
 

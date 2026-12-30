@@ -280,7 +280,7 @@ def add_missed(season, seen, log=print, ask=True):
 
 def sweep(season, through=None, refetch_days=3, log=print):
     """Every event of a season, by US Eastern game date. A day is asked again while it is under
-    refetch_days old, or while any of its games is not settled (final, postponed, canceled...), up to
+    refetch_days old, or while it is empty or any of its games is not settled (final, postponed, canceled...), up to
     PROVISIONAL_DAYS: Nov 19 2026 was stored with every game SCHEDULED after two failed pulls, and the
     Mac never asked for it again until Dec 2."""
     sdir = os.path.join(ROOT, season)
@@ -291,7 +291,9 @@ def sweep(season, through=None, refetch_days=3, log=print):
     today = through or dt.date.today()
     end = min(end, today)
     days = [start + dt.timedelta(n) for n in range((end - start).days + 1)]
-    open_ = {k for k, evs in seen.items() if any(e["status"] not in SETTLED for e in evs)}
+    # A day with no games at all is asked again too: ESPN answered Nov 30 to Dec 2 2026 with nothing, the Mac took that as
+    # settled, and 151 games were missing from its copy until Dec 29. A real day off costs one small request a run.
+    open_ = {k for k, evs in seen.items() if not evs or any(e["status"] not in SETTLED for e in evs)}
     todo = [d for d in days if d.isoformat() not in seen or (today - d).days < refetch_days
             or (d.isoformat() in open_ and (today - d).days < PROVISIONAL_DAYS)]
 
