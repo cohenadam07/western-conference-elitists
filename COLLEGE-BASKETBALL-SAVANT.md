@@ -76,7 +76,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
 - **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
   What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).
-- **Accolades** (`public/cbb/accolades.json.gz`): run `node tools/savant-cbb/accolades.mjs` when a season ends or a finished one is rebuilt; a check fails until then.
+- **Accolades** (`public/cbb/accolades.json.gz`): run `node tools/savant-cbb/accolades.mjs` when a season ends or a finished one is rebuilt; a check fails until then. NBA player pages (`collegeHonours` in `scripts/lib/player-pages.mjs`) and NBA Draft Savant (`cbbHonours`) show the same All-Savant honors from this file, for finished seasons and without the AP's; its `short`, `conf` and `conf27` hold their words. `honours.json`, `allsavant/` and `draft_honours` in `links.json` go by the older value and no page reads them.
 - **Back to where you were** (`05p-back.js`): every page opened is a stop with its menus, its open rows and how far down it was. The pill at the top, and the browser's
   own Back, bring all of it back, after a reload too.
 - **A night against his usual** (`against`, `05r-games.js`): a row of the game log opens on that game beside the average of his other games against D1 teams this season. It takes 3.
@@ -160,7 +160,7 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
 Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the teams and Player of the Year it picks, and a profile's honours are the page's
 Accolades (`accolades.json`; the season in progress is worked out on the spot). The raw tables of past seasons are rewritten by the first refresh after the merge. The
 connector also takes from the page who is in his fifth year (`years/`), real ages against rough ones, and the conferences' 2026-27 names; `tools/savant-cbb/connector.mjs`
-runs the page's own functions beside it. The older number's honours (`honours.json`) are still on NBA player pages and Draft Savant.
+runs the page's own functions beside it.
 
 **What a season counts for (Dec 30, 2026, `pipeline/college/full_games.py`, B644).** Adam asked how Zion Williamson was not Player of the Year, and two flaws came out.
 Through 2021-22 a game is left out for both teams when either box score does not add up, so Williamson had 31 of 33 games; a side whose own box adds up now gets it back,
