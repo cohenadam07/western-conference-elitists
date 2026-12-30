@@ -46,7 +46,7 @@
       limit: 'When the two RAPMs disagree, lean on the 3-year one.'
     },
     'nba.value': {
-      keys: ['nba.allsavant', 'nba.tm_value', 'nba.tm_posrank'], name: 'Savant value', kind: 'back',
+      keys: ['nba.allsavant'], name: 'Savant value', kind: 'back',
       ask: 'How much would his team miss him?',
       tldr: 'By about this many points a season, next to a back-end rotation player at his position.',
       why: 'Points per game only counts what he scores. Savant value adds up the scoring, the passing, the rebounding, the defense and how often he plays, and compares it with a back-end rotation player at his position. The answer is in points, so you can put any two seasons side by side.',
@@ -54,45 +54,6 @@
       proof: { title: 'How much worse NBA teams were without him', unit: ' pts a game', rows: [['Worth 0 to 2 a game', '1.3', 1], ['Worth 2 to 4', '2.5', 1], ['Worth 4 to 6', '3.7', 1], ['Worth more than 6', '6.7', 1]],
         note: '2,920 times a regular missed five or more games, 1997-98 to 2025-26, with home court and opponents evened out. Only 54 of those men were worth more than 6. It uses the box score part of his value, because the rest has already seen the games he missed.' },
       limit: 'It is a total for this season, so missed games cost him. BPM did a little better on this test, and at guessing how teams will do next season (a typical miss of 2.55 points a game, against 2.77).'
-    },
-    'nba.lineups': {
-      keys: ['nba.lu_est', 'nba.lu_adj', 'nba.tm_lineups'], name: 'Lineup ratings', kind: 'ahead',
-      ask: 'Is this really their best five, or did they just have a good week?',
-      tldr: 'Usually just a good week. Believe it once the group has played a lot of minutes together.',
-      why: 'Most lineups only play a few minutes together, so one hot night can make a bad one look unbeatable. Sample-adjusted net starts every group at how good its team is, takes out the other side’s lucky shooting, and trusts the group’s own score more as its minutes pile up.',
-      read: '+8 means we think this group is about 8 points better than the other side per 100 possessions. Look at the minutes too: with few of them, most of the number is still the team.',
-      proof: { title: 'Typical miss on how the same five did later that season', unit: ' pts', low: 1, rows: [['Sample-adjusted net', '7.9', 1], ['Just the team’s rating', '8.4'], ['Luck-adjusted net', '9.9', 1], ['Plain net rating', '10.2']],
-        note: 'Lower is better, per 100 possessions. 793 lineups with 100 or more possessions both before and after midseason, 2002-03 to 2025-26. We left out the three seasons used to build it.' },
-      limit: 'Nobody can call a lineup closely, and even our best number is off by about 8 points. It doesn’t know who the group played against.'
-    },
-    'nba.teamluck': {
-      keys: ['nba.tm_adjnet', 'nba.tm_adjd', 'nba.tm_luck'], name: 'Luck-adjusted net', kind: 'back',
-      ask: 'Is this team for real, or have opponents just been missing?',
-      tldr: 'If this is lower than their plain net rating, opponents’ cold shooting has helped them.',
-      why: 'A team can’t do much about the other side clanking open threes or free throws, but it still gets the wins. This gives every opponent average shooting from three and at the line, and shows what the team’s season looks like without the lucky nights.',
-      read: 'Put it next to plain net rating. If this one is lower, opponents have been cold and the record may flatter the team. If it is higher, they have been unlucky.',
-      proof: { title: 'How well the first 20 games match the rest of the season', rows: [['Plain net rating', '.74'], ['Luck-adjusted net', '.72', 1], ['Opponents’ shooting luck', '.12', 1]],
-        note: 'Higher is better; 1 would be a perfect match. 892 team seasons, 1996-97 to 2025-26. The luck itself hardly carries over. But taking all of it out doesn’t make a better forecast than plain net rating, so use it to explain a record, not to predict one.' },
-      limit: 'It can’t tell a cold shooter from a good closeout, so some real defense goes out with the luck.'
-    },
-    'nba.teamwins': {
-      keys: ['nba.tm_xw'], name: 'Expected wins', kind: 'back',
-      ask: 'Are they as good as their record?',
-      tldr: 'Not quite, if they have won more than this. Close games have probably gone their way.',
-      why: 'Win five games by two points and you look like a contender. Play them again and you might lose three. This is how many wins a team’s points would usually bring, with the other side’s lucky shooting taken out.',
-      read: 'Compare it with the real record. More wins than expected usually means close games have gone their way.',
-      proof: { title: 'Typical miss on the rest of the season, after 20 games', unit: ' wins', low: 1, rows: [['Wins from points, luck out', '8.0', 1], ['Wins from points alone', '8.0'], ['The record so far', '8.8']],
-        note: 'Lower is better, over 82 games. 892 team seasons, 1996-97 to 2025-26. How much a team wins by says more than how often it has won. Taking the luck out as well is fairer to look back on, but it didn’t make a better forecast.' },
-      limit: 'It only knows what has happened. A trade or an injury changes everything, and this won’t notice.'
-    },
-    'nba.teamsos': {
-      keys: ['nba.tm_sos'], name: 'Strength of remaining schedule', kind: 'context', test: 'Who is left to play, not how good the team is',
-      ask: 'Is their schedule about to get harder?',
-      tldr: 'Above zero, it’s a harder road than average. Below zero, it’s easier. The gaps are small.',
-      why: 'Two teams with the same record can have very different months coming. This is how good the opponents still to come are, on average, by our luck-adjusted ratings. Handy before you trade for a player or believe a hot streak.',
-      read: 'Above zero is a harder road. Below zero is an easier one. The gaps are small, because every team plays almost everyone.',
-      proof: { text: 'We haven’t tested it as a forecast. Early in a season it leans on how good each opponent was last year, because a few games don’t say much yet.' },
-      limit: 'It doesn’t count home court, travel, rest or who is hurt.'
     },
     'nba.onoff': {
       keys: ['nba.onoffadj'], name: 'Luck-adjusted on/off', kind: 'back',
@@ -368,45 +329,6 @@
       proof: { title: 'How much of a three-point percentage to believe', unit: '%', rows: [['After 50 threes', '12', 1], ['After 100', '22', 1], ['After 200', '36', 1], ['After 355', '50', 1]],
         note: 'How often he shoots threes is the opposite: that settles in about 6 shots. So early on, believe the shot selection and doubt the percentage.' },
       limit: 'It is the likely answer, not a promise. Some players really do get better.'
-    },
-    'cbb.team': {
-      keys: ['cbb.tm_net', 'cbb.tm_adjo', 'cbb.tm_adjd'], name: 'Adjusted team rating', kind: 'ahead',
-      ask: 'Who is actually good, and who just hasn’t played anybody?',
-      tldr: 'The teams rated highest here. Beating up on weak teams doesn’t get you far.',
-      why: 'There are more than 360 teams in Division I and most of them never meet. This allows for who each team played and where, so a 10-0 start against nobody and a 7-3 start against ranked teams land where they belong.',
-      read: '+20 means about 20 points better than an average Division I team per 100 possessions, on a neutral floor. A game has around 70.',
-      proof: { title: 'Average miss on the final margin, 2025-26', unit: ' pts', low: 1, rows: [['The betting line', '8.81'], ['ESPN’s BPI', '8.97'], ['Our rating', '9.06', 1]],
-        note: 'Lower is better. 4,496 games from December on, each one guessed from earlier games only. Ours finished a little behind both in all three seasons we checked.' },
-      limit: 'It rates the season so far. It doesn’t know who got hurt last night. Our Predictions page does more.'
-    },
-    'cbb.market': {
-      keys: ['cbb.tm_market'], name: 'Market rating', kind: 'ahead', test: 'Built from closing betting lines, the closest guess we tested',
-      ask: 'What do people with real money on it think?',
-      tldr: 'The higher the number, the better the betting lines say the team is.',
-      why: 'Every betting line says how far apart two teams are. Put all of a season’s lines together and you can work out how good the market thinks each team is. It hears about injuries and suspensions before any stat does.',
-      read: '+20 means the lines treat them as 20 points better than an average Division I team. If it sits far from our own rating, somebody knows something, or somebody is wrong.',
-      proof: { title: 'Average miss on the final margin, 2025-26', unit: ' pts', low: 1, rows: [['The betting line', '8.81'], ['ESPN’s BPI', '8.97'], ['Our rating', '9.06', 1]],
-        note: 'Lower is better. 4,496 games from December on. This tests the lines themselves, not the rating we build out of them.' },
-      limit: 'It is what bettors think, not a tip. Don’t bet on it.'
-    },
-    'team.luck': {
-      keys: ['cbb.tm_luck', 'intl.tm_luck'], name: 'Luck', kind: 'back',
-      ask: 'Are they good, or have they just won the close ones?',
-      tldr: 'Above zero, they have won more than they should have, and that rarely carries over.',
-      why: 'Some teams win every game that comes down to the last shot, and it feels like a skill. This counts how many more games a team has won than its play says it should have.',
-      read: 'Above zero, they have won more than they should have. Below zero, they are better than their record.',
-      proof: { title: 'How well one season matches the next, college teams', rows: [['Adjusted team rating', '.83', 1], ['Luck', '.07', 1]],
-        note: 'Higher is better; 1 would be a perfect match. 4,589 pairs of seasons, 2009-10 to 2025-26. Good teams stay good. Lucky ones mostly don’t stay lucky.' },
-      limit: 'A few teams really are a bit better late in games. This can’t pick them out.'
-    },
-    'team.faced': {
-      keys: ['cbb.tm_sos', 'intl.tm_sos', 'nfl.tm_sd', 'nfl.tm_so'], name: 'Schedule faced', kind: 'context', test: 'Who they have played, not how well they did',
-      ask: 'Have they played anybody yet?',
-      tldr: 'The higher they rank here, the harder the teams they have played.',
-      why: 'Schedules are never even. This is how good a team’s opponents have been, so you know what its numbers are worth before you believe a hot start or give up on a cold one.',
-      read: 'A higher spot means a harder schedule.',
-      proof: { text: 'It says nothing about how the team played, and it isn’t meant to. Look at it first, then look at the rating.' },
-      limit: 'It counts whole teams. If the other side’s best player was out that night, it doesn’t know.'
     },
     'cbb.predictions': {
       keys: ['cbb.predictions'], name: 'Predictions', kind: 'ahead',
@@ -754,7 +676,7 @@
       tldr: 'Above zero, yes. But doing it one season says nothing about the next.',
       why: 'Betting lines are the hardest expectation in sports to beat. This counts how many more games he won than they said he would.',
       read: '+3 means three more wins than the lines expected.',
-      proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: over 3,448 pairs of seasons the match is about zero.' },
+      proof: { text: 'We checked if coaches who beat it one season beat it the next. They don’t: over 3,453 pairs of seasons the match is about zero.' },
       limit: 'It is a record of surprises, not a skill you can count on next year.'
     },
     'cbcs.net': {
@@ -782,7 +704,7 @@
       tldr: 'The closer to zero, the more often he had his best players out there.',
       why: 'It is the argument after every loss. We rate every player he had, then check who closed the close games, who played more than he had earned, and how much time went to weaker groups.',
       read: 'Lower is better on all three. Zero would mean he always used the best he had.',
-      proof: { title: 'Overplayed minutes: how well one season matches the next', rows: [['Same school', '.51', 1], ['New school', '.43', 1]],
+      proof: { title: 'Overplayed minutes: how well one season matches the next', rows: [['Same school', '.51', 1], ['New school', '.42', 1]],
         note: 'Higher means it is more of a habit; 1 would be a perfect match. This one follows a coach. The other two are newer and we know less about them.' },
       limit: 'It goes by our ratings of the players. He sees them in practice and we don’t.'
     },
@@ -802,7 +724,7 @@
       tldr: 'Above zero, they improved more than normal. Look for it over several seasons, not one.',
       why: 'Every recruit is told he will improve. Most sophomores do, wherever they go. This compares how much his players improved with how much players of the same class and level usually do.',
       read: 'Above zero, his players improved more than normal. It is in points per 100 possessions.',
-      proof: { text: 'Be careful with it. One season matches the next at .07, where 1 would be a perfect match. One big year is not proof of a system; look for the coach who does it over and over.' },
+      proof: { text: 'Be careful with it. One season matches the next at .08, where 1 would be a perfect match. One big year is not proof of a system; look for the coach who does it over and over.' },
       limit: 'It can’t tell teaching from picking the right players in the first place.'
     },
     'cbcs.portal': {
@@ -1024,7 +946,6 @@
     s.innerHTML = '<style>' + CARD + '</style><dialog aria-labelledby="h"><div class="top"><span class="i">' + BULB + '</span><p></p><button type="button" class="x" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div><div class="in"></div></dialog>';
     document.body.appendChild(host);
     dlg = s.querySelector('dialog');
-    dlg.addEventListener('keydown', function (ev) { ev.stopPropagation(); });   // Escape closes this card, not the page's own pop-up under it
     dlg.addEventListener('click', function (ev) {
       if (ev.target === dlg || ev.target.closest('.x') || ev.target.closest('a.more')) return dlg.close();
       if (ev.target.closest('.how')) { var f = from; dlg.close(); if (f && f.isConnected) explain(f); }
@@ -1032,7 +953,7 @@
   }
   /* the page's own definition of the stat: the row the icon sits in opens it when its label is tapped */
   function label(el) { return el.closest && el.closest('.rl'); }
-  function explain(el) { var l = label(el); if (!l) return; var r = l.closest('.row'), n = r && r.nextElementSibling; if (!(n && n.classList.contains('expl'))) (l.querySelector('.xk') || l).click(); }
+  function explain(el) { var l = label(el); if (!l) return; var r = l.closest('.row'), n = r && r.nextElementSibling; if (!(n && n.classList.contains('expl'))) l.click(); }
   function open(key, el) {
     var e = ENTRIES[BY[key]]; if (!e) return false;
     if (!host) build();

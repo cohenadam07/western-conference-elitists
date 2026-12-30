@@ -78,11 +78,6 @@
 .lab-tok:hover { border-color: #d4d4d8; }
 .lab-tok.hot:hover { border-color: var(--navy2); }
 .lab-tok select, .lab-btn.sel select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; font-size: 16px; }
-/* the "why you should care" bulb: beside the button it belongs to, never inside it */
-.lab-tokw { display: inline-flex; align-items: center; }
-.lab-tokw wce-why { margin-left: 5px; }
-/* the card opens outside .lab, so it is handed the Lab's fonts */
-#wce-why-card { --disp: Geist, "IBM Plex Sans", system-ui, sans-serif; --body: Geist, "IBM Plex Sans", system-ui, sans-serif; --mono: "Geist Mono", "IBM Plex Mono", ui-monospace, monospace; }
 .lab-iconbtn { border: 1px solid var(--line); background: #fff; color: var(--mut); width: 40px; height: 40px; border-radius: 10px; display: inline-grid; place-items: center; cursor: pointer; }
 .lab-iconbtn:hover { color: var(--ink); border-color: #d4d4d8; }
 .lab-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -269,9 +264,6 @@
 .lab-statlist { overflow: auto; min-height: 0; }
 .lab-sgroup h3 { font: 500 12px var(--sans); color: var(--faint); margin: 14px 0 4px; }
 .lab-sopt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line2); background: none; padding: 11px 4px; cursor: pointer; color: var(--ink); }
-.lab-soptw { display: flex; align-items: center; border-bottom: 1px solid var(--line2); }
-.lab-soptw .lab-sopt { flex: 1; min-width: 0; border-bottom: 0; }
-.lab-soptw wce-why[on] { flex: none; padding: 0 14px 0 6px; }
 .lab-sopt:hover { background: var(--bg2); }
 .lab-sopt b { display: block; font: 500 15px var(--sans); }
 .lab-sopt small { display: block; font: 400 12.5px/1.45 var(--sans); color: var(--faint); margin-top: 2px; }

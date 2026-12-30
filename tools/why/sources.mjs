@@ -39,32 +39,9 @@ const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.
 const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
 const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
 const weeks8 = '| 8 | 4,211 | 0.484 | 0.538 | +0.054 |'
-/* the games after them: NBA teams and lineups (nba_teams.mjs), and college teams season to season (team_luck.mjs) */
-const later = (pick) => near(() => pick(json('research/why-care/nba-teams.json')))
-const TEAMS_NOTE = { 892: calc(() => json('research/why-care/nba-teams.json').teams.team_seasons), 20: calc(() => json('research/why-care/nba-teams.json').teams.after_games),
-  ...all(['1996-97', '2025-26'], from('research/why-care/nba-teams.json', '"seasons": "1996-97 to 2025-26"')) }
-const LINE = '| 2025-26 | 4,496 | 9.06 | 8.97 | 8.81 |', lines = { 4496: from(CBB, LINE, 4496), '9.06': from(CBB, LINE, 9.06), '8.97': from(CBB, LINE, 8.97), '8.81': from(CBB, LINE, 8.81), '2025-26': from(CBB, LINE) }
 const striped = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:\\s?\\{.*?Hatched under ([\\d,]+)`, 'm'))[1])
 
 export const SOURCES = {
-  'nba.lineups': {
-    say: ['+8', '8', '100'],
-    '7.9': later((d) => d.lineups.sample_adjusted.miss), '8.4': later((d) => d.lineups.team_alone.miss), '9.9': later((d) => d.lineups.luck_adjusted.miss), '10.2': later((d) => d.lineups.net.miss),
-    793: calc(() => json('research/why-care/nba-teams.json').lineups.units), ...all(['2002-03', '2025-26'], from('research/why-care/nba-teams.json', '"seasons": "2002-03 to 2025-26, without 2022-23 to 2024-25"'))
-  },
-  'nba.teamluck': {
-    say: ['1'], ...TEAMS_NOTE,
-    '.74': later((d) => d.teams.net.r), '.72': later((d) => d.teams.luck_adjusted.r), '.12': later((d) => d.teams.luck_itself)
-  },
-  'nba.teamwins': { say: ['82'], ...TEAMS_NOTE, '8.0': [later((d) => d.teams.wins.expected.miss), later((d) => d.teams.wins.points.miss)], '8.8': later((d) => d.teams.wins.record.miss) },
-  'nba.teamsos': { say: [] },
-  'cbb.team': { say: ['+20', '20', '100', '70', '10', '0', '7', '3'], 360: from(CBB, '359 of 365 teams', 360), ...lines },
-  'cbb.market': { say: ['+20', '20'], ...lines },
-  'team.luck': {
-    say: ['1'], '.83': near(() => json('research/why-care/team-luck.json').net), '.07': near(() => json('research/why-care/team-luck.json').luck),
-    4589: calc(() => json('research/why-care/team-luck.json').pairs), ...all(['2009-10', '2025-26'], from('research/why-care/team-luck.json', '"seasons": "2009 to 2025 (starting years)"'))
-  },
-  'team.faced': { say: [] },
   'nba.rapm': {
     say: ['+5', '5', '100', '3'],
     '.096': from(RAPM, '| **0.096** | **0.096** | **21 of 21** |', .096), '.082': from(RAPM, '| Season RAPM (1st half) | 0.082 |', .082),
@@ -209,12 +186,12 @@ export const SOURCES = {
   'bcs.aging': { say: ['21', '34', '1'], '.15': again('nba', 'aging') },
   'bcs.tempo': { say: ['100', '0'] },
   'cbcs.roster': { say: ['+3', '100'], ...Object.fromEntries([['6.27', 6.27], ['7.04', 7.04], ['4588', 4588]].map(([n, w]) => [n, from(WHY, "6.27 from the roster, 7.04 from last season's team,\n4,588 team seasons", w)])) },
-  'cbcs.market': { say: ['+3'], 3448: pairsOf('cbb', 'w_spread') },
+  'cbcs.market': { say: ['+3'], 3453: pairsOf('cbb', 'w_spread') },
   'cbcs.net': { say: ['25', '18', '100', '+30', '1'], '.85': again('cbb', 'net'), '.51': again('cbb', 'net', 'moved') },
   'cbcs.script': { say: ['1'], '.17': again('cbb', 'chosen_dev'), '2023-24': from('public/cbcs/index.json.gz', '"lineup_from":"2023-24"') },
-  'cbcs.lineups': { say: ['1'], '.51': again('cbb', 'overplay'), '.43': again('cbb', 'overplay', 'moved') },
-  'cbcs.adjust': { say: ['1'], '.05': again('cbb', 'ato_vs'), '.04': [again('cbb', 'run_stop'), again('cbb', 'halftime')] },
-  'cbcs.dev': { say: ['100', '1'], '.07': again('cbb', 'dev') },
+  'cbcs.lineups': { say: ['1'], '.51': again('cbb', 'overplay'), '.42': again('cbb', 'overplay', 'moved') },
+  'cbcs.adjust': { say: ['1'], '.05': again('cbb', 'ato_vs'), '.04': again('cbb', 'run_stop') },
+  'cbcs.dev': { say: ['100', '1'], '.08': again('cbb', 'dev') },
   'cbcs.portal': { say: ['1'], '.11': again('cbb', 'portal_hit'), '.02': again('cbb', 'recruit_hit') },
   'cbcs.march': { say: ['1', '16', '12', '+1'] },
   'cbcs.tempo': { say: ['100', '0'] },

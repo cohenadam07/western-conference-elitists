@@ -22,7 +22,6 @@ import {
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
 import { renderShare } from '../lab/share.js'
-import { loadWhy, whyKey } from '../lab/why.js'
 import { ZoomScatter } from '../lab/zoom.jsx'
 import { ROLL_GROUPS, ROLL_SPORTS, ROLL_STATS, ROLL_WINDOWS, FMT as ROLL_FMT, baseline, hotCold, leagueLine, loadRollIndex, loadRollSeason, peaks, rollWindows, unpack } from '../lab/roll.js'
 
@@ -97,7 +96,7 @@ export default function Lab() {
     'WCE Lab: Leaderboard and Chart Builder for Every Savant',
     "Build any leaderboard and chart any stat from WCE's Savants: rank against the league, a position or your own filters, make your own stats and share the image. Free.",
   )
-  useEffect(() => { loadIndex().then(setIndex).catch((e) => setErr(e.message)); loadWhy() }, [])
+  useEffect(() => { loadIndex().then(setIndex).catch((e) => setErr(e.message)) }, [])
   // the Lab's typeface, loaded only on this page
   useEffect(() => {
     if (document.querySelector('link[data-lab-font]')) return
@@ -574,7 +573,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   }, [viewId, ready])
 
   const statTok = (k, which) => (
-    <span className="lab-tokw"><button type="button" className="lab-tok hot" onClick={() => setPicker(which)}>{byKey.get(k).label}</button><Why {...{ sport, entity }} stat={byKey.get(k)} /></span>
+    <button type="button" className="lab-tok hot" onClick={() => setPicker(which)}>{byKey.get(k).label}</button>
   )
   const basisWord = (k, l) => (k === 'league' ? (E.bases ? l.charAt(0).toLowerCase() + l.slice(1) : `all ${plural(E.noun)}`) : k === 'pos' ? `their ${(E.posWord || 'position').toLowerCase()}` : k === 'cohort' ? 'your filtered group' : l)
   const entityTok = entityKeys.length > 1
@@ -718,13 +717,13 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         )}
       </section>
 
-      {!isRoll && (scatter ? [xk, yk] : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} {...{ season, E, sport, entity }} />)}
+      {!isRoll && (scatter ? [xk, yk] : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
       {isRoll && <RollGuide stat={rStat} per={rPer} win={rWin} n={rN} index={rollIndex} />}
       {isRoll && <p className="lab-foot">Per-game box scores from the WCE Data Room (nba.player_games, from NBA.com box scores), checked game for game against the games and minutes on the {E.product || meta.product} cards before they are published. Rolling charts cover {rollIndex && rollIndex.seasons && rollIndex.seasons.length ? rollIndex.seasons[rollIndex.seasons.length - 1] + ' to ' + rollIndex.seasons[0] : 'recent seasons'}, regular season only. A window always holds whole games. Not a Savant percentile: there is no per-game Savant value.</p>}
       {!isRoll && <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched bars and outlined percentile tags are under the stat's settle point.</p>}
 
       {picker && (
-        <StatPicker stats={statList} {...{ E, season, sport, entity }} current={picker === 'x' ? xk : picker === 'y' ? yk : picker === 'rank' ? rank : null}
+        <StatPicker stats={statList} E={E} season={season} current={picker === 'x' ? xk : picker === 'y' ? yk : picker === 'rank' ? rank : null}
           title={picker === 'col' ? 'Add a column' : picker === 'x' ? 'Across (x axis)' : picker === 'y' ? 'Up (y axis)' : mode === 'lb' ? 'Rank by' : 'Chart'}
           onClose={() => setPicker(null)}
           onPick={(k) => {
@@ -890,10 +889,10 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
         {top.map((r, n) => {
           const p = rowInfo(r)
           const c = cellOf(r, rank)
-          const isOpen = open === p.id + r.s + r.i
+          const isOpen = open === p.id + r.s
           return (
-            <div key={p.id + r.s + r.i} className={'lab-lrow' + (isOpen ? ' open' : '')}>
-              <button type="button" className="lab-lmain" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : p.id + r.s + r.i)}>
+            <div key={p.id + r.s} className={'lab-lrow' + (isOpen ? ' open' : '')}>
+              <button type="button" className="lab-lmain" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : p.id + r.s)}>
                 <span className="lab-rkn">{n + 1}</span>
                 <Face src={p.img} kind={E.faceKind} size={40} />
                 <span className="lab-lwho">
@@ -909,7 +908,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
               {isOpen && (
                 <div className="lab-ldetail">
                   {sparkOn && <div className="lab-ldrow"><span>{rs.label}, last {prev.length + 1} seasons</span><Spark pts={spark(p.id, p.pos) || []} /></div>}
-                  {cols.map((k) => { const cc = cellOf(r, k); return <div key={k} className="lab-ldrow"><span>{byKey.get(k).label}<Why {...{ sport, entity }} stat={byKey.get(k)} /></span><span className="lab-cellv">{cc.miss ? <span className="lab-na">—</span> : <>{cc.text}{cc.est && <i className="lab-est">◆</i>}{tag(cc)}</>}</span></div> })}
+                  {cols.map((k) => { const cc = cellOf(r, k); return <div key={k} className="lab-ldrow"><span>{byKey.get(k).label}</span><span className="lab-cellv">{cc.miss ? <span className="lab-na">—</span> : <>{cc.text}{cc.est && <i className="lab-est">◆</i>}{tag(cc)}</>}</span></div> })}
                   <div className="lab-ldrow"><button type="button" className="lab-linkbtn" onClick={onAdd}>+ Add a stat</button><button type="button" className="lab-linkbtn" onClick={() => onPick(p)}>Open the card</button></div>
                 </div>
               )}
@@ -935,7 +934,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
               const why = notTracked(k) || withheld(k)
               return (
                 <th key={k} className={'lab-num' + (j === 0 ? ' main' : '')} title={(why ? why + '. ' : '') + (s.what || '')}>
-                  <button type="button" onClick={() => j && onSort(k)} className="lab-thbtn">{s.label}{s.lower ? ' ↓' : ''}</button>{j > 0 && <Why {...{ sport, entity }} stat={s} />}
+                  <button type="button" onClick={() => j && onSort(k)} className="lab-thbtn">{s.label}{s.lower ? ' ↓' : ''}</button>
                   {j > 0 && <button type="button" className="lab-thx" aria-label={'Remove ' + s.label} onClick={() => onRemove(k)}><Icon n="x" /></button>}
                 </th>
               )
@@ -947,7 +946,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
           {top.map((r, n) => {
             const p = rowInfo(r)
             return (
-              <tr key={p.id + r.s + r.i}>
+              <tr key={p.id + r.s}>
                 <td className="lab-rk">{n + 1}</td>
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
@@ -1368,14 +1367,6 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
   )
 }
 
-// ---- the "why you should care" light bulb ----------------------------------------------------
-
-// Shows nothing beside a stat we didn't work out, or one of the reader's own.
-function Why({ sport, entity, stat }) {
-  const k = stat.custom ? null : whyKey(sport, entity, stat.key)
-  return k && <wce-why key={k} k={k} />
-}
-
 // ---- stat picker -------------------------------------------------------------------------
 
 // A pop-up over the whole window: drawn at the top of the page (not inside the Lab, whose page
@@ -1395,7 +1386,7 @@ function Modal({ label, onClose, children }) {
   )
 }
 
-function StatPicker({ stats, E, season, sport, entity, title, current, onClose, onPick }) {
+function StatPicker({ stats, E, season, title, current, onClose, onPick }) {
   const [q, setQ] = useState('')
   const [grp, setGrp] = useState('')
   const ref = useRef(null)
@@ -1430,16 +1421,13 @@ function StatPicker({ stats, E, season, sport, entity, title, current, onClose, 
               {list.map((s) => {
                 const off = !s.custom && !trackedIn(s, season)
                 return (
-                  <div key={s.key} className="lab-soptw">
-                    <button type="button" className={'lab-sopt' + (s.key === current ? ' on' : '')} onClick={() => onPick(s.key)}>
-                      <span>
-                        <b>{s.label}{s.ctx && <em className="lab-ctx">context</em>}{off && <em className="lab-off">from {s.since}</em>}</b>
-                        <small>{s.what}</small>
-                      </span>
-                      {s.key === current && <i className="lab-ck" aria-label="Current">✓</i>}
-                    </button>
-                    <Why {...{ sport, entity }} stat={s} />
-                  </div>
+                  <button key={s.key} type="button" className={'lab-sopt' + (s.key === current ? ' on' : '')} onClick={() => onPick(s.key)}>
+                    <span>
+                      <b>{s.label}{s.ctx && <em className="lab-ctx">context</em>}{off && <em className="lab-off">from {s.since}</em>}</b>
+                      <small>{s.what}</small>
+                    </span>
+                    {s.key === current && <i className="lab-ck" aria-label="Current">✓</i>}
+                  </button>
                 )
               })}
             </div>
@@ -1517,12 +1505,12 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
   )
 }
 
-function StatGuide({ stat, season, E, sport, entity }) {
+function StatGuide({ stat, season, E }) {
   if (!stat) return null
   if (stat.custom) return null
   return (
     <aside className="lab-guide">
-      <h2>{stat.label}<Why {...{ sport, entity, stat }} /></h2>
+      <h2>{stat.label}</h2>
       {stat.what && <p>{stat.what}</p>}
       <dl>
         {stat.formula && <><dt>Formula</dt><dd>{stat.formula}</dd></>}

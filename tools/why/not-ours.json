@@ -1,5 +1,5 @@
 {
- "about": "Stats on the player cards that are not WCE calculations, so they get no \"why you should care\" icon: the league’s own numbers, another site’s, or a plain count, share or rate anyone could work out. `lab` holds the stats only the Lab lists. On GM Savant, whose list is its definitions, this also holds the parts of a bigger number, the records and the page’s own terms. `npm run check:why` fails on a stat that is neither here nor in public/wce-why.js. If we worked it out with a model, an adjustment or a formula of our own, it belongs there.",
+ "about": "Stats on the player cards that are not WCE calculations, so they get no \"why you should care\" icon: the league’s own numbers, another site’s, or a plain count, share or rate anyone could work out. On GM Savant, whose list is its definitions, this also holds the parts of a bigger number, the records and the page’s own terms. `npm run check:why` fails on a stat that is neither here nor in public/wce-why.js. If we worked it out with a model, an adjustment or a formula of our own, it belongs there.",
  "nba": [
   "onoff", "mpg", "minshare", "avail", "height", "length", "reach", "strength", "lateral", "vert", "ts", "efg", "pps", "tp3", "tp2",
   "ft", "tp3a", "tp3r", "fta", "ftr", "p3pt", "ppaint", "pts", "usg", "selfcr", "uast", "uast3", "drv", "grav", "ast", "ast75",
@@ -16,10 +16,7 @@
   "rebadj", "rebdef75", "rebdist", "box75", "boxtm", "stlint", "blkret", "dfgall", "dfg3", "dfg2", "dfg10", "dfg15", "rimc75",
   "cont75", "cont3_75", "mtov", "msfl", "swr", "mhunt_faced", "bsdhppp", "bsdhov", "bsdhun", "bsdhsw", "bsdsppp", "bsdsdrop", "bsdssw",
   "bsdsbl", "offd75", "chg75", "lbr75", "pf75", "sfc75", "ftrbl", "tech", "onoffd", "lev", "levo", "levd", "levob", "levsh", "levcr",
-  "levrb", "levto",
-  "lu_drtg", "lu_efg", "lu_gp", "lu_min", "lu_net", "lu_orb", "lu_ortg", "lu_pace", "lu_poss", "lu_tov", "lu_unit", "tm_astpct", "tm_astto", "tm_b2b", "tm_bs", "tm_coach",
-  "tm_diet", "tm_drb", "tm_drtg", "tm_efg", "tm_ff", "tm_fg3", "tm_fg3r", "tm_ft", "tm_ftr", "tm_gp", "tm_left", "tm_net", "tm_next7", "tm_oefg", "tm_ofg3", "tm_oft",
-  "tm_oftr", "tm_oppb2b", "tm_orb", "tm_ortg", "tm_otov", "tm_pace", "tm_poss", "tm_pt", "tm_pythw", "tm_rank", "tm_roster", "tm_rpos", "tm_tov", "tm_ts", "tm_wl"
+  "levrb", "levto"
  ],
  "nfl": [
   "g", "avail", "snaps", "snapshr", "pen", "offsideg", "rtpg", "stshr", "sttk", "epadb", "cpoe", "comp", "anya", "srdb", "cmppct",
@@ -128,27 +125,5 @@
   "bodyshr", "legshr", "distshr", "clinchshr", "groundshr", "td15", "tdacc", "tddef", "ctrl15", "ctrldiff", "ctrlabs15", "sub15",
   "rev15", "finrate", "kowin", "subwin", "r1fin", "finloss", "koloss100", "decrate", "r1out", "r2out", "r3out", "fade", "r3abs",
   "beltdays", "defenses"
- ],
- "lab": {
-  "nba/team": [
-    "wpct", "ast_to", "bs_o_per100", "bs_o_ppp", "bs_o_rej", "bs_o_rs", "bs_o_roll", "bs_o_pop", "bs_o_slip", "bs_o_ghost", "bs_d_per100", "bs_d_ppp", "bs_d_over", "bs_d_under", "bs_d_swb", "bs_d_drop",
-    "bs_d_touch", "bs_d_show", "bs_d_contain", "bs_d_blitz", "bs_d_sws"
-  ],
-  "nba/gm": [
-    "decisions_season", "payroll", "tax_paid", "dead_money"
-  ],
-  "nfl/team": [
-    "o_epa", "o_succ", "o_pepa", "o_repa", "o_ypc", "o_sk", "o_hit", "o_d3", "o_x20", "o_to", "d_epa", "d_succ", "d_pepa", "d_repa", "d_ypc", "d_sk",
-    "d_hit", "d_d3", "d_x20", "d_to", "d_wr", "d_te", "d_rbt", "d_rb", "d_qb", "net"
-  ],
-  "nfl/caller": [
-    "d_pass_epa", "d_run_epa", "d_success", "d_explosive"
-  ],
-  "cbb/team": [
-    "bpi", "tempo", "efg", "tov", "orb", "ftr", "rim", "mid", "three", "oefg", "otov", "oorb", "oftr", "orim", "omid", "othree"
-  ],
-  "intl/team": [
-    "ortg", "drtg", "tempo", "efg", "tov", "orb", "ftr", "oefg", "otov", "drb", "oftr", "rim", "smid", "lmid", "c3", "ab3"
-  ]
- }
+ ]
 }

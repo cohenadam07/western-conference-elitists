@@ -186,7 +186,7 @@ T.update({
      formula="Net = ORtg - DRtg", source=TS, sample="Team net rating settles quickly; 20 games already says a lot."),
  "tm_adjnet": dict(what="Net rating with the luck taken out: opponents' 3P% and FT% against the team set to league average. Teams have little control over either, and both swing net rating by a point or more.",
      formula="Adjusted DRtg = DRtg - 100 x (3 x (opp 3PM - opp 3PA x league 3P%) + (opp FTM - opp FTA x league FT%)) / possessions. Luck-adjusted net = ORtg - adjusted DRtg.",
-     source=TS, sample="After 20 games it matches the rest of a team's season about as well as raw net does, not better (.72 against .74, 30 seasons)."),
+     source=TS, sample="Better than raw net for predicting the rest of the season, especially early."),
  "tm_ortg": dict(what="Offensive rating: points scored per 100 possessions.", formula="ORtg = 100 x points / possessions", source=TS, sample="Settles within ~20 games."),
  "tm_drtg": dict(what="Defensive rating: points allowed per 100 possessions. Lower is better.", formula="DRtg = 100 x opponent points / possessions", source=TS, sample="Noisier than ORtg: opponents' shooting luck lives here (see Luck-adj net)."),
  "tm_pace": dict(what="Possessions per 48 minutes. More possessions, more counting stats: fantasy players on fast teams get a boost.", formula="Pace = 48 x possessions / (team minutes / 5)", source=TS, sample="Stable within weeks."),

@@ -308,7 +308,7 @@ test('a team\'s depth chart is the page\'s, and the Teams table is savant-teams.
   const cur = existsSync(path.join(PUBLIC, 'savant-teams-current.json')) ? JSON.parse(readFileSync(path.join(PUBLIC, 'savant-teams-current.json'), 'utf8')) : null
   const tbl = vm.runInContext(`(function (A, C) {
     var D = document; function $(id) { return D.getElementById(id); }
-    ${['esc', 'ok', 'f1', 'f0', 'pc', 'sg', 'th', 'why', 'xk', 'mergeTeams', 'rankOf', 'getv', 'seasonTeams', 'teamHash', 'tmFmt', 'renderTeams'].map((f) => grab(teamsJs, f)).join('\n')}
+    ${['esc', 'ok', 'f1', 'f0', 'pc', 'sg', 'th', 'xk', 'mergeTeams', 'rankOf', 'getv', 'seasonTeams', 'teamHash', 'tmFmt', 'renderTeams'].map((f) => grab(teamsJs, f)).join('\n')}
     ${grabLine(teamsJs, 'var LOW_GOOD=')}
     var T = { data: mergeTeams(A, C), sort: 'adjnet', team: null };
     return function (season, sort) { T.season = season; T.sort = sort; renderTeams(); return $('svTm').innerHTML; };

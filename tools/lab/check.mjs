@@ -29,7 +29,6 @@ import '../../public/savant-cfb.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
 import { evalFormula, faceOf, faceUrl as faceUrlClient, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
-import { whyKey } from '../../src/lab/why.js'
 import { faceUrl as faceUrlBuild } from '../../scripts/lib/lab-faces.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -735,25 +734,3 @@ test('filters: a row with no listed age or experience fails an age or experience
   }
 })
 
-test('why you should care: every stat of ours in the Lab opens its card, and every other one is marked as not ours', () => {
-  const win = { customElements: { get: () => null, define() {} } }
-  new Function('window', 'customElements', 'HTMLElement', 'document', readFileSync(path.join(PUB, 'wce-why.js'), 'utf8'))(win, win.customElements, class {}, {})
-  const { by } = win.wceWhy, NOT = J(path.join(ROOT, 'tools/why/not-ours.json')), left = [], opened = new Set(), marked = new Set()
-  for (const { sport } of index.sports) {
-    for (const [entity, e] of Object.entries(J(path.join(dist, 'lab-data', sport, 'meta.json')).entities)) {
-      const group = sport === 'intl' ? (entity.endsWith('_team') ? 'intl/team' : 'intl/player') : `${sport}/${entity}`
-      for (const { key } of e.stats) {
-        const k = whyKey(sport, entity, key)
-        assert.ok(k, `${sport}/${entity} has no page in src/lab/why.js`)
-        const [page, stat] = k.split('.'), not = (NOT.lab[group] || []).includes(key)
-        if (not) marked.add(`${group} ${key}`)
-        if (by[k]) opened.add(k)
-        if (by[k] ? not : !not && !(NOT[page] || []).includes(stat)) left.push(`${group} ${key}`)
-      }
-    }
-  }
-  assert.deepEqual(left, [], 'new Lab stat: add its key to an entry in public/wce-why.js if we work it out, or to "lab" in tools/why/not-ours.json')
-  assert.deepEqual(Object.entries(NOT.lab).flatMap(([g, ks]) => ks.map((k) => `${g} ${k}`)).filter((x) => !marked.has(x)), [], 'marked as not ours, no longer in the Lab')
-  assert.deepEqual(Object.keys(by).filter((k) => /\.tm_/.test(k) && !k.startsWith('nba.') && !opened.has(k)), [], 'a team card no Lab stat opens')
-  for (const k of ['nba.rapm3', 'nba.allsavant', 'nba.tm_adjnet', 'bcs.w_talent', 'gm.gva', 'nfl.epadbx', 'nflc.waa', 'cbb.prtg', 'cbb.tm_net', 'cbcs.w_roster', 'cfb.value', 'cfb.power', 'ufc.elo', 'intl.rapm', 'intl.team']) assert.ok(opened.has(k), k)
-})
