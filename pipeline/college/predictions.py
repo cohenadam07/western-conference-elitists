@@ -398,20 +398,27 @@ def refresh(season, sched=None, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     today = now.astimezone(ET).date()
     sched = schedule(today) if sched is None else sched
+    # before the model: worker processes started once it has fitted its trees can wait for ever (forecast.many)
+    wrong = outdated(season)
+    if wrong:
+        print(f"predictions: {len(wrong)} replayed games were corrected since, the replay is made again: {wrong[:3]}")
+        replay(season)
+        if outdated(season):
+            raise SystemExit(f"predictions: the replay still differs from the season's games: {outdated(season)[:3]}")
     model = Model(season, today)
     old = load(f"locked-{season}.json.gz", {})
     ledger, up, other = lock(old, sched, model, now)
     done = graded(ledger, model.gm)
     check(old, ledger, up, sched, model, now)
-    replay = load(f"replay-{season}.json.gz")
+    before = load(f"replay-{season}.json.gz")
     if len(done):
         score, rec = stats(done), recent(done)
     else:
         score, rec = dict(n=0, no_line=0), []
     score.update(locked=len(ledger["games"]), void=len(ledger["void"]), missed=missed(ledger, model.gm))
-    used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
+    used = {t for g in up + rec + (before or {}).get("rec", []) for t in (g["h"], g["a"])}
     doc = dict(season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
-               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
+               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=before)
     games = {f"games-locked-{season}": columns(done, season, "locked", lambda t: (model.T[t]["name"], model.T[t]["abbr"]), threes(model.S.lg))} if len(done) else {}
     index = list_files(games)
     mine = [t for t in index["files"] if t["season"] == season and t["kind"] == "locked"]
@@ -425,9 +432,26 @@ def refresh(season, sched=None, now=None):
     print(f"predictions: {len(up)} coming games, {other} against teams outside D1, {len(ledger['games'])} locked, {score['n']} graded, {score['missed']} missed, {score['void']} void")
 
 
+def outdated(season):
+    """The replay's games whose score, line or threes are no longer the season file's: a box score is sometimes corrected weeks later (B622)."""
+    d = load(f"games-replay-{season}.json.gz")
+    if not d:
+        return []
+    t3 = threes(F.logs(season))
+    now = {(g.date, g.h, g.a): [g.hp, g.ap, None if pd.isna(g.spread) else round(-10 * g.spread), *(t3.get((g.gid, g.h)) or (None, None)), *(t3.get((g.gid, g.a)) or (None, None))]
+           for g in F.games(season).rename(columns=dict(home="h", away="a")).itertuples()}
+    keys = [(d["days"][d["d"][i]], d["teams"][d["h"][i]][0], d["teams"][d["a"][i]][0]) for i in range(len(d["m"]))]
+    return [k for i, k in enumerate(keys) if now.get(k) != [d[c][i] for c in ("hp", "ap", "l", "h3", "h3a", "a3", "a3a")]]
+
+
 def replay(season):
-    """What the page shows until the ledger has games: the season so far, each day from earlier games only."""
-    x = replayed(season)
+    """The season before the ledger's first locked game, each day from earlier games only: a game is in the locked record or here, never both."""
+    old = os.path.join(F.REPLAYS, f"{season}.pkl")
+    if os.path.exists(old):                 # kept from before a correction
+        os.remove(old)
+    x, ledger = replayed(season), load(f"locked-{season}.json.gz", {})
+    if ledger.get("games"):
+        x = x[x.date < min(et_day(r[0]) for r in ledger["games"].values())]
     save_games({f"games-replay-{season}": columns(x, season, "replay", names(season), threes(F.logs(season)))})
     save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
