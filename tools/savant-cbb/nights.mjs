@@ -217,9 +217,17 @@ test('no two things on the page have one name: a second one silently replaces th
 
 /* Adam, Dec 30, 2026: Back landed on the right page, zoomed in. The zoom was left over from the search box. */
 test('a tap on the search box never leaves an iPhone zoomed in, and Android keeps its pinch', () => {
-  const src = html.slice(html.indexOf('\nfunction noTapZoom('), html.indexOf('\nnoTapZoom(navigator')), f = new Function(src + ';return noTapZoom')(), was = /<meta name="viewport" content="([^"]+)"/.exec(html)[1]
-  const on = (userAgent, maxTouchPoints) => { const m = { content: was }; f({ userAgent, maxTouchPoints }, m); f({ userAgent, maxTouchPoints }, m); return m.content }
+  const src = html.slice(html.indexOf('\nfunction noTapZoom('), html.indexOf('\nnoTapZoom(navigator')), was = /<meta name="viewport" content="([^"]+)"/.exec(html)[1]
+  const f = new Function('getComputedStyle', src + ';return noTapZoom')(() => ({ fontSize: '14px' }))
+  /* the page's viewport line, and the listeners it asked for; run twice, because the site's menu does the same */
+  const on = (userAgent, maxTouchPoints) => { const m = { content: was }, L = {}, doc = { querySelector: () => m, addEventListener: (t, g) => { (L[t] = L[t] || []).push(g) } }; const how = f({ userAgent, maxTouchPoints }, doc); f({ userAgent, maxTouchPoints }, doc); return { how, meta: m.content, L } }
   assert.ok(!/maximum-scale|user-scalable/.test(was), 'the page itself never forbids a pinch')
-  for (const [ua, t] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) Safari/604.1', 5], ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1', 5]]) assert.equal(on(ua, t), was + ',maximum-scale=1', ua)
-  for (const [ua, t] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140 Mobile', 5], ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1', 0]]) assert.equal(on(ua, t), was, ua)
+  const ip = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)', mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Safari/605.1.15'
+  for (const [ua, t] of [[ip + ' Version/19.1 Mobile/15E148 Safari/604.1', 5], [mac, 5]]) { const r = on(ua, t); assert.equal(r.how, 'page'); assert.equal(r.meta, was + ', maximum-scale=1', ua) }
+  for (const [ua, t] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140 Mobile', 5], [mac, 0]]) { const r = on(ua, t); assert.equal(r.how, 'none'); assert.equal(r.meta, was, ua) }
+  /* inside X or Instagram the pinch stays, and the tapped box alone goes to 16px until it is left */
+  const r = on(ip + ' Mobile/15E148 Twitter for iPhone', 5); assert.equal(r.how, 'box'); assert.equal(r.meta, was)
+  let left; const box = { style: { fontSize: '', setProperty(k, v) { this.fontSize = v } }, closest: (q) => (q === 'label' ? null : box), addEventListener: (t, g) => { left = g } }
+  for (const g of [...r.L.mousedown, ...r.L.focusin]) g({ target: box })
+  assert.equal(box.style.fontSize, '16px'); left(); assert.equal(box.style.fontSize, '')
 })

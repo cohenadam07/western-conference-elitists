@@ -154,7 +154,7 @@ var IN1=[
   ['Where does the','Each man’s share of the team’s rating: how good he is, times how much he plays.'],
   ['Roster','Who plays, how good he is, and how much he has added this season.'],
   ['Results','How their latest games went.'],
-  ['Who do they slow down','Red means men at that position score less than they usually do against this team.'],
+  ['Who do they slow down','The redder the square, the harder a night that position has against them.'],
   ['Who beats them','The positions that have scored more than usual against them so far, and the best nights anyone has had.'],
   ['Four factors','The four things that win games, for them and for the teams they play.'],
   ['Play context','How well they score and defend, by how the possession started.'],

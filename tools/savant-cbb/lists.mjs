@@ -371,7 +371,9 @@ test('names that explain themselves: the tab, the forecast in sentences, his lin
   for (const t of ['Shots taken next game', 'Scoring next game', 'Shots to expect', 'Points to expect', 'How close has it been', 'No ranking on file', "'Every stat"]) assert.ok(!html.includes(t), t)
 })
 
-test('a word over a column is centered on its squares, and on a phone the squares never touch and the tabs never lie over the page', () => {
-  assert.match(html, /\.tt th\.r\{width:92px;text-align:center\}/); assert.match(html, /\.tt td\.r\{text-align:center;/)
+test('Net, Off and Def are centered on Home only, and on a phone the squares never touch and the tabs never lie over the page', () => {
+  assert.ok(html.includes('.hg .tt :is(th,td).r:not(:first-child),.hg .tt th.r:not(:first-child) .th{text-align:center}'))
+  /* Adam, Dec 30, 2026: the other tables stay as they were, and so do the logos on a small phone */
+  assert.match(html, /\.tt th\.r\{width:92px;text-align:right\}/); assert.match(html, /\.tt td\.r\{text-align:right;/); assert.ok(!html.includes('.tt.c4 .tl,.hg'))
   assert.ok(html.includes('.ap .tt td .hc{box-sizing:border-box;width:calc(100% - 6px);min-width:0!important')); assert.ok(html.includes('  .lsw{position:relative;top:0}')); assert.ok(html.includes('.ap .rctl{display:grid;gap:10px;'))
 })

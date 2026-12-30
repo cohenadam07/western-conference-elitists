@@ -48,7 +48,9 @@
 .won li{padding:5px 11px;border-radius:99px;background:rgba(34,57,90,.08);font-size:13.5px;line-height:1.35;font-weight:500}
 .won li.big{background:var(--hue);color:#fff;font-weight:600}.won li.ap2{background:none;box-shadow:inset 0 0 0 1.5px rgba(34,57,90,.3)}
 @media (max-width:640px){.ldv .cbxp{left:auto;right:-10px}}
-.slw td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.slw th{white-space:normal;vertical-align:bottom}.slw .r,.bg .r{text-align:center!important}.slln{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.slw td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.slw th{white-space:normal;vertical-align:bottom}.slw .r{text-align:center!important}
+/* Home: Net, Off and Def sit in the middle of their columns (Adam, Dec 30, 2026). Every other table keeps its numbers on the right */
+.hg .tt :is(th,td).r:not(:first-child),.hg .tt th.r:not(:first-child) .th{text-align:center}.slln{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .bth{margin:18px 0 0;font-size:15px;font-weight:600}.bth small{display:block;font-size:13px;font-weight:400;color:var(--muted)}.btl{margin:4px 0 12px}
 .ap .prk .lgn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;align-items:center;min-height:52px;font-size:13.5px;line-height:1.35;color:var(--muted)}
 @media (max-width:760px){.ap .prk .lgn{grid-template-columns:22px minmax(0,1fr);gap:10px}}
@@ -61,7 +63,7 @@
   .ap .tt.c4 td.rn{font-size:12px!important}
   .gt .hc{min-width:0;width:100%;padding:0}
 }
-@media (max-width:374px){.ap .tt.c4 th.r:not(:first-child){width:46px}.ap .tt.c4 td.r{font-size:11.5px!important}.hg .tt.c4 th.r:last-child{width:52px!important}.ap .tt.c4 .tm b{font-size:12.5px}}
-@media (max-width:350px){.ap .tt.c4 .tl,.hg .tt.c4 tr>:last-child{display:none}.ap .tt.c4 th.r:not(:first-child){width:43px}.gt{grid-template-columns:minmax(0,1fr) 36px 44px 44px;gap:6px}}
+@media (max-width:374px){.ap .tt.c4 th.r:not(:first-child){width:46px}.ap .tt.c4 td.r{font-size:11.5px!important}.hg .tt.c4 th.r:last-child{width:52px!important}.ap .tt.c4 .tm b{font-size:12.5px}.ap .tt.c4 .tm small{white-space:normal}}
+@media (max-width:350px){.ap .tt.c4 th.r:not(:first-child){width:43px}.gt{grid-template-columns:minmax(0,1fr) 36px 44px 44px;gap:6px}}
 .ap .rw th:first-child{width:36%}
 .slp{list-style:none;margin:8px 0 12px;padding:0}.slp li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}.slp li>b{font-size:16px}.slp p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.slp .hc{min-width:138px;padding-left:10px;padding-right:10px;white-space:nowrap}

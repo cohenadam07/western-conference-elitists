@@ -59,12 +59,32 @@ document.addEventListener('click',function(e){
   e.preventDefault();history.go(+a.dataset.back);
 });
 /* Adam, Dec 30, 2026: "when I click our new back button it puts me on the correct page but zoomed in randomly". An iPhone zooms the page in
-   when a box with letters under 16px is tapped, and never zooms back out, so a search left every page after it zoomed. Told the page's
-   largest scale is 1, Safari stops doing that, and still lets the reader pinch. Android doesn't zoom by itself, and there the same line
-   would take the pinch away, so it is for iPhone and iPad only (an iPad calls itself a Mac with a touch screen). */
-function noTapZoom(nav,meta){
-  var ios=/iPhone|iPad|iPod/.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1;
-  if(ios&&meta&&!/maximum-scale/.test(meta.content))meta.content+=',maximum-scale=1';
-  return ios;
+   when a box with letters under 16px is tapped, and never zooms back out, so a search left every page after it zoomed. Safari is told the
+   page's largest scale is 1: it stops doing that, and still lets the reader pinch. Browsers inside other apps (X, Instagram) could take the
+   pinch away at that, so there only the tapped box grows to 16px until it is left. Android doesn't zoom by itself. The same function as the
+   whole site's, in public/wce-nav.js; once that one is live here, this copy can go. Running both does no harm. */
+function noTapZoom(nav, doc) {
+  var ua = nav.userAgent || ''
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) // an iPad says it is a Mac
+  if (!ios) return 'none'
+  if (/Version\/[\d.]+.* Safari\//.test(ua) && !/Twitter|Instagram|FBA[NV]|LinkedIn|Snapchat|Pinterest|TikTok|musical_ly/.test(ua)) {
+    var meta = doc.querySelector('meta[name="viewport"]')
+    if (meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1'
+    return 'page'
+  }
+  var BOX = 'input,textarea,select,[contenteditable]'
+  var grow = function (e) {
+    var t = (e.composedPath ? e.composedPath()[0] : e.target)
+    if (!t || !t.closest) return
+    var label = t.closest('label')
+    var box = t.closest(BOX) || (label && label.control)
+    if (!box || box._wceSize !== undefined || !(parseFloat(getComputedStyle(box).fontSize) < 16)) return
+    box._wceSize = box.style.fontSize
+    box.style.setProperty('font-size', '16px', 'important')
+    box.addEventListener('blur', function () { box.style.fontSize = box._wceSize; box._wceSize = undefined }, { once: true })
+  }
+  doc.addEventListener('mousedown', grow, true) // a tap sends this just before the box is focused; a scroll never does
+  doc.addEventListener('focusin', grow, true)
+  return 'box'
 }
-noTapZoom(navigator,document.querySelector('meta[name="viewport"]'));
+noTapZoom(navigator,document);
