@@ -399,19 +399,25 @@ def refresh(season, sched=None, now=None):
     today = now.astimezone(ET).date()
     sched = schedule(today) if sched is None else sched
     model = Model(season, today)
+    wrong = outdated(season)
+    if wrong:
+        print(f"predictions: {len(wrong)} replayed games were corrected since, the replay is made again: {wrong[:3]}")
+        replay(season)
+        if outdated(season):
+            raise SystemExit(f"predictions: the replay still differs from the season's games: {outdated(season)[:3]}")
     old = load(f"locked-{season}.json.gz", {})
     ledger, up, other = lock(old, sched, model, now)
     done = graded(ledger, model.gm)
     check(old, ledger, up, sched, model, now)
-    replay = load(f"replay-{season}.json.gz")
+    before = load(f"replay-{season}.json.gz")
     if len(done):
         score, rec = stats(done), recent(done)
     else:
         score, rec = dict(n=0, no_line=0), []
     score.update(locked=len(ledger["games"]), void=len(ledger["void"]), missed=missed(ledger, model.gm))
-    used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
+    used = {t for g in up + rec + (before or {}).get("rec", []) for t in (g["h"], g["a"])}
     doc = dict(season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
-               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
+               teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=before)
     games = {f"games-locked-{season}": columns(done, season, "locked", lambda t: (model.T[t]["name"], model.T[t]["abbr"]), threes(model.S.lg))} if len(done) else {}
     index = list_files(games)
     mine = [t for t in index["files"] if t["season"] == season and t["kind"] == "locked"]
@@ -425,48 +431,29 @@ def refresh(season, sched=None, now=None):
     print(f"predictions: {len(up)} coming games, {other} against teams outside D1, {len(ledger['games'])} locked, {score['n']} graded, {score['missed']} missed, {score['void']} void")
 
 
+def outdated(season):
+    """The replay's games whose score, line or threes are no longer the season file's: a box score is sometimes corrected weeks later (B622)."""
+    d = load(f"games-replay-{season}.json.gz")
+    if not d:
+        return []
+    t3 = threes(F.logs(season))
+    now = {(g.date, g.h, g.a): [g.hp, g.ap, None if pd.isna(g.spread) else round(-10 * g.spread), *(t3.get((g.gid, g.h)) or (None, None)), *(t3.get((g.gid, g.a)) or (None, None))]
+           for g in F.games(season).rename(columns=dict(home="h", away="a")).itertuples()}
+    keys = [(d["days"][d["d"][i]], d["teams"][d["h"][i]][0], d["teams"][d["a"][i]][0]) for i in range(len(d["m"]))]
+    return [k for i, k in enumerate(keys) if now.get(k) != [d[c][i] for c in ("hp", "ap", "l", "h3", "h3a", "a3", "a3a")]]
+
+
 def replay(season):
-    """What the page shows until the ledger has games: the season so far, each day from earlier games only."""
-    x = replayed(season)
+    """The season before the ledger's first locked game, each day from earlier games only: a game is in the locked record or here, never both."""
+    old = os.path.join(F.REPLAYS, f"{season}.pkl")
+    if os.path.exists(old):                 # kept from before a correction
+        os.remove(old)
+    x, ledger = replayed(season), load(f"locked-{season}.json.gz", {})
+    if ledger.get("games"):
+        x = x[x.date < min(et_day(r[0]) for r in ledger["games"].values())]
     save_games({f"games-replay-{season}": columns(x, season, "replay", names(season), threes(F.logs(season)))})
     save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
-
-
-def corrected(season):
-    """ESPN corrects box scores days later. The locked games are graded again by every refresh, the replay is written once:
-    this gives its games the results, lines and threes of today's files and scores it again. What was predicted stays.
-    Runs before refresh, whose charts and page read these files. -> the games that changed"""
-    f = f"games-replay-{season}"
-    d = load(f + ".json.gz")
-    if not d:
-        return []
-    now, ids, rows = {(g.date, g.home, g.away): g for g in F.games(season).itertuples()}, [t[0] for t in d["teams"]], []
-    for i, m in enumerate(d["m"]):
-        key = d["days"][d["d"][i]], ids[d["h"][i]], ids[d["a"][i]]
-        g = now.get(key)
-        if g is None or int(g.neutral) != d["n"][i]:
-            raise SystemExit(f"predictions: the replayed game {key} has another day, team or floor now: run predictions.py replay")
-        rows.append((g.gid, g.date, m / 10, g.hp - g.ap, g.spread, g.home, g.away, d["n"][i], int(g.hp), int(g.ap), d["w"][i] / 1000))
-    x = pd.DataFrame(rows, columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap", "win"])
-    new = columns(x, season, "replay", names(season), threes(F.logs(season)))
-    if any(new[k] != d[k] for k in ("days", "d", "n", "m", "w")) or [t[0] for t in new["teams"]] != ids or new["h"] != d["h"] or new["a"] != d["a"]:
-        raise SystemExit("predictions: a correction would change more than results")
-    said = lambda t: "{hp}-{ap}, line {l}, threes {h3}/{h3a} and {a3}/{a3a}".format(**t)  # noqa: E731
-    keys = ("hp", "ap", "l", "h3", "h3a", "a3", "a3a")
-    was, are = ([{k: q[k][i] for k in keys} for i in range(len(x))] for q in (d, new))
-    out = [dict(gid=x.gid[i], date=x.date[i], was=p, now=q) for i, (p, q) in enumerate(zip(was, are)) if p != q]
-    if any(c["was"][k] != c["now"][k] for c in out for k in ("hp", "ap", "l")):      # the misses move, the old ratings' too
-        x["old"] = x.gid.map(F.site(season))
-        new = columns(x, season, "replay", names(season), threes(F.logs(season)))
-        save_games({f: new})
-        save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
-    elif out:
-        save_games({f: dict(new, old=d["old"])})
-    for c in out:
-        print(f"corrected: game {c['gid']} of {c['date']}, {said(c['was'])}; now {said(c['now'])}")
-    print(f"corrected: {len(out)} of {len(x)} replayed games")
-    return out
 
 
 if __name__ == "__main__":
@@ -476,8 +463,6 @@ if __name__ == "__main__":
         replay(S)
     elif sys.argv[1] == "past":
         past(sys.argv[2:])
-    elif sys.argv[1] == "corrected":
-        corrected(S)
     elif sys.argv[1] == "rivals":
         rivals(S)
     elif sys.argv[1] == "published":
