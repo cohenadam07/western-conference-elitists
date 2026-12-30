@@ -1,0 +1,425 @@
+"""
+playmaking.py: how good the shots a man's assists made were, for the men who took them (Dec 2026).
+
+A PASS IS WORTH THE LOOK IT MADE. Every assisted basket gets the points it was worth BEFORE it went in: its value times
+the chance that shooter makes that shot. The chance has two halves. The league half is how often an
+average NBA player makes it: the spot, the kind of shot, the clock. The shooter half moves it by how he has done on that
+kind before that day, so an open three is worth more to Buddy Hield than to Rudy Gobert, and a lob more to Giannis than to
+Trae Young. Both are fitted by playmaking_fit.py. Nothing about the pass itself is guessed, and nothing here says the ball went in because of it.
+
+    look       average points a look was worth, over his assists
+    good       share of his assists worth more than the season's average NBA shot (about 1.08 points)
+    gain       look, less what those same shooters' average shot is worth
+    open       share of his assists that went to a shooter with no defender within 4 feet
+
+WHO THREW IT. ESPN's play-by-play names the passer on every assisted basket, and on nothing else: the passes that led to
+a miss are not in look, good or gain. A man's number is about the assists he got, not every pass he threw.
+
+HOW OPEN (labels). The NBA counts each player's shots by closest defender, never shot by shot. The Mac asks for one day,
+one quarter and one range at a time (openness_days.py), so when a man's makes of that value that quarter all sit in one
+range, the range is known; when they sit in more than one, it is not, unless all are on the same side of 4 feet.
+An unsettled assist counts by the odds: two makes, one open and one not, are half an open assist each. Leaving them out
+would tilt the share toward quiet quarters. How many were certain is always given beside the share. Days the Mac has not read yet are "not tracked", never 0.
+"""
+import datetime as dt
+import json
+import math
+import os
+
+import numpy as np
+import pandas as pd
+
+import xfg_model as X
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SEED = os.path.join(HERE, "seed", "playmaking.json")
+LEAGUE = os.path.join(HERE, "seed", "playmaking_league.joblib")
+KINDS = ["set3", "off3", "mid", "paint", "rim", "lob"]
+FAMILY = {"set3": "three", "off3": "three", "mid": "mid", "paint": "mid", "rim": "rim", "lob": "rim"}
+SHRINK = 30          # league-average shots added to a shooter's own when his usual shot is worked out
+EPOCH = dt.date(2020, 1, 1).toordinal()
+
+
+def _logit(p):
+    return np.log(p / (1 - p))
+
+
+def kinds(action, three, zone):
+    """Six kinds of shot. A three is `off3` when its name says it came off a move, `set3` otherwise."""
+    a = action.astype(str).str.lower()
+    move = a.str.contains("pull|step back|fade|turnaround|running|driving")
+    lob = a.str.contains("alley|dunk")
+    return np.select([three & move, three, lob, zone == "Restricted Area", zone == "In The Paint (Non-RA)"],
+                     ["off3", "set3", "lob", "rim", "paint"], "mid")
+
+
+def spot_features(df):
+    three = df.SHOT_TYPE.astype(str).str.startswith("3")
+    return np.c_[df.LOC_X.astype(float), df.LOC_Y.astype(float), df.SHOT_DISTANCE.astype(float), np.where(three, 3., 2.)]
+
+
+def score_league(df, model):
+    """One season's shot-chart rows -> made, value, kind, day and p0, the chance an average NBA player makes it,
+    centred so the season's average chance is what the season has made (one shift, as xfg_model does for the card)."""
+    three = df.SHOT_TYPE.astype(str).str.startswith("3")
+    df = df.assign(LOC_X=df.LOC_X.astype(float), LOC_Y=df.LOC_Y.astype(float))
+    p = model["clf"].predict_proba(X.features(df, model["actions"]))[:, 1]
+    y = df.SHOT_MADE_FLAG.astype(int).values
+    p = X.apply_shift(p, X.season_shift(p, y))
+    q = model["spot"].predict_proba(spot_features(df))[:, 1]
+    q = X.apply_shift(q, X.season_shift(q, y))
+    d = pd.to_datetime(df.GAME_DATE.astype(str), format="%Y%m%d")
+    return pd.DataFrame(dict(pid=df.PLAYER_ID.astype(int).values, made=y, value=np.where(three, 3, 2), day=(d.map(dt.datetime.toordinal) - EPOCH).values,
+                             kind=kinds(df.ACTION_TYPE, three, df.SHOT_ZONE_BASIC), p0=np.clip(p, .01, .99),
+                             spot=np.clip(q, .01, .99)))
+
+
+def features(s, prior, half, K):
+    """One row per shot: what the shooter half reads, from the league's chance and his shots on EARLIER days. `prior`
+    is seed/playmaking.json's (ref, past), his sums when the season began."""
+    ref, past = prior.get("ref"), prior.get("past", {})
+    q = pd.DataFrame(dict(pid=s.pid.values, kind=s.kind.values, day=s.day.values, r=s.made.values - s.p0.values,
+                          v=s.p0.values * (1 - s.p0.values), n=1.0))
+    cols = {}
+    for key in ("kind", "fam", "all"):
+        q["key"] = q.kind if key == "kind" else q.kind.map(FAMILY) if key == "fam" else "all"
+        g = q.groupby(["pid", "key", "day"], sort=True)[["r", "v", "n"]].sum().reset_index()
+        up = np.exp(np.log(2) * (g.day - g.day.min()) / half)
+        c = g[["r", "v", "n"]].mul(up, axis=0)
+        c = (c.groupby([g.pid, g.key]).cumsum() - c).div(up, axis=0)
+        if past:
+            down = np.exp(-np.log(2) * (g.day - ref) / half)
+            old = {}
+            for p, ks in past.items():
+                for k, v in ks.items():
+                    o = old.setdefault((int(p), k if key == "kind" else FAMILY[k] if key == "fam" else "all"), [0, 0, 0])
+                    for i in range(3):
+                        o[i] += v[i]
+            z = [0, 0, 0]
+            add = np.array([old.get((p, k), z) for p, k in zip(g.pid, g.key)], float)
+            c = c + add * down.values[:, None]
+        g[["r", "v", "n"]] = c.values
+        cols[key] = q[["pid", "key", "day"]].merge(g, on=["pid", "key", "day"], how="left")[["r", "v", "n"]].values
+    k, f, a = cols["kind"], cols["fam"], cols["all"]
+    return np.c_[_logit(s.p0.values), k[:, 0] / (k[:, 1] + K), f[:, 0] / (f[:, 1] + K), np.log((k[:, 2] + 3) / (a[:, 2] + 30)), np.log(k[:, 2] + 5)]
+
+
+def predict(F, kind, fits):
+    out = np.zeros(len(F))
+    for k, c in fits.items():
+        m = kind == k
+        out[m] = 1 / (1 + np.exp(-(((F[m] - np.array(c["mu"])) / np.array(c["sd"])) @ np.array(c["coef"]) + c["b"])))
+    return np.clip(out, .01, .99)
+
+
+# ----------------------------------------------------------------------------------- how open
+def read_open(path):
+    """The Mac's openness file (openness_days.py) -> {(day "YYYY-MM-DD", quarter): {(player, value): [makes by range, x4]}}
+    and the days it covers in full. None when there is no file."""
+    if not path or not os.path.exists(path):
+        return None
+    import gzip
+    d = json.load(gzip.open(path, "rt") if path.endswith(".gz") else open(path))
+    return d
+
+
+def open_labels(s, od):
+    """One label per shot: 3 = 6+ feet, 2 = 4-6, 1 = 2-4, 0 = 0-2 (the range is certain); 9 = 4 feet or more, 8 = under 4
+    (the side is certain, the range is not); 7 = it could be either; -1 = not a made shot, or a day not read, or a
+    player-quarter whose counts don't match ESPN's (never forced to fit)."""
+    lab, odds = np.full(len(s), -1), np.full(len(s), np.nan)      # odds: the chance it was open, 1 or 0 when settled
+    if od is None:
+        return lab, odds, 0
+    days, bad = od["days"], 0
+    made = s[s.made == 1]
+    for (day, q, pid, v), ix in made.groupby(["date", "period", "pid", "value"]).groups.items():
+        g = days.get(day)
+        if g is None:
+            continue
+        row = (g.get(str(q)) or {}).get(str(pid))
+        n = [b[0 if v == 2 else 1] for b in row] if row else [0, 0, 0, 0]
+        if sum(n) != len(ix):
+            bad += len(ix)
+            continue
+        has = [b for b in range(4) if n[b]]
+        at = s.index.get_indexer(ix)
+        odds[at] = (n[2] + n[3]) / sum(n)
+        lab[at] = has[0] if len(has) == 1 else 8 if max(has) < 2 else 9 if min(has) >= 2 else 7
+    return lab, odds, bad
+
+
+# ----------------------------------------------------------------------------------- every passer
+POOL = 100           # assists it takes to be ranked, on the card, the leaderboard and in the Lab
+SHOW = 25            # under this there is a map and counts, and no grade at all
+MIN_POOL = 20        # ranked passers it takes for a percentile to mean anything
+OPEN_MIN = 0.9       # the share of his assists on days the Mac has read before `open` is given
+
+
+def score(df, od=None, league=None, seed=None):
+    """The season's shot chart (SHOT columns plus ASSIST_ID, the passer's NBA id or None) -> one scored row per shot."""
+    import joblib
+    league = league or joblib.load(LEAGUE)
+    seed = seed or json.load(open(SEED))
+    df = df.reset_index(drop=True)
+    s = score_league(df, league)
+    s["ps"] = predict(features(s, seed, seed["half"], seed["K"]), s.kind.values, seed["fits"])
+    s["pts"] = s.value * s.ps
+    s["period"] = df.PERIOD.astype(int).values
+    s["date"] = pd.to_datetime(df.GAME_DATE.astype(str), format="%Y%m%d").dt.strftime("%Y-%m-%d").values
+    s["gid"] = df.GAME_ID.astype(str).values
+    s["seq"] = pd.to_numeric(df.GAME_EVENT_ID).astype(int).values
+    s["x"], s["y"] = df.LOC_X.astype(float).values, df.LOC_Y.astype(float).values
+    s["who"] = pd.to_numeric(df.ASSIST_ID).fillna(0).astype(int).values
+    s["lab"], s["op"], bad = open_labels(s, od)
+    s.attrs["open_bad"] = bad
+    return s
+
+
+def pctile(v, pool):
+    """The page's percentile: midrank in the pool, held to 1..99."""
+    lo = sum(1 for x in pool if x < v)
+    eq = sum(1 for x in pool if x == v)
+    return max(1, min(99, int(math.floor(100 * (lo + eq / 2) / len(pool) + .5))))
+
+
+def _range(x, col, seed):
+    """95% range for a man's average: his games drawn again 1,000 times, whole games at a time."""
+    g = x.groupby("gid")[col].agg(["sum", "size"]).values
+    if len(g) < 5:
+        return None
+    b = g[np.random.default_rng(seed).integers(0, len(g), (1000, len(g)))].sum(1)
+    return [float(v) for v in np.percentile(b[:, 0] / b[:, 1], [2.5, 97.5])]
+
+
+def _steps(a, base):
+    return [base, float((a.value * a.spot).mean()), float((a.value * a.p0).mean()), float(a.pts.mean())]
+
+
+def _examples(a):
+    """Up to four real assists that show the four different things a look can be: his best, the one the shooter lifted
+    most, the one the shooter lowered most, his hardest. Newest first among equals, so a rerun picks the same ones."""
+    a = a.assign(lift=a.value * (a.ps - a.p0)).sort_values(["date", "seq"], ascending=False)
+    out, seen = [], set()
+    for tag, col, up in (("best", "pts", True), ("up", "lift", True), ("down", "lift", False), ("hard", "pts", False)):
+        for i, r in a.sort_values(col, ascending=not up, kind="stable").iterrows():
+            if i in seen or r.pid in {o["p"] for o in out}:
+                continue
+            seen.add(i)
+            out.append(dict(tag=tag, p=int(r.pid), d=r.date, q=int(r.period), k=r.kind, v=int(r.value), s=round(float(r.spot), 3),
+                            l=round(float(r.p0), 3), c=round(float(r.ps), 3), o=int(r.lab)))
+            break
+    return out
+
+
+def summarize(s, names=None):
+    """Scored shots -> (doc for the season, {passer id: his page})."""
+    base = float(s.pts.mean())
+    # what each shooter's average shot is worth, leaning on the league until he has taken a few
+    u = s.groupby("pid").pts.agg(["sum", "size"])
+    usual = (u["sum"] + SHRINK * base) / (u["size"] + SHRINK)
+    a = s[s.who > 0].copy()
+    a["good"] = (a.pts > base).astype(int)
+    a["usual"] = a.pid.map(usual)
+    a["gain"] = a.pts - a.usual
+    read = a[a.lab >= 0]
+    lg = dict(look=float(a.pts.mean()), good=float(a.good.mean()), gain=float(a.gain.mean()), shot=base, steps=_steps(a, base), n=len(a),
+              kinds={k: [float((a.kind == k).mean()), float(a.pts[a.kind == k].mean())] for k in KINDS if (a.kind == k).any()})
+    if len(read):
+        lg["open"] = float(read.op.mean())
+        lg["settled"] = float((read.lab != 7).mean())
+        lg["openk"] = {k: float(read.op[read.kind == k].mean()) for k in KINDS if (read.kind == k).any()}
+    rows, pages = {}, {}
+    for w, x in a.groupby("who"):
+        r = dict(n=len(x), g=int(x.gid.nunique()), look=float(x.pts.mean()), good=float(x.good.mean()), gain=float(x.gain.mean()))
+        rd = x[x.lab >= 0]
+        r["on"], r["os"] = len(rd), int((rd.lab != 7).sum())
+        r["open"] = float(rd.op.mean()) if len(rd) >= OPEN_MIN * len(x) else None
+        rows[int(w)] = r
+    pool = {i: r for i, r in rows.items() if r["n"] >= POOL}
+    ranked = len(pool) >= MIN_POOL
+    for i, r in rows.items():
+        r["pct"] = {}
+        if ranked and i in pool:
+            for k in ("look", "good", "gain", "open"):
+                vals = [q[k] for q in pool.values() if q[k] is not None]
+                if r[k] is not None and len(vals) >= MIN_POOL:
+                    r["pct"][k] = pctile(r[k], vals)
+            r["rank"] = 1 + sum(1 for q in pool.values() if q["good"] > r["good"])
+    for w, x in a.groupby("who"):
+        r, w = rows[int(w)], int(w)
+        mates = x.groupby("pid").agg(n=("pts", "size"), look=("pts", "mean"), usual=("usual", "first")).reset_index()
+        mates = mates.sort_values(["n", "look", "pid"], ascending=[False, False, True]).reset_index(drop=True)
+        ix = {int(p): i for i, p in enumerate(mates.pid)}
+        pages[w] = dict(id=w, n=r["n"], g=r["g"], look=r["look"], good=r["good"], gain=r["gain"], pct=r["pct"], rank=r.get("rank"),
+                        rng=_range(x, "good", w), steps=_steps(x, base),
+                        open=dict(read=r["on"], settled=r["os"], share=r["open"],
+                                  kinds={k: [int(((x.kind == k) & (x.lab >= 0)).sum()), float(x.op[x.kind == k].mean())]
+                                         for k in KINDS if ((x.kind == k) & (x.lab >= 0)).any()}) if r["on"] else None,
+                        kinds={k: [int((x.kind == k).sum()), float(x.pts[x.kind == k].mean())] for k in KINDS if (x.kind == k).any()},
+                        mates=[[int(m.pid), int(m.n), m.look, m.usual] for m in mates.itertuples()],
+                        shots=[[int(v.x), int(v.y), ix[int(v.pid)], int(round(100 * v.pts)), KINDS.index(v.kind), int(v.lab)]
+                               for v in x.sort_values(["date", "gid", "seq"]).itertuples() if v.x == v.x and v.y == v.y],
+                        ex=_examples(x) if r["n"] >= SHOW else [])
+    return dict(lg=lg, pool=dict(min=POOL, n=len(pool), ranked=ranked), rows=rows), pages
+
+
+# ----------------------------------------------------------------------------------- the checks
+KEYS = ("pmgood", "pmlook", "pmgain", "pmopen")
+WHY = {}             # {season: {key: why the stat is blank}}, read by refresh_current for the season file
+DAY_OFF = 0.03       # a day the NBA's counts disagree with ESPN's on more of its makes than this is not used
+
+
+def recount(s):
+    """The second calculation: the same numbers from the scored shots, one at a time, in plain Python."""
+    tot = [0.0, 0]
+    own = {}
+    for p, v in zip(s.pid, s.pts):
+        tot[0] += v
+        tot[1] += 1
+        o = own.setdefault(p, [0.0, 0])
+        o[0] += v
+        o[1] += 1
+    avg = tot[0] / tot[1]
+    out = {}
+    for who, p, v, lab, op in zip(s.who, s.pid, s.pts, s.lab, s.op):
+        if not who:
+            continue
+        r = out.setdefault(int(who), dict(n=0, look=0.0, good=0, gain=0.0, on=0, op=0.0))
+        r["n"] += 1
+        r["look"] += v
+        r["good"] += v > avg
+        r["gain"] += v - (own[p][0] + SHRINK * avg) / (own[p][1] + SHRINK)
+        if lab >= 0:
+            r["on"] += 1
+            r["op"] += op
+    return out
+
+
+def logloss(y, p):
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
+def drop_days(s, od):
+    """Days whose NBA counts don't match ESPN's makes, or that name nobody ESPN saw: those days read as not tracked."""
+    bad = {}
+    m = s[(s.made == 1) & s.date.isin(od["days"])]
+    for d, x in m.groupby("date"):
+        off = float((x.lab < 0).mean())
+        if off > DAY_OFF:
+            bad[d] = off
+    return bad
+
+
+def check(s, doc, pages, box=None):
+    """Every reason not to publish. box: {passer id: his assists in the box scores}."""
+    out = []
+    rows = doc["rows"]
+    if not (s.ps.between(.01, .99).all() and s.p0.between(.01, .99).all()):
+        out.append("a make chance outside 1% to 99%")
+    if len(s) >= 5000:
+        lg, sh = logloss(s.made, s.p0), logloss(s.made, s.ps)
+        if sh >= lg:
+            out.append(f"knowing the shooter no longer helps ({sh:.4f} against {lg:.4f} for the average shooter)")
+        if abs(s.ps.mean() - s.made.mean()) > .01:
+            out.append(f"the chances average {s.ps.mean():.3f} and the shots went in {s.made.mean():.3f} of the time")
+    two = recount(s)
+    if set(two) != set(rows):
+        out.append(f"the second count has {len(two)} passers, the first {len(rows)}")
+    for i in set(two) & set(rows):
+        a, b = rows[i], two[i]
+        if a["n"] != b["n"] or a["on"] != b["on"] or any(abs(a[k] - b[k] / b["n"]) > 1e-9 for k in ("look", "good", "gain")) \
+                or (a["open"] is not None and abs(a["open"] - b["op"] / b["on"]) > 1e-9):
+            out.append(f"the second count disagrees on passer {i}")
+        pg = pages[i]
+        if sum(v[0] for v in pg["kinds"].values()) != a["n"] or sum(m[1] for m in pg["mates"]) != a["n"] or len(pg["shots"]) > a["n"]:
+            out.append(f"passer {i}'s parts don't add up to his {a['n']} assists")
+    if box is not None:
+        off = {i: (rows.get(i, {}).get("n", 0), n) for i, n in box.items() if n != rows.get(i, {}).get("n", 0)}
+        total = sum(box.values()) or 1
+        gap = sum(abs(a - b) for a, b in off.values())
+        if gap > .005 * total:
+            out.append(f"assists off the box scores by {gap} of {total}")
+    return out
+
+
+# ----------------------------------------------------------------------------------- the season in progress
+def _round(o, nd=4):
+    if isinstance(o, float):
+        return None if math.isnan(o) else round(o, nd)
+    if isinstance(o, dict):
+        return {k: _round(v, nd) for k, v in o.items()}
+    return [_round(v, nd) for v in o] if isinstance(o, (list, tuple)) else o
+
+
+class Live:
+    """ext_engine.PLAYMAKING_SOURCE in the cloud (cloud_refresh.py): scores the season's shots, checks them, writes
+    out/ext-playmaking/ for cloud_publish.stage and gives the leaderboard its values. A failed check publishes nothing
+    new: the last files stay, dated, and the run's alarm goes off."""
+
+    def __init__(self, shots, box, names, tracking, alarm, warn=print, out="out"):
+        self.shots, self.box, self.names, self.alarm, self.warn, self.out = shots, box, names, alarm, warn, out
+        self.dir = tracking
+
+    def __call__(self, season):
+        df = self.shots()
+        WHY.pop(season, None)
+        if df is None or not len(df) or not df.ASSIST_ID.notna().any():
+            return None
+        od = None
+        try:
+            od = read_open(os.path.join(self.dir, "openness", season + ".json.gz")) if self.dir else None
+        except Exception as e:  # noqa: openness is one line of the section, never the reason the rest is missing
+            self.warn(f"playmaking: the openness file could not be read ({repr(e)[:80]}); shown as not tracked")
+        s = score(df, od)
+        if od:
+            bad = drop_days(s, od)
+            if bad:
+                self.warn(f"playmaking: {len(bad)} day(s) of openness left out, the NBA's counts don't match ESPN's makes: "
+                          + ", ".join(f"{d} ({v:.0%})" for d, v in sorted(bad.items())[:5]))
+                od = dict(od, days={d: v for d, v in od["days"].items() if d not in bad})
+                m = s.date.isin(bad)
+                s.loc[m, "lab"], s.loc[m, "op"] = -1, np.nan
+        doc, pages = summarize(s)
+        problems = check(s, doc, pages, self.box())
+        if problems:
+            self.alarm(f"playmaking {season}: {len(problems)} check(s) failed, nothing new published: " + "; ".join(problems[:3]))
+            WHY[season] = {k: f"not shown: tonight's {season} numbers failed a check" for k in KEYS}
+            return None
+        self.write(season, doc, pages, s, od)
+        return doc
+
+    def write(self, season, doc, pages, s, od):
+        d = os.path.join(self.out, "ext-playmaking")
+        os.makedirs(os.path.join(d, "p"), exist_ok=True)
+        through = str(s.date.max())
+        read = sorted(set(od["days"]) & set(s.date)) if od else []
+        missing = sorted(set(s.date) - set(read)) if od else []
+        head = dict(schema=1, season=season, through=through, open=dict(through=read[-1], days=len(read), missing=missing) if read else None)
+        idx = dict(head, lg=doc["lg"], pool=doc["pool"], kinds=KINDS,
+                   cols=["n", "g", "good", "look", "gain", "open", "settled", "rank", "pgood", "plook", "pgain", "popen"],
+                   players={str(i): [r["n"], r["g"], r["good"], r["look"], r["gain"], r["open"], r["os"], r.get("rank")]
+                            + [r["pct"].get(k) for k in ("good", "look", "gain", "open")] for i, r in sorted(doc["rows"].items())})
+        names = self.names() if self.names else {}
+        with open(os.path.join(d, "index.json"), "w") as g:
+            json.dump(_round(idx), g, separators=(",", ":"))
+        for i, pg in pages.items():
+            # what moves every night for everyone (rank, percentiles, dates) is in index.json alone, so a man who
+            # didn't play keeps nearly the same file
+            pg = {k: v for k, v in pg.items() if k not in ("pct", "rank", "look", "good", "gain")}
+            pg["mates"] = [[m[0], names.get(m[0], "")] + m[1:] for m in pg["mates"]]
+            with open(os.path.join(d, "p", f"{i}.json"), "w") as g:
+                json.dump(_round(pg), g, separators=(",", ":"))
+
+
+def put(season, players, doc, setter):
+    """The leaderboard's and the Lab's values: ranked passers only, so every number there has 100 assists behind it."""
+    n = 0
+    for p in players:
+        r = (doc or {}).get("rows", {}).get(p["id"])
+        if not r or r["n"] < POOL:
+            continue
+        n += 1
+        for key, k, m, nd in (("pmgood", "good", 100, 1), ("pmlook", "look", 1, 3), ("pmgain", "gain", 1, 3), ("pmopen", "open", 100, 1)):
+            if r[k] is not None:
+                setter(p, key, "season", m * r[k], r["n"] if k != "open" else r["on"], nd)
+    return n

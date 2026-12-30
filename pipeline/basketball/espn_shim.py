@@ -666,7 +666,8 @@ class Shim:
                     SECONDS_REMAINING=int(rem % 60), EVENT_TYPE="Made Shot" if sh["made"] else "Missed Shot",
                     ACTION_TYPE=_nba_action(sh["action"]), SHOT_TYPE="3PT Field Goal" if sh["three"] else "2PT Field Goal",
                     SHOT_ZONE_BASIC=zone, SHOT_ZONE_AREA=SA.area(zone, lx, ly), SHOT_ZONE_RANGE=SA.zone_range(zone, lx, ly),
-                    ASSISTED=(int(sh["assisted"] is not None) if sh["made"] else None), SHOT_DISTANCE=dist if dist is not None else 0,
+                    ASSISTED=(int(sh["assisted"] is not None) if sh["made"] else None),
+                    ASSIST_ID=(self.t.idmap.get(str(sh["assisted"])) if sh["made"] and sh["assisted"] is not None else None), SHOT_DISTANCE=dist if dist is not None else 0,
                     LOC_X=lx, LOC_Y=ly, SHOT_ATTEMPTED_FLAG=1, SHOT_MADE_FLAG=int(sh["made"]),
                     GAME_DATE=g["date"].replace("-", ""), HTM=g["home"], VTM=g["away"]))
         df = pd.DataFrame(rows)

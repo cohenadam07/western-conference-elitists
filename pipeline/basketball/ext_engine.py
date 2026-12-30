@@ -45,6 +45,7 @@ WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
 # that run exists to upload them; the cloud (LANE "cloud") builds every family.
 LANE = "mac"
 RAPM_SOURCE = None       # cloud: rapm_live.Live, callable(season) -> rapm.py's document for the season in progress, or None
+PLAYMAKING_SOURCE = None # cloud: playmaking.Live, callable(season) -> the season's assist-quality document, or None
 PBP_SOURCE = None        # cloud: callable(season) -> {nba id: ext_pbp counters} from ESPN's games
 
 
@@ -1122,6 +1123,12 @@ def apply_live(season, players, log=print):
         if not ok:
             RAPM_SOURCE.alarm(f"RAPM: tonight's fit could not be put on the players ({out['RAPM']})")
         RAPM_SOURCE.finish(season, players, rapm if ok else None, RAPM_KEYS)
+    if PLAYMAKING_SOURCE:         # how good the shots his assists made were (playmaking.py); its own files, its own gate
+        try:
+            import playmaking
+            log(f"  playmaking: {playmaking.put(season, players, PLAYMAKING_SOURCE(season), _put)} ranked passers")
+        except Exception as e:  # noqa
+            PLAYMAKING_SOURCE.alarm(f"playmaking {season}: failed ({repr(e)[:120]}); last night's stays up")
     if not br and pbp:
         try:
             log(f"  ext Basketball Reference unreachable: {br_fallback_pass(season, players, pbp, True)} players from ESPN play-by-play instead")

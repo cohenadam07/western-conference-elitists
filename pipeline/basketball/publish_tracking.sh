@@ -73,6 +73,11 @@ PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/export_tr
 PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/tracking_games.py" nightly --out "$OUT" \
   || echo "tracking games: not updated this run (see above)"
 
+# How open each shot was, by day, quarter and range (openness_days.py), for the assist-quality section. The same deal:
+# with no SSD or no answer the upload goes without it, and the card says how far its openness reaches.
+PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/openness_days.py" nightly --out "$OUT" \
+  || echo "openness: not updated this run (see above)"
+
 # One parentless commit with just these files, so the branch never grows a history.
 IDX=$(mktemp -u)   # a path only: git creates the index itself
 export GIT_DIR="$SITE/.git" GIT_WORK_TREE="$OUT" GIT_INDEX_FILE="$IDX"
