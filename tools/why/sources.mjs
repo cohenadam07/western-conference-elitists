@@ -24,6 +24,7 @@ const believe = (k, n) => Math.round(100 * n / (n + k()))
 
 const RAPM = 'research/rapm/MODULE4-REPORT.md', NBA = 'public/basketball-savant.html', ADJ = 'pipeline/football/adjepa/README.md'
 const FB = 'pipeline/football/README.md', CBB = 'COLLEGE-BASKETBALL-SAVANT.md', WHY = 'research/why-care/README.md', K = 'tools/savant-explainers/explainers.py'
+const NEXT = (f) => `research/cbb-next/${f}/RESULTS.md`
 const away = () => json('research/why-care/nba-absences.json'), drop = (i) => away().bins[i].drop.toFixed(1)
 const rep = (...k) => Math.min(...k.map((x) => json('research/why-care/nfl-repeat.json').repeats[x].r))
 const two = (x) => x.toFixed(2).replace(/^0/, '')
@@ -135,13 +136,13 @@ export const SOURCES = {
   },
   'cbb.value': {
     say: ['100'],
-    ...Object.fromEntries([['134', 134], ['70', 70], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points', w)])),
-    ...all(['2009-10', '2025-26'], from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
+    ...Object.fromEntries([['133', 133], ['70', 70], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points', w)])),
+    ...all(['2009-10', '2025-26'], from(CBB, '133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
   },
   'cbb.value_pos': {
     say: ['80'],
-    ...Object.fromEntries([['127', 127], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '127 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 80 for total points', w)])),
-    ...all(['2009-10', '2025-26'], from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
+    ...Object.fromEntries([['128', 128], ['79', 79], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '128 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 79 for total points', w)])),
+    ...all(['2009-10', '2025-26'], from(CBB, '133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
   },
   'cbb.rapm': { say: ['+5', '5', '100'] },
   'cbb.box': { say: ['100', '1'], '.48': from(CBB, 'Year-to-year r .48.', .48) },
@@ -152,6 +153,38 @@ export const SOURCES = {
     say: ['100', '200'],
     355: calc(() => Math.round(cbbK('fg3'))), 12: calc(() => believe(() => cbbK('fg3'), 50)), 22: calc(() => believe(() => cbbK('fg3'), 100)), 36: calc(() => believe(() => cbbK('fg3'), 200)), 50: calc(() => believe(() => cbbK('fg3'), 355)), 6: calc(() => Math.round(cbbK('tpar')))
   },
+  'cbb.march': {
+    say: ['60', '10'], 6: from(NEXT('march'), '| In the field | **+6% [3, 10]** |', 6), 28: from(NEXT('march'), '| +28% [25, 32] |', 28), 16: from(NEXT('march'), '| Sweet 16 | 0% [-2, 2] |'), 14: from(NEXT('march'), '14 tournaments'), 507: from(NEXT('march'), '507', 507),
+    459: from(NEXT('march'), '**Wins above bubble 459 (90.5%', 459), 431: from(NEXT('march'), 'Our rating 431 (85%)', 431), 326: from(NEXT('march'), 'Raw wins 326 (64%)', 326), 29: from(NEXT('march'), '**Backtest from Dec 29, eight seasons')
+  },
+  'cbb.game': { say: ['+15', '15', '35', '1'], 100: from(NEXT('games'), 'about 1 in 100', 100), '.822': from(NEXT('games'), 'r **.822**', .822), '.788': from(NEXT('games'), 'Baseline .788', .788), 60824: from(NEXT('games'), '60,824 team-games', 60824) },
+  'cbb.nba': {
+    say: ['100'], ...Object.fromEntries([75, 88, 87].map((n) => [n, from(NEXT('future'), 'Plays: 206 at 75% or better, said 88%, 87% did', n)])), 1000: from(NEXT('future'), '655 with 1,000+'), 71: from(NEXT('future'), '| **This model, full season** | **71%**', 71), 66: from(NEXT('future'), '| **This model, at Christmas** | **66%**', 66),
+    ...Object.fromEntries([58, 44, 31].map((n) => [n, from(NEXT('future'), '| Plain lists, full season | rating **58%** | recruits **44%** | points **31%** |', n)])), ...all(['2018', '2024'], from(NEXT('future'), 'each spring from 2018 to 2024')), '2009-10': calc(() => json('public/cbb/index.json.gz').seasons.map((s) => s.season || s).sort()[0])
+  },
+  'cbb.nextseason': { ...Object.fromEntries([['1.83', 1.83], ['1.95', 1.95], ['1.99', 1.99], ['17622', 17622]].map(([n, w]) => [n, from(NEXT('future'), '| Dec 23 | 17,622 | **1.83** | 1.95 | 1.99 |', w)])), '1.67': from(NEXT('future'), '| Season\'s end | 20,463 | **1.67** |', 1.67) },
+  'cbb.translate': {
+    say: ['18'], 294: from(NEXT('translate'), '294 men scored 15+ a game', 294), 15: from(NEXT('translate'), '294 men scored 15+ a game', 15), 14: from(NEXT('translate'), '42 (14%) scored 15+ there', 14),
+    ...Object.fromEntries([['3.3', 3.278], ['4.0', 4.046], ['4.4', 4.382], ['4680', 4680]].map(([n, w]) => [n, from(NEXT('translate'), '| Dec 23 | 4,680 | 4.382 | 4.046 | 3.300 | **3.278** |', w)]))
+  },
+  'cbb.form': { say: ['2'], ...Object.fromEntries([['49.2', 49.2], ['34.1', 34.1], ['21.2', 21.2], ['34.4', 34.4]].map(([n, w]) => [n, from(NEXT('games'), '27.8%, then 49.2%, then **34.1%**. Coldest (506): 42.6%, then 21.2%, then **34.4%**', w)])) },
+  'cbb.madeof': { say: ['+8', '8', '100'], 2: from(NEXT('teams'), 'within 2 points for 78%', 2), '13.8': from(NEXT('teams'), 'Zach Edey 2023-24 13.8', 13.8), '13.7': from(NEXT('teams'), 'Cameron Boozer 2025-26 13.7', 13.7), ...all(['2023-24', '2025-26'], from(NEXT('teams'), 'Zach Edey 2023-24 13.8 and Cameron Boozer 2025-26 13.7')) },
+  'cbb.homecourt': { say: ['4'], '3.1': calc(() => json('public/cbb/next/home.json.gz').average.toFixed(1)), '1.1': from(NEXT('teams'), 'standard deviation **1.1**', 1.1) },
+  'cbb.wins': {
+    say: ['9', '10'], 100: from(NEXT('stakes'), '**58 of 58 = 100%**', 100), 63: from(NEXT('stakes'), '**56 of 89 = 63% [50, 73]**', 63), 58: from(NEXT('stakes'), '58 of 58', 58), 89: from(NEXT('stakes'), '56 of 89 = 63%', 89), 95: from(NEXT('stakes'), '**58 of 58 = 100%** | 95%', 95),
+    29: from(NEXT('stakes'), 'from the morning of Dec 29'), 44: from(NEXT('stakes'), 'same total in earlier seasons: +44%', 44)
+  },
+  'cbb.stakes': { say: ['80', '61', '19', '1'], 50120: from(NEXT('stakes'), '50,120 past team games', 50120), '1.10': from(NEXT('stakes'), '1.10 for the field [.98, 1.22]', 1.10) },
+  'cbb.winchance': { say: ['92', '100'], 2180: from(NEXT('flow'), '| ours, tested on 2,180 games of 2026-27 | .3248 |', 2180), '.325': from(NEXT('flow'), '| ours, tested on 2,180 games of 2026-27 | .3248 |', .3248), '.410': from(NEXT('flow'), '| score and clock only | .4101 | .1847 | .1150 |', .4101),
+    15: from(NEXT('flow'), '15 and 16,', 15), 16: from(NEXT('flow'), '15 and 16,', 16), 85: from(NEXT('flow'), '85 and 83,', 85), 83: from(NEXT('flow'), '85 and 83,', 83) },
+  'cbb.freshmen': { say: ['4', '172', '171', '1'], '.85': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .85), '.44': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .44), 100: from(NEXT('classes'), 'top-100 recruits (790)') },
+  'cbb.improved': { say: ['+5', '5', '100'], 63: from(NEXT('classes'), '**63% (56 to 70)**', 63), 25: from(NEXT('classes'), 'the top 25s still had'), 8: from(NEXT('classes'), '**8 of 25 are in the final top 25', 8) },
+  'cbb.portal': { say: ['+10', '10', '100'], 7494: from(NEXT('classes'), '7,494 moves', 7494), '.92': from(NEXT('classes'), 'average miss .92 against 1.04', .92), '1.04': from(NEXT('classes'), 'average miss .92 against 1.04', 1.04) },
+  'cbb.real3': { say: ['57', '38', '100'], '1.8': from(NEXT('shooting'), '| Dec 23 | 14,210 | 7.4 | 4.9 | 2.5 | 2.3 | 2.3 | **1.8** |', 1.8), '7.4': from(NEXT('shooting'), '| Dec 23 | 14,210 | 7.4 |', 7.4),
+    23: from(NEXT('shooting'), 'by Dec 23: 864 men'), 45: from(NEXT('shooting'), '45% or better on 30+ threes by Dec 23', 45), 30: from(NEXT('shooting'), 'on 30+ threes by Dec 23', 30), '48.5': from(NEXT('shooting'), '864 men at 48.5%', 48.5), '36.5': from(NEXT('shooting'), 'The rest of the way: 36.5%', 36.5) },
+  'cbb.slow': { say: ['1', '0', '13'], 10: from(NEXT('matchups'), '| Centers, after Feb 1 | **-10.2%** |', 10.2), 12: from(NEXT('matchups'), '| Centers, expected | -12.4% |', 12.4), '.39': from(NEXT('matchups'), "| Guards' shots | .44 | .39 |", 0.39), '.23': from(NEXT('matchups'), "| Centers' shots | .26 | .23 |", 0.23), '.12': from(NEXT('matchups'), "| Centers' points | .13 | .12 |", 0.12), '.03': from(NEXT('matchups'), "| Centers' true shooting | .03 | .03 |", 0.03) },
+  'cbb.beat': { say: ['0.5', '10.7', '1'], '+0.3': from(NEXT('matchups'), '| Men who beat their usual by 8 or more (4,355) | +9.7 | **+0.3** |', 0.3), '0.3': from(NEXT('matchups'), '| Men who beat their usual by 8 or more (4,355) | +9.7 | **+0.3** |', 0.3), 8: from(NEXT('matchups'), 'Men who beat their usual by 8 or more', 8), '9.7': near(() => json('research/cbb-next/matchups/beats.json').big.first), '0.2': near(() => json('research/cbb-next/matchups/beats.json').big.control.second), 4355: near(() => json('research/cbb-next/matchups/beats.json').big.men), 15: near(() => json('research/cbb-next/matchups/beats.json').seasons[2]) },
+  'cbb.roster': { say: ['+15', '15', '100', '1'], '4.8': from(NEXT('roster'), '| **Roster builder** | **4.54** | **4.78** |', 4.78), '6.1': from(NEXT('roster'), '| That, pulled to the mean | 5.67 | 6.07 |', 6.07), 3573: from(NEXT('roster'), '3,573 team-seasons', 3573), 10: from(NEXT('roster'), 'better in 10 of 10 seasons', 10) },
   'cbb.predictions': {
     75: from(CBB, 'favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1,', 75.1),
     '11.19': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.19), '11.17': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.17), 4766: from(CBB, "On 2025-26's 4,766 games with a line", 4766),
@@ -264,7 +297,7 @@ export const CLAIMS = {
   'nfl.settle': from(FB, 'share settles in two games'),
   'cbb.rapm': from(CBB, 'held-out RMSE 83.239, raw on/off 83.309, box impact alone 83.360: **pass.**'),
   'cbb.box': from(CBB, 'R² .43 offense, .11 defense'),
-  'cbb.predictions': from(CBB, '| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |'),
+  'cbb.predictions': from(CBB, '| 2026-27 through Dec 23 | 2,234 | 13.65 | 11.98 | 11.98 | 11.75 |'),
   'cfb.proe': from(CFB, 'Usage shares are CONTEXT whatever their reliability, because they say how much, not how good'),
   'cfb.adjust': from(CFB, '**Opponent adjustment (step 8)** beats raw at every week tested'),
   'cfb.power': from(CFB, 'The largest remaining gap to FPI is in the first four weeks (0.35)'),

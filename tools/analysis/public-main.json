@@ -3,26 +3,26 @@
  "commit": "connector 3.17.0 (men's college basketball's Savant value is the player rating times playing time: cbb_ tool descriptions, instructions)",
  "public": {
   "tools": 98,
-  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "tools_sha256": "cadcd24d4580c869ef9a1577634dfb0d4b0d1d2a898873465925056258305dd1",
   "instructions_sha256": "58c091f7399ec1dfec044f30a9eee1f8d35e7b888ee9a4eb997b782b234317d9",
-  "upfront": 85915
+  "upfront": 86014
  },
  "key": {
   "tools": 99,
-  "tools_sha256": "043385b63b1bb08b83206371285ff9462004909d348c2675e35710f88b7d9a51",
+  "tools_sha256": "7a5383e2d20cc961ab664b5c35a4ca8335942f580a98021a901afca67bbb656f",
   "instructions_sha256": "9637110ff9320dc1f5cf610163c00bb5f39f824ed223dbabd979b6b43a42f8b0",
-  "upfront": 89879
+  "upfront": 89978
  },
  "unknown": {
   "tools": 98,
-  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "tools_sha256": "cadcd24d4580c869ef9a1577634dfb0d4b0d1d2a898873465925056258305dd1",
   "instructions_sha256": "93447757f442836fb6c6c57d31740636eb19c9da1e98a81911e633ff455b8026",
-  "upfront": 85915
+  "upfront": 86014
  },
  "unchecked": {
   "tools": 98,
-  "tools_sha256": "2185fc46dc0740c45bd29e0bba2cda24ec96bd4df22bb629d7cf87c34e37b29d",
+  "tools_sha256": "cadcd24d4580c869ef9a1577634dfb0d4b0d1d2a898873465925056258305dd1",
   "instructions_sha256": "46a46babf85a01fd9cfc508f0fdc8206a76a2e675768d914b6b81c286c39637e",
-  "upfront": 85915
+  "upfront": 86014
  }
 }

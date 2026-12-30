@@ -24,11 +24,11 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .ap a:focus-visible,.ap button:focus-visible,.ap select:focus-visible,.ap summary:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 /* switches. The one between the lists stays put while the list slides under it */
 .lsw,.ap .seg{display:flex;padding:4px;border:0;border-radius:99px;overflow:visible}
-.lsw{position:sticky;top:calc(var(--wce-nav-h,0px) + 8px);z-index:5;-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
+.lsw{position:sticky;top:calc(var(--wce-nav-h,0px) + 8px);z-index:5;background:rgba(244,246,249,.95);-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
 .lsw a,.ap .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;padding:0 10px;border-radius:99px;color:var(--muted);font-size:14.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .lsw a:hover,.ap .seg button:hover{color:var(--sel);text-decoration:none}
 .lsw a[aria-current],.ap .seg button[aria-pressed="true"]{background:rgba(255,255,255,.86);color:var(--hue);font-weight:600;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgba(255,255,255,.7),0 3px 10px rgba(23,38,61,.18)}
-.ap .rctl{margin:12px 0 0}
+.ap .rctl{display:grid;gap:10px;margin:12px 0 0}
 .ap .seg{background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 8px 20px -12px rgba(23,38,61,.3)}
 .ap .seg button{flex:1 1 auto;min-height:40px;font-size:14px}
 /* the question */
@@ -132,6 +132,9 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 /* small print, behind the i beside a card's title (05h-lists.js, tuck) */
 .card:not(.notes) .fine{display:none}
 .card.notes .fine{font-size:13px;line-height:1.45}
+/* the note in one bold line, first */
+.card.notes .fine.in1{flex:0 0 100%;margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}
+b.in1{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
 /* the i itself is drawn once for the whole site (<wce-i>, public/wce-why.js); here is its button. .ib stands by a card's title, .agei by a rough age */
 .ib,.agei{position:relative;grid-template:100%/100%;padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .ib{flex:none;align-self:center;display:grid;width:19px;height:19px;margin-right:auto}
@@ -296,3 +299,13 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 @media (max-width:370px){.lsw a,.ap .seg button{font-size:13px;padding:0 3px}}
 @media (prefers-reduced-motion:reduce){.sheet{transform:none}.gbg b{transition:none}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.gls,.lst,.lens i,.nav,.ap .posn,.ap .seg,.ap .pool-n{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}.gbg{display:none}}
+/* the class menu: a tick for each class, a thumb high (05h-lists.js, classPick) */
+.ap button.sel{display:block;overflow:hidden;font-family:inherit;text-align:left;white-space:nowrap}
+.clsd{width:min(400px,calc(100vw - 48px))}
+.clsd .shn{margin:0 6px 10px}
+.ckl{padding:0 16px;border-radius:20px;background:#fff}
+.ck{display:flex;align-items:center;gap:14px;min-height:50px;font-size:17px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ck+.ck{border-top:1px solid #E8EAEE}
+.ck input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--hue);cursor:pointer}
+.ckd{display:block;width:100%;min-height:50px;margin:14px 0 0;padding:8px 18px;border:0;border-radius:99px;background:var(--hue);color:#fff;font:600 16px/1.3 var(--font);cursor:pointer}
+@media (max-width:760px){.clsd{width:100%}}

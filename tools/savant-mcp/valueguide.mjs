@@ -44,20 +44,20 @@ test('college basketball: the rating without its recruiting part, times possessi
   const M = globalThis.SavantCBB, sum = (a) => a.reduce((x, y) => x + y, 0)
   for (const season of ['2023-24', '2025-26']) {
     const d = json(`public/cbb/s/${season}.json.gz`), V = M.seasonValue(d), men = V.map((v, i) => i).filter((i) => V[i])
-    for (const i of men) assert.ok(Math.abs(V[i].rate - (d.values.prtg.r[i] - (d.rparts.recruiting[i] || 0))) < 0.006 && Math.abs(V[i].rate * V[i].full / 100 - V[i].total) < 0.051, `${d.players[i][1]} ${season}`)
+    for (const i of men) assert.ok(Math.abs(V[i].rate - (d.values.prtg.r[i] - (d.rparts.recruiting[i] || 0) + ((d.full.back[i] || [])[2] || 0))) < 0.006 && Math.abs(V[i].rate * V[i].full / 100 - V[i].total) < 0.051, `${d.players[i][1]} ${season}`)
     const mean = sum(men.map((i) => d.values.prtg.r[i] * V[i].poss)) / sum(men.map((i) => V[i].poss))
     assert.ok(Math.abs(mean) < 0.5, `${season}: the average D1 man's rating is ${mean}, not zero`)
   }
 })
 
-test('college basketball: what counts is what the rating is made of, lineups from 2024-25, and a decided game costs nothing', () => {
-  says('cbb', /opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role and position/, /From 2024-25, what his lineups did beyond that is added, and sitting out a decided game costs him nothing/, /His team's strength is part of it/, /defense beyond steals, blocks and rebounds/)
+test('college basketball: what counts is what the rating is made of, lineups from 2024-25, and a blowout counts at his share of closer games', () => {
+  says('cbb', /opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role and position/, /From 2024-25, what his lineups did beyond that is added\. A game decided by 15 or more counts at the share of a game he plays in closer ones/, /His team's strength is part of it/, /defense beyond steals, blocks and rebounds/)
   const M = globalThis.SavantCBB, d = json('public/cbb/s/2025-26.json.gz'), old = json('public/cbb/s/2023-24.json.gz')
   assert.deepEqual(Object.keys(d.rparts).sort(), ['lineups', 'minutes', 'playmaking', 'position', 'rebounding', 'recruiting', 'scoring', 'stocks', 'team'])
   assert.ok(d.rparts.lineups.some((x) => Math.abs(x) > 0.5) && old.rparts.lineups.every((x) => !x), 'lineups start in 2024-25')
   const more = (doc) => M.seasonValue(doc).filter((v) => v && v.full > v.poss + 20).length
-  assert.ok(more(d) > 100, 'men who sat out decided games are given them back')
-  assert.equal(more(old), 0, 'and nobody before 2024-25')
+  for (const x of [old, d]) assert.ok(more(x) > 100, `${x.season}: men who sat out decided games are given them back, every season`)
+  assert.match(text('pipeline/college/full_games.py'), /\b15\b/, 'the margin that makes a game decided')
 })
 
 test('NFL: graded by parts of the job, a lineman mostly on his line, quarterbacks far above the rest', () => {

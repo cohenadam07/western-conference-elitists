@@ -75,11 +75,11 @@ test('CBB Savant shows the season being played, not the one the page still opens
   const idx = json('cbb/index.json.gz')
   assert.equal(tiles.cbb.season, idx.current)
   // the five men worked out here again from the season's table, not by the page's allAmericans: rating less its recruiting part, less
-  // the average at his position, times possessions
-  const d = json(`cbb/s/${idx.current}.json.gz`), S = d.samples, P = d.players, share = (a, b, i) => (a?.[i] > 0 && b?.[i] != null ? a[i] / (a[i] + b[i]) : null)
+  // the average at his position, times what his season counts for (doc.full, checked against every game by tools/savant-cbb/top20.mjs)
+  const d = json(`cbb/s/${idx.current}.json.gz`), S = d.samples, P = d.players
   const men = P.map((p, i) => {
-    const r = d.values.prtg.r[i], n = S.poss_g[i], live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
-    return r == null || n == null ? null : { name: p[1], pos: p[3], q: p[11], n, rate: r - (d.rparts.recruiting[i] || 0), full: live == null || all == null ? n : (n * live) / all }
+    const r = d.values.prtg.r[i], n = S.poss_g[i]
+    return r == null || n == null ? null : { name: p[1], pos: p[3], q: p[11], n, rate: r - (d.rparts.recruiting[i] || 0), full: d.full.poss[i] }
   }).filter(Boolean)
   const zero = Object.fromEntries(['Guard', 'Wing', 'Forward', 'Center'].map((k) => { const L = men.filter((m) => m.pos === k); return [k, L.reduce((a, m) => a + m.rate * m.n, 0) / L.reduce((a, m) => a + m.n, 0)] }))
   const best = men.filter((m) => m.q && m.pos).map((m) => ({ ...m, v: ((m.rate - zero[m.pos]) * m.full) / 100 })).sort((a, b) => b.v - a.v)

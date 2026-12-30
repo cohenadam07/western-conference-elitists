@@ -51,7 +51,8 @@ test('by hand: a second team only where it has five men at their own positions',
   assert.deepEqual(cut().map(nm), ['g0 g1 w0 w1 c0'], 'two guards left: no second team')
   assert.deepEqual(cut('1').map(nm), ['g0 g2 w0 w1 c0'], 'g1 plays in another league')
   assert.deepEqual(cut('1', 'Fr').map((t) => t.map((r) => r.i).sort().join()), ['0,2,4,6'], 'freshmen of one league: the four there are')
-  assert.equal(men[M.playerOfYear(d).i][0], 'g0'); assert.equal(men[M.playerOfYear(d, '2').i][0], 'g1'); assert.equal(men[M.playerOfYear(d, null, 'Jr').i][0], 'g1')
+  const poy = (...a) => men[M.playerOfYear(d, ...a).i][0]
+  assert.equal(poy(), 'g0'); assert.equal(poy('2'), 'g1'); assert.equal(poy(null, 'Jr'), 'g1')
   assert.equal(M.playerOfYear(d, '9'), null, 'nobody there: no award')
 })
 
@@ -59,13 +60,46 @@ test('the Player of the Year is the most Savant value in the country, and the wi
   for (const s of seasons) {
     const d = docs.get(s), P = d.players, V = d.values, poss = d.samples.poss_g || d.samples.poss, best = { v: -1e9 }
     P.forEach((p, i) => { if (!p[C.qual] || V.prtg.r[i] === null || !(poss[i] > 0)) return; const v = (V.prtg.r[i] - ((d.rparts.recruiting || [])[i] || 0)) * poss[i] / 100; if (v > best.v) Object.assign(best, { v, i }) })
-    const w = M.playerOfYear(d)
+    const w = M.topSeasons(d, 1)?.rows[0], y = M.playerOfYear(d)
     if (w.i !== best.i) near(w.total, best.v, best.v * 0.12, `${s} ${P[w.i][C.name]} against ${P[best.i][C.name]}`)   // full-game possessions are not raw ones: blowouts are evened out
     assert.equal(w.total, Math.max(...M.topSeasons(d, 1e5).rows.map((r) => r.total)), s)
+    assert.ok(y.i === w.i || (y.total >= 0.97 * w.total && y.rate > w.rate), `${s}: the award goes to the top total, or to a better rate within 3% of it`)
   }
-  for (const [s, n, v] of [['2021-22', 'Oscar Tshiebwe', 260.2], ['2023-24', 'Zach Edey', 366], ['2024-25', 'Johni Broome', 304.4], ['2025-26', 'Cameron Boozer', 360.1]]) {
-    const d = docs.get(s), w = M.playerOfYear(d); assert.equal(d.players[w.i][C.name], n, s); near(w.total, v, 0.6, s)
+})
+
+test('one Player of the Year, a close season goes to the better man per possession, and only a near-perfect tie is shared', () => {
+  // by hand: [rate, possessions]. 97 of 100 is close and 96.9 is not; no close call where the top total is not above zero
+  const made = (L) => ({ season: '2025-26', players: L.map((_, i) => { const p = []; p[C.id] = String(i); p[C.qual] = true; return p }), values: { prtg: { r: L.map((m) => m[0]) } }, samples: { poss: L.map((m) => m[1]) } })
+  const won = (L) => { const w = M.playerOfYear(made(L)); return [w.i, w.close && w.close.map((r) => r.i)] }
+  assert.equal(M.POY_CLOSE, 0.03)
+  assert.deepEqual(won([[10, 1000], [20, 485]]), [1, [0, 1]], 'close, and better per possession')
+  assert.deepEqual(won([[10, 1000], [19, 510]]), [0, null], '96.9: not close')
+  assert.deepEqual(won([[10, 1000], [9.8, 1000]]), [0, [0, 1]], 'close, and the top total is better anyway')
+  assert.deepEqual(won([[10, 1000], [20, 485], [15, 660]]), [1, [0, 2, 1]], 'three of them')
+  assert.deepEqual(won([[-1, 1000], [-1.01, 1000]]), [0, null])
+  // shared: .9 apart is, 1.0 is not; it is the winner a man has to be level with; and under 3% comes first, so 10 and 9.5 points are not a tie
+  const both = (L) => M.playerOfYear(made(L)).shared.map((r) => r.i)
+  assert.equal(M.POY_TIE, 1)
+  assert.deepEqual([both([[10, 1000], [9.91, 1000]]), both([[10, 1000], [9.9, 1000]])], [[0, 1], [0]])
+  assert.deepEqual([both([[10, 1000], [9.95, 1000], [20, 490]]), both([[1, 1000], [0.95, 1000]])], [[2], [0]])
+  // every finished season: who won it, and who was close
+  const WON = {
+    '2009-10': 'Jon Scheyer', '2010-11': 'Kemba Walker', '2013-14': 'Shabazz Napier', '2014-15': 'Frank Kaminsky', '2015-16': 'Kay Felder', '2016-17': 'Lonzo Ball', '2017-18': 'Trae Young',
+    '2018-19': 'Zion Williamson: Cassius Winston, Zion Williamson', '2019-20': 'Luka Garza', '2020-21': 'Luka Garza: Luka Garza, Evan Mobley', '2021-22': 'Keegan Murray and Oscar Tshiebwe: Keegan Murray, Oscar Tshiebwe',
+    '2022-23': 'Zach Edey: Zach Edey, Markquis Nowell, Trayce Jackson-Davis', '2023-24': 'Zach Edey', '2024-25': 'Johni Broome', '2025-26': 'Cameron Boozer',
   }
+  for (const [s, say] of Object.entries(WON)) {
+    const d = docs.get(s), w = M.playerOfYear(d), nm = (r) => d.players[r.i][C.name]
+    assert.equal(w.shared.map(nm).join(' and ') + (w.close ? ': ' + w.close.map(nm).join(', ') : ''), say, s)
+  }
+  const z = M.playerOfYear(docs.get('2018-19'))
+  near(z.close[0].total, 300.4, 0.05); near(z.total, 297.8, 0.05); near(z.rate, 14.92, 0.005); near(z.close[0].rate, 12.65, 0.005); assert.equal(z.gp, 33, 'Zion has all 33 of his games')
+})
+
+test('Schedule is shaded in every team table: red for the toughest, blue for the easiest', () => {
+  assert.match(html, /sos:\['sos','Schedule','sg',1,/)
+  assert.equal(M.TEAM_RANKS.sos, 'high', 'a harder schedule ranks first, and first is red')
+  assert.ok(html.includes('For schedule, red is tough and blue is easy.'))
 })
 
 /* ---------- ages ---------- */
@@ -100,7 +134,7 @@ test('a rough age is only for men with no birthday on file, by hand', () => {
   assert.equal(card(him('Fr', 21.62), '2026-27', []), '21.6')
   assert.equal(card(him(null, null), '2026-27', []), 'Not on file')
   const fresh = card(him('Fr', null), '2026-27', []), sixth = card(him('Sr', null), '2026-27', was(['2021-22', 'Fr'], ['2026-27', 'Sr']))
-  assert.match(fresh, /^About 19<button [^>]*aria-controls="agex"[^>]*><wce-i>i<\/wce-i><\/button><small id="agex" hidden>Guessed from his years in college: freshmen are usually 19, and this looks like his 1st year\./)
+  assert.match(fresh, /^About 19<button [^>]*aria-controls="agex"[^>]*><wce-i>i<\/wce-i><\/button><small id="agex" hidden><b class="in1">It’s a guess: 19 as a freshman, and a year older each season after\.<\/b>This looks like his 1st year\./)
   assert.match(sixth, /^About 24<button .*his 6th year\./)
   // the i is drawn, not typed: a letter sits where its font puts it, off the middle of its circle (Adam, Dec 30, 2026: "It's like not even centered")
   assert.ok(!/>i<\/button>/.test(html) && html.split('<wce-i>i</wce-i></button>').length === 3, 'both icons use the shared drawing')
@@ -260,7 +294,7 @@ test('a stat can be typed: by its name, by what people call it, and every stat f
 
 test('the sections always show their names, and nothing collapses', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
-  assert.deepEqual([...nav.matchAll(/<\/svg>\s*(?:<span>)?([A-Z][a-z]+)/g)].map((m) => m[1]), ['Leaders', 'Teams', 'Predictions', 'Compare'])
+  assert.deepEqual([...nav.matchAll(/<\/svg>\s*(?:<span>)?([A-Z][a-z]+)/g)].map((m) => m[1]), ['Home', 'Leaders', 'Teams', 'Predictions', 'Compare'])
   assert.ok(!html.includes('cbs-nav') && !/id="collapse"/.test(html))
 })
 

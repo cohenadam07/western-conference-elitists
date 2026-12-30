@@ -1,18 +1,28 @@
 /* ---------- a player's career, in charts ---------- */
 /* Adam, Dec 29, 2026: "I want much more charts on the career part". Two headline charts (how good he was, what it added up to), what
    changed since the season before, where his shots came from, and a small chart for every stat. The career file (p/) has each season's
-   box stats and percentiles; the ratings, Savant value and shot zones are read from his other seasons' files, only when this tab opens. */
+   box stats and percentiles; the ratings, Savant value and shot zones come from careerLines. */
 function shortSn(s){return '’'+s.slice(2);}
-/* one season of his: r (career row), d (that season's file, null if it did not load), i (his row in it) and the numbers off it */
-function careerOf(id,rows,docs){
+/* one season of his: r (career row) and l, that season's line of numbers (M.careerRows), null if it did not load */
+function careerOf(id,rows,lines){
   return rows.map(function(r,k){
-    var d=docs[k],i=d?d.players.findIndex(function(p){return p[C.id]===id;}):-1,o={r:r,s:r.s,t:r.t};if(i<0)return o;
-    var V=d.values,x=M.places(d)(i),sm=function(z){return (d.samples[z]||[])[i]||0;};
-    o.d=d;o.i=i;o.rating=V.prtg&&V.prtg.r[i];o.rr=x.rating;o.value=V.value&&V.prtg?V.value.r[i]:null;o.vr=x.top;o.un=V.prtg?M.unsettled(d,statOf('prtg'),i):null;o.aa=aaTeam(d,i);
-    o.parts=d.rparts?MADE.map(function(m){return d.rparts[m[0]]?d.rparts[m[0]][i]:null;}):null;
-    var n=sm('n_fg'),z=[sm('n_rim'),sm('n_pnt'),sm('n_mid'),sm('n_c3')+sm('n_ab3')],all=z.reduce(function(a,b){return a+b;},0);
-    o.shots=n&&all?{n:all,z:z.map(function(v){return 100*v/all;})}:null;
+    var l=lines[k],o={r:r,s:r.s,t:r.t};if(!l)return o;
+    o.rating=l[0];o.rr=l[1]?{rank:l[1]}:null;o.value=l[2];o.vr=l[3]?{rank:l[3]}:null;o.un=l[4];o.aa=l[5];o.parts=l[7]||null;
+    var all=l[6]?l[6].reduce(function(a,b){return a+b;},0):0;o.shots=all?{n:all,z:l[6].map(function(v){return 100*v/all;})}:null;
     return o;
+  });
+}
+/* Those lines. The season on screen is in memory. The build writes the others small (career/, scripts/lib/cbb-careers.mjs), about 20 KB for
+   a man instead of up to 5 MB of whole seasons; where that file isn't there, each season's own file gives the same numbers. */
+var CLF={};
+function careerFiles(id,rows,sn){return rows.some(function(r){return r.s!==sn;})?['career/'+String(id).slice(-2)+'.json']:[];}
+function careerLines(id,rows,sn){
+  var f=careerFiles(id,rows,sn)[0];
+  return (f?load(f).catch(function(){return null;}):Promise.resolve(null)).then(function(F){
+    return Promise.all(rows.map(function(r){
+      var l=r.s!==sn&&F&&F.men[id]&&F.men[id][r.s];if(l)return l;
+      return load('s/'+r.s+'.json').then(function(d){var i=d.players.findIndex(function(p){return p[C.id]===id;});if(!CLF[r.s])CLF[r.s]=M.careerRows(d,statOf('prtg'));return i<0?null:CLF[r.s](i);}).catch(function(){return null;});
+    }));
   });
 }
 /* columns around zero, one a season. o: get, show, sub (a line under each season) */

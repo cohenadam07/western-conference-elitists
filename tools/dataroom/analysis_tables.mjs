@@ -109,6 +109,10 @@ test('cbb.player_seasons and cbb.player_stats: the season file, row for row', as
   assert.ok(uniq(ps, (r) => r.player_id))
   assert.equal(ps.filter((r) => r.qualified).length, d.players.filter((p) => p[C.qual] === 1).length)
   assert.ok(ps.every((r) => r.team), 'every team has a name')
+  // T-Rank's made-up ages (October 15, so .30 past a birthday) are not ages: null, and every other age is the file's
+  const filed = new Map(d.players.map((p) => [String(p[C.id]), p[C.age] ?? null])), made = (a) => a !== null && Math.round(100 * a) % 100 === 30
+  for (const r of ps) assert.equal(r.age, made(filed.get(r.player_id)) ? null : filed.get(r.player_id), `${r.player}'s age`)
+  assert.ok(ps.filter((r) => made(filed.get(r.player_id))).length > 1000 && ps.filter((r) => r.age !== null).length > 800, `${s}: both kinds are there`)
   const stats = objs(await EXTRA['cbb.player_stats'].read(s))
   assert.ok(uniq(stats, (r) => `${r.player_id}|${r.stat}`))
   // Savant value is worked out from the file, which still holds the older one (public/savant-cbb.js withSeasonValue): held to the arithmetic here

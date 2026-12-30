@@ -3,7 +3,7 @@
    dynamic". Every page opened is a stop on a trail: how far down it was, the menus that cut its list, the rows that were open. The pill at
    the top of a page goes to the last stop that was somewhere else, and the browser's own Back and Forward restore a stop the same way.
    The trail lives in this tab, so a reload or a trip to another page of the site does not lose it. */
-var TRAIL=[],stop=-1,CUTS=['season','rkey','rpos','rcls','rconf','lstat','lmin','rmore','tsort','tconf','tmore'];
+var TRAIL=[],stop=-1,CUTS=['season','rkey','rpos','rcls','rconf','lstat','lmin','rmore','tsort','tconf','tmore','mview','mwho','msort','gview','gyear','pkind','bview','wsn','kview','shv','rfresh','rclass','trl'];
 try{TRAIL=JSON.parse(sessionStorage.getItem('cbb-trail'))||[];}catch(e){TRAIL=[];}
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* what the page being left looked like */
@@ -42,7 +42,8 @@ function stopName(h,r){
   if(r.name)return r.name;
   if(h.indexOf('leaders/')===0)return statOf(S.lstat).label+' leaders';
   var n=h==='ratings/why'?'Why the rating matters':h==='home'?'Home':h.split('/')[0]==='compare'?'Compare':'';
-  Object.keys(TABS).forEach(function(k){TABS[k].forEach(function(t){if(!n&&(h===t[0]||h.indexOf(t[0]+'/')===0))n=t[1].replace(/<[^>]+>/g,'').replace('&nbsp;',' ');});});
+  /* the longest address that fits: predictions/march is March odds, not Games */
+  var hit='';if(!n)Object.keys(TABS).forEach(function(k){TABS[k].forEach(function(t){if((h===t[0]||h.indexOf(t[0]+'/')===0)&&t[0].length>hit.length){hit=t[0];n=t[1].replace(/<[^>]+>/g,'').replace('&nbsp;',' ');}});});
   return n||'Back';
 }
 function lastStop(){var here=placeOf(TRAIL[stop]?TRAIL[stop].h:''),k=stop-1;while(k>=0&&TRAIL[k]&&placeOf(TRAIL[k].h)===here)k--;return k>=0&&TRAIL[k]&&TRAIL[k].name?{go:k-stop,h:TRAIL[k].h,name:TRAIL[k].name}:null;}
@@ -52,8 +53,38 @@ function backPill(href,name){
   return b?'<a class="back" href="#'+esc(b.h)+'" data-back="'+b.go+'"><span class="vh">Back to </span>'+esc(b.name)+'</a>':href?'<a class="back" href="'+href+'">'+name+'</a>':'';
 }
 /* a list has its row of tabs on top, so it needs the pill only after a player, a team or Compare */
-function backFromCard(){var b=lastStop();return b&&/^(player-|team-|game|compare)/.test(b.h)?backPill():'';}
+function backFromCard(){var b=lastStop();return b&&/^(player-|team-|game|night|compare)/.test(b.h)?backPill():'';}
 document.addEventListener('click',function(e){
   var a=e.target.closest('[data-back]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
   e.preventDefault();history.go(+a.dataset.back);
 });
+/* Adam, Dec 30, 2026: "when I click our new back button it puts me on the correct page but zoomed in randomly". An iPhone zooms the page in
+   when a box with letters under 16px is tapped, and never zooms back out, so a search left every page after it zoomed. Safari is told the
+   page's largest scale is 1: it stops doing that, and still lets the reader pinch. Browsers inside other apps (X, Instagram) could take the
+   pinch away at that, so there only the tapped box grows to 16px until it is left. Android doesn't zoom by itself. The same function as the
+   whole site's, in public/wce-nav.js; once that one is live here, this copy can go. Running both does no harm. */
+function noTapZoom(nav, doc) {
+  var ua = nav.userAgent || ''
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) // an iPad says it is a Mac
+  if (!ios) return 'none'
+  if (/Version\/[\d.]+.* Safari\//.test(ua) && !/Twitter|Instagram|FBA[NV]|LinkedIn|Snapchat|Pinterest|TikTok|musical_ly/.test(ua)) {
+    var meta = doc.querySelector('meta[name="viewport"]')
+    if (meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1'
+    return 'page'
+  }
+  var BOX = 'input,textarea,select,[contenteditable]'
+  var grow = function (e) {
+    var t = (e.composedPath ? e.composedPath()[0] : e.target)
+    if (!t || !t.closest) return
+    var label = t.closest('label')
+    var box = t.closest(BOX) || (label && label.control)
+    if (!box || box._wceSize !== undefined || !(parseFloat(getComputedStyle(box).fontSize) < 16)) return
+    box._wceSize = box.style.fontSize
+    box.style.setProperty('font-size', '16px', 'important')
+    box.addEventListener('blur', function () { box.style.fontSize = box._wceSize; box._wceSize = undefined }, { once: true })
+  }
+  doc.addEventListener('mousedown', grow, true) // a tap sends this just before the box is focused; a scroll never does
+  doc.addEventListener('focusin', grow, true)
+  return 'box'
+}
+noTapZoom(navigator,document);

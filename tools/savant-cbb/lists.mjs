@@ -29,12 +29,12 @@ const MOVED = new Function('return ' + lit('var MOVED=', ';'))()
 const TV = new Function('return ' + lit('var TV=', '\n};') + '\n}')(), TC = new Function('return ' + lit('var TC=', '\n};') + '\n}')()
 const code = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).sort((a, b) => b.length - a.length)[0]
 
-test('four tabs, and the tabs inside them, in order', () => {
+test('Home, four tabs, and the tabs inside them, in order', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
-  assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
+  assert.deepEqual([...nav.matchAll(/href="#([^"]*)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
+    [['home', 'home'], ['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
   assert.deepEqual(Object.fromEntries(Object.entries(TABS).map(([k, l]) => [k, l.map((t) => t[0])])), {
-    leaders: ['ratings', 'savant-value', 'all-savant', 'leaders'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/accuracy'] })
+    leaders: ['ratings', 'savant-value', 'all-savant', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
   for (const l of Object.values(TABS)) for (const t of l) assert.ok(t[2].endsWith('?') && t[3].length < 100 && (!t[4] || t[4].endsWith('?')), `${t[1]} asks one question and answers it in a line`)
   assert.ok(!/cur:'(players|allsavant)'/.test(html), 'no page lights up a tab that is gone')
   assert.equal(TABS.leaders[1][1], 'Savant value', 'Adam, Dec 29, 2026: "best seasons just be called savant value"')
@@ -42,11 +42,13 @@ test('four tabs, and the tabs inside them, in order', () => {
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['ratings/why', 'vWhy'], ['all-savant', 'vAllSavant']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['ratings/why', 'vWhy'], ['all-savant', 'vAllSavant'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
   for (const f of ['vSeasons(', 'vLeaders(', 'vCompare(']) assert.ok(html.includes('p=' + f) && html.includes('function ' + f), f)
+  assert.ok(html.includes("else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0)") && html.includes('p=vBig();}') && html.includes('function vBig('), 'Big games, and each list on it by its own address')
+  assert.ok(html.includes("else if(h==='predictions/march'||h.indexOf('predictions/march/')===0)p=vMarch(h.split('/')[2]);") && html.includes('function vMarch(') && html.includes('function vRace('), 'March odds, and each view and league by its own address')
   assert.deepEqual(MOVED, { 'top-20': 'savant-value', 'best-seasons': 'savant-value', 'all-americans': 'all-savant', 'teams/schedule': 'teams' })
   const now = new Set([...Object.values(TABS).flat().map((t) => t[0])])
   for (const [from, to] of Object.entries(MOVED)) assert.ok(now.has(to) && !now.has(from), `${from} lands on a tab that is there`)
@@ -68,6 +70,11 @@ test('every team number the page has is on a tab, once', () => {
   const on = Object.values(TV).flatMap((v) => v.flatMap((x) => x[1]))
   assert.deepEqual([...on].sort(), Object.keys(TC).sort())
   assert.ok(html.includes('<col class="crk"><col class="ctm">') && html.includes('.tt.all .ctm{width:'), 'the team column has its own width: without it the names broke mid-word at 1,360 pixels')
+})
+
+/* B586: a missing photo called a function that a handler in the tag can't reach, so the logo never came */
+test('no handler written into a tag calls one of the page’s own functions', () => {
+  for (const m of html.matchAll(/\son(?:error|click|load|change|input)="([^"]*)"/g)) assert.match(m[1], /^(this\.[\w.]+\([^()]*\);?)+$/, m[1])
 })
 
 /* Dec 28, 2026: a helper went out with the page that held it, and every team page stopped loading. Nothing else here runs the page. */
@@ -144,6 +151,16 @@ test('small print is behind the i, and what a reader must not miss is not', () =
   assert.ok(!/class="pool-n"[^>]*>'\+esc\(sn\)\+' is a box-score season/.test(html), 'what a season did not track stays out')
 })
 
+test('the i on every player and team card opens with one bold line', () => {
+  assert.ok(html.includes(`'<p class="fine in1">'+esc(in1(k))+'</p>'`))
+  const lines = [...html.slice(html.indexOf('var IN1=['), html.indexOf('function in1(t)')).matchAll(/^  \['(.+?)','(.+)'\],?$/gm)].map((m) => [m[1], m[2]])
+  assert.ok(lines.length >= 28)
+  for (const [t, l] of lines) { assert.ok(l.length <= 110, `${t}: too long for one line`); assert.match(l, /\.$/, t); assert.ok(html.includes(`<h2>${t}`) || /^(What changed since|Shot chart: where|Team shot chart|Where does the)/.test(t), `${t}: no card is called that any more`) }
+  // a card on these pages that hides small print needs a line: its title is written in the page, with its notes beside it
+  const src = readFileSync(path.join(ROOT, 'tools/savant-cbb/page-src/05a-page.js'), 'utf8')
+  for (const [, t] of src.matchAll(/<h2>([A-Z][^<'+]{3,})<\/h2><span class="meta">/g)) assert.ok(lines.some(([s]) => t.startsWith(s)), `${t}: its i has no bold first line (IN1, 05h-lists.js)`)
+})
+
 test('no player is featured above a list: any row opens on his own places', () => {
   assert.ok(!html.includes('One player, three answers'))
   assert.ok(html.match(/listRow\(\{/g).length >= 3, 'the lists share one row')
@@ -196,7 +213,7 @@ test('a season built before the change is put right as it loads, once, and one b
   assert.deepEqual([d.values.value.r, d.value_basis], [[100, -30], 'rating'])
   assert.deepEqual(M.withSeasonValue({ ...d, values: { ...d.values, value: { r: [1, 2] } } }).values.value.r, [1, 2])
   assert.deepEqual(M.withSeasonValue({ players: [], values: { value: { r: [] } }, samples: {} }).values.value.r, [], 'no ratings: untouched')
-  assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
+  assert.ok(html.includes('M.withSeasonValue(noGhosts(markYears(d,a[1])))'), 'the page does it to every season it opens')
 })
 
 test('its words go with it, wherever the registry is read, and only over the older ones', () => {
@@ -261,11 +278,14 @@ test('by hand: a team is two guards, two wings or forwards and a center, and nob
   assert.equal(M.allAmericans({ players: d.players, values: {}, samples: d.samples }), null, 'a season with no ratings has no teams')
 })
 
+const LOST = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'pipeline/college/seed/lost_games.json.gz'))))
 test('every season: the position averages, the numbers and the teams, worked out a second way', () => {
   let checked = 0
   for (const s of seasons) {
     const d = docs.get(s), P = d.players, V = d.values, S = d.samples, rec = d.rparts.recruiting, sum = {}
-    const rate = P.map((_, i) => (V.prtg.r[i] === null ? null : V.prtg.r[i] - (rec[i] || 0))), poss = S.poss_g || S.poss
+    // with the games the season table leaves out back in, read from the seed and not from the column the page reads
+    const lost = P.map((p) => (LOST[s] || {})[p[C.id]]), more = (i) => (lost[i] ? lost[i].g.reduce((a, g) => a + g[4], 0) : 0)
+    const rate = P.map((_, i) => (V.prtg.r[i] === null ? null : V.prtg.r[i] - (rec[i] || 0) + (lost[i] ? lost[i].r : 0))), poss = (S.poss_g || S.poss).map((n, i) => (n === null ? null : n + more(i)))
     P.forEach((p, i) => { if (rate[i] === null || !(poss[i] > 0) || !p[C.pos]) return; const a = (sum[p[C.pos]] ??= { t: 0, n: 0 }); a.t += rate[i] * poss[i]; a.n += poss[i] })
     const T = M.positionSeasons(d), all = Object.values(sum).reduce((x, a) => [x[0] + a.t, x[1] + a.n], [0, 0])
     assert.deepEqual(Object.keys(T.zero).sort(), ['Center', 'Forward', 'Guard', 'Wing'], s)
@@ -339,4 +359,99 @@ test('Compare: a season in the address for each side, and one man against his ow
   assert.ok(html.includes('one player against his own past') && /function cmpHref\(/.test(html))
   const href = new Function('esc', lit('function cmpHref', '\n').replace(/^/, 'return function cmpHref'))((x) => x)
   assert.equal(href({ id: '1', s: '2026-27' }, { id: '1', s: '2024-25' }), '#compare/1/2026-27/1/2024-25')
+})
+
+/* ---------- Adam's notes of Dec 30, 2026 ---------- */
+test('a menu stays closed after a pick on a phone: it is not focused again when the page is redrawn', () => {
+  assert.ok(html.includes("var TOUCH=matchMedia('(pointer:coarse)').matches;")); assert.ok(html.includes("if(f&&!(f.tagName==='SELECT'&&TOUCH))try{f.focus({preventScroll:true});}"))
+  assert.equal(html.split('.focus({preventScroll:true})').length, 8, 'a new place that moves the focus: check it on a phone, then raise this number')
+})
+
+test('names that explain themselves: the tab, the forecast in sentences, his lineup spots, our past guesses', () => {
+  for (const t of ["'Stat leaderboard'", 'Scoring so far', 'Predicted scoring', 'Predicted volume', '<h2>Lineup spots</h2>', 'How do we know?</b> Nobody records who played where', 'How good were our past guesses on ', 'We missed by, on average']) assert.ok(html.includes(t), t)
+  for (const t of ['Shots taken next game', 'Scoring next game', 'Shots to expect', 'Points to expect', 'How close has it been', 'No ranking on file', "'Every stat"]) assert.ok(!html.includes(t), t)
+})
+
+test('Net, Off and Def are centered on Home only, and on a phone the squares never touch and the tabs never lie over the page', () => {
+  assert.ok(html.includes('.hg .tt :is(th,td).r:not(:first-child),.hg .tt th.r:not(:first-child) .th{text-align:center}'))
+  /* Adam, Dec 30, 2026: the other tables stay as they were, and so do the logos on a small phone */
+  assert.match(html, /\.tt th\.r\{width:92px;text-align:right\}/); assert.match(html, /\.tt td\.r\{text-align:right;/); assert.ok(!html.includes('.tt.c4 .tl,.hg'))
+  assert.ok(html.includes('.ap .tt td .hc{box-sizing:border-box;width:calc(100% - 6px);min-width:0!important')); assert.ok(html.includes('  .lsw{position:relative;top:0}')); assert.ok(html.includes('.ap .rctl{display:grid;gap:10px;'))
+})
+
+/* Adam, Dec 30, 2026: "NBA chances and Risers, the background red and blue dot placement doesn't move" */
+test('the two dots behind the glass have a place of their own for every tab of a row', () => {
+  const at = (k) => { const g = (sel) => { const m = [...html.matchAll(/body\[data-list="(\d)"\] \.gbg b(:nth-of-type\(2\))?\{transform:translateX\(([^{}]+)\)\}/g)].filter((x) => +x[1] === k && !!x[2] === sel).pop(); return m && m[3] }; const all = g(false); return [all || 'var(--a)', g(true) || all || 'var(--c)'].join(' ') }
+  const most = Math.max(...['TABS', 'PTABS', 'TTABS'].flatMap((n) => { const v = new Function('return ' + new RegExp('\\nvar ' + n + '=([\\s\\S]*?);\\n').exec(html)[1])(); return Array.isArray(v) ? [v.length] : Object.values(v).map((l) => l.length) }))
+  const L = Array.from({ length: most }, (_, k) => at(k)); assert.ok(most >= 7); assert.equal(new Set(L).size, most, 'two tabs share a place, so the dots stand still between them: give the new tab one in 03i-profile.css. ' + L.join(' | '))
+})
+
+test('a table with a rank of 100 or more gives it room, so it never runs into the logo', () => {
+  const f = new Function(/function wideRank\(L\)\{.*\}/.exec(html)[0] + ';return wideRank')()
+  assert.deepEqual([f([1, 99]), f([1, 100]), f([])], ['', ' r3', ''])
+  assert.equal(html.split("'<table class=\"tt'+wideRank(").length, 3, 'the team tables and March odds'); assert.match(html, /\.ap \.tt\.c4\.r3 th:first-child\.r\{width:32px\}/)
+})
+
+/* Adam, Dec 30, 2026: pace stays adjusted, and its explanation says so. It said the opposite (B639) */
+test('the explanation of Pace is what ratings.py does', () => {
+  assert.ok(html.includes("'possessions per 40 minutes, adjusted for how fast their opponents play'"))
+  const py = readFileSync(path.join(ROOT, 'pipeline/college/ratings.py'), 'utf8'); assert.ok(py.includes('tp = 40 * poss / gm.minutes.values') && py.includes('np.add.at(num, h, w * tp * lt / T[a])'), 'pace is worked out another way now: say so on the page')
+})
+
+/* ---------- 5th year and later, and more than one class at once (Dec 30, 2026) ---------- */
+
+const years = new Map(seasons.map((s) => [s, read('years/' + s)])), fall = (s) => +s.slice(0, 4)
+test('5th year: only men our source stops at Senior or calls a graduate, who started in the same season every time and were here no earlier', () => {
+  const start = new Map(), first = new Map()
+  for (const s of seasons) for (const p of docs.get(s).players) if (!first.has(String(p[C.id]))) first.set(String(p[C.id]), fall(s))
+  for (const s of seasons) {
+    const Y = years.get(s), men = new Map(docs.get(s).players.map((p) => [String(p[C.id]), p]))
+    assert.equal(Y.season, s)
+    for (const [id, n] of Object.entries(Y.men)) {
+      const p = men.get(id), F = fall(s) - n + 1
+      assert.ok(p && ['Sr', 'Gr'].includes(p[C.cls]), `${s} ${id}`)
+      assert.ok(Number.isInteger(n) && n >= 5 && n <= 9, `${s} ${id}: ${n}`)
+      assert.ok(first.get(id) >= F, `${s} ${p[C.name]}: here in ${first.get(id)}, before he started in ${F}`)
+      assert.equal(start.get(id) ?? F, F, `${p[C.name]} started twice`); start.set(id, F)
+    }
+  }
+  const now = years.get('2026-27').men, is = (id) => now[id]
+  // Fermin, Handlogten, Logan, Haynes (looked up on their schools' own pages Dec 30, 2026) and Kaufman-Renn
+  assert.deepEqual(['5106041', '5108992', '5105866', '4709151', '4897438'].map(is), [5, 5, 5, 6, 6])
+  assert.deepEqual(['5107864', '5105641', '5117648'].map(is), [undefined, undefined, undefined], 'Falslev, Iwuchukwu, Natt: not proven, so left alone')
+})
+
+const fn = (name) => new RegExp(`function ${name}\\([\\s\\S]*?\\n(?=function |var |/\\*|document)`).exec(code)[0]
+const pageBits = () => new Function('M', 'C', 'CLS2', 'S', 'REG', `${/var CLO=.*\n/.exec(code)[0]}${['markYears', 'clsOf', 'clsKey', 'rcSet', 'rcKeep', 'wordList', 'inWho', 'whoWord'].map(fn).join('')};return {markYears,clsOf,clsKey,rcSet,rcKeep,inWho,whoWord}`)
+test('his label says 5th or 6th year, stays as it was without a file, and never changes the class the numbers use', () => {
+  const P = pageBits()(M, C, { Sr: 'Senior', Gr: 'Graduate' }, {}, {}), d = structuredClone(docs.get('2026-27')), was = d.players.map((p) => p[C.cls])
+  P.markYears(d, null); assert.ok(d.players.every((p) => P.clsOf(p) === p[C.cls]))
+  P.markYears(d, years.get('2026-27')); const by = (id) => d.players.find((p) => String(p[C.id]) === id)
+  assert.deepEqual([P.clsOf(by('5105866')), P.clsOf(by('4709151'), 1), P.clsOf(by('5107864')), P.clsOf(by('5107864'), 1)], ['5th year', '6th year', 'Sr', 'Senior'])
+  assert.deepEqual(d.players.map((p) => p[C.cls]), was)
+  assert.equal(d.players.filter((p) => P.clsKey(p) === '5th').length, Object.keys(years.get('2026-27').men).length)
+  assert.ok(!/esc\(p\[C\.cls\]/.test(code), 'every page that prints his class goes through clsOf')
+})
+
+test('more than one class at once: the picks add up, and the words say which', () => {
+  const S = { rcls: 'Fr+So', rpos: 'all', rconf: 'all' }, P = pageBits()(M, C, {}, S, {}), d = P.markYears(structuredClone(docs.get('2026-27')), years.get('2026-27'))
+  const n = (k) => { S.rcls = k; return d.players.filter(P.inWho).length }, have = ['Fr', 'So', 'Jr', 'Sr', '5th']
+  assert.equal(n('Fr+So'), n('Fr') + n('So')); assert.equal(n('left'), n('Fr') + n('So') + n('Jr'))
+  assert.equal(n('Sr+5th'), d.players.filter((p) => ['Sr', 'Gr'].includes(p[C.cls])).length); assert.equal(have.reduce((a, k) => a + n(k), 0) + d.players.filter((p) => !p[C.cls]).length, n('all'))
+  S.rcls = 'Fr+So'; assert.deepEqual([P.whoWord(2), P.whoWord(1)], ['freshmen and sophomores', 'freshman or sophomore'])
+  assert.deepEqual([P.rcKeep(['So', 'Fr'], have), P.rcKeep(have, have), P.rcKeep([], have), P.rcKeep(['Gr'], have), P.rcKeep(['Fr', 'So', 'Jr'], have)], ['Fr+So', 'all', 'all', 'all', 'left'])
+})
+
+test('the freshman and sophomore All-Savant teams are the best of both, and one class alone is what it was', () => {
+  for (const s of [current, '2025-26']) {
+    const d = M.withSeasonValue(structuredClone(docs.get(s))), T = M.allAmericans(d), two = (p) => ['Fr', 'So'].includes(p[C.cls]), ids = (t) => t.map((f) => f.map((r) => r.i))
+    assert.deepEqual(ids(T.cut(null, (p) => p[C.cls] === 'Fr')), ids(T.cut(null, 'Fr')))
+    // by hand: everybody in both classes in order, two guards, two wings or forwards and a center at a time
+    let left = M.positionSeasons(d).rows.filter((r) => two(d.players[r.i]))
+    const hand = [1, 2, 3].map(() => { const at = (pos, n) => left.filter((r) => pos.includes(r.pos)).slice(0, n), t = [...at(['Guard'], 2), ...at(['Wing', 'Forward'], 2), ...at(['Center'], 1)].map((r) => r.i); left = left.filter((r) => !t.includes(r.i)); return t })
+    assert.deepEqual(ids(T.cut(null, two)), hand)
+    // the award for both: the best total of either class, or the best rate among those within 3% of it
+    const both = M.topSeasons(d, 1e5).rows.filter((r) => two(d.players[r.i]))
+    assert.equal(M.playerOfYear(d, null, two).i, both.filter((r) => r.total / both[0].total >= 0.97).sort((a, b) => b.rate - a.rate || b.total - a.total)[0].i)
+  }
 })

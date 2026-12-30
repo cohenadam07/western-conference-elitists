@@ -1,7 +1,14 @@
 
 /* the front page, the All-Savant teams, the wide team table, rows that open, the career charts and Compare (05a, 05g, 05i, 05m to 05o) */
-/* dots behind the glass, for a fourth tab */
+/* dots behind the glass, for a fourth tab and on. Left, middle and right for each dot make nine places, and no two tabs of a row may share
+   one, or the dots stand still between them (Adam, Dec 30, 2026: "Make sure it animates between any two pages within a tab") */
 body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="4"] .gbg b{transform:translateX(50cqw)}
+body[data-list="4"] .gbg b:nth-of-type(2){transform:translateX(var(--c))}
+body[data-list="5"] .gbg b{transform:translateX(var(--c))}
+body[data-list="5"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="6"] .gbg b{transform:translateX(50cqw)}
+body[data-list="6"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 /* a team of five */
 .ap .five{padding-bottom:22px}
 .ap .hg+.five,.ap .five+.hg{margin-top:12px}
@@ -29,6 +36,8 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 .ast-poy{display:block;margin-top:4px;font-weight:600;color:var(--hue)}
 .ap .poy{padding:14px 28px}
 .poy a{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none}
+.poy a+a{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.poy p{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
 .poy a:hover span:nth-child(2) b{text-decoration:underline}
 .poy .pfp{flex:none;width:60px;height:60px}.poy .pfp img{width:60px;height:60px;border-radius:50%;object-fit:cover}.poy .pfp .lg{object-fit:contain;border-radius:0}
 .poy a>span:nth-child(2){flex:1 1 auto;min-width:0}

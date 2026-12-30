@@ -22,10 +22,10 @@ function gamePanel(g){
   var box=[['Minutes',g.min==null?'—':num(g.min,0)],['Points',g.pts],['Shots',g.fgm+' of '+g.fga],['Threes',g.m3+' of '+g.a3],['Free throws',g.ftm+' of '+g.fta]];
   var h='<div class="gxh"><b>'+(A?esc(gameSay(A,g)):'His numbers that night')+'</b><small>'+box.slice(2).map(function(b){return b[0]+' '+b[1];}).join(', ')+(g.start?'. Started':'. Came off the bench')+'</small></div>';
   if(!A)return h+'<p class="cnote">'+(g.min>0?'It takes 3 other games against D1 teams to say what is usual for him.':'He has no minutes on file for this game.')+'</p>'+(g.min>0?'<div class="gxr gx0">'+M.LOG_STATS.map(function(s){var v=s[0]==='ts'?M.logRow('',[g]).ts:g[s[0]];return '<div><span>'+s[1]+'</span><b>'+f({key:s[0]},s[0]==='min'?Math.round(v):v)+'</b></div>';}).join('')+'</div>':'');
-  return h+'<div class="gxr"><div class="gxt" aria-hidden="true"><span></span><b>This game</b><small>Usual</small><i><u>Below</u><u>Above</u></i></div>'+A.map(function(r){
+  return h+'<div class="gxr"><div class="gxt" aria-hidden="true"><span></span><b>This game</b><small>Usual</small><i><u>Less</u><u>More</u></i></div>'+A.map(function(r){
     var z=r.z==null?0:clamp(r.z,-2.5,2.5),w=20*Math.abs(z),good=r.kind==='low'?-z:z,c=r.kind==='context'?cssv('--tend'):col(clamp(50+good*20,1,99));
     return '<div><span>'+r.label+(r.kind==='low'?'<em>Lower is better</em>':'')+'</span><b>'+f(r,r.key==='min'?Math.round(r.v):r.v)+'</b><small>'+u(r)+'</small><i role="img" aria-label="'+(r.diff==null?'no shots':sg(r.diff)+' against his usual')+'">'+(r.diff==null?'':'<s style="background:'+c+';width:'+w.toFixed(1)+'%;'+(z<0?'right':'left')+':50%"></s>')+'</i></div>';}).join('')
-    +'</div><p class="cnote">Usual: the average of his '+A[0].games+' other games against D1 teams this season. A bar is as long as the gap is big for him, by how much he swings from game to game. Red is good, blue is not.'+(g.nd?' This one was against a team outside D1, so it counts in no average.':'')+'</p>';
+    +'</div><p class="cnote">Usual: the average of his '+A[0].games+' other games against D1 teams this season. A bar is as long as the gap is big for him, by how much he swings from game to game. Red is good, blue is not.'+(g.nd?' This one was against a team outside D1, so it counts in no average.':'')+' <a href="#night-'+esc(S.season)+'/'+esc(g.gid)+'/'+esc(S.lastP)+'">Every number from this game</a></p>';
 }
 function gameToggle(gid,on,show){
   var tr=document.querySelector('tr[data-g="'+gid+'"]');if(!tr||!GL)return;
@@ -83,6 +83,20 @@ function floorCard(d,T,i,ix,R,sn){
   var oc=REG.stats.filter(function(s){return s.key.indexOf('oc_')===0&&R[s.key].tracked&&M.ok(R[s.key].value);});
   if(oc.length)h+='<details class="flm"><summary>What changed when he was on</summary><div class="kv2">'+oc.map(function(s){return '<div><span>'+esc(s.label.replace('On/off: ','').replace(/^./,function(c){return c.toUpperCase();}))+'</span><b>'+esc(R[s.key].shown)+'</b></div>';}).join('')+'</div><p class="cnote">On minus off. No percentiles, for the same reason: too little time without him.</p></details>';
   return h+'</section>';
+}
+/* the men picked in With / Without, in words */
+function wwSay(on,off,names){
+  var n=function(L){return L.map(function(i){return esc(M.surname(names[i][1]));}).join(', ');};
+  return on.length||off.length?[on.length?'With '+n(on):'',off.length?(on.length?'w':'W')+'ithout '+n(off):''].filter(Boolean).join(', '):'Nobody picked yet';
+}
+/* Adam, Dec 30, 2026: "when I switch between adjusted and raw, like basically nothing changes. Is that correct?" It is: most schedules
+   even out, and most stats have no adjusted version. So the switch says what it moves for this player. */
+function adjSay(d,i,o){
+  var set=function(a){return Object.assign({},o,{adj:a});},L=REG.stats.filter(function(s){return M.hasAdj(d,s.key);}).map(function(s){return {s:s,a:M.row(d,REG,s,i,set(true)),r:M.row(d,REG,s,i,set(false))};}).filter(function(x){return x.a.pct!=null&&x.r.pct!=null&&!x.a.low;});
+  if(!L.length)return '';
+  L.sort(function(x,y){return Math.abs(y.a.pct-y.r.pct)-Math.abs(x.a.pct-x.r.pct);});
+  var b=L[0],g=Math.abs(b.a.pct-b.r.pct),n=L.filter(function(x){return Math.abs(x.a.pct-x.r.pct)>=5;}).length;
+  return '<p class="adjs"><b>What Adjusted changes for him:</b> '+(g<5?'very little. His opponents have been about average for these stats. The most any percentile moves is '+g+'.':n+' of '+L.length+' percentiles move by 5 or more. The biggest is '+esc(b.s.label)+': '+ord(b.r.pct)+' raw, '+ord(b.a.pct)+' adjusted.')+' The other stats have one version.</p>';
 }
 /* Best at and Worst at go to their own row in the percentiles */
 document.addEventListener('click',function(e){

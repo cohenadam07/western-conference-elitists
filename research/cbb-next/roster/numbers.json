@@ -1,0 +1,632 @@
+{
+ "full": {
+  "all": {
+   "n": 3573,
+   "last": {
+    "n": 3573,
+    "miss": 5.89,
+    "rmse": 7.41,
+    "r": 0.826,
+    "gain": [
+     1.33,
+     1.15,
+     1.5
+    ],
+    "pct": 22.6,
+    "seasons_better": 10
+   },
+   "last_to_mean": {
+    "n": 3573,
+    "miss": 5.67,
+    "rmse": 7.12,
+    "r": 0.826,
+    "gain": [
+     1.12,
+     0.94,
+     1.28
+    ],
+    "pct": 19.8,
+    "seasons_better": 10
+   },
+   "program": {
+    "n": 3573,
+    "miss": 5.26,
+    "rmse": 6.58,
+    "r": 0.854,
+    "gain": [
+     0.71,
+     0.62,
+     0.79
+    ],
+    "pct": 13.5,
+    "seasons_better": 10
+   },
+   "returning_minutes": {
+    "n": 3573,
+    "miss": 5.6,
+    "rmse": 7.03,
+    "r": 0.833,
+    "gain": [
+     1.04,
+     0.78,
+     1.32
+    ],
+    "pct": 18.6,
+    "seasons_better": 10
+   },
+   "site_preseason": {
+    "n": 3573,
+    "miss": 4.55,
+    "rmse": 5.73,
+    "r": 0.891,
+    "gain": [
+     -0.0,
+     -0.07,
+     0.06
+    ],
+    "pct": -0.0,
+    "seasons_better": 5
+   },
+   "ours": {
+    "n": 3573,
+    "miss": 4.55,
+    "rmse": 5.73,
+    "r": 0.891
+   },
+   "change_r": 0.636,
+   "direction_right_when_said_5plus": [
+    0.885,
+    1026
+   ],
+   "slope": "1.00 [0.98, 1.03]",
+   "teams_10plus": {
+    "n": 752,
+    "ours": 4.49,
+    "last_to_mean": 5.75
+   }
+  },
+  "dev": {
+   "n": 2119,
+   "last": {
+    "n": 2119,
+    "miss": 5.78,
+    "rmse": 7.27,
+    "r": 0.83,
+    "gain": [
+     1.26,
+     1.02,
+     1.48
+    ],
+    "pct": 21.8,
+    "seasons_better": 6
+   },
+   "last_to_mean": {
+    "n": 2119,
+    "miss": 5.53,
+    "rmse": 6.94,
+    "r": 0.83,
+    "gain": [
+     1.01,
+     0.82,
+     1.19
+    ],
+    "pct": 18.3,
+    "seasons_better": 6
+   },
+   "program": {
+    "n": 2119,
+    "miss": 5.21,
+    "rmse": 6.49,
+    "r": 0.853,
+    "gain": [
+     0.69,
+     0.58,
+     0.79
+    ],
+    "pct": 13.2,
+    "seasons_better": 6
+   },
+   "returning_minutes": {
+    "n": 2119,
+    "miss": 5.36,
+    "rmse": 6.74,
+    "r": 0.841,
+    "gain": [
+     0.84,
+     0.59,
+     1.12
+    ],
+    "pct": 15.7,
+    "seasons_better": 6
+   },
+   "site_preseason": {
+    "n": 2119,
+    "miss": 4.52,
+    "rmse": 5.7,
+    "r": 0.889,
+    "gain": [
+     -0.0,
+     -0.07,
+     0.07
+    ],
+    "pct": -0.0,
+    "seasons_better": 3
+   },
+   "ours": {
+    "n": 2119,
+    "miss": 4.52,
+    "rmse": 5.69,
+    "r": 0.89
+   },
+   "change_r": 0.624,
+   "direction_right_when_said_5plus": [
+    0.873,
+    606
+   ],
+   "slope": "0.99 [0.97, 1.00]",
+   "teams_10plus": {
+    "n": 443,
+    "ours": 4.38,
+    "last_to_mean": 5.65
+   }
+  },
+  "check": {
+   "n": 1454,
+   "last": {
+    "n": 1454,
+    "miss": 6.04,
+    "rmse": 7.62,
+    "r": 0.82,
+    "gain": [
+     1.44,
+     1.26,
+     1.59
+    ],
+    "pct": 23.8,
+    "seasons_better": 4
+   },
+   "last_to_mean": {
+    "n": 1454,
+    "miss": 5.87,
+    "rmse": 7.37,
+    "r": 0.82,
+    "gain": [
+     1.28,
+     0.97,
+     1.51
+    ],
+    "pct": 21.8,
+    "seasons_better": 4
+   },
+   "program": {
+    "n": 1454,
+    "miss": 5.32,
+    "rmse": 6.71,
+    "r": 0.854,
+    "gain": [
+     0.73,
+     0.61,
+     0.85
+    ],
+    "pct": 13.7,
+    "seasons_better": 4
+   },
+   "returning_minutes": {
+    "n": 1454,
+    "miss": 5.94,
+    "rmse": 7.44,
+    "r": 0.826,
+    "gain": [
+     1.35,
+     0.93,
+     1.66
+    ],
+    "pct": 22.7,
+    "seasons_better": 4
+   },
+   "site_preseason": {
+    "n": 1454,
+    "miss": 4.59,
+    "rmse": 5.78,
+    "r": 0.895,
+    "gain": [
+     -0.0,
+     -0.11,
+     0.1
+    ],
+    "pct": -0.0,
+    "seasons_better": 2
+   },
+   "ours": {
+    "n": 1454,
+    "miss": 4.59,
+    "rmse": 5.78,
+    "r": 0.895
+   },
+   "change_r": 0.658,
+   "direction_right_when_said_5plus": [
+    0.902,
+    420
+   ],
+   "slope": "1.03 [1.00, 1.07]",
+   "teams_10plus": {
+    "n": 309,
+    "ours": 4.64,
+    "last_to_mean": 5.89
+   }
+  },
+  "2026_so_far": {
+   "n": 365,
+   "last": {
+    "n": 365,
+    "miss": 5.93,
+    "rmse": 7.72,
+    "r": 0.843
+   },
+   "last_to_mean": {
+    "n": 365,
+    "miss": 5.8,
+    "rmse": 7.5,
+    "r": 0.843
+   },
+   "program": {
+    "n": 365,
+    "miss": 5.32,
+    "rmse": 6.8,
+    "r": 0.873
+   },
+   "returning_minutes": {
+    "n": 365,
+    "miss": 6.21,
+    "rmse": 7.96,
+    "r": 0.839
+   },
+   "site_preseason": {
+    "n": 0,
+    "miss": NaN,
+    "rmse": NaN,
+    "r": NaN
+   },
+   "ours": {
+    "n": 365,
+    "miss": 4.8,
+    "rmse": 6.08,
+    "r": 0.903
+   }
+  },
+  "ap": {
+   "n": 250,
+   "ap_miss": 4.67,
+   "ap_r": 0.413,
+   "ours_miss": 4.2,
+   "ours_r": 0.578,
+   "site_miss": 4.22,
+   "gain": [
+    0.47,
+    0.11,
+    0.88
+   ],
+   "bias": 0.76
+  },
+  "range80": {
+   "held": 0.786,
+   "lo": -7.1,
+   "hi": 7.5
+  }
+ },
+ "dec": {
+  "all": {
+   "n": 3573,
+   "last": {
+    "n": 3573,
+    "miss": 6.14,
+    "rmse": 7.69,
+    "r": 0.798,
+    "gain": [
+     1.34,
+     1.19,
+     1.48
+    ],
+    "pct": 21.8,
+    "seasons_better": 10
+   },
+   "last_to_mean": {
+    "n": 3573,
+    "miss": 6.07,
+    "rmse": 7.61,
+    "r": 0.798,
+    "gain": [
+     1.28,
+     1.12,
+     1.41
+    ],
+    "pct": 21.1,
+    "seasons_better": 10
+   },
+   "program": {
+    "n": 3573,
+    "miss": 5.51,
+    "rmse": 6.9,
+    "r": 0.838,
+    "gain": [
+     0.71,
+     0.61,
+     0.8
+    ],
+    "pct": 12.9,
+    "seasons_better": 10
+   },
+   "returning_minutes": {
+    "n": 3573,
+    "miss": 5.95,
+    "rmse": 7.49,
+    "r": 0.81,
+    "gain": [
+     1.15,
+     0.9,
+     1.39
+    ],
+    "pct": 19.3,
+    "seasons_better": 10
+   },
+   "site_preseason": {
+    "n": 3573,
+    "miss": 4.55,
+    "rmse": 5.73,
+    "r": 0.891,
+    "gain": [
+     -0.25,
+     -0.35,
+     -0.15
+    ],
+    "pct": -5.5,
+    "seasons_better": 1
+   },
+   "ours": {
+    "n": 3573,
+    "miss": 4.8,
+    "rmse": 6.04,
+    "r": 0.878
+   },
+   "change_r": 0.618,
+   "direction_right_when_said_5plus": [
+    0.877,
+    1051
+   ],
+   "slope": "1.00 [0.97, 1.03]",
+   "teams_10plus": {
+    "n": 644,
+    "ours": 4.74,
+    "last_to_mean": 6.3
+   }
+  },
+  "dev": {
+   "n": 2119,
+   "last": {
+    "n": 2119,
+    "miss": 6.02,
+    "rmse": 7.53,
+    "r": 0.802,
+    "gain": [
+     1.25,
+     1.06,
+     1.42
+    ],
+    "pct": 20.8,
+    "seasons_better": 6
+   },
+   "last_to_mean": {
+    "n": 2119,
+    "miss": 5.93,
+    "rmse": 7.44,
+    "r": 0.802,
+    "gain": [
+     1.16,
+     0.98,
+     1.32
+    ],
+    "pct": 19.6,
+    "seasons_better": 6
+   },
+   "program": {
+    "n": 2119,
+    "miss": 5.48,
+    "rmse": 6.81,
+    "r": 0.837,
+    "gain": [
+     0.71,
+     0.6,
+     0.82
+    ],
+    "pct": 13.0,
+    "seasons_better": 6
+   },
+   "returning_minutes": {
+    "n": 2119,
+    "miss": 5.67,
+    "rmse": 7.15,
+    "r": 0.82,
+    "gain": [
+     0.9,
+     0.67,
+     1.13
+    ],
+    "pct": 15.9,
+    "seasons_better": 6
+   },
+   "site_preseason": {
+    "n": 2119,
+    "miss": 4.52,
+    "rmse": 5.7,
+    "r": 0.889,
+    "gain": [
+     -0.25,
+     -0.32,
+     -0.19
+    ],
+    "pct": -5.5,
+    "seasons_better": 0
+   },
+   "ours": {
+    "n": 2119,
+    "miss": 4.77,
+    "rmse": 6.0,
+    "r": 0.877
+   },
+   "change_r": 0.605,
+   "direction_right_when_said_5plus": [
+    0.876,
+    611
+   ],
+   "slope": "0.97 [0.95, 1.00]",
+   "teams_10plus": {
+    "n": 379,
+    "ours": 4.45,
+    "last_to_mean": 5.86
+   }
+  },
+  "check": {
+   "n": 1454,
+   "last": {
+    "n": 1454,
+    "miss": 6.32,
+    "rmse": 7.92,
+    "r": 0.793,
+    "gain": [
+     1.48,
+     1.28,
+     1.61
+    ],
+    "pct": 23.4,
+    "seasons_better": 4
+   },
+   "last_to_mean": {
+    "n": 1454,
+    "miss": 6.28,
+    "rmse": 7.86,
+    "r": 0.792,
+    "gain": [
+     1.45,
+     1.29,
+     1.55
+    ],
+    "pct": 23.1,
+    "seasons_better": 4
+   },
+   "program": {
+    "n": 1454,
+    "miss": 5.54,
+    "rmse": 7.02,
+    "r": 0.839,
+    "gain": [
+     0.71,
+     0.52,
+     0.81
+    ],
+    "pct": 12.8,
+    "seasons_better": 4
+   },
+   "returning_minutes": {
+    "n": 1454,
+    "miss": 6.35,
+    "rmse": 7.95,
+    "r": 0.801,
+    "gain": [
+     1.51,
+     1.31,
+     1.71
+    ],
+    "pct": 23.8,
+    "seasons_better": 4
+   },
+   "site_preseason": {
+    "n": 1454,
+    "miss": 4.59,
+    "rmse": 5.78,
+    "r": 0.895,
+    "gain": [
+     -0.24,
+     -0.47,
+     -0.02
+    ],
+    "pct": -5.2,
+    "seasons_better": 1
+   },
+   "ours": {
+    "n": 1454,
+    "miss": 4.84,
+    "rmse": 6.11,
+    "r": 0.883
+   },
+   "change_r": 0.643,
+   "direction_right_when_said_5plus": [
+    0.88,
+    440
+   ],
+   "slope": "1.05 [0.99, 1.10]",
+   "teams_10plus": {
+    "n": 265,
+    "ours": 5.15,
+    "last_to_mean": 6.95
+   }
+  },
+  "2026_so_far": {
+   "n": 365,
+   "last": {
+    "n": 365,
+    "miss": 6.2,
+    "rmse": 7.93,
+    "r": 0.824
+   },
+   "last_to_mean": {
+    "n": 365,
+    "miss": 6.29,
+    "rmse": 7.98,
+    "r": 0.824
+   },
+   "program": {
+    "n": 365,
+    "miss": 5.64,
+    "rmse": 7.13,
+    "r": 0.862
+   },
+   "returning_minutes": {
+    "n": 365,
+    "miss": 6.69,
+    "rmse": 8.5,
+    "r": 0.823
+   },
+   "site_preseason": {
+    "n": 0,
+    "miss": NaN,
+    "rmse": NaN,
+    "r": NaN
+   },
+   "ours": {
+    "n": 365,
+    "miss": 5.05,
+    "rmse": 6.39,
+    "r": 0.896
+   }
+  },
+  "ap": {
+   "n": 250,
+   "ap_miss": 4.67,
+   "ap_r": 0.413,
+   "ours_miss": 4.48,
+   "ours_r": 0.5,
+   "site_miss": 4.22,
+   "gain": [
+    0.19,
+    -0.25,
+    0.62
+   ],
+   "bias": 1.31
+  },
+  "range80": {
+   "held": 0.8,
+   "lo": -7.4,
+   "hi": 7.7
+  }
+ }
+}

@@ -16,7 +16,7 @@ What goes into it differs by sport. Read `references/by-sport.md` for the sport 
 - Say "most valuable seasons so far" or "most valuable guards in college basketball so far, by Savant value". Drop "so far" once the season is over.
 - Don't title it "best players", "best guards" or "top prospects".
 - Name the season, the date the data runs through, and who players are compared with: a replacement at their position, or in men's college basketball an average Division I player.
-- WCE's college basketball All-Savant Teams are picked by Savant value against the average player at his position, with no votes. Never call them All-Americans: the AP and others name those.
+- WCE's college basketball All-Savant Teams are picked by Savant value against the average player at his position, with no votes. Never call them All-Americans: the AP and others name those. The same goes for the All-Savant Player of the Year: give the award its full name, because it is not one of the voted ones.
 
 **If they want the best college players, use the other number.** Men's college basketball also has a player rating (stat `prtg` in `cbb_leaderboard`): how good a player has been per possession, on one scale for every position. Use it for "who is the best", for comparing a guard with a center, and for who may help a team next season. Title that list "best players so far, by player rating". What it is, what it misses and how it was tested: `references/college-player-rating.md`.
 

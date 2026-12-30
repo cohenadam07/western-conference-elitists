@@ -67,7 +67,7 @@ test('B224: an adjusted value with no raw value never reaches the page, and noth
   // threes given the league's 3P%) until each is rebuilt
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   const fn = html.match(/^function noGhosts\(d\)\{.*\}$/m)
-  assert.ok(fn && /\.test\(p\)\?M\.withSeasonValue\(noGhosts\(d\)\):/.test(html), 'the page cleans every season file as it loads it')
+  assert.ok(fn && /return sn\?M\.withSeasonValue\(noGhosts\(markYears\(d,a\[1\]\)\)\):/.test(html), 'the page cleans every season file as it loads it')
   const noGhosts = new Function(`${fn[0]};return noGhosts;`)()
   for (const x of idx.seasons) {
     const was = read(`s/${x.season}.json`), d = noGhosts(read(`s/${x.season}.json`))

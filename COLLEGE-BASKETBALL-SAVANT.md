@@ -54,7 +54,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 | Leaders | Player ratings `#ratings` | Who's the best? |
 | | Savant value `#savant-value`, `#savant-value/position` | Who's having the best season? |
 | | All-Savant `#all-savant` | Who's the best at each position? |
-| | Every stat leaderboards `#leaders`, `#leaders/<stat>` | Who leads in what? |
+| | Stat leaderboard `#leaders`, `#leaders/<stat>` | Who leads in what? |
 | Teams | Team ratings `#teams` | Who's the best team? |
 | | How they play `#teams/style` | How do they win? |
 | Predictions | Games `#predictions` | Who wins next? |
@@ -68,12 +68,20 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
   (`MOVED`). Every other old address still opens its page.
 - **The older All-Savant Teams are off this page.** The tab of that name picks by the new Savant value at each position, for the country or any
   conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
-  `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
+  `cbb_all_savant_team` uses the same code (see "Who reads it" below).
 - **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
+  One winner (Adam, Dec 30, 2026, on a few hours of co-winners: "We can't be having co winners every year"). When others are within 3% of the top total it goes to whoever of them was
+  better per possession, by one rule for every season, conference and class, and the card says so. Close so far: 2018-19 (Williamson over Winston), 2020-21 (Garza over Mobley)
+  and 2022-23 (Edey over Nowell and Jackson-Davis). Only a near-perfect tie is shared, totals less than 1 point apart: Murray and Tshiebwe in 2021-22 (271.9 and 271.6).
   A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
+- **Who do they slow down?** (`slowCard`, `05t-night.js`; `pipeline/college/next_matchups.py`): points and shots against each position beside each man's usual, on a team's How they play tab and under
+  What he was up against. Only what repeated is shown: a defense changes who gets shots, it does not make one position miss more (`research/cbb-next/matchups/RESULTS.md`).
+- **Accolades** (`public/cbb/accolades.json.gz`): run `node tools/savant-cbb/accolades.mjs` when a season ends or a finished one is rebuilt; a check fails until then.
 - **Back to where you were** (`05p-back.js`): every page opened is a stop with its menus, its open rows and how far down it was. The pill at the top, and the browser's
   own Back, bring all of it back, after a reload too.
 - **A night against his usual** (`against`, `05r-games.js`): a row of the game log opens on that game beside the average of his other games against D1 teams this season. It takes 3.
+  Every number of that night has a page of its own (`#night-<season>/<game>/<player>`, `night` and `gameScores`, `05t-night.js`): his usual, where the night ranks among his games, his game score, the
+  team with him on the floor and off it, and what the other defense is good at.
   **Splits** come from the pipeline (per 70 or 100) or from the game log (`logSplits`: result, margin, the opponent's defense, lately, days off, starter or bench; per 40 minutes, because the log has no possessions).
 - **On/off is a card, not a percentile** (Dec 29, 2026). The top 100 men by player rating have a median of 201 possessions off the floor so far this season, 33 of the 100 have a
   negative on/off, and two halves of a season agree at about .08. The card says what happened and how far luck alone could move it (`onOffMargin`: 90%, 1.17 points a possession,
@@ -96,7 +104,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **Small print** is behind an "i" beside a card's title (`tuck`, `05h-lists.js`; Adam, Dec 28: "a lot of like fine text I think we should eliminate or
   hide"). What a reader must not miss carries the class `keep` and stays out: a small sample, a stat not tracked, the pool the percentiles are ranked
   in. A new note in a card is tucked away by itself unless it has `keep`. The Predictions pages are not touched by it.
-- **On the live page and not here:** the All-Savant Player of the Year (No. 1 on Savant value answers it) and percentile bars beside each name on the leaders list.
+- **On the live page and not here:** the All-Savant Player of the Year (No. 1 on Savant value answers it, except in a close season) and percentile bars beside each name on the leaders list.
 
 The questions on Player ratings and Savant value are Adam's wording. No player is featured up there (Adam, Dec 28: "Why is just Dior Johnson and big?"): any
 row opens on that player's place on each list (`places`, `public/savant-cbb.js`), drawn as the sliders of the CBB Savant mark. The look is Liquid Glass in CBB
@@ -114,7 +122,7 @@ The average is weighted by possessions, over everyone at the position, men who d
 -0.09, wings -0.94, forwards +0.34, centers +1.11. A team is two guards, two wings or forwards and a center; a man makes one national team
 (`allAmericans`). A conference with nobody ranked at a position gives the seat to its next best man, and the card says so. A freshman seat stays empty.
 
-- **Against the AP, a check and never a target:** 127 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 80 for total points and 98 for the older
+- **Against the AP, a check and never a target:** 128 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 79 for total points and 100 for the older
   Savant value (`lists.mjs` counts them on every run).
 - **Which zero:** five were tried (none, the average D1 man at his position, the average and the median qualified man, the 25th percentile). They tie on the AP
   check. The average man was kept because it means the same thing as Savant value's own zero.
@@ -129,12 +137,11 @@ savant value to be the all American teams replacement with no bias or voting. Ju
 points over an average D1 player. It ranks the Savant value page. Recruiting stars come out because a high
 school ranking is no part of what a man did this season. They stay in the player rating, where they help call next season.
 
-- **Against the AP, a check and never a target:** 134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points,
-  100 for the older Savant value and 115 for the rating alone (`lists.mjs` counts them on every run). Picked as three teams by position: 127, 80 for points and 98 for the older one; with the
-  recruiting part left in, 129.
+- **Against the AP, a check and never a target:** 133 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points,
+  101 for the older Savant value and 116 for the rating alone (`lists.mjs` counts them on every run). Picked as three teams by position: 128, 79 for points and 100 for the older one.
 - **Team credit stays in.** Without his team's strength the three teams' matches fall from 127 to 102 and 39 of 225 picks come from teams outside our top 100, against 6.
-- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 3 of 14 seasons (the older value: 5). It has
-  Cassius Winston over Zion Williamson in 2018-19.
+- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 4 of 14 seasons (the older value: 5) and our Player of the Year in 6. It has
+  Cassius Winston 2.6 points over Zion Williamson in 2018-19, close enough that the award goes to Williamson, the better man per possession.
 - **Why the older value went.** It was box score value over a replacement at his position. Its one win was on absences: 6,502 times a regular missed three
   games or more, it tracked what his team lost at r .174, the rating at .145. That gap is the rating's credit for being on a good team. Take that part out and the rating is at
   .178, level with it (gap -.004, 95% -.013 to .005). The pages no longer make the claim.
@@ -150,9 +157,17 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
 - The prediction model and the coaching roster model keep the older rate (`vparts.rate`), which they were fitted on.
 
 **The AI connector** (3.17.0) and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`) switch in a commit of their own, because every connector change needs
-Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the All-Savant Teams it picks. The raw tables of past seasons
-are rewritten by the first refresh after the merge. He also has to say what becomes of the past All-Savant honours on file, still shown on NBA player pages, Draft Savant and
-in the connector, where they are labelled as the older number's picks.
+Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the teams and Player of the Year it picks, and a profile's honours are the page's
+Accolades (`accolades.json`; the season in progress is worked out on the spot). The raw tables of past seasons are rewritten by the first refresh after the merge. The
+connector also takes from the page who is in his fifth year (`years/`), real ages against rough ones, and the conferences' 2026-27 names; `tools/savant-cbb/connector.mjs`
+runs the page's own functions beside it. The older number's honours (`honours.json`) are still on NBA player pages and Draft Savant.
+
+**What a season counts for (Dec 30, 2026, `pipeline/college/full_games.py`, B644).** Adam asked how Zion Williamson was not Player of the Year, and two flaws came out.
+Through 2021-22 a game is left out for both teams when either box score does not add up, so Williamson had 31 of 33 games; a side whose own box adds up now gets it back,
+with its possessions and what it does to the men's ratings (the rating worked out twice by its own code, without the lost games and with them, and only the difference used). And the credit for
+sitting out blowouts came from lineups, so it existed only from 2024-25; it now comes from minutes and final scores, one rule for every season. Each season table carries the result as
+`full`; the displayed player rating and stats are not touched and still leave the lost games out until past seasons are rebuilt. After merging a season table that lacks `full`, run
+`python3 pipeline/college/full_games.py fill public <season>`; `test_full_games.py` fails until then.
 
 ### The Savant value list (`#savant-value`; Best seasons for a day, and the Top 20 page, `#top-20`, in 1.11.0)
 
@@ -174,7 +189,7 @@ plays 33 minutes in close games plays 31 when his team wins by 16 to 20, 28 by 2
 outside garbage time, as the draft did, made it worse: the game itself got shorter for a team that wins big, and Coleman and Stojakovic
 (Illinois, 8 of 11 games decided by more than 15) lost a fifth of their total. So a game counts in full, at the share he plays while it is undecided:
 `poss_g x [on_poss / (on_poss + off_poss)] / [on_poss_g / (on_poss_g + off_poss_g)]`, all published columns. No lineups before
-2024-25, so those seasons use `poss_g` as it is. On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
+2024-25, so those seasons used `poss_g` as it is (until Dec 30, 2026, when `full_games.py` above took over in every season). On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
 it is fair, not because it predicts better. Against what regulars play in games decided by 10 or fewer, on teams with more than 35% blowouts (2022-23 to 2025-26), it is 1.4 minutes
 low where raw minutes are 2.6 low: coaches rest stars before garbage time starts. A league-wide curve by final margin gets closer on average (0.4 low) but hands every star
 the same minutes back whatever his own coach does (Coleman 32 a game; he plays 27 in his close ones), and needs a stored column, so it isn't used.
@@ -205,7 +220,7 @@ on earlier seasons only, each day from what was known that morning.
 | 2024-25 | 5,764 | 11.91 | 11.23 | no lines | |
 | 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |
 | **2023-24 to 2025-26** | 17,242 | **11.92** | **11.25** | | |
-| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 11.98 | 11.98 | 11.75 |
 
 - November 11.98, later 11.05. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
 - **It does not beat the closing line.** Over 30,748 games of past seasons it is .007 points worse (95% range −.017 to .029),
@@ -250,7 +265,7 @@ The card at the top of `#predictions/accuracy`. Its file, `rivals.json.gz`, hold
 | EvanMiya, KenPom, Torvik | the scores in EvanMiya's Oct 6, 2026 post, credited, linked and dated | no: a new post would have to be typed in (`PUBLISHED`) | EvanMiya's and KenPom's bar automated reading and competing use, so nothing is read from them |
 | Haslametrics, COOPER, Macfax, Massey, TeamRankings | nothing | | no published score for every game was found |
 
-- 2026-27 through Dec 23, the 2,217 games all three have: **ours 12.01, ESPN 12.34, the line 11.74**. Ours less ESPN is
+- 2026-27 through Dec 23, the 2,217 games all three have: **ours 12.01, ESPN 12.34, the line 11.74** (before the replay was rerun on Dec 29: 11.98 on all 2,233 games with a line). Ours less ESPN is
   −.32 (95% range −.46 to −.19). Winners are level, 75.3% each. Ours is a replay; ESPN's was saved that morning.
 - Six games are left out because ESPN's number changed after tip, eleven because it had none or there was no line.
 - `rivals` refuses to write under 90% of the graded games, if ESPN's margins do not follow the line (sides swapped), or if
@@ -1072,6 +1087,94 @@ Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Baske
 | Amar Augillard | 270 | 6'5" | G | Wing | Guard/Wing | 0.004 |
 | Jaden Daughtry | 2368 | 6'7" | F | Wing | Wing/Big | 0.004 |
 | J.R. Leonard | 56 | 6'4" | G | Guard | Guard/Wing | 0.004 |
+
+## March odds, best games, NBA chances and what comes next (Dec 29, 2026: a preview)
+
+Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.md`. Page code: `page-src/05j-next.js`. Checks: `tools/savant-cbb/next.mjs`.
+
+- **How a game was won** (`05l-game.js`, `pipeline/college/next_wild.py`; study in `research/cbb-next/flow`). `#game-<season>/<gid>` draws both sides' chance to win
+  at every possession, from 2025-26, with the low point, the biggest swing and everyone's single-game score. Any result on a player's or a team's page opens it. Big games has the
+  wildest games, the comebacks and "Is my lead safe?" (any two teams, home or away, who has the ball). The page and the morning update work the chance out separately and `next.mjs` compares them. Only our own pregame
+  prediction goes in, no betting line. `wild-<season>.json` is rebuilt each morning, `lead.json` by hand each fall
+  (`pipeline/college/next_lead.py`): what happened to every lead, and the last two minutes of a game played out possession by possession from 153,299 real ones, which every win chance on the site
+  blends into from 2:00 to 0:30. Test: `research/cbb-next/flow/ends.py`. Matchups use `pts` and `home_pts` in `march.json`, the March odds' own strengths.
+- **Conference race** (`vRace` in `05j-next.js`). `#predictions/march/league` lists every league with its three likeliest winners; `#predictions/march/big-ten` and so on is
+  one league: the table as it should end, chances to finish first and to win the tournament, and the six games left that say most about first place (`races` in
+  `big-games.json`). The other views have addresses too (`/wins`, `/resume`). A team page's conference links to its race. Test: `research/cbb-next/march/race.py`.
+- **Back** returns a reader to the same place in a list (`turnTo` in `05a-page.js`: each stop in the browser's history remembers how far down and how much was open).
+- **Round two** (`05k-stakes.js`, `03h-stakes.css`; studies in `research/cbb-next/stakes` and `classes`). March odds has a "Wins they need" view;
+  Predictions has Big games; Leaders has Risers (freshmen beside their recruiting rank, every class since 2009-10 but two, most improved, and what a
+  recruit is worth); a team's Overview has wins needed, its biggest games left and its portal class. The three from the season odds share one set of runs.
+  Dropped: a number for how much worse a team is without each man. A star's absence is worth about 2.5 points on average, and With / Without splits
+  do not predict the next game he misses (r .01).
+- **One chance a game.** The season odds are run on the Predictions tab's own margin for every game (`predictions.Model`, called by
+  `next_march.known`), and a team's strength in a tournament is its rating plus the forecast's part for what the rating is made of. Before, the odds
+  had a plainer model (rating and an average home court), and the two parted by 10 points or more in 1.9% of games. On 31,713 games after Dec 29,
+  2017-18 to 2025-26, with weights from earlier seasons: where they were 8 or more points apart (1,697 games) the odds gave the side the forecast
+  liked more 51.7%, the forecast 61.6%, and it won 59.2%. The season odds themselves were as good either way over eight past seasons (Brier sums:
+  the field 224.5 and 224.5, league titles 184.1 old and 183.1 new). The gate stops a game more than 3 points from the Predictions tab.
+- **What the committee looks at** (`likes` in `next_march.simulate`): wins above bubble, the results rating, and two counts of wins over good teams, each counted
+  inside the run. Without the last two, teams outside the six big leagues got 1.7 fewer bids a season than we said. **Men who sat out** the last game count for a week in full,
+  by half for two more, then not at all (`still_out`). `march.json` ends each row with `pts` (points better than an average team on a neutral floor, without
+  the men who sat out) and its head has `home_pts`.
+- **The numbers the page quotes about its own odds** are in `research/cbb-next/march/quotes.json`, with a fingerprint of the simulator they came from. Change the
+  simulator or its settings' meaning and `test_next.py` stops until the past seasons are run again (how: top of `quotes.py`); `next.mjs` compares the page with the file.
+- **Real shooting** (`shooters`; study in `research/cbb-next/shooting`): what a man would make from three and at the line over many tries. His
+  makes, his earlier seasons and what shooters like him make, with an 80% range. None under the floor of tries the file names. On the page: Risers,
+  Shooters (best, due to cool, due to heat up; the last two at 40 tries or more) and a card on top of a player's Shooting tab.
+- **Roster builder** (`roster`; study in `research/cbb-next/roster`): every man's rating and minutes score for next season if he stays or moves, and
+  the weights that turn a roster into a team rating; `project.mjs` does the sum in the browser. Typical miss 4.78 from December, 4.54 from the
+  finished season (last season's rating, pulled in: 6.07 and 5.67), over 3,573 team seasons. The fit moves with the date: blending the two
+  neighboring cuts missed by 4.65 on Jan 20 where a fit of its own missed by 4.65. A man counts for what he is (`b` is 1: a multiplier oversold every
+  man), and his rating is the average of this model's and `next_players`', the same number his What's next tab shows (`next_roster.men`). It does not say who will leave. On the page: a team's Next season
+  tab. It opens with everyone who has a year left but the men with a 90% chance or better at the NBA (`pros`), says who they are and that it is a what-if, shows a range on
+  the men added (`change`), and warns above the highest call ever tested (`most`). Recruits are left out: one freshman's effect failed the test. A built team has
+  its own link after `/build/`: nothing, or only men added, is the opening roster; `all` is everyone; the ids of the team's own men are changes from everyone. Under it, what the builder said about that team in each finished season and what
+  happened (`roster-past`, made once a year by `research/cbb-next/roster/past.py DIR` after `next_freeze.py --work DIR`; the rosters are the men who ended up playing).
+- **Outside the big leagues** (a choice in the conference menu of Player ratings): 849 men who moved up since 2016-17, ordered the December before. Top fifth
+  by the rating: 36% rated +5 or better there; by points a game 19%; everyone 13%. A player's What's next tab can put him on any team in the builder.
+- **NBA chances.** The pull-in at the top has terms of its own for juniors and seniors on "lasts". An age ending in .30 is a stand-in for the class, not a birthday: it counts only when it puts a man a year or
+  more behind. Tests: round six of `research/cbb-next/future`.
+- **Best games** counts men listed with no minutes in their team's total (`forecast.logs(listed=True)`), so one free throw by such a man no longer loses the game. About 1 game in 100 still has no box on file or one that does not add up.
+- **What a team is made of.** `men` is the total of every man's points; what it leaves of the team's rating is a row of its own when over 2, and there is no card under 5 games. Twins carry how far off they are (last value).
+  Returners, new transfers, freshmen and other newcomers (`oth`: junior college, Division II, abroad, or no earlier D1
+  season on file) count each man once and add to 100. A man's points use the portal file's share: D1 games, minutes over 40 a game.
+- **Most improved** has two ratings a season: without the recruiting part (`rating_last`, `rating_now`: what the gain is judged on) and as his page
+  shows it (`page_last`, `page_now`). The gain is cooled: part of a gain so far is luck, so it is multiplied by what men have kept to the season's end (.78 in December, `gain` in the classes seed).
+- **The translator** (`translate`) has a fit at each of the four dates too, on lines and team strengths as they stood then. `parts` holds one or two of them and their weights; the page adds the answers up.
+- **How it is refreshed.** `college-basketball-next.yml` runs `pipeline/college/next_refresh.py` each morning (12:41 UTC, again at 15:11
+  in case GitHub skips one), after the 10:29 rebuild and from the files it committed, plus ESPN's schedule. It rebuilds March odds
+  (100,000 seasons, one fixed seed), wins above bubble, wins needed (`wins`) and biggest games (`big-games`) from those same seasons,
+  best games, last five, NBA chances, next season, the translator's men, twins, freshmen and most improved (`risers`), the portal
+  (`portal`) and this season's `made-` file. It also writes real shooting (`shooters`) and the roster
+  builder (`roster`). Past seasons' `made-` files change once a year (`next_refresh.py --made 2025-26`), and so does each finished season's `best-games-of-` file (`--best 2025-26`; next.mjs fails when one is missing) and `ranks`, the rankings our own recruiting list lacks (`next_ranks.py --work DIR`), and `public/cbb/years/`, which men are in a fifth year of college or later (`class_years.py --work DIR`, B619), and `home` with `research/cbb-next/pack.py`.
+- **Two more yearly files,** `freshmen-past` and `recruits`, once the season and the NBA's are over: `research/cbb-next/classes/make.py`
+  (about 12 minutes; needs the working files of `future/` and `translate/`), then the `freshmen-past` and `recruits` lines of `pack2.py`.
+  Move the years on first: the scripts in `classes/` name 2025, 2026 and 2026-27. `pack2.py` as a whole also writes the four daily
+  files, so rerun the morning job after it.
+- **Nothing is fitted in the morning.** What finished seasons taught is in `pipeline/college/seed/next/`. Each fall, when `CURRENT` moves:
+  `python3 next_freeze.py S --work DIR` (about 15 minutes, needs pyarrow and the network) and `python3 next_lead.py` (20 seconds), then commit that folder and `lead.json.gz`. Until then the job stops
+  and says so. March: 2015-16 on, committee habits from every tournament on file. Game values: 2009-10 to 2020-21. Players and
+  translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date. So is
+  the rating a man is on pace for and what a transfer will end on; what was expected of him in spring does not depend on the date.
+  Each list against the same list at season's end, 2017-18 on, by fits that had not seen the season:
+
+  | Cut | Freshman top 25 | Most improved top 25 | Its gain, said and real | Portal top 10 |
+  |---|---|---|---|---|
+  | Dec 23 | 73% | 32% | 3.7, 3.7 | 72% |
+  | Jan 20 | 79% | 45% | 4.2, 4.2 | 79% |
+  | Feb 20 | 86% | 61% | 4.7, 4.6 | 84% |
+  | Season's end | 90% | 72% | 5.0, 4.9 | 88% |
+- **The gate** (`gate` in `next_refresh.py`; `test_next.py` breaks each check) runs before anything is written: the sums (76 in, one champion,
+  one winner a league), ranges, records against the box scores, dates that go backward, D1 games the site's files lack, men or teams that
+  drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Wins
+  needed and biggest games must show the very odds on March odds, and a win and a loss must average to them; each school's transfers must
+  add up, and every man who came must have left somewhere. Then `next.mjs` runs on the files. A failure keeps the last good ones and turns `cbb-next` red.
+- **Not covered:** March odds, wins needed and biggest games stop on the day of the first league tournament game, or March 1 if sooner, and the page keeps the last
+  ones with their date: the simulator plays every tournament from its start, so it cannot use one that has begun. Nothing runs from
+  April 15 to December 20, as the player models have not been tested earlier in a season.
+- Not on the page on purpose: what drives a player's NBA chance (wrong for the men at the ceiling), breakout picks and
+  similar-player forecasts (no better than the plain list), consistency, big-game scoring, 10-0 runs, halftime changes by team.
 
 ## Open items
 

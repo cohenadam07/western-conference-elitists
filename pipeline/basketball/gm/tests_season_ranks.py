@@ -178,10 +178,13 @@ class Built(unittest.TestCase):
         b = R('BOS', 2008)
         self.assertTrue(b['books'] < 0 and b['books_rank'] > 10 and b['rank'] > 1)
         # Oklahoma City 2023-24, second on the floor and in the top ten on the books (fifth now; the place moves when a
-        # star's worth past his deal is measured again), first in all once payroll counts: it added less to what it owes than
-        # most did (worked out again in test_payroll_again); its printed figures added by hand
-        o = R('OKC', 2024)
-        self.assertEqual((o['rank'], o['floor_rank'], o['books_rank'] <= 10), (1, 2, True))
+        # star's worth past his deal is measured again), level with Golden State at the top once payroll counts: it added less to what it owes
+        # than most did (worked out again in test_payroll_again); its printed figures added by hand. The two are 2 to 12 points apart of
+        # nearly 1,500 (Golden State ahead since B650: the top-55 protected Charlotte second it held that summer had counted as a full one),
+        # so nobody else may pass it, and which of them is first is left to the ranks worked out again above
+        o, g = R('OKC', 2024), R('GSW', 2024)
+        self.assertEqual((sorted((o['rank'], g['rank'])), o['floor_rank'], o['books_rank'] <= 10), ([1, 2], 2, True))
+        self.assertLess(abs(o['value'] - g['value']), 40)
         self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'] - o['payroll'], o['value'], delta=0.21)
 
 

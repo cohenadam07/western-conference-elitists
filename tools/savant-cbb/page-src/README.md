@@ -16,6 +16,7 @@
 | `03d-accuracy.css` | the accuracy charts' rules |
 | `03e-why.css` | the player rating's "Why it matters" page |
 | `03f-lists.css` | the look of every page (everything under `.ap`; `.ap.wide` for a player, a team, Compare and Predictions), the team table, the i and what it hides: the glass, the mark behind it, the switch, the headline, the rows and the sliders they open on, the sheet; and the floating phone tab bar on every page |
+| `03g-next.css` | what only those pages need |
 | `03i-profile.css` | what opens under a stat, the career charts, Compare, the wide team table and the home page's cards |
 | `03j-notes.css` | the sections beside the page, the stat search, one game, the splits, on and off the floor, the ranks and bars on a team |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
@@ -27,12 +28,16 @@
 | `05g-seasons.js` | Savant value (`#savant-value`, once `#best-seasons` and `#top-20`; `/position` counts it against his own position) and the All-Savant teams with a Player of the Year (`#all-savant`, for part of Dec 29, 2026 `#all-americans`), all worked out in `public/savant-cbb.js` |
 | `05h-lists.js` | the tabs (`TABS`: every tab, the tabs inside it, each one's question, and `MOVED` for old addresses) and what the lists share: the menus, a player's row and his place on each list, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
 | `05i-teams.js` | the Teams tab: every team number (`TC`), and the tab and group of columns that show it (`TV`) |
+| `05j-next.js` | March odds, Best games, NBA chances, a player's What's next tab, where a team's rating comes from, old-team twins and home court. Its files are `public/cbb/next/`, written by `research/cbb-next/pack.py` |
+| `05k-stakes.js` | Wins needed, Big games, Risers (freshmen, most improved, shooters), the portal class, the real three-point card and the roster builder (a team's Next season tab). Same folder of files |
 | `05m-explain.js` | what a stat is, under any row or tile that is tapped (`exRow`, `kpiName`) |
 | `05n-career.js` | the charts on a player's Career tab |
 | `05o-compare.js` | Compare: any two player seasons, one man's own two included |
 | `05p-back.js` | back to where you were: the trail of pages, the pill at the top, what each page puts back |
-| `05q-statpick.js` | the stat menu you can type in, on Every stat leaderboards |
+| `05q-statpick.js` | the stat menu you can type in, on Stat leaderboard |
 | `05r-games.js` | one game against his usual, the splits, and the on and off the floor card |
+| `05s-teampick.js` | a team menu you can type in (Is my lead safe?) |
+| `05t-night.js` | one player's one game on its own page, and his accolades card |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
 

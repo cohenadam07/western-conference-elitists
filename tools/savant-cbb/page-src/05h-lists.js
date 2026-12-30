@@ -8,10 +8,15 @@ var TABS={
   leaders:[['ratings','Player ratings','Who’s the best?','How good he is right now, and our best guess at what’s next.','Who was the best?','How good he was that season, and our best guess at what came next.'],
     ['savant-value','Savant value','Who’s having the best season?','How good he is, times how much he’s played. No votes, no hype.','Who had the best season?','How good he was, times how much he played. No votes, no hype.'],
     ['all-savant','All-Savant','Who’s the best at each position?','Savant value against an average player at the same position. No votes.','Who was the best at each position?','Savant value against an average player at the same position. No votes.'],
-    ['leaders','Every stat<span class="hide-s">&nbsp;leaderboards</span>','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.']],
+    ['leaders','Stat leaderboard','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
+    ['best-games','Best games','Who had the best game?','One number for one night, adjusted for the opponent.'],
+    ['nba-chances','NBA chances','Who’s going pro?','The chance every college player makes it, from players like him since 2009-10.'],
+    ['risers','Risers','Who’s better than we thought?','Steals, big jumps and shooters, each against what we expected.']],
   teams:[['teams','Team ratings','Who’s the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.','Who was the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.'],
     ['teams/style','How they play','How do they win?','Shooting, turnovers, rebounds, free throws and where the shots come from.','How did they win?','Shooting, turnovers, rebounds, free throws and where the shots came from.']],
   predictions:[['predictions','Games','Who wins next?','A score and a win chance for every game between two D1 teams, locked before tip.'],
+    ['predictions/march','March odds','Who’s in, and who wins it?','We play out the rest of the season 100,000 times and count.'],
+    ['predictions/big-games','Big games','Which games matter most?','How far one night can move a team’s odds.'],
     ['predictions/accuracy','How accurate?','How good are we?','Every prediction graded in public, beside everyone else’s.']]
 };
 var TABN={leaders:'Leaders',teams:'Teams',predictions:'Predictions'};
@@ -22,7 +27,7 @@ function tabRow(label,list,cur){return '<nav class="lsw gls" aria-label="'+esc(l
 function pageTop(sec,cur,o){
   var L=TABS[sec],k=L.map(function(l){return l[0];}).indexOf(cur),t=L[k],i=t[4]&&seasonOver(S.season)?4:2;o=o||{};
   document.body.dataset.list=k;   // where the two dots behind the glass rest
-  return backFromCard()+tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+t[i]+(o.why||'')+'</h1><p>'+t[i+1]+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
+  return backFromCard()+tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+(o.t||t[i])+(o.why||'')+'</h1><p>'+(o.s||t[i+1])+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
 }
 /* a player's or a team's own tabs: #player-<id>/<season>/<tab>, the first with no name of its own */
 function subTabs(base,sn,list,cur,label){
@@ -39,24 +44,50 @@ var HOWB='<button type="button" class="cap" data-sheet="how" aria-haspopup="dial
 /* who is on a list: a position, a class and a conference, each with a menu of its own (Adam, Dec 29, 2026: "position and age should be 2
    separate ones"). Class stands in for age: every man has one, and most have no birthdate on file. Shared by the lists of the Leaders tab,
    the All-Savant teams included, so a pick stays on from one to the next. A pick the season does not have falls back to everyone. */
-var CLN=M.CLASS;
+var CLO=['Fr','So','Jr','Sr','5th','Gr'],CLN=Object.assign({'5th':['5th-year+ player','5th-year+ players','5th-year+']},M.CLASS);
+/* S.rcls is 'all', 'left' (a year or more left) or the classes picked, 'Fr+So' (Adam, Dec 30, 2026: "make it so people can select multiple grades") */
+function rcSet(){return S.rcls==='all'?null:S.rcls==='left'?['Fr','So','Jr']:S.rcls.split('+');}
+function rcKeep(L,have){var k=CLO.filter(function(c){return L&&L.indexOf(c)>=0&&have.indexOf(c)>=0;}).join('+');return !k||k===have.join('+')?'all':k==='Fr+So+Jr'?'left':k;}
+function wordList(L,or){return L.length<2?L.join(''):L.slice(0,-1).join(', ')+(or?' or ':' and ')+L[L.length-1];}
+function rcName(c){return c==='5th'?'5th year or more':CLN[c][1].charAt(0).toUpperCase()+CLN[c][1].slice(1);}
+function rcButton(k){return 'Show '+(k==='all'?'every class':k==='left'?'a year or more left':wordList(k.split('+').map(function(c){return CLN[c][1];})));}
+/* the class menu: a sheet with a tick for each class, because a phone's own menu takes one pick or reopens. What was picked is drawn when the sheet closes */
+function classPick(have,noPos){
+  var L=rcSet()||[],on=S.rcls==='left'&&noPos?'':S.rcls,tick=function(k,t,c){return '<label class="ck"><input type="checkbox" data-rc="'+k+'"'+(c?' checked':'')+'><span>'+t+'</span></label>';},
+    t=on==='all'?'Every class':on==='left'?'A year or more left':L.length===1?rcName(L[0]):L.map(function(c){return c==='5th'?'5th+':c;}).join(' + ');
+  return '<label class="ctl" for="rcls"><button type="button" class="sel" id="rcls" data-sheet="rclsd" aria-haspopup="dialog" aria-label="Class: '+esc(t)+'">'+esc(t)+'</button></label>'
+    +'<dialog class="sheet clsd" id="rclsd" closedby="any" aria-labelledby="rclst" data-have="'+have.join('+')+'" data-was="'+S.rcls+'"><div class="sheeth"><h2 id="rclst">Class</h2><button type="button" class="shx" data-shut aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div><p class="shn">Pick as many as you like.</p><div class="ckl">'
+    +tick('all','Every class',S.rcls==='all')+have.map(function(c){return tick(c,rcName(c),L.indexOf(c)>=0);}).join('')+(noPos?'':tick('left','A year or more left',S.rcls==='left'))+'</div><button type="button" class="ckd" data-shut>'+esc(rcButton(S.rcls))+'</button></dialog>';
+}
+function rcRead(el){return rcKeep(CLO.filter(function(c){var b=el.querySelector('[data-rc="'+c+'"]');return b&&b.checked;}),el.dataset.have.split('+'));}
+document.addEventListener('change',function(e){
+  var k=e.target.dataset&&e.target.dataset.rc;if(!k)return;
+  var el=e.target.closest('dialog'),box=function(c){return el.querySelector('[data-rc="'+c+'"]');},on=e.target.checked;
+  if(k==='all'||k==='left')CLO.forEach(function(c){var b=box(c);if(b)b.checked=k==='left'&&on&&['Fr','So','Jr'].indexOf(c)>=0;});
+  var now=rcRead(el);box('all').checked=now==='all';if(box('left'))box('left').checked=now==='left';
+  el.querySelector('.ckd').textContent=rcButton(now);
+});
+document.addEventListener('close',function(e){var el=e.target;if(el.id!=='rclsd'||!el.isConnected)return;var k=rcRead(el);if(k!==el.dataset.was){S.rcls=k;S.rmore=null;render();}},true);
 function whoMenus(d,noPos){
-  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[p[C.cls]])cl[p[C.cls]]=1;});
+  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[clsKey(p)])cl[clsKey(p)]=1;});var have=CLO.filter(function(k){return cl[k];});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
   if(pos.indexOf(S.rpos)<0)S.rpos='all';
-  if(!cl[S.rcls])S.rcls='all';
-  if(!cf[S.rconf])S.rconf='all';
-  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+pick('rcls','Class',[['all','Every class']].concat(Object.keys(CLN).filter(function(k){return cl[k];}).map(function(k){return [k,CLN[k][1].charAt(0).toUpperCase()+CLN[k][1].slice(1)];})),S.rcls)+pick('rconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  S.rcls=rcKeep(rcSet(),have);
+  if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
+  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+classPick(have,noPos)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
-function inWho(p){return (S.rpos==='all'||p[C.pos]===S.rpos)&&(S.rcls==='all'||p[C.cls]===S.rcls)&&(S.rconf==='all'||String(p[C.conf])===S.rconf);}
+/* Adam, Dec 30, 2026: "let's just add a freshman toggle to the savant value instead of having an entire section in the riser section" */
+function freshSwitch(d){return d.players.some(function(p){return p[C.qual]&&p[C.cls]==='Fr';})?seg('fro',[['0','Everyone'],['1','Freshmen']],S.rcls==='Fr'?'1':S.rcls==='all'?'0':'','Everyone or freshmen'):'';}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-fro]');if(b){S.rcls=b.dataset.fro==='1'?'Fr':'all';S.rmore=null;render();}});
+function inWho(p){var L=rcSet();return (S.rpos==='all'||p[C.pos]===S.rpos)&&(!L||L.indexOf(clsKey(p))>=0)&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
 /* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
-function whoWord(n){var c=CLN[S.rcls];return S.rpos==='all'?(c?c[n===1?0:1]:n===1?'player':'players'):(c?c[2]+' ':'')+S.rpos.toLowerCase()+(n===1?'':'s');}
+function whoWord(n){var L=S.rcls==='left'?null:rcSet(),k=n===1?0:1;return (S.rpos==='all'?(L?wordList(L.map(function(c){return CLN[c][k];}),!k):k?'players':'player'):(L?wordList(L.map(function(c){return CLN[c][2];}),!k)+' ':'')+S.rpos.toLowerCase()+(k?'s':''))+(S.rcls==='left'?' with a year or more left':'');}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
   var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all',w=whoWord(n);
-  return (cut?n0(n)+' '+(S.rconf==='all'?'D1':esc(confName(S.rconf,d.season)))+' '+w+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
+  return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
 }
-function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'');}
+function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(clsOf(p)):'');}
 function moreButton(n,of){return n<of?'<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show '+Math.min(50,of-n)+' more</button>':'';}
 /* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
    outside the view, so the dots can slide when the list changes. (03f-lists.css) */
@@ -125,6 +156,39 @@ function bigPick(id,label,opts){return '<label class="ctl big" for="'+id+'"><spa
    keeps them behind the i beside its title. What a reader must not miss stays out (class keep): a small sample, a stat not tracked,
    the pool the percentiles are ranked in. The Predictions pages do their own. */
 var NOTES={};   // the cards a reader has opened, by title
+/* the first thing the i shows: the card in one bold line (Adam, Dec 30, 2026: "a bold, one line answer to the question at the top"). By the start of its title. */
+var IN1=[
+  ['Percentiles','How he ranks among D1 players at his position. 99 is the best and 50 is the middle.'],
+  ['What his rating is made of','Where the points in his player rating come from. Added together, they make the rating.'],
+  ['On and off the floor','One season of this is mostly luck, so don’t judge him by it.'],
+  ['Profile','Who he is, with his age on February 1 of that season.'],
+  ['Accolades','What he has won. Ours go by the numbers, the AP’s by votes.'],
+  ['Lineup spots','Our best guess at the positions he really plays, from who is out there with him.'],
+  ['Splits','How he does in different kinds of games. Most splits are too few games to lean on.'],
+  ['Game log','Every game he played, with the ones against non-D1 teams marked.'],
+  ['Shot chart: where','Where he shoots from, and whether he makes more or fewer than D1 does from there.'],
+  ['Shot chart, shot clock','Where and when he shoots, and how he does late in close games.'],
+  ['Shot clock','How well he shoots early, midway and late in a possession.'],
+  ['Clutch and after','How he does late in close games and right after a timeout. Usually it’s a small sample.'],
+  ['Season by season','His whole college career, a row a season. The small number is where he ranked.'],
+  ['Nearest players','The players his numbers look most like, at about the same age. It isn’t a forecast.'],
+  ['Coaches who used','Coaches who have used players like him. It doesn’t say he would play better for them.'],
+  ['What changed since','Which parts of his game moved his rating up or down since that season.'],
+  ['Where does the','Each man’s share of the team’s rating: how good he is, times how much he plays.'],
+  ['Roster','Who plays, how good he is, and how much he has added this season.'],
+  ['Results','How their latest games went.'],
+  ['Who do they slow down','The redder the square, the harder a night that position has against them.'],
+  ['Who beats them','The positions that have scored more than usual against them so far, and the best nights anyone has had.'],
+  ['Four factors','The four things that win games, for them and for the teams they play.'],
+  ['Play context','How well they score and defend, by how the possession started.'],
+  ['Team shot chart','Where they shoot from, and whether they make more or fewer than D1 does from there.'],
+  ['Most-used lineups','The groups that play together most, and how much they outscore the other team by.'],
+  ['Pairs','How the team does with both men out there, pulled toward its average when they have played little.'],
+  ['With / Without','How the team does with the players you pick, and without them.'],
+  ['Who assists whom','Which players set each other up, and how many points it has been worth.'],
+  ['Rotation map','When each man is usually on the floor, minute by minute.']
+];
+function in1(t){var r=IN1.filter(function(x){return t.indexOf(x[0])===0;})[0];return r?r[1]:'';}
 function tuck(root){
   root.querySelectorAll('section.card').forEach(function(c){
     var h=c.querySelector('.hd>h2'),n=0;if(!h)return;
@@ -135,6 +199,7 @@ function tuck(root){
     if(!n)return;
     var k=h.textContent,on=!!NOTES[k];c.classList.toggle('notes',on);
     h.insertAdjacentHTML('afterend','<button type="button" class="ib" data-notes="'+esc(k)+'" aria-expanded="'+on+'" aria-label="About these numbers: '+esc(k)+'"><wce-i>i</wce-i></button>');
+    if(in1(k))h.nextSibling.insertAdjacentHTML('afterend','<p class="fine in1">'+esc(in1(k))+'</p>');
   });
 }
 document.addEventListener('click',function(e){

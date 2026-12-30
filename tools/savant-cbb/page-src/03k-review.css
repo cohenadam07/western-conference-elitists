@@ -1,0 +1,72 @@
+/* ---------- Adam's walk through the preview, Dec 30, 2026 ---------- */
+.wwh{margin:0 0 12px;font-size:14px;line-height:1.5;color:#33383F}
+.wwb.on{background:var(--hue);border-color:var(--hue);color:#fff}.wwb.on small{color:rgba(255,255,255,.85)}
+.wwb.off{text-decoration:line-through;text-decoration-thickness:1px}.wwb.off small{display:inline-block;text-decoration:none}
+.adjs{margin:10px 0 4px;font-size:14px;line-height:1.5;color:#33383F}
+.rsay{margin:12px 0;padding:14px 20px;border-radius:20px;background:rgba(255,255,255,.82);font-size:15.5px;line-height:1.5;color:#33383F;text-wrap:pretty}.rsay b{color:var(--text)}
+.rsay a{color:var(--sel);font-weight:600}
+/* where he was, where he is */
+.jmp{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
+.jmp>span{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}.jmp>i{font-style:normal;font-size:13px;color:var(--muted)}
+.jmp>b{min-width:52px;padding:5px 8px;border-radius:9px;font-size:16px;font-weight:600;text-align:center;letter-spacing:-.02em}
+.ap .prk .lr:has(.jmp){grid-template-columns:30px 48px minmax(0,1fr) auto auto}
+.ap .prk .lr:hover .jmp b{color:inherit}
+@media (max-width:760px){.ap .prk .lr:has(.jmp){grid-template-columns:22px 46px minmax(0,1fr) auto;gap:10px}.jmp{gap:4px}.jmp>span{font-size:13px}.jmp>b{min-width:44px;padding:4px 6px;font-size:15px}}
+/* the team search */
+.tpk ul{position:relative;list-style:none;max-height:min(340px,44dvh);margin:8px 0 0;padding:0;overflow:auto;overscroll-behavior:contain}
+.tpk [role=option]{display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:12px;font-size:15px;cursor:pointer}
+.tpk [role=option].at{background:rgba(34,57,90,.09)}
+@media (hover:hover){.tpk [role=option]:hover{background:rgba(34,57,90,.06)}}
+.tpk [aria-selected="true"]{color:var(--hue);font-weight:700}
+.tpk .cbxb{gap:8px;width:100%}.tpk .cbxb img{width:26px;height:26px}
+.card:has(.tpk .cbxp:not([hidden])){position:relative;z-index:4;overflow:visible}
+.ldw1{font-size:15px;font-weight:600}
+/* one player, one game */
+.nvs{display:flex;flex-wrap:wrap;gap:10px 34px;margin:4px 0 10px}
+.nvs small{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.nvs b{display:inline-block;font:600 30px/1.2 var(--fig);letter-spacing:-.03em}.nvs div:first-child b{padding:2px 14px;border-radius:12px}
+.nvs em{font:500 15px var(--font);color:var(--muted);letter-spacing:0}
+.nst{position:relative;display:flex;gap:2px;height:112px;margin:18px 0 6px}
+.nst a{position:relative;flex:1 1 0;min-width:0;border-radius:4px}.nst i{position:absolute;left:0;right:0;border-radius:3px;background:rgba(34,57,90,.26)}
+.nst a[aria-current] i{background:var(--hue)}.nst a:hover i{background:var(--hue);opacity:.75}.nst a:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.nst u{position:absolute;left:0;right:0;height:1.5px;margin-top:-.75px;background:#7A818C;pointer-events:none}
+.nsk{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:13px;color:var(--muted)}
+.nln{margin:12px 0 0;font-size:15px}
+.nav2{display:flex;gap:8px;margin-top:12px}.nav2:empty{display:none}
+.ap .cols.ngc{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.gxr.ngt>div{grid-template-columns:minmax(0,1fr) 58px 48px minmax(70px,1fr) 62px;gap:10px}
+.gxr.ngt>div>em{margin:0;text-align:right;font:500 14px var(--fig);color:var(--text)}.gxr.ngt>div>em small{font:500 12px var(--font)}.gxr.ngt .gxt>em{font:500 12.5px var(--font);color:var(--muted)}
+.gxr.ngt .gxt b{white-space:nowrap}
+.flo.two{grid-template-columns:1fr 1fr}
+.kv2.one{grid-template-columns:1fr}.kv2.one>div{align-items:center}
+@media (max-width:900px){.ap .cols.ngc{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.gxr.ngt>div{grid-template-columns:minmax(0,1fr) 44px 42px 64px 52px;gap:7px}.gxr.ngt .gxt b{white-space:normal;line-height:1.1}.nst{height:96px}}
+/* what he has won */
+.won{padding:10px 0;border-top:1px solid var(--line2)}.won:first-of-type{border-top:0;padding-top:2px}
+.won>small{display:block;font:500 13px var(--fig);color:var(--muted);margin-bottom:5px}
+.won ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.won li{padding:5px 11px;border-radius:99px;background:rgba(34,57,90,.08);font-size:13.5px;line-height:1.35;font-weight:500}
+.won li.big{background:var(--hue);color:#fff;font-weight:600}.won li.ap2{background:none;box-shadow:inset 0 0 0 1.5px rgba(34,57,90,.3)}
+@media (max-width:640px){.ldv .cbxp{left:auto;right:-10px}}
+.slw td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.slw th{white-space:normal;vertical-align:bottom}.slw .r{text-align:center!important}
+/* Home: Net, Off and Def sit in the middle of their columns (Adam, Dec 30, 2026). Every other table keeps its numbers on the right */
+.hg .tt :is(th,td).r:not(:first-child),.hg .tt th.r:not(:first-child) .th{text-align:center}.slln{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.bth{margin:18px 0 0;font-size:15px;font-weight:600}.bth small{display:block;font-size:13px;font-weight:400;color:var(--muted)}.btl{margin:4px 0 12px}
+.ap .prk .lgn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;align-items:center;min-height:52px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+@media (max-width:760px){.ap .prk .lgn{grid-template-columns:22px minmax(0,1fr);gap:10px}}
+.ap .slw{margin-top:10px}
+/* the colored squares of a team table never touch: each fills its column and leaves 3px on both sides, on any phone */
+@media (max-width:760px){
+  .ap .tt td .hc{box-sizing:border-box;width:calc(100% - 6px);min-width:0!important;max-width:64px;padding:0!important}
+  .ap .tt.c4 td.r{font-size:12.5px!important}
+  .ap .tt.c4 th.r:not(:first-child){width:50px}.hg .tt.c4 th.r:last-child{width:58px!important}
+  .ap .tt.c4 td.rn{font-size:12px!important}
+  .gt .hc{min-width:0;width:100%;padding:0}
+}
+@media (max-width:374px){.ap .tt.c4 th.r:not(:first-child){width:46px}.ap .tt.c4 td.r{font-size:11.5px!important}.hg .tt.c4 th.r:last-child{width:52px!important}.ap .tt.c4 .tm b{font-size:12.5px}.ap .tt.c4 .tm small{white-space:normal}}
+@media (max-width:350px){.ap .tt.c4 th.r:not(:first-child){width:43px}.gt{grid-template-columns:minmax(0,1fr) 36px 44px 44px;gap:6px}}
+.ap .rw th:first-child{width:36%}
+.slp{list-style:none;margin:8px 0 12px;padding:0}.slp li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}.slp li>b{font-size:16px}.slp p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.slp .hc{min-width:138px;padding-left:10px;padding-right:10px;white-space:nowrap}
+/* room for a rank of three digits, only in a table that has one */
+.ap .tt.r3 th:first-child.r{width:46px}.ap .tt.all.r3 .crk{width:44px}
+@media (max-width:760px){.ap .tt.r3 th:first-child.r{width:37px}.ap .tt.c4.r3 th:first-child.r{width:32px}.ap .tt.all.r3 .crk{width:33px}}
