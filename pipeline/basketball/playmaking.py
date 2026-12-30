@@ -253,6 +253,9 @@ def summarize(s, names=None):
         pages[w] = dict(id=w, n=r["n"], g=r["g"], look=r["look"], good=r["good"], gain=r["gain"], pct=r["pct"], rank=r.get("rank"),
                         rng=_range(x, "good", w), steps=_steps(x, base),
                         open=dict(read=r["on"], settled=r["os"], share=r["open"],
+                                  # what the league's assists on his mix of shots come to: threes are left open far more than
+                                  # layups, so the plain share says as much about what he sets up as about who he finds
+                                  mix=float(x.kind[x.lab >= 0].map(lg["openk"]).mean()),
                                   kinds={k: [int(((x.kind == k) & (x.lab >= 0)).sum()), float(x.op[x.kind == k].mean())]
                                          for k in KINDS if ((x.kind == k) & (x.lab >= 0)).any()}) if r["on"] else None,
                         kinds={k: [int((x.kind == k).sum()), float(x.pts[x.kind == k].mean())] for k in KINDS if (x.kind == k).any()},
@@ -266,7 +269,8 @@ def summarize(s, names=None):
 # ----------------------------------------------------------------------------------- the checks
 KEYS = ("pmgood", "pmlook", "pmgain", "pmopen")
 WHY = {}             # {season: {key: why the stat is blank}}, read by refresh_current for the season file
-DAY_OFF = 0.03       # a day the NBA's counts disagree with ESPN's on more of its makes than this is not used
+GAME_OFF = 0.5       # a game the NBA's ranges miss more than this share of was not tracked
+EXTRA = 0.002        # makes the NBA has and ESPN doesn't, as a share of ESPN's: over this no openness is used at all
 
 
 def recount(s):
@@ -299,15 +303,27 @@ def logloss(y, p):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
-def drop_days(s, od):
-    """Days whose NBA counts don't match ESPN's makes, or that name nobody ESPN saw: those days read as not tracked."""
-    bad = {}
+def untracked_games(s, od):
+    """Games on the days read where the NBA's ranges cover under half of ESPN's makes: its cameras missed the game (six
+    of 481 through Dec 28 2026: five nearly whole, one two thirds). The few player-quarters of such a game that do match
+    are left out too. In any other game a shot is used only where the NBA's makes for that player, quarter and two or
+    three equal ESPN's exactly (open_labels)."""
     m = s[(s.made == 1) & s.date.isin(od["days"])]
-    for d, x in m.groupby("date"):
-        off = float((x.lab < 0).mean())
-        if off > DAY_OFF:
-            bad[d] = off
-    return bad
+    off = (m.lab < 0).groupby(m.gid).mean()
+    return {g: float(v) for g, v in off.items() if v > GAME_OFF}
+
+
+def extra_makes(s, od):
+    """Makes the NBA's ranges have that ESPN does not. ESPN has every basket, so more than a stray one means the two are
+    not talking about the same games."""
+    have = s[(s.made == 1) & s.date.isin(od["days"])].groupby(["date", "period", "pid", "value"]).size().to_dict()
+    n = 0
+    for d, qs in od["days"].items():
+        for q, ps in qs.items():
+            for p, r in ps.items():
+                for v, c in ((2, 0), (3, 1)):
+                    n += max(0, sum(b[c] for b in r) - have.get((d, int(q), int(p), v), 0))
+    return n
 
 
 def check(s, doc, pages, box=None):
@@ -331,6 +347,8 @@ def check(s, doc, pages, box=None):
                 or (a["open"] is not None and abs(a["open"] - b["op"] / b["on"]) > 1e-9):
             out.append(f"the second count disagrees on passer {i}")
         pg = pages[i]
+        if a["on"] and abs(pg["open"]["mix"] - sum(n * doc["lg"]["openk"][k] for k, (n, _) in pg["open"]["kinds"].items()) / a["on"]) > 1e-9:
+            out.append(f"passer {i}'s openness for his mix of shots doesn't add up")
         if sum(v[0] for v in pg["kinds"].values()) != a["n"] or sum(m[1] for m in pg["mates"]) != a["n"] or len(pg["shots"]) > a["n"]:
             out.append(f"passer {i}'s parts don't add up to his {a['n']} assists")
     if box is not None:
@@ -372,13 +390,14 @@ class Live:
             self.warn(f"playmaking: the openness file could not be read ({repr(e)[:80]}); shown as not tracked")
         s = score(df, od)
         if od:
-            bad = drop_days(s, od)
-            if bad:
-                self.warn(f"playmaking: {len(bad)} day(s) of openness left out, the NBA's counts don't match ESPN's makes: "
-                          + ", ".join(f"{d} ({v:.0%})" for d, v in sorted(bad.items())[:5]))
-                od = dict(od, days={d: v for d, v in od["days"].items() if d not in bad})
-                m = s.date.isin(bad)
-                s.loc[m, "lab"], s.loc[m, "op"] = -1, np.nan
+            extra, makes = extra_makes(s, od), int(((s.made == 1) & s.date.isin(od["days"])).sum())
+            if extra > EXTRA * max(makes, 1000):
+                self.warn(f"playmaking: the NBA's openness ranges have {extra} makes ESPN doesn't ({makes} in all), so they are not "
+                          "about the same games; openness shown as not tracked")
+                od, m = None, s.date.notna()
+            else:
+                m = s.gid.isin(untracked_games(s, od))
+            s.loc[m, "lab"], s.loc[m, "op"] = -1, np.nan
         doc, pages = summarize(s)
         problems = check(s, doc, pages, self.box())
         if problems:
@@ -396,7 +415,8 @@ class Live:
         through = str(s.date.max())
         read = sorted(set(od["days"]) & set(s.date)) if od else []
         missing = sorted(set(s.date) - set(read)) if od else []
-        head = dict(schema=1, season=season, through=through, open=dict(through=read[-1], days=len(read), missing=missing) if read else None)
+        off = int((s[(s.made == 1) & s.date.isin(read)].groupby("gid").lab.max() < 0).sum()) if read else 0
+        head = dict(schema=1, season=season, through=through, open=dict(through=read[-1], days=len(read), missing=missing, untracked=off) if read else None)
         idx = dict(head, lg=doc["lg"], pool=doc["pool"], kinds=KINDS,
                    cols=["n", "g", "good", "look", "gain", "open", "settled", "rank", "pgood", "plook", "pgain", "popen"],
                    players={str(i): [r["n"], r["g"], r["good"], r["look"], r["gain"], r["open"], r["os"], r.get("rank")]

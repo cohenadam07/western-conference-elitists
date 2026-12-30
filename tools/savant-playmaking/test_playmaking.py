@@ -91,10 +91,16 @@ class Openness(unittest.TestCase):
         self.assertEqual(list(PM.open_labels(s, dict(days={}))[0]), [-1] * 6)
         self.assertEqual(list(PM.open_labels(s, None)[0]), [-1] * 6)
 
-    def test_bad_day_is_dropped(self):
-        s = scored([(1, 10, 2, .5, 1, "rim", -1)] * 5 + [(1, 10, 2, .5, 1, "rim", 3)] * 95)
-        self.assertEqual(list(PM.drop_days(s, dict(days={"2026-12-23": {}}))), ["2026-12-23"])       # 5% off
-        self.assertEqual(PM.drop_days(s.iloc[3:], dict(days={"2026-12-23": {}})), {})                  # 2 of 97
+    def test_a_game_the_cameras_missed_is_left_out_whole(self):
+        s = scored([(1, 10, 2, .5, 1, "rim", -1)] * 6 + [(1, 10, 2, .5, 1, "rim", 3)] * 14)
+        s["gid"] = ["dark"] * 5 + ["fine"] + ["dark"] * 4 + ["fine"] * 10       # 5 of 9 unmatched, and 1 of 11
+        self.assertEqual(list(PM.untracked_games(s, dict(days={"2026-12-23": {}}))), ["dark"])
+        self.assertEqual(PM.untracked_games(s, dict(days={})), {})
+
+    def test_makes_espn_never_saw(self):
+        s = scored([(1, 10, 2, .5, 1, "rim", -1)] * 2)
+        day = {"1": {"1": [[1, 0], [0, 0], [0, 1], [2, 0]]}, "2": {"9": [[0, 0], [0, 0], [0, 0], [1, 0]]}}
+        self.assertEqual(PM.extra_makes(s, dict(days={"2026-12-23": day})), 3)  # one two too many, a three, another man's
 
 
 class Gate(unittest.TestCase):

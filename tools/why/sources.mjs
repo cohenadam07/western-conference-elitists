@@ -80,7 +80,10 @@ export const SOURCES = {
     say: ['0.10', '1'],
     '.49': near(() => looks().halves.look.r), '.30': near(() => looks().halves.gain.r), 185: near(() => 5 * Math.round(looks().halves.gain.settles / 5))
   },
-  'nba.looksopen': { say: ['50'] },
+  'nba.looksopen': {
+    say: ['50'],
+    89: near(() => 100 * looks().open.set3), 26: near(() => 100 * looks().open.rim)
+  },
   'nba.shotmk': {
     say: ['+5', '5', '100', '1200'],
     530: settles('shotmk'), 210: striped('shotmk'), 16: calc(() => believe(() => nbaK('shotmk'), 100)), 50: calc(() => believe(() => nbaK('shotmk'), 530)), 69: calc(() => believe(() => nbaK('shotmk'), 1200))

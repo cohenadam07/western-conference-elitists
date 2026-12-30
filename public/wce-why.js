@@ -99,9 +99,9 @@
     'nba.looksopen': {
       keys: ['nba.pmopen'], name: 'Assists to open shooters', kind: 'context',
       ask: 'Did he find the open man, or throw it into traffic?',
-      why: 'Two passers can have the same assists when one finds men standing alone and the other’s teammates score with a hand in their face. This is the share of his assists that went to a shooter with nobody within four feet.',
-      read: '50% means half his assists went to an open man. A low number is not bad by itself: lobs and layups happen in a crowd.',
-      proof: { text: 'The NBA gives ranges, not feet, and not shot by shot. Where a quarter’s shots fall in more than one range, we count the odds. A day whose counts don’t match the play-by-play is left out.' },
+      why: 'Two passers can have the same assists when one finds men standing alone and the other’s teammates score with a hand in their face. This is the share of his assists that went to a shooter with nobody within four feet. It depends on what he sets up, so his card also shows the average for his kinds of shots.',
+      read: '50% means half his assists went to an open man. A low number is not bad by itself: 89% of assisted set threes are open and only 26% of assisted shots at the rim.',
+      proof: { text: 'The NBA gives ranges, not feet, and not shot by shot. Where a quarter’s shots fall in more than one range, we count the odds. A game its cameras missed is left out.' },
       limit: 'It counts how far the defender was, not whether the pass created the space or the shooter did.'
     },
     'nba.matchup': {

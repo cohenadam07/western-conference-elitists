@@ -38,6 +38,10 @@ def main(path):
     out = dict(through=str(s.date.max()), passers=len(keep),
                model=dict(shots=len(s), shot_only=loss(s.made, s.p0), with_shooter=loss(s.made, s.ps)),
                halves={k: dict(r=round(float(np.mean(v)), 3), settles=round(half * (1 - np.mean(v)) / np.mean(v))) for k, v in r.items()})
+    r = s[(s.who > 0) & (s.lab >= 0)]
+    if len(r):       # the share of assisted baskets, by kind, with nobody within 4 feet of the shooter
+        out["open"] = {k: round(float(v), 4) for k, v in r.groupby("kind").op.mean().items()}
+        out["open_read"] = [len(r), int((s.who > 0).sum())]
     json.dump(out, open(os.path.join(HERE, "results.json"), "w"), indent=1)
     print(out)
 

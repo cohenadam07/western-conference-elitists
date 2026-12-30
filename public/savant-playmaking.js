@@ -104,12 +104,15 @@
   }
   function open(d, r, sz) {
     var o = IDX.open, h = '<h3>How open they were <wce-why k="nba.pmopen"></wce-why></h3>', late;
-    if (!o || !d.open || !d.open.read) return h + '<p class="pmk-sub">Not tracked yet. The NBA’s defender distances have not been read for his games.</p>';
+    if (!o || !d.open || d.open.share == null) return h + '<p class="pmk-sub">Not tracked yet. The NBA’s defender distances have not been read for his games.</p>';
     late = o.through < IDX.through || (o.missing && o.missing.length);
-    return h + '<p class="pmk-say2"><b>' + pc(d.open.share) + '</b> of his assists went to a shooter with nobody within 4 feet. The league is at <b>' + pc(IDX.lg.open) + '</b>.</p>'
-      + '<div class="pmk-t"><span style="width:' + (d.open.share * 100) + '%"></span><em style="left:' + (IDX.lg.open * 100) + '%"></em></div>'
-      + (sz === 'ranked' && r.popen != null ? '<p class="pmk-sub">' + ord(r.popen) + ' percentile among those ' + IDX.pool.n + ' passers. Higher means more open.</p>' : '')
+    var gap = Math.round(100 * d.open.share) - Math.round(100 * d.open.mix);
+    return h + '<p class="pmk-say2"><b>' + pc(d.open.share) + '</b> of his assists went to a shooter with nobody within 4 feet. An average passer setting up the same kinds of shots would be at <b>' + pc(d.open.mix) + '</b>.</p>'
+      + '<div class="pmk-t"><span style="width:' + (d.open.share * 100) + '%"></span><em style="left:' + (d.open.mix * 100) + '%"></em></div>'
+      + '<p class="pmk-sub">' + (sz === 'ranked' ? (Math.abs(gap) < 5 ? 'That is about average. ' : gap > 0 ? 'He finds open men more than most. ' : 'His shooters are guarded closer than most. ') : '')
+      + 'Compare him with that line, not with other passers: ' + pc(IDX.lg.openk.set3) + ' of assisted set threes are open and only ' + pc(IDX.lg.openk.rim) + ' of assisted shots at the rim.</p>'
       + '<p class="pmk-sub">The NBA gives a range, not feet. ' + d.open.settled + ' of ' + d.open.read + ' could be settled exactly; the rest count by their odds.'
+      + (d.n > d.open.read ? ' ' + (d.n - d.open.read) + ' more ' + (d.n - d.open.read === 1 ? 'is' : 'are') + ' not tracked.' : '')
       + (late ? ' Read through ' + day(o.through) + (o.missing && o.missing.length ? ', ' + plural(o.missing.length, 'day') + ' missing' : '') + '.' : '') + '</p>';
   }
   function sums(d, name) {
