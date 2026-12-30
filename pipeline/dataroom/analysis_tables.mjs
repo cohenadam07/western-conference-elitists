@@ -27,6 +27,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import '../../public/savant-cbb.js'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -165,7 +166,7 @@ async function readNbaStats(season, start) {
 // ---- college basketball ------------------------------------------------------------------------
 const cbbSeasons = () => seasonsIn('cbb/s')
 let cbbReg = null
-const registry = () => (cbbReg ||= Object.fromEntries(gz('cbb/registry.json.gz').stats.map((s) => [s.key, s])))
+const registry = () => (cbbReg ||= Object.fromEntries(globalThis.SavantCBB.withValueWords(gz('cbb/registry.json.gz')).stats.map((s) => [s.key, s])))
 
 async function readCbbSeasons(season, start) {
   const { CB } = await start()
@@ -173,14 +174,15 @@ async function readCbbSeasons(season, start) {
   const d = gz(`cbb/s/${season}.json.gz`)
   const C = Object.fromEntries(d.cols.map((c, i) => [c, i]))
   const poss = (d.samples || {}).poss || []
+  // age: real ones only. T-Rank fills a missing birthdate with October 15 of the year his class suggests; those are left out (savant-cbb.js ageOf).
   const columns = ['player_id', 'player', 'team_id', 'team', 'pos', 'class', 'age', 'height_in', 'weight_lb', 'gp', 'gs', 'min', 'poss', 'qualified', 'conf_id', 'stars', 'recruit_rank', 'adj_confidence', 'tier']
-  const rows = d.players.map((p, i) => [String(p[C.id]), p[C.name], String(p[C.team]), team.get(String(p[C.team])) ?? null, p[C.pos] ?? null, p[C.cls] ?? null, num(p[C.age]), num(p[C.ht]), num(p[C.wt]),
+  const rows = d.players.map((p, i) => [String(p[C.id]), p[C.name], String(p[C.team]), team.get(String(p[C.team])) ?? null, p[C.pos] ?? null, p[C.cls] ?? null, num(globalThis.SavantCBB.ageOf(p, season)), num(p[C.ht]), num(p[C.wt]),
     num(p[C.gp]), num(p[C.gs]), num(p[C.min]), num(poss[i]), p[C.qual] === 1, p[C.conf] == null ? null : String(p[C.conf]), num(p[C.stars]), num(p[C.recruit_rank]), num((d.adjconf || [])[i]), d.tier ?? null])
   return { columns, rows, through: d.through || null }
 }
 
 function readCbbStats(season) {
-  const d = gz(`cbb/s/${season}.json.gz`)
+  const d = globalThis.SavantCBB.withSeasonValue(gz(`cbb/s/${season}.json.gz`))   // Savant value as the page prints it; the file holds the older one
   const C = Object.fromEntries(d.cols.map((c, i) => [c, i]))
   const reg = registry()
   const columns = ['player_id', 'player', 'team_id', 'pos', 'qualified', 'stat', 'label', 'stat_group', 'unit', 'lower_better', 'raw', 'adjusted', 'sample', 'sample_of']
@@ -300,7 +302,7 @@ export const MORE = (start) => ({
     dictionary: {
       player_id: def('ESPN athlete id, the id every cbb table uses.', 'id', 'CBB Savant', '2009-10'),
       pos: def('Guard, Wing, Forward or Center, as the page assigns it: ESPN\'s listing (guard, forward or center), split by height.', 'text', 'CBB Savant', '2009-10'),
-      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known. Birthdates come from Bart Torvik\'s T-Rank player file (ESPN and CBBD carry none); a returning player carries his age from his last season with one. Since Nov 16 2026 T-Rank\'s 2026-27 file has no birthdates, so 2026-27 players new to D1 have none: 850 qualified on Dec 8 (351 freshmen), of whom about 106 recover theirs from an earlier season at the next rebuild.'),
+      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known, which is most players in recent seasons (about 4 in 5 in 2026-27). Birthdates come from Bart Torvik\'s T-Rank player file (ESPN and CBBD carry none). From 2017-18 on that file fills a missing one with a date made up from his class; those are left null here. For most players use class instead.'),
       poss: def('Possessions he was on the floor for (the sample behind per-70 rates).', 'possessions', 'CBB Savant', '2009-10'),
       qualified: def('The page\'s qualified flag (in the percentile pools).', 'flag', 'CBB Savant', '2009-10'),
       adj_confidence: def('How sure his opponent adjustment is, 0-100.', 'score', 'CBB Savant', '2009-10'),
@@ -309,7 +311,7 @@ export const MORE = (start) => ({
   },
   'cbb.player_stats': {
     row: 'college player-season-stat (every CBB Savant card stat)',
-    note: 'One row per college player, season and stat: the raw value (garbage time out) and the opponent-adjusted value the page ranks by default, with the stat\'s sample. A stat whose unit is "per" is per possession: multiply by 70 for the per-70 number the page shows. No percentiles here: the cbb_ tools return the page\'s, each with its pool. A stat with no row was not tracked that season (box seasons have box stats only; lineup and shot-location stats start later) or has no value for him. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM cbb.player_stats WHERE season = \'2025-26\'.',
+    note: 'One row per college player, season and stat: the raw value (garbage time out) and the opponent-adjusted value the page ranks by default, with the stat\'s sample. A stat whose unit is "per" is per possession: multiply by 70 for the per-70 number the page shows. No percentiles here: the cbb_ tools return the page\'s, each with its pool. stat = \'value\' is Savant value, a season total over an average D1 player, where a game decided by 15 or more counts at the share of a game he plays in closer ones: raw only. A stat with no row was not tracked that season (box seasons have box stats only; lineup and shot-location stats start later) or has no value for him. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM cbb.player_stats WHERE season = \'2025-26\'.',
     sort: ['stat', 'team_id', 'player_id'],
     seasons: async () => cbbSeasons(),
     read: async (season) => readCbbStats(season),
