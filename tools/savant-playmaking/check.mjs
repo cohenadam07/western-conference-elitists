@@ -82,6 +82,13 @@ test('a ranked passer: his share, his rank, his pool and his range', async () =>
   assert.doesNotMatch(text, /undefined|NaN|null|—/)
 })
 
+test('the teammates he sets up most, in order, with the numbers in his file', async () => {
+  const id = pick((r) => r.rank === 1), top = json(`p/${id}.json`).mates.slice(0, 5), { text } = await draw(id, 'Test Passer')
+  assert.ok(top.every((m, i) => !i || top[i - 1][2] >= m[2]))
+  for (const m of top) assert.ok(text.includes(`${m[1].replace(/&/g, '&amp;')} ${m[2]} ${m[3].toFixed(2)} ${m[4].toFixed(2)}`), m[1])
+  assert.match(text, /Take one real assist: /)      // the one worked example, behind the i
+})
+
 test('25 to 99 assists: a small sample, no rank and no percentile', async () => {
   const { text } = await draw(pick((r) => r.n > 40 && r.n < 99), 'Test Passer')
   assert.match(text, /Small sample/); assert.match(text, /needs 100 to be ranked/)

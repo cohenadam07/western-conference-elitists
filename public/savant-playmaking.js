@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var SHOW = 25, SETTLE = { good: 85, look: 85, gain: 185 };
-  var IDX = null, P = {}, pick = {}, ex = {};
+  var IDX = null, P = {}, pick = {};
   var KIND = { rim: 'Shots at the rim', lob: 'Lobs and dunks', set3: 'Set threes', off3: 'Threes on the move', paint: 'Short shots in the paint', mid: 'Midrange' };
   var ONE = { rim: 'Shot at the rim', lob: 'Lob or dunk', set3: 'Set three', off3: 'Three on the move', paint: 'Short shot in the paint', mid: 'Midrange shot' };
   var ROOM = { 0: 'a defender within 2 feet', 1: 'a defender 2 to 4 feet away', 2: 'a defender 4 to 6 feet away', 3: 'nobody within 6 feet', 8: 'a defender within 4 feet', 9: 'nobody within 4 feet' };
@@ -61,11 +61,19 @@
   }
 
   function step(name, hint, v) { return '<div class="pmk-st"><span>' + name + '<small>' + hint + '</small></span><b>' + pc(v) + '</b><div class="pmk-t"><span style="width:' + (v * 100) + '%"></span></div></div>'; }
-  function example(d, i) {
-    var e = d.ex[i], m = d.mates.find(function (x) { return x[0] === e.p; }), who = m ? m[1] : 'the shooter', pts = e.v * e.c, good = pts > IDX.lg.shot;
-    return step('The spot', 'Average NBA player, from right there', e.s) + step('+ the kind of shot', ONE[e.k], e.l) + step('+ the shooter', 'What ' + esc(last(who)) + ' makes on shots like this', e.c)
-      + '<div class="pmk-res"><b>' + f2(pts) + '</b> points: a ' + pc(e.c) + ' chance on a ' + e.v + '-pointer. ' + (good ? 'A high-value shot.' : 'Not a high-value shot.')
-      + '<p>' + esc(who) + ', ' + day(e.d) + ', ' + (e.q > 4 ? 'overtime' : ord(e.q) + ' quarter') + (ROOM[e.o] ? ', with ' + ROOM[e.o] : '') + '.</p></div>';
+  // How a shot's worth is worked out, on one real assist: the one where the shooter changed the odds most in his favor.
+  function example(d) {
+    var e = (d.ex || []).find(function (x) { return x.tag === 'up'; }) || (d.ex || [])[0]; if (!e) return '';
+    var m = d.mates.find(function (x) { return x[0] === e.p; }), who = m ? m[1] : 'the shooter', pts = e.v * e.c;
+    return '<p>Every shot starts with the chance it goes in. Take one real assist: ' + esc(who) + ', ' + ONE[e.k].toLowerCase() + ', ' + day(e.d) + '.</p>'
+      + step('The spot', 'Average NBA player, from right there', e.s) + step('+ the kind of shot', ONE[e.k], e.l) + step('+ the shooter', 'What ' + esc(last(who)) + ' makes on shots like this', e.c)
+      + '<p class="pmk-res"><b>' + f2(pts) + '</b> points: a ' + pc(e.c) + ' chance on a ' + e.v + '-pointer. ' + (pts > IDX.lg.shot ? 'Above' : 'Below') + ' the average NBA shot (' + f2(IDX.lg.shot) + '), so ' + (pts > IDX.lg.shot ? 'it counts as' : 'it is not') + ' a high-value shot.</p>';
+  }
+  // The teammates he sets up most: what those shots were worth, beside what the same man's shots are usually worth.
+  function most(d) {
+    var top = d.mates.slice(0, 5), few = top.some(function (m) { return m[2] < SHOW; });
+    return '<h3 class="gap">Who he sets up most</h3><p class="pmk-sub">What a shot is worth when he passes to them, next to their usual shot.</p><table class="pmk-tb"><thead><tr><th scope="col">Teammate</th><th scope="col">Assists</th><th scope="col">From him</th><th scope="col">Usual</th></tr></thead><tbody>'
+      + top.map(function (m) { return '<tr' + (m[2] < SHOW ? ' class="few"' : '') + '><th scope="row">' + esc(m[1]) + '</th><td>' + m[2] + '</td><td><b>' + f2(m[3]) + '</b></td><td>' + f2(m[4]) + '</td></tr>'; }).join('') + '</tbody></table><p class="pmk-sub">In points.' + (few ? ' Gray is a small sample, under ' + SHOW + ' assists.' : '') + '</p>';
   }
   function bar(key, name, value, pct, n) {
     var soft = n < (SETTLE[key] || 0);
@@ -122,7 +130,8 @@
   }
   function sums(d, name) {
     var w = d.steps, l = IDX.lg.steps;
-    return '<h3>Where the points come from</h3><p class="pmk-sub">What the average shot he sets up is worth, in three steps</p><div class="pmk-row"><span></span><span><b>' + esc(last(name)) + '</b><i>League</i></span></div>'
+    var how = example(d);
+    return '<h3>Where the points come from' + (how ? ' <button type="button" class="pmk-i" aria-expanded="false" aria-label="How we work this out">i</button>' : '') + '</h3>' + (how ? '<div class="pmk-one" hidden>' + how + '</div>' : '') + '<p class="pmk-sub">What the average shot he sets up is worth, in three steps</p><div class="pmk-row"><span></span><span><b>' + esc(last(name)) + '</b><i>League</i></span></div>'
       + [['An average NBA shot', f2(w[0]), f2(l[0])], ['+ his spots', sg(w[1] - w[0]), sg(l[1] - l[0])], ['+ his kinds of shots', sg(w[2] - w[1]), sg(l[2] - l[1])], ['+ his shooters', sg(w[3] - w[2]), sg(l[3] - l[2])], ['Average shot he sets up', f2(w[3]), f2(l[3])]]
         .map(function (r, i) { return '<div class="pmk-row' + (i === 4 ? ' tot' : '') + '"><span>' + r[0] + '</span><span><b>' + r[1] + '</b><i>' + r[2] + '</i></span></div>'; }).join('') + '<p class="pmk-sub">' + edge(d) + '</p>';
   }
@@ -137,16 +146,14 @@
   }
 
   function draw(el, d, r) {
-    var name = cur.name, sz = size(d.n) === 'ranked' && r.rank == null ? 'early' : size(d.n), who = pick[d.id] === undefined ? null : pick[d.id], i = ex[d.id] || 0;
+    var name = cur.name, sz = size(d.n) === 'ranked' && r.rank == null ? 'early' : size(d.n), who = pick[d.id] === undefined ? null : pick[d.id];
     var h = '<h2 class="col-h">Shots he sets up <wce-why k="nba.pmgood"></wce-why></h2>' + head(d, r, sz, name)
       + '<div class="pmk-map"><div><h3>Who he finds, and where</h3><p class="pmk-sub">Every basket he assisted. Tap a teammate.</p><div class="pmk-chips"><button type="button" data-m="" aria-pressed="' + (who == null) + '">All</button>'
       + d.mates.map(function (m, j) { return '<button type="button" data-m="' + j + '" aria-pressed="' + (who === j) + '"><img alt="" loading="lazy" src="' + headURL(m[0]) + '" onerror="this.remove()">' + esc(last(m[1])) + ' ' + m[2] + '</button>'; }).join('') + '</div>'
       + '<div class="pmk-say" aria-live="polite">' + said(d, who) + '</div></div><div class="pmk-c">' + court(d, who)
       + '<div class="pmk-leg"><span>' + f2(IDX.lg.shot - .5) + '</span><i></i><span>' + f2(IDX.lg.shot + .7) + ' points</span></div><p class="pmk-sub">What the shot was worth for that shooter. Gray is an average NBA shot. Red is a high-value shot.</p></div></div>';
     if (sz !== 'few') h += '<div class="pmk-two"><div>' + kinds(d) + '</div><div>' + open(d, r, sz)
-      + (d.ex && d.ex.length ? '<h3 class="gap">What one shot is worth</h3><p class="pmk-sub">Tap a real ' + esc(last(name)) + ' assist.</p><div class="pmk-ex">' + d.ex.map(function (e, j) {
-        var m = d.mates.find(function (x) { return x[0] === e.p; });
-        return '<button type="button" data-e="' + j + '" aria-pressed="' + (i === j) + '">' + ONE[e.k] + ', ' + esc(last(m ? m[1] : '')) + '</button>'; }).join('') + '</div><div class="pmk-one" aria-live="polite">' + example(d, i) + '</div>' : '') + '</div></div>'
+      + most(d) + '</div></div>'
       + '<div class="pmk-two"><div>' + sums(d, name) + '</div><div>' + (sz === 'ranked' ? ranks(d, r) : '') + limits() + '</div></div>';
     else h += '<div class="pmk-two"><div>' + limits() + '</div></div>';
     el.innerHTML = h;
@@ -156,12 +163,10 @@
       el.querySelectorAll('.pmk-chips button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
       el.querySelector('.pmk-say').innerHTML = said(d, who); el.querySelector('.pmk-court').outerHTML = court(d, who);
     };
-    var box = el.querySelector('.pmk-ex');
-    if (box) box.onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      ex[d.id] = +b.dataset.e;
-      box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-      el.querySelector('.pmk-one').innerHTML = example(d, +b.dataset.e);
+    var info = el.querySelector('.pmk-i');
+    if (info) info.onclick = function () {
+      var box = el.querySelector('.pmk-one'), show = box.hidden;
+      box.hidden = !show; info.setAttribute('aria-expanded', show);
     };
   }
 
