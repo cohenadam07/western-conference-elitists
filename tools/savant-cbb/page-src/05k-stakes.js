@@ -55,6 +55,11 @@ var RV=[['fresh','Steals'],['improved','Most improved'],['shots','Shooters']],RF
 function riseSay(b,t){return '<p class="rsay"><b>'+b+'</b> '+t+'</p>';}
 /* where he was, where he is, colored by how big the move is (0 to 100) */
 function jump(a,b,pct){return '<span class="jmp"><span>'+a+'</span><i aria-hidden="true">→</i><span class="vh">to</span><b style="background:'+col(pct)+';color:'+inkOn(col(pct))+'">'+b+'</b></span>';}
+/* top recruits who haven't played a college game and why, by class and ranking: name, team, reason. Adam, Dec 30, 2026: "put the information
+   in our ghost recruit 10 there please instead of being blank". A man leaves this list by himself once he is in a box score.
+   McCoy: 247Sports, hurt Aug 27, 2026 on Michigan's trip to Europe, ruled out for 2026-27. */
+var OUTS={'2026-27':{10:['Brandon McCoy Jr.','130','Out for the season. Tore the ACL in his right knee in August']}};
+function outRow(q,x){return '<li><div class="lr"><span class="rn">'+q+'</span><span class="pfp" aria-hidden="true">'+teamMark(x[1])+'</span><span class="who2"><b>'+esc(x[0])+'</b><small>'+esc(tname(x[1]))+' · '+esc(x[2])+'</small></span><span class="od"></span><span class="rv">'+jump(ord(q),'Out',50)+'</span></div></li>';}
 function vRisers(){
   if(S.kview==='shots')return vShots();
   var v=S.kview==='improved'?'improved':'fresh';
@@ -73,6 +78,7 @@ function vRisers(){
         var gone=f==='top'?Array.apply(null,Array(25)).map(function(x,i){return i+1;}).filter(function(q){return !rows.some(function(r){return r[K.recruit_rank]===q;});}):[];
         h+=riseSay(f==='top'?'Are the top recruits living up to it?':'Freshmen the recruiting rankings missed.',f==='top'?'In order of high school ranking. On the right is where he '+(now?'ranks':'finished')+' among all freshmen'+(now?' now':'')+', by <a href="#savant-value">Savant value</a>. Redder is better.':'None was a top 50 recruit, and all '+(now?'are':'finished as')+' top 50 freshmen'+(now?' now':'')+' by <a href="#savant-value">Savant value</a>. Left: his recruiting rank. Right: his rank among freshmen. Redder is better.');
         h+=listPanel('<div class="lh"><div><h2>'+(f==='top'?'The top 25 recruits':'The biggest steals')+'</h2><p>'+esc(cls)+(now?', through '+esc(dateShort(R.through)):', as freshmen')+'. Of '+n0(now?R.fresh.of:past[cls].of)+' freshmen.'+'</p></div></div><div class="flt">'+pick('rclass','Class',[[R.season,R.season+' freshmen']].concat(Object.keys(past).sort().reverse().map(function(s){return [s,s+' freshmen'];})),cls)+'</div>',(f==='top'?rows.concat(gone.map(function(q){return {gone:q};})).sort(function(x,y){return (x.gone||x[K.recruit_rank])-(y.gone||y[K.recruit_rank]);}):rows.slice(0,n)).map(function(r,i){
+          var out=r.gone&&(OUTS[cls]||{})[r.gone];if(out)return outRow(r.gone,out);
           if(r.gone)return '<li class="lgn"><span class="rn">'+r.gone+'</span><span>'+(now?'Hasn’t played for a D1 team yet, or we can’t find him in a box score':'Didn’t play for a D1 team that season, or we can’t find him in a box score')+'</span></li>';
           var p=at[r[K.id]],q=r[K.recruit_rank],k=r[K.class_rank],nba=!now&&r[K.nba]?' · played in the NBA':'';
           return listRow({id:p[C.id],rk:f==='top'?q:i+1,pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+num(r[K.savant_value])+' value'+nba,v:jump(q?ord(q):'Unranked',ord(k),clamp(100-60*Math.log10(k)/2+(f==='top'&&k>25?-30:0),1,99))},cls);

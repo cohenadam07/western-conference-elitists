@@ -510,10 +510,10 @@
     'cbb.slow': {
       keys: ['cbb.slow'], name: 'Who a defense slows down', kind: 'ahead',
       ask: 'Is he about to face a team that shuts down big men?',
-      tldr: 'The fewer points we expect, the more that defense takes away from men at his position.',
+      tldr: 'The further below zero, the more that defense takes away from men at his position.',
       big: ['10% less', 'is what centers went on to score against the defenses we expected to be hardest on them. We had said 12% less.'],
       why: 'Some defenses really do take shots away from one position. This compares every player with his own usual, so a team that only faced weak scorers gets no credit for it.',
-      read: '13% fewer points for centers means: a center who usually scores 10 should get about 8.7.',
+      read: '−13% for centers means: expect a center to score about 13% less than he usually does.',
       proof: { title: 'How well each one repeats after February 1 (1 is perfect, 0 is luck)', rows: [['Shots, by position: guards', '.39', 1], ['Shots, by position: centers', '.23'], ['Points, by position: centers', '.12'], ['Making centers miss', '.03']], note: 'Fifteen seasons. The estimates were then scored on five seasons they had not seen.' },
       limit: 'Most of it is just being a good defense against everyone. One night is still mostly the player and luck, and we don’t have who guarded him.'
     },
@@ -525,7 +525,7 @@
       why: 'It shows who has hurt them this season, each man next to his own usual, so a star having a normal night doesn’t count and a bench player’s best night does.',
       read: '0.5 → 10.7 means: he is usually 0.5 points better than an average D1 player, and that night he was 10.7 better.',
       proof: { title: 'Men who had a big night against a team: how far above their usual?', unit: ' pts', rows: [['That night', '9.7'], ['The next time against that team', '0.3', 1], ['Another night, against somebody else', '0.2']], note: '4,355 men over 15 seasons, in game score.' },
-      limit: 'It is what happened, not a forecast. The positions at the top are the forecast, and those do hold up. We don’t have who guarded him.'
+      limit: 'It is what happened, not a forecast. Each position at the top has our forecast for the next game under it. We don’t have who guarded him.'
     },
     'cbb.roster': {
       keys: ['cbb.roster'], name: 'Next season’s roster', kind: 'ahead',

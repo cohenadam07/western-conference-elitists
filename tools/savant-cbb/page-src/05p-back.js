@@ -58,3 +58,13 @@ document.addEventListener('click',function(e){
   var a=e.target.closest('[data-back]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
   e.preventDefault();history.go(+a.dataset.back);
 });
+/* Adam, Dec 30, 2026: "when I click our new back button it puts me on the correct page but zoomed in randomly". An iPhone zooms the page in
+   when a box with letters under 16px is tapped, and never zooms back out, so a search left every page after it zoomed. Told the page's
+   largest scale is 1, Safari stops doing that, and still lets the reader pinch. Android doesn't zoom by itself, and there the same line
+   would take the pinch away, so it is for iPhone and iPad only (an iPad calls itself a Mac with a touch screen). */
+function noTapZoom(nav,meta){
+  var ios=/iPhone|iPad|iPod/.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1;
+  if(ios&&meta&&!/maximum-scale/.test(meta.content))meta.content+=',maximum-scale=1';
+  return ios;
+}
+noTapZoom(navigator,document.querySelector('meta[name="viewport"]'));

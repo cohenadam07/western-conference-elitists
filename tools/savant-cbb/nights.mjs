@@ -149,16 +149,20 @@ test('the best nights against each team, worked out again here from every teamâ€
 })
 
 test('who beats them: the card leads with the positions, and never sells one big night as a pattern', () => {
-  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')) + fn('beatSay') + fn('slAmt') + fn('slEx'), F = new Function('clamp', 'acAnd', src + ';return {beatSay,slAmt,slEx}')((v) => v, (L) => L.join(' and '))
+  const src = html.slice(html.indexOf('\nvar SLW='), html.indexOf('\nfunction slowCard(')) + ['beatUp', 'beatSay', 'beatEx', 'slAmt', 'slEx'].map(fn).join(''), F = new Function('clamp', 'acAnd', src + ';return {beatUp,beatSay,beatEx,slAmt,slEx}')((v) => v, (L) => L.join(' and '))
   const r = (pts, fga = [0, 0, 0, 0]) => ({ pts: [[], pts], fga: [[], fga] })
-  assert.match(F.beatSay(r([-8, -6, -4, -9])), /No position does.*every kind of player to score less/); assert.match(F.beatSay(r([-1, 1, 0, 2])), /nobody to score much more/); assert.match(F.beatSay(r([1, 2, 3, 7.4])), /Mostly centers\..*7% more than usual/)
-  const x = { ...r([-7.8, -6.4, 0.2, 4], [7.6, 6.6, 0.3, -2.4]), n: [50, 1, 9, 0] }; x.pts[0] = [-15.6, 1.4, 0.1, null]
-  assert.deepEqual([F.slAmt(-7.8, 'points'), F.slAmt(4, 'points'), F.slAmt(0.2, 'points')], ['8% fewer points', '4% more points', 'About as many points'])
-  assert.equal(F.slEx(x, 0), 'They should also take 8% more shots. So far this season: 16% fewer points, over 50 nights.')
-  assert.equal(F.slEx(x, 1), 'They should also take 7% more shots. So far this season: 1% more points, over 1 night.')
-  assert.equal(F.slEx(x, 2), 'They should also take about as many shots as usual. So far this season: about as many points as usual, over 9 nights.')
-  assert.equal(F.slEx(x, 3), 'They should also take 2% fewer shots.')
-  assert.ok(html.includes('slowCard(a[7],id,r.name)'), 'the card names the team')
+  const so = (a, n = [20, 20, 20, 20]) => ({ pts: [a, [-4.2, -4.7, -7.9, -1.9]], fga: [[], []], n })
+  /* Oklahoma on Dec 29, 2026: the forecast has nobody, but centers have scored 6% more so far, and that is what the card has to say */
+  assert.equal(F.beatSay(so([-1.8, -13, -24.5, 5.5])), '<b>Centers, so far.</b>'); assert.equal(F.beatEx(so([-1.8, -13, -24.5, 5.5], [43, 21, 16, 10]), 3), 'So far this season, over 10 nights. Next time we expect 2% fewer points than usual.')
+  assert.equal(F.beatEx(so([1, 1, 1, 1], [1, 1, 1, 6]), 3), 'So far this season, over only 6 nights. Next time we expect 2% fewer points than usual.')
+  assert.equal(F.beatSay(so([4, -1, 9, 1])), '<b>Forwards and guards, so far.</b>'); assert.match(F.beatSay(so([4, 5, 9, 3])), /Every position, so far\.<\/b> Forwards most/)
+  assert.match(F.beatSay(so([2, -1, 0, 1])), /Nobody by much/); assert.match(F.beatSay(so([-2, -1, 0.3, null])), /No position, so far\..*Too few nights to judge centers\./)
+  /* every team: a position that is 3% up or more is always named */
+  const D = read('next/matchups'), T = Object.values(D.teams); let named = 0
+  for (const t of T) { const up = t.pts[0].map((v, i) => [v, i]).filter(([v]) => v != null && Math.round(v) >= 3), say = F.beatSay(t).split('</b>')[0].toLowerCase(); if (up.length) { named++; for (const [, i] of up) assert.ok(up.length === 4 || say.includes(['guards', 'wings', 'forwards', 'centers'][i]), say) } else assert.match(say, /nobody by much|no position/) }
+  console.log(`${named} of ${T.length} teams have a position at least 3% up`)
+  assert.equal(F.slEx(r([-8, -6, -4, -9], [8, 7, 12, 2])), 'How to read it: the next center they play should score 9% fewer points than he usually does, on 2% more shots, for the same minutes.')
+  assert.ok(html.includes('<th class="r">Predicted scoring</th><th class="r">Predicted volume</th>'))
   assert.ok(html.includes('A big night doesnâ€™t mean he has their number'))
 })
 
@@ -209,4 +213,13 @@ test('no two things on the page have one name: a second one silently replaces th
   assert.throws(run, /CLN: 05h-lists\.js and 05t-night\.js/)
   // and the menu it emptied: every class of the season is one the page has a word for
   const d = read('s/' + current); assert.deepEqual([...new Set(d.players.filter((p) => p[C.qual]).map((p) => p[C.cls]).filter(Boolean))].filter((c) => !M.CLASS[c]), [])
+})
+
+/* Adam, Dec 30, 2026: Back landed on the right page, zoomed in. The zoom was left over from the search box. */
+test('a tap on the search box never leaves an iPhone zoomed in, and Android keeps its pinch', () => {
+  const src = html.slice(html.indexOf('\nfunction noTapZoom('), html.indexOf('\nnoTapZoom(navigator')), f = new Function(src + ';return noTapZoom')(), was = /<meta name="viewport" content="([^"]+)"/.exec(html)[1]
+  const on = (userAgent, maxTouchPoints) => { const m = { content: was }; f({ userAgent, maxTouchPoints }, m); f({ userAgent, maxTouchPoints }, m); return m.content }
+  assert.ok(!/maximum-scale|user-scalable/.test(was), 'the page itself never forbids a pinch')
+  for (const [ua, t] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) Safari/604.1', 5], ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1', 5]]) assert.equal(on(ua, t), was + ',maximum-scale=1', ua)
+  for (const [ua, t] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140 Mobile', 5], ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1', 0]]) assert.equal(on(ua, t), was, ua)
 })

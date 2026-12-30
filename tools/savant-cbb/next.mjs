@@ -116,6 +116,17 @@ test('the top 25 recruits: the number on the left is his ranking, so a missing m
   assert.ok(html.includes("v:jump(q?ord(q):'Unranked',ord(k)"), 'the arrow from his ranking to where he is now stays (Adam, Dec 30, 2026)'); assert.ok(html.includes("rk:f==='top'?q:i+1") && html.includes('class="lgn"')); assert.ok(!html.includes('Not here, because they haven’t played'))
 })
 
+/* Adam, Dec 30, 2026: "Who is this mysterious #10 recruit who is a ghost?" */
+test('the top 25 recruits: a man named as out is on a real team, says why, and has not played', () => {
+  const O = new Function('return ' + html.slice(html.indexOf('var OUTS=') + 9, html.indexOf(';\n', html.indexOf('var OUTS='))))(), S = read('search')
+  assert.equal(O['2026-27'][10][0], 'Brandon McCoy Jr.')
+  for (const [cls, by] of Object.entries(O)) for (const [q, [name, team, why]] of Object.entries(by)) {
+    assert.ok(q >= 1 && q <= 25 && why.length > 10 && S.teams.some((t) => t[0] === team), name)
+    const last = name.replace(/ (Jr\.|Sr\.|I+)$/, ''), at = read('s/' + cls).players.find((p) => p[2] === team && p[1].startsWith(last))
+    assert.ok(!at, name + ' is in a box score now: take him off the list of men who are out')
+  }
+})
+
 test('recruiting: a man our list left out is looked up in ESPN’s, and nobody is called unranked when it is our list that falls short', () => {
   const R = read('next/ranks'), d = read('s/' + current), K = cols(d), by = new Map(d.players.map((p) => [String(p[K.id]), p]))
   const men = Object.entries(R.men), here = men.filter(([id]) => by.has(id))

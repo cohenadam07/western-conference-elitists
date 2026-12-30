@@ -367,7 +367,7 @@ test('a menu stays closed after a pick on a phone: it is not focused again when 
 })
 
 test('names that explain themselves: the tab, the forecast in sentences, his lineup spots, our past guesses', () => {
-  for (const t of ["'Stat leaderboard'", 'What players should do the next time they play ', '<h2>Lineup spots</h2>', 'How do we know?</b> Nobody records who played where', 'How good were our past guesses on ', 'We missed by, on average']) assert.ok(html.includes(t), t)
+  for (const t of ["'Stat leaderboard'", 'Scoring so far', 'Predicted scoring', 'Predicted volume', '<h2>Lineup spots</h2>', 'How do we know?</b> Nobody records who played where', 'How good were our past guesses on ', 'We missed by, on average']) assert.ok(html.includes(t), t)
   for (const t of ['Shots taken next game', 'Scoring next game', 'Shots to expect', 'Points to expect', 'How close has it been', 'No ranking on file', "'Every stat"]) assert.ok(!html.includes(t), t)
 })
 

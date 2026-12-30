@@ -155,7 +155,7 @@ var IN1=[
   ['Roster','Who plays, how good he is, and how much he has added this season.'],
   ['Results','How their latest games went.'],
   ['Who do they slow down','Red means men at that position score less than they usually do against this team.'],
-  ['Who beats them','The kinds of players we expect to do well against them, and the best nights anyone has had.'],
+  ['Who beats them','The positions that have scored more than usual against them so far, and the best nights anyone has had.'],
   ['Four factors','The four things that win games, for them and for the teams they play.'],
   ['Play context','How well they score and defend, by how the possession started.'],
   ['Team shot chart','Where they shoot from, and whether they make more or fewer than D1 does from there.'],

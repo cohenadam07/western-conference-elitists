@@ -17,7 +17,7 @@ function ini(n){return String(n||'').split(/[\s-]+/).map(function(w){return w.ch
 /* An adjusted value with no raw value is no value: no attempts, so no number, no percentile and no place in a pool. The
    seasons finished before Dec 2026 still hold them until each is rebuilt (B224: Edey 2023-24, 34.1% from three on none). */
 function noGhosts(d){var V=d&&d.values||{};Object.keys(V).forEach(function(k){var v=V[k];[['r','a'],['rg','ag']].forEach(function(s){var r=v[s[0]],a=v[s[1]];if(r&&a)for(var i=0;i<a.length;i++)if(r[i]==null)a[i]=null;});});return d;}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p,low){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p,low?{priority:'low'}:undefined).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 var SC={};function readScale(){SC={lo:cssv('--lo'),mid:cssv('--mid'),hi:cssv('--hi')};}
 function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
@@ -355,7 +355,7 @@ function vPlayer(id,season,tab){
     var car=cs[id];if(!car)return {html:empty('No player with that id. Try the search above.'),cur:'leaders'};
     var rows=car.r,have=rows.map(function(r){return r.s;}),sn=season&&have.indexOf(season)>=0?season:have[have.length-1];
     var cr=rows.filter(function(r){return r.s===sn;})[0];
-    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?Promise.all(rows.map(function(r){return load('s/'+r.s+'.json').catch(function(){return null;});})):null,tab==='games'?load('teams/'+sn+'.json').catch(function(){return null;}):null,tab?null:load('accolades.json').catch(function(){return null;}),tab?null:NX('ranks').catch(function(){return null;})]).then(function(a){
+    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?careerLines(id,rows,sn):null,tab==='games'?load('teams/'+sn+'.json').catch(function(){return null;}):null,tab?null:load('accolades.json').catch(function(){return null;}),tab?null:NX('ranks').catch(function(){return null;})]).then(function(a){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf],sn)});
       /* the ends of his percentiles, among stats with enough behind them to count */
@@ -418,7 +418,7 @@ function vPlayer(id,season,tab){
       h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:shotCard(a[6],id)+O.shoot,games:O.games,career:O.career})[tab])+'</div>';
       pending.push(function(){GAMES.slice().forEach(function(x){gameToggle(x,true);});});
       pending.push(function(){var el=$('#ptschart');if(el&&L.length)el.innerHTML=chartPts(L.filter(function(g){return g.min>0;}),Math.max(300,el.clientWidth));});
-      return {html:h,cur:'leaders',name:p[C.name]};
+      return {html:h,cur:'leaders',name:p[C.name],more:playerFiles(id,sn,rows)};
     });
   });
 }
@@ -454,7 +454,7 @@ function vTeam(id,season,tab){
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(TEAMS[g[2]]?gameLink(sn,g[0],(w?'W ':'L ')+g[5]+'–'+g[6]):(w?'W ':'L ')+g[5]+'–'+g[6])+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
     var ff=function(k){var x=RK[k];return x&&x.rank?'<small class="rk">'+ord(x.rank)+'</small>':'';};
-    if(tab==='style')O.style+=slowCard(a[7],id,r.name)+beatCard(a[7],id,r.name,sn,d,byId);
+    if(tab==='style')O.style+=slowCard(a[7],id)+beatCard(a[7],id,r.name,sn,d,byId);
     O.style+='<section class="card full"><div class="hd"><h2>Four factors and shot diet</h2><span class="meta keep">Small number: rank of '+nD+' D1 teams, '+esc(sn)+pbpOf(r,'shot diet')+'</span></div><table class="tbl ffs"><thead><tr><th></th><th class="r">Offense</th><th class="r">Defense</th></tr></thead><tbody>'
       +[['Effective FG%',num(r.efg)+ff('efg'),num(r.oefg)+ff('oefg')],['Turnover %',num(r.tov)+ff('tov'),num(r.otov)+ff('otov')],['Offensive rebound %',num(r.orb)+ff('orb'),num(r.drb==null?null:100-r.drb)+ff('oorb')],['Free-throw rate',num(r.ftr)+ff('ftr'),num(r.oftr)+ff('oftr')],
         ['Shots at the rim, %',num(r.rim)+ff('rim'),num(r.orim)+ff('orim')],['Paint and mid-range, %',num(r.mid)+ff('mid'),num(r.omid)+ff('omid')],['Threes, %',num(r.three)+ff('three'),num(r.othree)+ff('othree')]].map(function(x){return '<tr><td>'+x[0]+'</td><td class="r">'+x[1]+'</td><td class="r">'+x[2]+'</td></tr>';}).join('')+'</tbody></table><p class="meta" style="margin-top:10px">The Defense column is what opponents did against them: their eFG%, turnover rate, offensive rebound rate (100 minus this team’s defensive rebound rate) and free-throw rate. The last three rows are shares of field-goal attempts: at the rim, every other two, and threes. Each rank is among the '+nD+' D1 teams: 1st is best for the four factors (the highest eFG%, the lowest eFG% allowed, and so on); for the shot shares, which are style rather than quality, 1st is the most.</p></section>';
@@ -501,9 +501,9 @@ function vTeam(id,season,tab){
       O.units+=defs('Rotation map',['Rotation map']);
     }
     O.over=O.over.replace('@@MADE@@',function(){return madeH;});
-    if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams'};});
+    if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams',more:teamFiles(id,sn)};});
     h+=({'':O.over,lineups:O.units,style:O.style})[tab]+'</div>';
-    return {html:h,cur:'teams',name:r.name};
+    return {html:h,cur:'teams',name:r.name,more:teamFiles(id,sn)};
   });});
 }
 
@@ -598,13 +598,13 @@ function render(){
   else{home=true;p=vHome();}
   if(!home)document.body.classList.remove('view-home');   // the "What is CBB Savant?" panel is for the Players screen
   if(home)navMark('home');   // lit from the first moment, not once the lists are in
-  if(h!==lastHash)$('#view').innerHTML=waiting(h);
+  if(h!==lastHash&&!rowWait(h))$('#view').innerHTML=waiting(h);
   p.then(function(r){
     if(my!==rid)return;
     document.body.classList.toggle('view-home',home);
     if(TRAIL[stop])TRAIL[stop].name=stopName(h,r);
     $('#view').innerHTML=r.html;if(r.cur!=='predictions')tuck($('#view'));pending.forEach(function(f){f();});if(back)reopen(back);if(window.wceLoad)wceLoad.ready();
-    navMark(r.cur);
+    navMark(r.cur);ahead(h,r);
     var si=IDX.seasons.filter(function(x){return x.season===S.season;})[0]||{};
     $('#scope').textContent='Men’s Division I · '+S.season+(si.through?' · through '+dateShort(si.through):'');
     /* A new page starts at the top, and one the reader is back on where he left it. A redraw of the same page (a toggle, a with/without pick,

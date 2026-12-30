@@ -1427,7 +1427,7 @@ function ini(n){return String(n||'').split(/[\s-]+/).map(function(w){return w.ch
 /* An adjusted value with no raw value is no value: no attempts, so no number, no percentile and no place in a pool. The
    seasons finished before Dec 2026 still hold them until each is rebuilt (B224: Edey 2023-24, 34.1% from three on none). */
 function noGhosts(d){var V=d&&d.values||{};Object.keys(V).forEach(function(k){var v=V[k];[['r','a'],['rg','ag']].forEach(function(s){var r=v[s[0]],a=v[s[1]];if(r&&a)for(var i=0;i<a.length;i++)if(r[i]==null)a[i]=null;});});return d;}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p,low){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p,low?{priority:'low'}:undefined).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 var SC={};function readScale(){SC={lo:cssv('--lo'),mid:cssv('--mid'),hi:cssv('--hi')};}
 function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
@@ -1765,7 +1765,7 @@ function vPlayer(id,season,tab){
     var car=cs[id];if(!car)return {html:empty('No player with that id. Try the search above.'),cur:'leaders'};
     var rows=car.r,have=rows.map(function(r){return r.s;}),sn=season&&have.indexOf(season)>=0?season:have[have.length-1];
     var cr=rows.filter(function(r){return r.s===sn;})[0];
-    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?Promise.all(rows.map(function(r){return load('s/'+r.s+'.json').catch(function(){return null;});})):null,tab==='games'?load('teams/'+sn+'.json').catch(function(){return null;}):null,tab?null:load('accolades.json').catch(function(){return null;}),tab?null:NX('ranks').catch(function(){return null;})]).then(function(a){
+    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?careerLines(id,rows,sn):null,tab==='games'?load('teams/'+sn+'.json').catch(function(){return null;}):null,tab?null:load('accolades.json').catch(function(){return null;}),tab?null:NX('ranks').catch(function(){return null;})]).then(function(a){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf],sn)});
       /* the ends of his percentiles, among stats with enough behind them to count */
@@ -1828,7 +1828,7 @@ function vPlayer(id,season,tab){
       h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:shotCard(a[6],id)+O.shoot,games:O.games,career:O.career})[tab])+'</div>';
       pending.push(function(){GAMES.slice().forEach(function(x){gameToggle(x,true);});});
       pending.push(function(){var el=$('#ptschart');if(el&&L.length)el.innerHTML=chartPts(L.filter(function(g){return g.min>0;}),Math.max(300,el.clientWidth));});
-      return {html:h,cur:'leaders',name:p[C.name]};
+      return {html:h,cur:'leaders',name:p[C.name],more:playerFiles(id,sn,rows)};
     });
   });
 }
@@ -1864,7 +1864,7 @@ function vTeam(id,season,tab){
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(TEAMS[g[2]]?gameLink(sn,g[0],(w?'W ':'L ')+g[5]+'–'+g[6]):(w?'W ':'L ')+g[5]+'–'+g[6])+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
     var ff=function(k){var x=RK[k];return x&&x.rank?'<small class="rk">'+ord(x.rank)+'</small>':'';};
-    if(tab==='style')O.style+=slowCard(a[7],id,r.name)+beatCard(a[7],id,r.name,sn,d,byId);
+    if(tab==='style')O.style+=slowCard(a[7],id)+beatCard(a[7],id,r.name,sn,d,byId);
     O.style+='<section class="card full"><div class="hd"><h2>Four factors and shot diet</h2><span class="meta keep">Small number: rank of '+nD+' D1 teams, '+esc(sn)+pbpOf(r,'shot diet')+'</span></div><table class="tbl ffs"><thead><tr><th></th><th class="r">Offense</th><th class="r">Defense</th></tr></thead><tbody>'
       +[['Effective FG%',num(r.efg)+ff('efg'),num(r.oefg)+ff('oefg')],['Turnover %',num(r.tov)+ff('tov'),num(r.otov)+ff('otov')],['Offensive rebound %',num(r.orb)+ff('orb'),num(r.drb==null?null:100-r.drb)+ff('oorb')],['Free-throw rate',num(r.ftr)+ff('ftr'),num(r.oftr)+ff('oftr')],
         ['Shots at the rim, %',num(r.rim)+ff('rim'),num(r.orim)+ff('orim')],['Paint and mid-range, %',num(r.mid)+ff('mid'),num(r.omid)+ff('omid')],['Threes, %',num(r.three)+ff('three'),num(r.othree)+ff('othree')]].map(function(x){return '<tr><td>'+x[0]+'</td><td class="r">'+x[1]+'</td><td class="r">'+x[2]+'</td></tr>';}).join('')+'</tbody></table><p class="meta" style="margin-top:10px">The Defense column is what opponents did against them: their eFG%, turnover rate, offensive rebound rate (100 minus this team’s defensive rebound rate) and free-throw rate. The last three rows are shares of field-goal attempts: at the rim, every other two, and threes. Each rank is among the '+nD+' D1 teams: 1st is best for the four factors (the highest eFG%, the lowest eFG% allowed, and so on); for the shot shares, which are style rather than quality, 1st is the most.</p></section>';
@@ -1911,9 +1911,9 @@ function vTeam(id,season,tab){
       O.units+=defs('Rotation map',['Rotation map']);
     }
     O.over=O.over.replace('@@MADE@@',function(){return madeH;});
-    if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams'};});
+    if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams',more:teamFiles(id,sn)};});
     h+=({'':O.over,lineups:O.units,style:O.style})[tab]+'</div>';
-    return {html:h,cur:'teams',name:r.name};
+    return {html:h,cur:'teams',name:r.name,more:teamFiles(id,sn)};
   });});
 }
 
@@ -2008,13 +2008,13 @@ function render(){
   else{home=true;p=vHome();}
   if(!home)document.body.classList.remove('view-home');   // the "What is CBB Savant?" panel is for the Players screen
   if(home)navMark('home');   // lit from the first moment, not once the lists are in
-  if(h!==lastHash)$('#view').innerHTML=waiting(h);
+  if(h!==lastHash&&!rowWait(h))$('#view').innerHTML=waiting(h);
   p.then(function(r){
     if(my!==rid)return;
     document.body.classList.toggle('view-home',home);
     if(TRAIL[stop])TRAIL[stop].name=stopName(h,r);
     $('#view').innerHTML=r.html;if(r.cur!=='predictions')tuck($('#view'));pending.forEach(function(f){f();});if(back)reopen(back);if(window.wceLoad)wceLoad.ready();
-    navMark(r.cur);
+    navMark(r.cur);ahead(h,r);
     var si=IDX.seasons.filter(function(x){return x.season===S.season;})[0]||{};
     $('#scope').textContent='Men’s Division I · '+S.season+(si.through?' · through '+dateShort(si.through):'');
     /* A new page starts at the top, and one the reader is back on where he left it. A redraw of the same page (a toggle, a with/without pick,
@@ -2808,7 +2808,7 @@ var IN1=[
   ['Roster','Who plays, how good he is, and how much he has added this season.'],
   ['Results','How their latest games went.'],
   ['Who do they slow down','Red means men at that position score less than they usually do against this team.'],
-  ['Who beats them','The kinds of players we expect to do well against them, and the best nights anyone has had.'],
+  ['Who beats them','The positions that have scored more than usual against them so far, and the best nights anyone has had.'],
   ['Four factors','The four things that win games, for them and for the teams they play.'],
   ['Play context','How well they score and defend, by how the possession started.'],
   ['Team shot chart','Where they shoot from, and whether they make more or fewer than D1 does from there.'],
@@ -3159,6 +3159,11 @@ var RV=[['fresh','Steals'],['improved','Most improved'],['shots','Shooters']],RF
 function riseSay(b,t){return '<p class="rsay"><b>'+b+'</b> '+t+'</p>';}
 /* where he was, where he is, colored by how big the move is (0 to 100) */
 function jump(a,b,pct){return '<span class="jmp"><span>'+a+'</span><i aria-hidden="true">→</i><span class="vh">to</span><b style="background:'+col(pct)+';color:'+inkOn(col(pct))+'">'+b+'</b></span>';}
+/* top recruits who haven't played a college game and why, by class and ranking: name, team, reason. Adam, Dec 30, 2026: "put the information
+   in our ghost recruit 10 there please instead of being blank". A man leaves this list by himself once he is in a box score.
+   McCoy: 247Sports, hurt Aug 27, 2026 on Michigan's trip to Europe, ruled out for 2026-27. */
+var OUTS={'2026-27':{10:['Brandon McCoy Jr.','130','Out for the season. Tore the ACL in his right knee in August']}};
+function outRow(q,x){return '<li><div class="lr"><span class="rn">'+q+'</span><span class="pfp" aria-hidden="true">'+teamMark(x[1])+'</span><span class="who2"><b>'+esc(x[0])+'</b><small>'+esc(tname(x[1]))+' · '+esc(x[2])+'</small></span><span class="od"></span><span class="rv">'+jump(ord(q),'Out',50)+'</span></div></li>';}
 function vRisers(){
   if(S.kview==='shots')return vShots();
   var v=S.kview==='improved'?'improved':'fresh';
@@ -3177,6 +3182,7 @@ function vRisers(){
         var gone=f==='top'?Array.apply(null,Array(25)).map(function(x,i){return i+1;}).filter(function(q){return !rows.some(function(r){return r[K.recruit_rank]===q;});}):[];
         h+=riseSay(f==='top'?'Are the top recruits living up to it?':'Freshmen the recruiting rankings missed.',f==='top'?'In order of high school ranking. On the right is where he '+(now?'ranks':'finished')+' among all freshmen'+(now?' now':'')+', by <a href="#savant-value">Savant value</a>. Redder is better.':'None was a top 50 recruit, and all '+(now?'are':'finished as')+' top 50 freshmen'+(now?' now':'')+' by <a href="#savant-value">Savant value</a>. Left: his recruiting rank. Right: his rank among freshmen. Redder is better.');
         h+=listPanel('<div class="lh"><div><h2>'+(f==='top'?'The top 25 recruits':'The biggest steals')+'</h2><p>'+esc(cls)+(now?', through '+esc(dateShort(R.through)):', as freshmen')+'. Of '+n0(now?R.fresh.of:past[cls].of)+' freshmen.'+'</p></div></div><div class="flt">'+pick('rclass','Class',[[R.season,R.season+' freshmen']].concat(Object.keys(past).sort().reverse().map(function(s){return [s,s+' freshmen'];})),cls)+'</div>',(f==='top'?rows.concat(gone.map(function(q){return {gone:q};})).sort(function(x,y){return (x.gone||x[K.recruit_rank])-(y.gone||y[K.recruit_rank]);}):rows.slice(0,n)).map(function(r,i){
+          var out=r.gone&&(OUTS[cls]||{})[r.gone];if(out)return outRow(r.gone,out);
           if(r.gone)return '<li class="lgn"><span class="rn">'+r.gone+'</span><span>'+(now?'Hasn’t played for a D1 team yet, or we can’t find him in a box score':'Didn’t play for a D1 team that season, or we can’t find him in a box score')+'</span></li>';
           var p=at[r[K.id]],q=r[K.recruit_rank],k=r[K.class_rank],nba=!now&&r[K.nba]?' · played in the NBA':'';
           return listRow({id:p[C.id],rk:f==='top'?q:i+1,pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+num(r[K.savant_value])+' value'+nba,v:jump(q?ord(q):'Unranked',ord(k),clamp(100-60*Math.log10(k)/2+(f==='top'&&k>25?-30:0),1,99))},cls);
@@ -3551,18 +3557,28 @@ var TXM={
 /* ---------- a player's career, in charts ---------- */
 /* Adam, Dec 29, 2026: "I want much more charts on the career part". Two headline charts (how good he was, what it added up to), what
    changed since the season before, where his shots came from, and a small chart for every stat. The career file (p/) has each season's
-   box stats and percentiles; the ratings, Savant value and shot zones are read from his other seasons' files, only when this tab opens. */
+   box stats and percentiles; the ratings, Savant value and shot zones come from careerLines. */
 function shortSn(s){return '’'+s.slice(2);}
-/* one season of his: r (career row), d (that season's file, null if it did not load), i (his row in it) and the numbers off it */
-function careerOf(id,rows,docs){
+/* one season of his: r (career row) and l, that season's line of numbers (M.careerRows), null if it did not load */
+function careerOf(id,rows,lines){
   return rows.map(function(r,k){
-    var d=docs[k],i=d?d.players.findIndex(function(p){return p[C.id]===id;}):-1,o={r:r,s:r.s,t:r.t};if(i<0)return o;
-    var V=d.values,x=M.places(d)(i),sm=function(z){return (d.samples[z]||[])[i]||0;};
-    o.d=d;o.i=i;o.rating=V.prtg&&V.prtg.r[i];o.rr=x.rating;o.value=V.value&&V.prtg?V.value.r[i]:null;o.vr=x.top;o.un=V.prtg?M.unsettled(d,statOf('prtg'),i):null;o.aa=aaTeam(d,i);
-    o.parts=d.rparts?MADE.map(function(m){return d.rparts[m[0]]?d.rparts[m[0]][i]:null;}):null;
-    var n=sm('n_fg'),z=[sm('n_rim'),sm('n_pnt'),sm('n_mid'),sm('n_c3')+sm('n_ab3')],all=z.reduce(function(a,b){return a+b;},0);
-    o.shots=n&&all?{n:all,z:z.map(function(v){return 100*v/all;})}:null;
+    var l=lines[k],o={r:r,s:r.s,t:r.t};if(!l)return o;
+    o.rating=l[0];o.rr=l[1]?{rank:l[1]}:null;o.value=l[2];o.vr=l[3]?{rank:l[3]}:null;o.un=l[4];o.aa=l[5];o.parts=l[7]||null;
+    var all=l[6]?l[6].reduce(function(a,b){return a+b;},0):0;o.shots=all?{n:all,z:l[6].map(function(v){return 100*v/all;})}:null;
     return o;
+  });
+}
+/* Those lines. The season on screen is in memory. The build writes the others small (career/, scripts/lib/cbb-careers.mjs), about 20 KB for
+   a man instead of up to 5 MB of whole seasons; where that file isn't there, each season's own file gives the same numbers. */
+var CLF={};
+function careerFiles(id,rows,sn){return rows.some(function(r){return r.s!==sn;})?['career/'+String(id).slice(-2)+'.json']:[];}
+function careerLines(id,rows,sn){
+  var f=careerFiles(id,rows,sn)[0];
+  return (f?load(f).catch(function(){return null;}):Promise.resolve(null)).then(function(F){
+    return Promise.all(rows.map(function(r){
+      var l=r.s!==sn&&F&&F.men[id]&&F.men[id][r.s];if(l)return l;
+      return load('s/'+r.s+'.json').then(function(d){var i=d.players.findIndex(function(p){return p[C.id]===id;});if(!CLF[r.s])CLF[r.s]=M.careerRows(d,statOf('prtg'));return i<0?null:CLF[r.s](i);}).catch(function(){return null;});
+    }));
   });
 }
 /* columns around zero, one a season. o: get, show, sub (a line under each season) */
@@ -3726,6 +3742,16 @@ document.addEventListener('click',function(e){
   var a=e.target.closest('[data-back]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
   e.preventDefault();history.go(+a.dataset.back);
 });
+/* Adam, Dec 30, 2026: "when I click our new back button it puts me on the correct page but zoomed in randomly". An iPhone zooms the page in
+   when a box with letters under 16px is tapped, and never zooms back out, so a search left every page after it zoomed. Told the page's
+   largest scale is 1, Safari stops doing that, and still lets the reader pinch. Android doesn't zoom by itself, and there the same line
+   would take the pinch away, so it is for iPhone and iPad only (an iPad calls itself a Mac with a touch screen). */
+function noTapZoom(nav,meta){
+  var ios=/iPhone|iPad|iPod/.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1;
+  if(ios&&meta&&!/maximum-scale/.test(meta.content))meta.content+=',maximum-scale=1';
+  return ios;
+}
+noTapZoom(navigator,document.querySelector('meta[name="viewport"]'));
 /* ---------- pick a stat by typing it ---------- */
 /* Adam, Dec 29, 2026, on the menu of stats: "can we make it so you can just type in a stat?" The list's title is a button that opens a
    search box over the same grouped list. Arrows and Enter work, and so does typing straight onto the button. */
@@ -4015,32 +4041,48 @@ function floorNight(F,T,ix,me,nm){
 var SLW=['Guards','Wings','Forwards','Centers'],pcs=function(v){v=Math.round(v);return (v>0?'+':v<0?'−':'')+Math.abs(v)+'%';},slWord=function(v){v=Math.round(v);return v?Math.abs(v)+'% '+(v<0?'less':'more')+' than usual':'about their usual';};
 /* 100 is the hardest defense on that number, 0 the easiest */
 function slPlace(D,id,f){var v=f(D.teams[id]),L=Object.keys(D.teams).map(function(k){return f(D.teams[k]);}),n=L.length;return clamp(100*(L.filter(function(x){return x>v;}).length+.5)/n,1,99);}
+/* The two forecast columns carry the names Adam gave them, Dec 30, 2026: "Predicted scoring, predicted volume." */
 function slowCard(D,id,name){
   var r=D&&D.teams[id];if(!r)return '';
   var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
-  return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Through '+esc(dateShort(D.through))+'</span></div>'
-    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
-    +'<h3 class="bth">What players should do the next time they play '+esc(name)+'</h3><p class="flw">Compared with their own usual, in the same minutes. Red is a tougher defense than most of D1, blue is an easier one.</p>'
-    +'<ul class="slp">'+SLW.map(function(q,i){return '<li><b>'+q+'</b>'+chip(slPlace(D,id,function(t){return t.pts[1][i];}),slAmt(r.pts[1][i],'points'))+'<p>'+slEx(r,i)+'</p></li>';}).join('')
-    +'</ul><p class="ctxnote">Colors compare them with all '+Object.keys(D.teams).length+' D1 teams. What we expect sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) the next time: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
+  var one=function(s,i){var v=r[s][1][i];return '<td class="r">'+chip(slPlace(D,id,function(t){return t[s][1][i];}),pcs(v))+'</td>';};
+  return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Compared with what each player usually gets, through '+esc(dateShort(D.through))+'</span></div>'
+    +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+' Red is a tougher defense than most of D1, blue is an easier one.</p>'
+    +'<table class="tbl slw"><thead><tr><th></th><th class="r">Scoring so far</th><th class="r">Predicted scoring</th><th class="r">Predicted volume</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
+    +'</tbody></table><p class="flw">'+slEx(r)+'</p><p class="ctxnote">Colors compare them with all '+Object.keys(D.teams).length+' D1 teams. Next game is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
 }
-/* Adam, Dec 30, 2026: "What the heck is shots taken next game? That’s not clear." So no column names here: every number is said in a sentence. */
-function slAmt(v,n){v=Math.round(v);return v?Math.abs(v)+'% '+(v<0?'fewer':'more')+' '+n:'About as many '+n;}
-function slEx(r,i){
-  var k=r.n[i],b=slAmt(r.fga[1][i],'shots').replace('About','about');
-  return 'They should also take '+b+(/^about/.test(b)?' as usual':'')+'.'+(k&&r.pts[0][i]!=null?' So far this season: '+slAmt(r.pts[0][i],'points').replace('About','about')+(Math.round(r.pts[0][i])?'':' as usual')+', over '+k+(k===1?' night':' nights')+'.':'');
+/* one cell said in words, for the position they are expected to hold down most */
+function slEx(r){
+  var i=r.pts[1].indexOf(Math.min.apply(null,r.pts[1])),a=Math.round(r.pts[1][i]),b=Math.round(r.fga[1][i]),w=function(v,n){return v?Math.abs(v)+'% '+(v<0?'fewer':'more')+' '+n:'about as many '+n;};
+  return 'How to read it: the next '+SLW[i].toLowerCase().slice(0,-1)+' they play should score '+w(a,'points')+' than he usually does, on '+w(b,'shots')+', for the same minutes.';
 }
 /* ---------- who beats them ---------- */
-/* Adam, Dec 30, 2026: "Same idea but the reverse, is there anyone who plays better against them than their baseline". Positions from the same forecast as the
-   card above; the men are what happened (next_matchups.py beaters). A big night against a team says nothing about the next one (research/cbb-next/matchups/beats.py). */
+/* Adam, Dec 30, 2026: "Same idea but the reverse, is there anyone who plays better against them than their baseline", then: "they all just say no
+   position beats them. Remember how I wanted this to be descriptive. Basically like the mirror of The Who do they slow down ... let’s just say
+   what positions do better against them if there’s any". So it leads with the positions that have scored more than usual so far (what happened),
+   each with the forecast from the card above. It went by the forecast alone before, and 193 of 365 teams said nobody.
+   The men are what happened too (next_matchups.py beaters). A big night against a team says nothing about the next one (matchups/beats.py). */
+function slAmt(v,n){v=Math.round(v);return v?Math.abs(v)+'% '+(v<0?'fewer':'more')+' '+n:'About as many '+n;}
+function beatUp(r){return SLW.map(function(q,i){return i;}).filter(function(i){return r.pts[0][i]!=null&&Math.round(r.pts[0][i])>0;}).sort(function(a,b){return r.pts[0][b]-r.pts[0][a];});}
 function beatSay(r){
-  var hi=Math.round(Math.max.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===hi;});
-  return hi>2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(hi)+' next game.':'<b>No position does.</b> We expect '+(hi<-2?'every kind of player to score less than usual against them':'nobody to score much more than usual against them')+'.';
+  var U=beatUp(r),B=U.filter(function(i){return Math.round(r.pts[0][i])>=3;}),few=SLW.filter(function(q,i){return r.pts[0][i]==null;});
+  var t=B.length===4?'<b>Every position, so far.</b> '+SLW[B[0]]+' most of all.':B.length?'<b>'+acAnd(B.map(function(i,k){return k?SLW[i].toLowerCase():SLW[i];}))+', so far.</b>'
+    :U.length?'<b>Nobody by much.</b> No position has scored even 3% more than usual against them.':'<b>No position, so far.</b> None has scored more than usual against them.';
+  return t+(few.length?' Too few nights to judge '+acAnd(few).toLowerCase()+'.':'');
+}
+function beatEx(r,i){
+  var n=r.n[i],f=slAmt(r.pts[1][i],'points');
+  return 'So far this season, over '+(n<10?'only ':'')+n+(n===1?' night':' nights')+'. Next time we expect '+(/^About/.test(f)?'about their usual':f+' than usual')+'.';
+}
+function beatPos(r){
+  var U=beatUp(r);if(!U.length)return '';
+  return '<ul class="slp">'+U.map(function(i){return '<li><b>'+SLW[i]+'</b><b class="num">'+slAmt(r.pts[0][i],'points')+'</b><p>'+beatEx(r,i)+'</p></li>';}).join('')
+    +'</ul><p class="ctxnote">Compared with their own usual, in the same minutes. What we expect next time sits closer to zero, because a few nights are mostly luck.</p>';
 }
 function beatCard(D,id,name,sn,d,byId){
   var r=D&&D.teams[id];if(!r||!r.up||!r.up[1])return '';var K={};D.best.forEach(function(c,i){K[c]=i;});
   var L=r.best.filter(function(b){return byId[b[K.player_id]]!=null;}),pc=Math.round(100*r.up[0]/r.up[1]);
-  return '<section class="card full" id="beat"><div class="hd"><h2>Who beats them?<wce-why k="cbb.beat"></wce-why></h2><span class="meta keep">Compared with what each player usually does, through '+esc(dateShort(D.through))+'</span></div><p class="flw">'+beatSay(r)+'</p>'
+  return '<section class="card full" id="beat"><div class="hd"><h2>Who beats them?<wce-why k="cbb.beat"></wce-why></h2><span class="meta keep">Compared with what each player usually does, through '+esc(dateShort(D.through))+'</span></div><p class="flw">'+beatSay(r)+'</p>'+beatPos(r)
     +(L.length?'<h3 class="bth">Best nights against '+esc(name)+'<small>Left: his usual game score. Right: that night.</small></h3><ol class="prk btl">'+L.map(function(b,i){
       var p=d.players[byId[b[K.player_id]]],w=b[K.team_pts]>b[K.opp_pts];
       return listRow({href:'#night-'+esc(sn)+'/'+esc(b[K.gid])+'/'+esc(p[C.id]),rk:i+1,pic:photo(p),name:p[C.name],meta:'<span class="gln">'+b[K.pts]+' pts, '+b[K.reb]+' reb, '+b[K.ast]+' ast</span>'+esc(tname(b[K.team_id]))+' '+(w?'won':'lost')+' '+b[K.team_pts]+'–'+b[K.opp_pts]+', '+esc(dateShort(b[K.date])),v:jump(num(b[K.usual]).replace('-','−'),num(b[K.score]).replace('-','−'),clamp(50+5*(b[K.score]-b[K.usual]),1,99))},sn);
@@ -4073,6 +4115,44 @@ function wonCard(d,i,sn,A){
   if(sn===IDX.current&&A.seasons.indexOf(sn)<0)wonNow(d,i).forEach(function(x){add(sn,x);});
   var ss=Object.keys(by).sort().reverse();if(!ss.length)return '';
   return '<section class="card" id="won"><div class="hd"><h2>Accolades</h2><span class="meta">All-Savant teams go by Savant value, with no votes. AP All-Americans are picked by the AP’s voters.</span></div>'+ss.map(function(s){return '<div class="won"><small>'+esc(s)+(s===IDX.current&&!seasonOver(s)?' so far':'')+'</small><ul>'+by[s].map(function(x){return '<li'+(/^(p|n)/.test(x[0])?' class="big"':/^a/.test(x[0])?' class="ap2"':'')+'>'+esc(WON[x[0]].replace('%',x[1]!=null?confName(x[1],s):''))+'</li>';}).join('')+'</ul></div>';}).join('')+'</section>';
+}
+/* ---------- the other tabs of the row on screen, loaded ahead ---------- */
+/* Adam, Dec 30, 2026: "is there any way we can make it not have to load as much? So you can see the clean animation when switching tabs
+   within each broader tab without reloading". The tab the reader opened loads first and alone. Once it is up, the files the rest of its row
+   needs are fetched quietly into the same cache the tabs read, so a tap finds them in memory and nothing has to load.
+   Every file a tab asks for has to be in its row's list here: tools/savant-cbb/ahead.mjs opens each tab and fails if one is missing.
+   A player's and a team's page say what theirs are (r.more), because it depends on the season and on who it is. */
+function nx(l){return l.map(function(f){return 'next/'+f+'.json';});}
+function rowFiles(h,r){
+  if(r.more)return r.more;
+  var in_=function(k){return TABS[k].some(function(t){return t[0]===h||h.indexOf(t[0]+'/')===0&&t[0]!=='predictions'&&t[0]!=='teams';});},cur=IDX.current;
+  if(in_('leaders')&&h!=='ratings/why')return ['s/'+S.season+'.json','rating-proof.json','s/'+cur+'.json'].concat(nx(['best-games','players','risers','freshmen-past','recruits','ranks']),h==='risers'?nx(['shooters']):[]);
+  if(in_('teams'))return ['teams/'+S.season+'.json'];
+  if(in_('predictions'))return ['predictions/now.json','predictions/accuracy.json'].concat(nx(['march','wins','big-games']),/big-games/.test(h)?nx(['wild-'+cur,'lead']):[]);
+  return [];
+}
+function teamFiles(id,sn){return ['teams/'+sn+'.json'].concat(nx(['made-'+sn,'home']),sn===IDX.current?nx(['twins','wins','big-games','portal','matchups','roster','roster-past']):[]);}
+function playerFiles(id,sn,rows){return ['teams/'+sn+'.json','accolades.json'].concat(nx(['ranks']),sn===IDX.current?nx(['players','translate','shooters']):[],careerFiles(id,rows,sn));}
+/* A reader who asked his phone to save data gets only what he opens. */
+function ahead(h,r){
+  var my=rid,c=navigator.connection;if(c&&c.saveData)return;
+  var L=rowFiles(h,r);if(!L.length)return;
+  setTimeout(function(){
+    if(my!==rid)return;
+    L.forEach(function(f){load(f,true).catch(function(){});});
+    /* How accurate? also adds up every graded game: done now, so the tab opens at once */
+    if(/^predictions/.test(h))load('predictions/accuracy.json').then(function(A){if(!AI)AI=A;return acLoad();}).catch(function(){});
+  },300);
+}
+/* A tap on another tab of the row that isn't in yet: the row stays where it is and moves to the tab, and only what is under it waits. */
+function rowWait(h){
+  var row=$('#view .lsw'),links=row?[].slice.call(row.children):[],k=links.map(function(a){return a.getAttribute('href');}).indexOf('#'+h);
+  if(k<0)return false;
+  links.forEach(function(a,i){if(i===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.body.dataset.list=k;
+  while(row.nextSibling)row.nextSibling.remove();
+  row.insertAdjacentHTML('afterend',waiting(h).replace('kind="head ','kind="'));
+  return true;
 }
 function fit(){q.placeholder=window.innerWidth<520?'Search':'Search players and teams';}
 window.addEventListener('resize',function(){fit();if(pending.length)pending.forEach(function(f){f();});});

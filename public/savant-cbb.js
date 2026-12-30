@@ -565,7 +565,21 @@
     for (const k of Object.keys(cut)) if (cut[k].length < (k === 'form' ? 1 : 2)) delete cut[k]; else cut[k].push(logRow('All his games', L))
     return cut
   }
+  /* One season of a man's Career tab as one short row: his player rating and its place in the country, his Savant value and its place, games so
+     far if still settling, his All-Savant team (1 to 3, or 0), his shots by zone (rim, paint, mid-range, three) and the parts of his rating.
+     The site's build writes these for everybody (scripts/lib/cbb-careers.mjs), so the tab doesn't need each season's whole file; without
+     them the page makes the same rows here from those files. doc is a season already through withSeasonValue, stat the registry's prtg. */
+  const PARTS = ['scoring', 'playmaking', 'rebounding', 'stocks', 'team', 'minutes', 'recruiting', 'position', 'lineups']
+  function careerRows(doc, stat) {
+    const V = doc.values, at = places(doc), AA = allAmericans(doc), team = new Map(), zone = (k, i) => (doc.samples[k] || [])[i] || 0
+    if (AA) AA.national.forEach((five, k) => five.forEach((r) => team.set(r.i, k + 1)))
+    return (i) => {
+      const x = at(i), z = [zone('n_rim', i), zone('n_pnt', i), zone('n_mid', i), zone('n_c3', i) + zone('n_ab3', i)], num = (v) => (ok(v) ? v : null)
+      return [V.prtg ? num(V.prtg.r[i]) : null, x.rating ? x.rating.rank : 0, V.value && V.prtg ? num(V.value.r[i]) : null, x.top ? x.top.rank : 0, V.prtg ? unsettled(doc, stat, i) : null, team.get(i) || 0,
+        zone('n_fg', i) && z.some((n) => n) ? z : 0, doc.rparts ? PARTS.map((k) => (doc.rparts[k] ? num(doc.rparts[k][i]) : null)) : 0]
+    }
+  }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { careerRows, PARTS, seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, night, gameScores, LOG_STATS, onOffMargin, ageOf, roughAge, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })
