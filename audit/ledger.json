@@ -3005,7 +3005,7 @@
     "inputs": "ESPN rosters and transactions, Sleeper's player list, contracts_current.json",
     "second_calc": "follow_trades.payrolls adds the payrolls apart from build_contracts.team_payroll; each team must change by exactly what came in less what went out",
     "totals": "League payroll unchanged; no contract added or lost; every published figure the same before and after",
-    "cases": "pipeline/basketball/contracts/test_follow_trades.py: the Davis trade (four contracts, both payrolls), a waiver then a signing, each fact missing, a build that fails",
+    "cases": "pipeline/basketball/contracts/test_follow_trades.py: the Davis trade (four contracts, both payrolls), 15 moves from ESPN's real 2026 lines and none of them backwards, a waiver then a signing, each fact missing, a build that fails",
     "outside": "ESPN's rosters of Dec 30 2026: the four men in the Davis trade were the only rostered players whose card and contract teams differed",
     "gate": "A failed check puts every file back and turns teams-agree red; teams_agree.py compares cards, contracts and GM Savant after every GM Savant refresh, amber at once and red from the third day",
     "checks": [

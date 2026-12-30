@@ -12,8 +12,9 @@ Two uses of one rule (evidence()):
 
 A contract moves from A to B only when all three hold. Anything less is listed as waiting and left where it is:
   1. ESPN's rosters list him on B and not on A;
-  2. ESPN's transactions have a dated trade line this season naming him, A and B (this gives the date, and tells a trade
-     from a waiver followed by a signing, where the contract stays behind as dead money);
+  2. ESPN's transactions have a dated trade line this season that sends him from A to B, and no signing or waiver of his
+     after it (this gives the date, and tells a trade from a waiver followed by a signing, where the contract stays behind
+     as dead money);
   3. Sleeper, a second company's rosters, lists him on B too.
 
     python3 follow_trades.py [--dry]      -> data/contracts_current.json, data/team_payroll_2026_27.json, public/contracts
@@ -48,6 +49,8 @@ NAMES = {'ATL': 'atlanta|hawks', 'BOS': 'boston|celtics', 'BKN': 'brooklyn|nets'
          'UTA': 'utah|jazz', 'WAS': 'washington|wizards'}
 TRADE = re.compile(r'\b(acquired|traded)\b', re.I)
 NOT_A_TRADE = re.compile(r'\b(off waivers|waived|claimed)\b', re.I)
+# the words that turn a line's direction: "Acquired A from Boston in exchange for B", "Traded A to Miami for B", "and sent C to Dallas"
+TURN = re.compile(r'\b(acquired|traded|sent|in exchange for|in exchange|for)\b', re.I)
 SUFFIX = {'jr', 'sr', 'ii', 'iii', 'iv'}
 
 
@@ -60,12 +63,31 @@ def teams_in(text):
     return {k for k, v in NAMES.items() if re.search(rf'\b(?:{v})\b', t)}
 
 
+def one_letter_off(a, b):
+    """Two words that differ by one letter added, dropped or changed."""
+    if abs(len(a) - len(b)) > 1 or a == b:
+        return False
+    a, b = sorted((a, b), key=len)
+    k = next((i for i in range(len(a)) if a[i] != b[i]), len(a))
+    return a[k:] == b[k + 1:] or (len(a) == len(b) and a[k + 1:] == b[k + 1:])
+
+
 def names_him(text, name):
-    """Whole words only: "Jalen Green" is not in "Jalen Greene". Accents, dots, hyphens and a Jr. do not matter."""
+    """Whole words only: "Jalen Green" is not in "Jalen Greene". Accents, dots, hyphens and a Jr. do not matter. One wrong letter
+    in the first name is let through (ESPN wrote "Kriss Dunn" and "Garry Harris" in 2026, and half a trade would leave two
+    payrolls wrong): both companies' rosters still have to have the man himself on the new team."""
     want = namematch.norm(name)
     toks = [w for w in re.split(r'[\s\-,;]+', text) if w]
     toks = [n for n in (''.join(namematch.words(w)) for w in toks) if n and n not in SUFFIX]
-    return bool(want) and any(''.join(toks[i:i + k]) == want for i in range(len(toks)) for k in range(1, 6))
+    first = ''.join(namematch.words(name.split()[0])) if name.split() else ''
+    rest = want[len(first):] if want.startswith(first) else ''
+    for i in range(len(toks)):
+        for k in range(1, 6):
+            if want and ''.join(toks[i:i + k]) == want:
+                return True
+            if rest and len(first) > 3 and one_letter_off(toks[i], first) and ''.join(toks[i + 1:i + k]) == rest:
+                return True
+    return False
 
 
 def sentences(text):
@@ -73,11 +95,36 @@ def sentences(text):
     return [p for p in re.split(r'(?<=[a-z\d)])\.\s+(?=[A-Z])', text or '') if p.strip()]
 
 
+def went(sentence, name, team):
+    """Which way he went in a trade line filed by `team`: 'in' (to that team), 'out' (from it), or None when it does not say.
+    Without this an old trade from A to B would also vouch for a move from B back to A."""
+    parts = TURN.split(sentence)
+    way = None
+    for word, text in zip(parts[1::2], parts[2::2]):
+        w = word.lower()
+        if w == 'acquired':
+            way = verb = 'in'
+        elif w in ('traded', 'sent'):
+            way = verb = 'out'
+        elif way:                                       # "for": the other side of the deal
+            way = 'out' if verb == 'in' else 'in'
+        if names_him(text, name):
+            return way
+    return None
+
+
+def says(sentence, name, frm, to, team):
+    """This sentence, filed by `team`, has him traded from frm to to."""
+    if not TRADE.search(sentence) or NOT_A_TRADE.search(sentence) or not names_him(sentence, name):
+        return False
+    way, there = went(sentence, name, team), teams_in(sentence)
+    return (way == 'in' and team == to and frm in there) or (way == 'out' and team == frm and to in there)
+
+
 def trade_line(name, frm, to, tx, since):
-    """The newest dated ESPN trade line since `since` naming him and both teams, or None. tx: [{date, team, text, url}]."""
+    """The newest dated ESPN line since `since` that has him traded from frm to to, or None. tx: [{date, team, text, url}]."""
     got = [e for e in tx if e['date'] >= since
-           and any(TRADE.search(s) and not NOT_A_TRADE.search(s) and names_him(s, name) and {frm, to} <= teams_in(s) | {e['team']}
-                   for s in sentences(e['text']))]
+           and any(says(s, name, frm, to, e['team']) for s in sentences(e['text']))]
     return max(got, key=lambda e: e['date']) if got else None
 
 
@@ -107,6 +154,8 @@ def evidence(name, frm, espn_teams, tx, second, since):
     e = trade_line(name, frm, to, tx, since)
     if not e:
         return None, f'ESPN has him on {to}, but its transactions show no trade from {frm} yet'
+    if new_deal(name, tx, since):
+        return None, f'traded to {to} {e["date"]} on ESPN, but signed or waived since, so this may be another contract'
     t2 = second(name)
     if t2 is None:
         return None, f'traded to {to} {e["date"]} on ESPN; Sleeper could not be read'

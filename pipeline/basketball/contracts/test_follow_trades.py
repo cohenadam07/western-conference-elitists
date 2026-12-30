@@ -4,7 +4,8 @@
 
 Davis to Golden State for Green, Porzingis and Moody (reported Dec 29 2026), on the contracts this repo publishes. The
 salaries and the payroll sums below are worked out by hand from the Dec 26 file, not by the code under test. ESPN's page
-wording for this trade was not on file when this was written: the lines follow its published Dec 2026 trades."""
+page had no line for this trade when this was written (Dec 30, 10:30 UTC): the lines follow its published Dec 2026 trades,
+and class RealLines holds real ones, copied from the page that day."""
 import copy
 import json
 import os
@@ -84,6 +85,43 @@ class Evidence(unittest.TestCase):
     def test_the_two_los_angeles_teams(self):
         self.assertEqual(F.teams_in('Acquired G Kris Dunn from the L.A. Clippers'), {'LAC'})
         self.assertEqual(len(F.NAMES), 30)
+
+
+# copied from ESPN's 2026 transactions page, Dec 30 2026
+REAL = [line('2026-12-17', 'DEN', 'Acquired G Kriss Dunn and Fs Rui Hachimura and Derrick Jones Jr. from the L.A. Clippers in exchange for Fs Aaron Gordon and Zeke Nnaji and draft consideration.'),
+        line('2026-12-03', 'NOP', 'Acquired G Jalen Green from Phoenix Suns for G Dejounte Murray, a future second-round pick and a second-round pick swap.'),
+        line('2026-11-08', 'SAC', 'Traded G Nique Clifford to the Oklahoma City Thunder.'),
+        line('2026-08-29', 'MIN', 'Acquired Fs John Konchar and Cody Williams from Utah in exchange for SG Josh Green and cash considerations. Waived F John Konchar.'),
+        line('2026-08-20', 'DEN', 'Acquired draft considerations from Cleveland Guardians for G Peyton Watson.'),
+        line('2026-07-19', 'ATL', 'Acquired G Ryan Nembhard from Dallas and G Luguentz Dort from Oklahoma City in a three-team trade that sent F Zaccharie Risacher to Dallas. '
+                                  'Dallas received draft consideration from Atlanta, while Oklahoma City received draft considerations from Atlanta and Dallas.'),
+        line('2026-07-10', 'MIN', 'Acquired Gs LaMelo Ball and Josh Green from Charlotte in exchange for F Naz Reid and draft considerations. Re-signed Gs Jaylen Clark and Ayo Dosunmo to a contract.')]
+WENT = [('Kris Dunn', 'LAC', 'DEN'), ('Derrick Jones Jr.', 'LAC', 'DEN'), ('Aaron Gordon', 'DEN', 'LAC'), ('Zeke Nnaji', 'DEN', 'LAC'), ('Jalen Green', 'PHX', 'NOP'),
+        ('Dejounte Murray', 'NOP', 'PHX'), ('Nique Clifford', 'SAC', 'OKC'), ('Cody Williams', 'UTA', 'MIN'), ('Josh Green', 'MIN', 'UTA'), ('Josh Green', 'CHA', 'MIN'),
+        ('Peyton Watson', 'DEN', 'CLE'), ('Luguentz Dort', 'OKC', 'ATL'), ('Zaccharie Risacher', 'ATL', 'DAL'), ('LaMelo Ball', 'CHA', 'MIN'), ('Naz Reid', 'MIN', 'CHA')]
+
+
+class RealLines(unittest.TestCase):
+    def test_every_man_moves_the_way_he_went_and_never_back(self):
+        for name, frm, to in WENT:
+            self.assertTrue(F.trade_line(name, frm, to, REAL, SINCE), f'{name} {frm} to {to}')
+            self.assertIsNone(F.trade_line(name, to, frm, REAL, SINCE), f'{name} {to} to {frm}')
+
+    def test_an_old_trade_does_not_vouch_for_the_way_back(self):
+        t, why = F.evidence('Jalen Green', 'NOP', {'PHX'}, REAL, lambda n: {'PHX'}, SINCE)
+        self.assertIsNone(t)
+        self.assertIn('no trade from NOP', why)
+
+    def test_a_signing_after_the_trade_holds_him(self):
+        later = REAL + [line('2026-12-20', 'NOP', 'Waived G Jalen Green.')]
+        t, why = F.evidence('Jalen Green', 'PHX', {'NOP'}, later, lambda n: {'NOP'}, SINCE)
+        self.assertIsNone(t)
+        self.assertIn('signed or waived since', why)
+
+    def test_one_wrong_letter_in_a_first_name_and_no_more(self):
+        self.assertTrue(F.names_him('G Garry Harris', 'Gary Harris'))
+        for text in ('G Kriss Dunne', 'G Krisss Dunn', 'G Ryan Dunn', 'G Jaylin Williams'):
+            self.assertFalse(F.names_him(text, 'Kris Dunn') or F.names_him(text, 'Jalen Williams'), text)
 
 
 class Moves(unittest.TestCase):
