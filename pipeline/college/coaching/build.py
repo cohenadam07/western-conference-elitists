@@ -861,8 +861,11 @@ def pass_two(bundles, I, public):
         stat_seasons = [c for c in cs if c["season"] >= STATS_FROM and c["season"] != CURRENT]
         if len({c["season"] for c in stat_seasons}) >= CF.MIN_CAREER_SEASONS and sum(c["g"] for c in stat_seasons) >= CF.MIN_CAREER_GAMES:
             eligible.add(cid)
-    cpct, cpools = MD.career_percentiles(careers, eligible)
-    cearly = MD.early_reads(careers, cpct)                  # short careers, placed against that pool, never in it
+    done = {cid: [(c["season"], c["values"], c["g"]) for c in cs if c["season"] != CURRENT] for cid, cs in by_coach.items()}
+    mids = MD.middles([(c["season"], c["values"], c["pct"]) for c in cts_all.values() if c["season"] != CURRENT])
+    ranked_on = MD.on_his_years(careers, done, mids)        # transition and crash cost against each season's own middle (B521)
+    cpct, cpools = MD.career_percentiles(ranked_on, eligible)
+    cearly = MD.early_reads(ranked_on, cpct)                  # short careers, placed against that pool, never in it
     # ------------------------------------------------ fingerprints and comps
     season_pcts = {(c["season"], c["team"], c["coach"]): c["pct"] for c in cts_all.values()}
     keys_by = defaultdict(list)
