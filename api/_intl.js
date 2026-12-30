@@ -254,7 +254,7 @@ export function statRow(ctx, st) {
   const notTracked = (since) => ({ ...base, tracked: false, value: null, shown: null, percentile: null, note: `not tracked in ${doc.season}${since}` })
   if (i < 0 || !doc.tracked[st.key]) {
     const from = fam === 'box' ? L.box_from : L.pbp_from
-    const why = (doc.drops || []).find((d) => (fam === 'pbp' && /play-by-play stats/i.test(d)) || (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
+    const why = (st.key === 'fd' && (doc.drops || []).find((d) => /^fouls drawn/i.test(d))) || (doc.drops || []).find((d) => (fam === 'pbp' && /play-by-play stats/i.test(d)) || (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
     return notTracked(why ? ` (${why})` : from ? ` (${fam === 'box' ? 'box scores' : 'play-by-play'} from ${from})` : '')
   }
   if (m.gt && !(doc.families || {}).pbp) {

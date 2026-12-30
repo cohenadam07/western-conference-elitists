@@ -374,6 +374,18 @@ class NotTracked(unittest.TestCase):
         df.loc[0, "starter"] = True
         self.assertEqual(B.starts_of(df).to_dict(), {"1": 1, "2": 0})
 
+    def test_fouls_drawn_count_only_the_games_that_have_them(self):
+        import pandas as pd
+        from intl import build as B, rapm
+        cols = ("pts", "ast", "tov", "oreb", "fg3a", "fta", "fga", "rim_m", "dreb", "stl", "blk", "pf")
+        t = pd.DataFrame([{**dict.fromkeys(cols, 1.0), "poss": 100.0, "dposs": 100.0, "fd": fd, "fd_poss": fp}
+                          for fd, fp in ((6.0, 50.0), (2.0, 50.0), (0.0, 0.0))])
+        self.assertEqual(rapm.features(t).fd.tolist(), [12.0, 4.0, 8.0])       # no game with them: the average man's
+        df = pd.DataFrame({"gid": [f"g{i}" for i in range(20)], "has_fd": [True] * 19 + [False]})
+        self.assertFalse(B.no_fouls_drawn(df))
+        df.loc[0, "has_fd"] = False
+        self.assertTrue(B.no_fouls_drawn(df))
+
     def test_a_game_of_zeros_has_no_plus_minus(self):
         import pandas as pd
         from intl import build as B

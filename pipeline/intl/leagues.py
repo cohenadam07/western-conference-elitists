@@ -73,9 +73,10 @@ LEAGUES = {
         "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
         "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "ABA League's index rating",
         "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
-        "seasons": {"first": 2001, "last": 2026},
+        # 2001-02 is on the site too, but its calendar and box scores disagree in 15 of 135 games: not used
+        "seasons": {"first": 2002, "last": 2026},
         # no shot locations: the league's robots.txt closes the files behind its shooting chart (read Dec 29 2026)
-        "box_from": 2001, "pbp_from": 2017, "shots_from": None,
+        "box_from": 2002, "pbp_from": 2017, "shots_from": None,
         "phases": {"RS": "Regular season", "TS": "Top 8", "PT": "Play-out", "PI": "Play-in", "PO": "Preliminary playoffs",
                    "QF": "Quarterfinals",
                    "SF": "Semifinals", "F": "Finals"},

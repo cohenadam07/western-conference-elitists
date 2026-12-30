@@ -424,7 +424,14 @@ so the nightly job, the page and the connector don't see it.
 1. **What the site allows.** Its robots.txt (read Dec 29 2026) opens the calendar and game pages at one request every
    2 seconds and closes the files behind the shooting chart. The reader refuses every closed path, rereads the
    rules before each pull, and stops if they change. There are no shot locations without the league's permission.
-2. **Coverage.** Box scores from 2001-02, play-by-play with starters and substitutions from 2017-18.
+2. **Coverage.** 25 seasons, 2002-03 on. Play-by-play with starters and substitutions from 2017-18; the 15 seasons before
+   have box scores only (2,817 games).
+   - 2001-02 is on the league's site but not used: the calendar and the box score disagree in 15 of its 135 games.
+   - Five other games are left out for the same reason: 2002-03 games 20, 74 and 107, 2007-08 game 146, 2009-10 game 139.
+   - The box-only seasons name no starters. Plus-minus starts in 2014-15. Fouls drawn is missing from 66 of 131 box scores
+     in 2002-03, so that season has no such stat; five games in 2003-04 and six in 2004-05 lack it and are left out of
+     the rate. A game of zeros is "not recorded", never 0 (B617).
+   - The calendar's playoff headings change spelling ("Semifinal", "Semi-finals"). An unknown heading stops the reader.
 3. **Lines with no player** print only their kind. "(outofbounds)", "(foul)", "(violence)" and the like are video
    reviews and challenges. Only the clock violations are team turnovers: tested by who had the ball before and after.
 4. **Changes made in a break** are printed before the next "start of quarter". They belong to that next quarter.
@@ -449,11 +456,11 @@ so the nightly job, the page and the connector don't see it.
 
    2017-18 game 28 is left out: the calendar says 83 points, the box score 81. A game whose play-by-play misses a
    basket while its box and the calendar agree keeps its box score and gives no lineups.
-7. **Held to the league's own totals.** `manual/aba_cases.json` has five men's season lines as the league prints them
-   (Gordic 2017-18, B. Jones and LeDay 2021-22, Mihailovic and B. Markovic 2025-26): games and 19 stats each, all equal.
+7. **Held to the league's own totals.** `manual/aba_cases.json` has ten men's season lines as the league prints them
+   (Zadravec 2002-03, Tomas 2004-05, Zoric 2010-11, Rakocevic 2012-13, Bilan 2014-15, Gordic 2017-18, B. Jones and LeDay 2021-22, Mihailovic and B. Markovic 2025-26): games and 19 stats each, all equal.
    `cases.py` stops the build on any difference. 15 final scores in outside reports match too.
 8. **Who the men are.** Positions, heights, birthdates and countries come from the club rosters. `crosswalk.py` ties a man
-   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 747 of 1,159. A shared surname
+   to his EuroLeague or EuroCup record when the name and the birthdate window both fit: 1,407 of 2,400. A shared surname
    with another first name is asked, never joined; the rulings and the reason for each are in `manual/aba_same.csv`. New men
    are matched to NBA and Draft Savant. Team ids are the league's three-letter codes.
 9. **Not tracked:** shot locations, and every stat that needs them.

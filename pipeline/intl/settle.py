@@ -53,7 +53,7 @@ STATS = {
     "tov_pct": ("tov", "u", 100, "plays used"), "orb_pct": ("oreb", "orbd", 100, "chances"), "drb_pct": ("dreb", "drbd", 100, "chances"),
     "stl_pct": ("stl", "dposs", 100, "possessions"), "blk_pct": ("blk", "blkd", 100, "opp. 2PA"),
     "pts": ("pts", "poss", 1, "possessions"), "ast": ("ast", "poss", 1, "possessions"), "reb": ("reb", "poss", 1, "possessions"),
-    "pf": ("pf", "dposs", 1, "possessions"), "fd": ("fd", "poss", 1, "possessions"),
+    "pf": ("pf", "dposs", 1, "possessions"), "fd": ("fd", "fd_poss", 1, "possessions"),
 }
 
 

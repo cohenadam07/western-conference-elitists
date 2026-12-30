@@ -154,6 +154,11 @@ def families(gates, fit):
             "shots": full and bool(gates.get("pass_shotfile")) and bool(fit and fit.get("pass"))}
 
 
+def no_fouls_drawn(df):
+    """More than one game in twenty whose box score leaves fouls drawn out: the season has no fouls drawn stat."""
+    return "has_fd" in df and (~df.drop_duplicates("gid").has_fd).mean() > 0.05
+
+
 def no_seconds(gates):
     """The feed stamps whole minutes only (2007-08 to 2010-11), so six seconds after a change of hands cannot be told."""
     return (gates.get("whole_minutes") or 0) > 0.5
@@ -289,6 +294,8 @@ def build_season(league, lbl, people, model, rapm_mod, links):
     tracked = {s.key: fam.get(s.family, False) for s in C.STATS}
     if no_seconds(sf["gates"]):
         tracked["tr_freq"] = False
+    if no_fouls_drawn(sf["df"]):
+        tracked["fd"] = False
     # pools
     pool_info = {}
     pos_n = bucket[q].value_counts().to_dict()
@@ -615,6 +622,8 @@ def drops_of(sf):
     d = []
     if g.get("tier") == "box":
         d.append("box scores only: play-by-play starts in a later season")
+        if no_fouls_drawn(sf["df"]):
+            d.append("fouls drawn not tracked: many of the season's box scores leave them out")
     else:
         pc = lambda k: f"{100 * ((g.get(k) or {}).get('share') or 0):.1f}%"
         if not fam["pbp"]:

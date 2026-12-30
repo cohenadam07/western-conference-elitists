@@ -30,15 +30,15 @@ function poolLabel(d,p,m,sn){
 function colAllNull(d,i,m){d._nn=d._nn||{};var k=i+(m.gt?'g':m.adj?'a':'r');if(d._nn[k]==null)d._nn[k]=!d.players.some(function(x){return ok(valOf(x,i,m));});return d._nn[k];}
 /* why a family is off in a season it would normally cover: the season's own drop (it failed a gate), as the
    connector reads it. Null for a season before the family starts, which says "not tracked before". */
-function dropWhy(d,fam){
-  var t=(d.drops||[]).filter(function(x){return (fam==='pbp'&&/play-by-play stats/i.test(x))||(fam==='court'&&/lineup|on\/off|RAPM/i.test(x))||(fam==='shots'&&/shot/i.test(x));})[0];
+function dropWhy(d,fam,k){
+  var t=(d.drops||[]).filter(function(x){return (k==='fd'&&/^fouls drawn/i.test(x))||(fam==='pbp'&&/play-by-play stats/i.test(x))||(fam==='court'&&/lineup|on\/off|RAPM/i.test(x))||(fam==='shots'&&/shot/i.test(x));})[0];
   return t?t.slice(t.indexOf(': ')+2):null;
 }
 function rowOf(d,p,i,m,l,sn){
   var k=d.stats[i],s=BYK[k];if(!s)return null;
   if(s.family==='shots'&&noShots(l))return null;         // said once, under the controls and in the shot chart's place
   var r={i:i,s:s,ctx:s.kind==='context',n:p.n[i]};
-  if(d.tracked&&d.tracked[k]===false)return Object.assign(r,{state:'nt',since:familyStart(l,s.family),why:dropWhy(d,s.family)});
+  if(d.tracked&&d.tracked[k]===false)return Object.assign(r,{state:'nt',since:familyStart(l,s.family),why:dropWhy(d,s.family,k)});
   if(m.gt&&!(d.families&&d.families.pbp))return Object.assign(r,{state:'nt',since:l.pbp_from,why:dropWhy(d,'pbp')});
   var v=valOf(p,i,m);r.v=v;
   if(!ok(v))return Object.assign(r,{state:colAllNull(d,i,m)?'later':(r.n?'low':'none')});
@@ -78,7 +78,7 @@ function prow(r,d,p,l,m,sn){
   var btn='<button type="button" aria-expanded="false" aria-controls="'+xid+'" data-ex>'+esc(label)+'</button>';
   var sub='',barH,val='—';
   var c={per:m.per,poss:p.poss,min:p.min};
-  if(r.state==='nt'){sub=r.why?'Dropped for '+esc(sn)+' (failed a data check)':'Not tracked before '+r.since;barH='<span class="bar none">not tracked</span>';}
+  if(r.state==='nt'){sub=r.s.key==='fd'&&r.why?'Left out of many '+esc(sn)+' box scores':r.why?'Dropped for '+esc(sn)+' (failed a data check)':'Not tracked before '+r.since;barH='<span class="bar none">not tracked</span>';}
   else if(r.state==='later'){sub='';barH='<span class="bar none">not published for '+esc(sn)+'</span>';}
   else if(r.state==='none'){barH='<span class="bar none">no attempts</span>';}
   else if(r.state==='low'){barH='<span class="bar none">low sample</span>';}
