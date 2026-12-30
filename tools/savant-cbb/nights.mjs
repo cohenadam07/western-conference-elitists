@@ -130,6 +130,24 @@ test('what to expect is never wilder than what happened, and the card says so in
   assert.ok(html.includes('No defense we tested makes one position miss more than another'))
 })
 
+test('the line about pace: only for a team clearly fast or slow, never against the numbers over it', () => {
+  const F = new Function('esc', fn('paceLine') + ';return paceLine')((s) => s), up = [1, 1, 1, 1], down = [-1, -1, -1, -1]
+  /* by hand, Dec 29, 2026, D1 at 70.2: Illinois 78.7, 12.1% faster; Iowa 62.2, 11.4% slower; 73.6 is 4.8%, which reads 5; 73.2 is 4.3% */
+  assert.equal(F('Illinois', 78.7, 70.2, [11.9, 7.8, 12.3, 12.5]), 'Illinois plays fast, so everybody gets about 12% more chances.')
+  assert.equal(F('Iowa', 62.2, 70.2, down), 'Iowa plays slow, so everybody gets about 11% fewer chances.')
+  assert.match(F('A', 73.6, 70.2, up), /5% more/); assert.equal(F('A', 73.2, 70.2, up), ''); assert.equal(F('A', 78.7, 70.2, down), ''); assert.equal(F('A', undefined, 70.2, up), ''); assert.equal(F('A', 78.7, undefined, up), '')
+  /* the pace itself, a second way: possessions and seconds of every lineup, against what the same opponents usually play at */
+  const D = read('next/matchups'), tb = read('teams/' + current), own = {}, opp = {}
+  for (const t of tb.teams) { const T = read(`t/${current}/${t.id}`), s = (T.fives || []).reduce((a, x) => [a[0] + x[1], a[1] + (x[2] + x[3]) / 2], [0, 0]); if (s[0]) own[t.id] = 2400 * s[1] / s[0]; opp[t.id] = T.results.map((g) => String(g[2])) }
+  let n = 0, off = 0
+  for (const t of tb.teams) {
+    const r = D.teams[t.id]; if (!r || !own[t.id] || !F(t.name, t.tempo, tb.tempo, r.fga[1])) continue
+    const o = opp[t.id].map((x) => own[x]).filter(Boolean), v = 100 * (own[t.id] / (o.reduce((a, b) => a + b, 0) / o.length) - 1), w = 100 * (t.tempo / tb.tempo - 1)
+    n++; off = Math.max(off, Math.abs(v - w)); assert.ok(v * w > 0, `${t.name}: ${w.toFixed(1)} and ${v.toFixed(1)}`)
+  }
+  assert.ok(n > 40 && off < 6, `${n} teams, ${off.toFixed(1)} apart at most`); console.log(`${n} teams get the line, ${off.toFixed(1)} points of a percent apart at most`)
+})
+
 /* ---------- who beats them ---------- */
 test('the best nights against each team, worked out again here from every team’s box scores', () => {
   const D = read('next/matchups'), K = Object.fromEntries(D.best.map((c, i) => [c, i])), R = read('next/wild-' + current).rate, tb = read('teams/' + current).teams, by = {}, box = {}

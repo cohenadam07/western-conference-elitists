@@ -377,3 +377,16 @@ test('Net, Off and Def are centered on Home only, and on a phone the squares nev
   assert.match(html, /\.tt th\.r\{width:92px;text-align:right\}/); assert.match(html, /\.tt td\.r\{text-align:right;/); assert.ok(!html.includes('.tt.c4 .tl,.hg'))
   assert.ok(html.includes('.ap .tt td .hc{box-sizing:border-box;width:calc(100% - 6px);min-width:0!important')); assert.ok(html.includes('  .lsw{position:relative;top:0}')); assert.ok(html.includes('.ap .rctl{display:grid;gap:10px;'))
 })
+
+/* Adam, Dec 30, 2026: "NBA chances and Risers, the background red and blue dot placement doesn't move" */
+test('the two dots behind the glass have a place of their own for every tab of a row', () => {
+  const at = (k) => { const g = (sel) => { const m = [...html.matchAll(/body\[data-list="(\d)"\] \.gbg b(:nth-of-type\(2\))?\{transform:translateX\(([^{}]+)\)\}/g)].filter((x) => +x[1] === k && !!x[2] === sel).pop(); return m && m[3] }; const all = g(false); return [all || 'var(--a)', g(true) || all || 'var(--c)'].join(' ') }
+  const most = Math.max(...['TABS', 'PTABS', 'TTABS'].flatMap((n) => { const v = new Function('return ' + new RegExp('\\nvar ' + n + '=([\\s\\S]*?);\\n').exec(html)[1])(); return Array.isArray(v) ? [v.length] : Object.values(v).map((l) => l.length) }))
+  const L = Array.from({ length: most }, (_, k) => at(k)); assert.ok(most >= 7); assert.equal(new Set(L).size, most, 'two tabs share a place, so the dots stand still between them: give the new tab one in 03i-profile.css. ' + L.join(' | '))
+})
+
+test('a table with a rank of 100 or more gives it room, so it never runs into the logo', () => {
+  const f = new Function(/function wideRank\(L\)\{.*\}/.exec(html)[0] + ';return wideRank')()
+  assert.deepEqual([f([1, 99]), f([1, 100]), f([])], ['', ' r3', ''])
+  assert.equal(html.split("'<table class=\"tt'+wideRank(").length, 3, 'the team tables and March odds'); assert.match(html, /\.ap \.tt\.c4\.r3 th:first-child\.r\{width:32px\}/)
+})

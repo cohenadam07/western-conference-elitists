@@ -76,14 +76,21 @@ var SLW=['Guards','Wings','Forwards','Centers'],pcs=function(v){v=Math.round(v);
 /* 100 is the hardest defense on that number, 0 the easiest */
 function slPlace(D,id,f){var v=f(D.teams[id]),L=Object.keys(D.teams).map(function(k){return f(D.teams[k]);}),n=L.length;return clamp(100*(L.filter(function(x){return x>v;}).length+.5)/n,1,99);}
 /* The two forecast columns carry the names Adam gave them, Dec 30, 2026: "Predicted scoring, predicted volume." */
-function slowCard(D,id,name){
+/* Adam, Dec 30, 2026: "how does predicted volume increase for every position? Because of their pace?" The numbers are for the same minutes, so a
+   fast team raises everybody. The line is there when a team is 5% or more off D1's pace and the shots we expect lean the same way: a fast team
+   that still gives up fewer shots would read as a contradiction. An opponent's own pace is in his usual already, so what is left is theirs over D1's. */
+function paceLine(name,tempo,lg,vol){
+  var v=lg>0&&tempo>0?Math.round(100*(tempo/lg-1)):0,m=vol.reduce(function(a,b){return a+b;},0);
+  return Math.abs(v)>=5&&v*m>0?esc(name)+' plays '+(v>0?'fast':'slow')+', so everybody gets about '+Math.abs(v)+'% '+(v>0?'more':'fewer')+' chances.':'';
+}
+function slowCard(D,id,tm,lg){
   var r=D&&D.teams[id];if(!r)return '';
-  var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
+  var pl=paceLine(tm.name,tm.tempo,lg,r.fga[1]),lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
   var one=function(s,i){var v=r[s][1][i];return '<td class="r">'+chip(slPlace(D,id,function(t){return t[s][1][i];}),pcs(v))+'</td>';};
   return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Compared with what each player usually gets, through '+esc(dateShort(D.through))+'</span></div>'
     +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
     +'<table class="tbl slw"><thead><tr><th></th><th class="r">Scoring so far</th><th class="r">Predicted scoring</th><th class="r">Predicted volume</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
-    +'</tbody></table><p class="flw">'+slEx(r)+'</p><p class="ctxnote">Red is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. Predicted is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
+    +'</tbody></table>'+(pl?'<p class="flw">'+pl+'</p>':'')+'<p class="flw">'+slEx(r)+'</p><p class="ctxnote">Red is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. Predicted is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
 }
 /* one cell said in words, for the position they are expected to hold down most */
 function slEx(r){

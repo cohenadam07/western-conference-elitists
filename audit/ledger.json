@@ -3400,10 +3400,10 @@
   },
   {
    "id": "cbb.next.slow (CBB Savant: Who do they slow down?)",
-   "definition": "Points and shots by each position against a defense, against each man's own usual. Expected = his usual a minute, times what the defense does to everybody, times what it does to his position beyond that, times home or away, all fitted together. So far: as it happened. To expect: the two defense parts pulled toward no difference by how little they carried over in finished seasons. True shooting is one number for every position",
+   "definition": "Points and shots by each position against a defense, against each man's own usual. Expected = his usual a minute, times what the defense does to everybody, times what it does to his position beyond that, times home or away, all fitted together. So far: as it happened. To expect: the two defense parts pulled toward no difference by how little they carried over in finished seasons. True shooting is one number for every position. The line about pace (shown when a team is 5% or more from D1's pace and the shots we expect lean the same way): the team's opponent-adjusted possessions per 40 minutes over D1's average, less 1; the numbers over it keep pace in",
    "covers": "the season in progress: nights of 10+ minutes against D1 teams by men with 8 of them, and defenses with 5 games",
    "inputs": "public/cbb/t/<season>/<team>.json (box lines), s/<season>.json (position); seed/next/matchups.json.gz (the pulls, 2009-10 to 2020-21)",
-   "second_calc": "tools/savant-cbb/nights.mjs fits it again in another language from the team files: within .2 of a percentage point on every number",
+   "second_calc": "tools/savant-cbb/nights.mjs fits it again in another language from the team files: within .2 of a percentage point on every number. Pace: the same file counts it from every lineup's possessions and seconds against the opponents' own; same direction for every team with the line (Illinois 12.1 and 11.8, Dec 29, 2026)",
    "totals": "what to expect averages about 0 over D1, is never past 60%, and varies less than what happened",
    "cases": "a made-up league with one planted defense (test_next.py test_matchups)",
    "outside": "149,570 nights after Feb 1 of five seasons the pulls had not seen: 2.4% off the squared miss on points for the defense, .11% more for the position (.85% for centers), better in all five; the fifth hardest on centers was expected to cut 12.4% and cut 10.2% (research/cbb-next/matchups/RESULTS.md)",

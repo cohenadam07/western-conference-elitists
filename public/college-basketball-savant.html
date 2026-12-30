@@ -972,8 +972,15 @@ a.gl{color:inherit;text-decoration:underline;text-decoration-color:rgba(28,78,13
 .pst>span{white-space:nowrap}
 
 /* the front page, the All-Savant teams, the wide team table, rows that open, the career charts and Compare (05a, 05g, 05i, 05m to 05o) */
-/* dots behind the glass, for a fourth tab */
+/* dots behind the glass, for a fourth tab and on. Left, middle and right for each dot make nine places, and no two tabs of a row may share
+   one, or the dots stand still between them (Adam, Dec 30, 2026: "Make sure it animates between any two pages within a tab") */
 body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="4"] .gbg b{transform:translateX(50cqw)}
+body[data-list="4"] .gbg b:nth-of-type(2){transform:translateX(var(--c))}
+body[data-list="5"] .gbg b{transform:translateX(var(--c))}
+body[data-list="5"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="6"] .gbg b{transform:translateX(50cqw)}
+body[data-list="6"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 /* a team of five */
 .ap .five{padding-bottom:22px}
 .ap .hg+.five,.ap .five+.hg{margin-top:12px}
@@ -1372,6 +1379,9 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 @media (max-width:350px){.ap .tt.c4 th.r:not(:first-child){width:43px}.gt{grid-template-columns:minmax(0,1fr) 36px 44px 44px;gap:6px}}
 .ap .rw th:first-child{width:36%}
 .slp{list-style:none;margin:8px 0 12px;padding:0}.slp li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}.slp li>b{font-size:16px}.slp p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.slp .hc{min-width:138px;padding-left:10px;padding-right:10px;white-space:nowrap}
+/* room for a rank of three digits, only in a table that has one */
+.ap .tt.r3 th:first-child.r{width:46px}.ap .tt.all.r3 .crk{width:44px}
+@media (max-width:760px){.ap .tt.r3 th:first-child.r{width:37px}.ap .tt.c4.r3 th:first-child.r{width:32px}.ap .tt.all.r3 .crk{width:33px}}
 
 </style>
 <script src="/wce-load.js"></script>
@@ -1866,7 +1876,7 @@ function vTeam(id,season,tab){
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(TEAMS[g[2]]?gameLink(sn,g[0],(w?'W ':'L ')+g[5]+'–'+g[6]):(w?'W ':'L ')+g[5]+'–'+g[6])+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
     var ff=function(k){var x=RK[k];return x&&x.rank?'<small class="rk">'+ord(x.rank)+'</small>':'';};
-    if(tab==='style')O.style+=slowCard(a[7],id)+beatCard(a[7],id,r.name,sn,d,byId);
+    if(tab==='style')O.style+=slowCard(a[7],id,r,tb.tempo)+beatCard(a[7],id,r.name,sn,d,byId);
     O.style+='<section class="card full"><div class="hd"><h2>Four factors and shot diet</h2><span class="meta keep">Small number: rank of '+nD+' D1 teams, '+esc(sn)+pbpOf(r,'shot diet')+'</span></div><table class="tbl ffs"><thead><tr><th></th><th class="r">Offense</th><th class="r">Defense</th></tr></thead><tbody>'
       +[['Effective FG%',num(r.efg)+ff('efg'),num(r.oefg)+ff('oefg')],['Turnover %',num(r.tov)+ff('tov'),num(r.otov)+ff('otov')],['Offensive rebound %',num(r.orb)+ff('orb'),num(r.drb==null?null:100-r.drb)+ff('oorb')],['Free-throw rate',num(r.ftr)+ff('ftr'),num(r.oftr)+ff('oftr')],
         ['Shots at the rim, %',num(r.rim)+ff('rim'),num(r.orim)+ff('orim')],['Paint and mid-range, %',num(r.mid)+ff('mid'),num(r.omid)+ff('omid')],['Threes, %',num(r.three)+ff('three'),num(r.othree)+ff('othree')]].map(function(x){return '<tr><td>'+x[0]+'</td><td class="r">'+x[1]+'</td><td class="r">'+x[2]+'</td></tr>';}).join('')+'</tbody></table><p class="meta" style="margin-top:10px">The Defense column is what opponents did against them: their eFG%, turnover rate, offensive rebound rate (100 minus this team’s defensive rebound rate) and free-throw rate. The last three rows are shares of field-goal attempts: at the rim, every other two, and threes. Each rank is among the '+nD+' D1 teams: 1st is best for the four factors (the highest eFG%, the lowest eFG% allowed, and so on); for the shot shares, which are style rather than quality, 1st is the most.</p></section>';
@@ -2882,12 +2892,14 @@ function teamPlaces(tb,k){
 }
 /* One team table. cols: keys of TC. o: at (places by column), k (the column it is ranked by), grp (a column's group, for the phone),
    on (the group a phone shows), top (the row that names the groups), sort (headings that sort). */
+/* a rank of 100 or more needs a wider column, or it runs into the logo (Adam, Dec 30, 2026) */
+function wideRank(L){return L.some(function(k){return k>99;})?' r3':'';}
 function teamTable(tb,sn,rows,cols,o){
   var g=function(k){return o.grp?' g'+o.grp[k]:'';},cell=function(k,r){
     var c=TC[k],x=o.at[k](r),cl='r'+g(k)+(k===o.k?' by':'');if(!x)return '<td class="'+cl+'">'+(c[0]==='market'?'no line':'—')+'</td>';
     var t=teamShow(c[2],x.v),b=c[3]?col(Math.max(1,Math.min(99,Math.round(100*(1-(x.rank-1)/Math.max(1,x.of-1)))))):null;
     return '<td class="'+cl+'" title="'+(k==='gap'?'We have them '+ord(r.us_rank)+', the market '+ord(r.market_rank):ord(x.rank)+' of '+x.of)+'">'+(b?'<span class="hc" style="background:'+b+';color:'+inkOn(b)+'">'+t+'</span>':t)+'</td>';};
-  return '<table class="tt'+(o.grp?' all on'+o.on+(o.four?' four':''):' c'+cols.length)+'">'+(o.top?'<colgroup><col class="crk"><col class="ctm">'+cols.map(function(){return '<col>';}).join('')+'</colgroup>':'')+'<thead>'+(o.top||'')+'<tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(k){var c=TC[k];
+  return '<table class="tt'+wideRank(rows.map(function(r){var x=o.at[o.k](r);return x?x.rank:0;}))+(o.grp?' all on'+o.on+(o.four?' four':''):' c'+cols.length)+'">'+(o.top?'<colgroup><col class="crk"><col class="ctm">'+cols.map(function(){return '<col>';}).join('')+'</colgroup>':'')+'<thead>'+(o.top||'')+'<tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(k){var c=TC[k];
       return '<th class="r'+g(k)+'"'+(o.sort&&k===o.k?' aria-sort="'+(M.TEAM_RANKS[k]==='low'||k==='netrank'?'ascending':'descending')+'"':'')+'>'+(o.sort?'<button type="button" class="th" data-tsort="'+k+'">'+c[1]+'</button>':c[1])+'</th>';}).join('')+'</tr></thead><tbody>'
     +rows.map(function(r){var x=o.at[o.k](r);return '<tr><td class="r rn">'+(x?x.rank:'—')+'</td><td class="tm"><a href="#team-'+esc(r.id)+'/'+esc(sn)+'">'+tinyLogo(r.id)+'<span><b>'+esc(r.name)+'</b><small><span class="hide-s">'+esc(confName(r.conf,sn))+' · </span>'+r.w+'–'+r.l+'</small></span></a></td>'+cols.map(function(k){return cell(k,r);}).join('')+'</tr>';}).join('')+'</tbody></table>';
 }
@@ -2953,7 +2965,7 @@ function vMarch(at){
     var h='<div class="ap">'+pageTop('predictions','predictions/march',{why:'<wce-why k="cbb.march"></wce-why>'});
     h+='<section class="lst"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div>'+bigPick('mview','What to show',MVS.map(function(x){return '<option value="'+x[0]+'"'+(x===v?' selected':'')+'>'+x[1]+'</option>';}).join(''))+'<p>'+(v[0]==='resume'?'Wins more than a bubble team would have against the same schedule':v[0]==='wins'?'Wins over D1 teams before the league tournament that make it 50% and 90% likely they get in':n0(D.sims)+' ways the rest of the season could go')+'. Through '+esc(dateShort(D.through))+'.'+'</p></div></div><div class="flt">'
       +pick('mwho','Teams',[['all','Every team'],['bubble','On the bubble']],bub?'bubble':'all')+pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c)];})),S.tconf)+'</div>'
-      +(rows.length?'<table class="tt c'+cols.length+'"><thead><tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(c){return v[0]==='wins'?'<th class="r">'+c[1]+'</th>':'<th class="r"'+(c[0]===key?' aria-sort="descending"':'')+'><button type="button" class="th" data-msort="'+c[0]+'">'+c[1]+'</button></th>';}).join('')+'</tr></thead><tbody>'
+      +(rows.length?'<table class="tt'+wideRank(rows.slice(0,n).map(function(r){return place[r[0]];}))+' c'+cols.length+'"><thead><tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(c){return v[0]==='wins'?'<th class="r">'+c[1]+'</th>':'<th class="r"'+(c[0]===key?' aria-sort="descending"':'')+'><button type="button" class="th" data-msort="'+c[0]+'">'+c[1]+'</button></th>';}).join('')+'</tr></thead><tbody>'
       +rows.slice(0,n).map(function(r){return '<tr><td class="r rn">'+place[r[0]]+'</td><td class="tm"><a href="#team-'+esc(r[0])+'/'+esc(D.season)+'">'+tinyLogo(r[0])+'<span><b>'+esc(tname(r[0]))+'</b><small>'+meta(r)+'</small></span></a></td>'+cols.map(function(c){return cell(c,r);}).join('')+'</tr>';}).join('')+'</tbody></table>':empty('No team here is between 25% and 75%. Try another conference.'))+'</section>';
     if(n<rows.length)h+='<button type="button" class="btn more gls" data-tmore="1">Show all '+rows.length+'</button>';
     h+=how('How good are these odds?',['We went back to December 29 of eight past seasons and asked the same question with only what was known that day. Teams we gave a 9% chance made the field 8% of the time, 39% was 47%, 60% was 62%, 91% was 92%. One group fell short: 78 teams we gave about 78%, and 68% of them got in. A formula built from rating, results so far and league missed by 6% more than we did, the AP poll by 28% more.','<b>Trust the odds of making it most.</b> For league tournaments and the Sweet 16 we do about as well as a formula that knows only the ratings. Eight champions is too few to prove the title odds. The team we liked most each year got 19% on average, and two of the eight won it.','<b>Seeds are a rough guide this early.</b> From late December they missed by about two lines on average, no better than putting teams in order of rating.'])
@@ -4064,14 +4076,21 @@ var SLW=['Guards','Wings','Forwards','Centers'],pcs=function(v){v=Math.round(v);
 /* 100 is the hardest defense on that number, 0 the easiest */
 function slPlace(D,id,f){var v=f(D.teams[id]),L=Object.keys(D.teams).map(function(k){return f(D.teams[k]);}),n=L.length;return clamp(100*(L.filter(function(x){return x>v;}).length+.5)/n,1,99);}
 /* The two forecast columns carry the names Adam gave them, Dec 30, 2026: "Predicted scoring, predicted volume." */
-function slowCard(D,id,name){
+/* Adam, Dec 30, 2026: "how does predicted volume increase for every position? Because of their pace?" The numbers are for the same minutes, so a
+   fast team raises everybody. The line is there when a team is 5% or more off D1's pace and the shots we expect lean the same way: a fast team
+   that still gives up fewer shots would read as a contradiction. An opponent's own pace is in his usual already, so what is left is theirs over D1's. */
+function paceLine(name,tempo,lg,vol){
+  var v=lg>0&&tempo>0?Math.round(100*(tempo/lg-1)):0,m=vol.reduce(function(a,b){return a+b;},0);
+  return Math.abs(v)>=5&&v*m>0?esc(name)+' plays '+(v>0?'fast':'slow')+', so everybody gets about '+Math.abs(v)+'% '+(v>0?'more':'fewer')+' chances.':'';
+}
+function slowCard(D,id,tm,lg){
   var r=D&&D.teams[id];if(!r)return '';
-  var lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
+  var pl=paceLine(tm.name,tm.tempo,lg,r.fga[1]),lo=Math.round(Math.min.apply(null,r.pts[1])),W=SLW.filter(function(q,i){return Math.round(r.pts[1][i])===lo;});
   var one=function(s,i){var v=r[s][1][i];return '<td class="r">'+chip(slPlace(D,id,function(t){return t[s][1][i];}),pcs(v))+'</td>';};
   return '<section class="card full" id="slow"><div class="hd"><h2>Who do they slow down?<wce-why k="cbb.slow"></wce-why></h2><span class="meta keep">Compared with what each player usually gets, through '+esc(dateShort(D.through))+'</span></div>'
     +'<p class="flw">'+(lo<-2?'<b>'+(W.length===4?'Everybody, about the same.':'Mostly '+acAnd(W).toLowerCase()+'.')+'</b> Expect them to score about '+slWord(lo)+'.':'<b>Nobody much.</b> Players score about as usual against them, or more.')+'</p>'
     +'<table class="tbl slw"><thead><tr><th></th><th class="r">Scoring so far</th><th class="r">Predicted scoring</th><th class="r">Predicted volume</th></tr></thead><tbody>'+SLW.map(function(q,i){return '<tr><td><b>'+q+'</b><small>'+r.n[i]+(r.n[i]===1?' night':' nights')+'</small></td><td class="r">'+(r.pts[0][i]==null?'—':pcs(r.pts[0][i]))+'</td>'+one('pts',i)+one('fga',i)+'</tr>';}).join('')
-    +'</tbody></table><p class="flw">'+slEx(r)+'</p><p class="ctxnote">Red is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. Predicted is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
+    +'</tbody></table>'+(pl?'<p class="flw">'+pl+'</p>':'')+'<p class="flw">'+slEx(r)+'</p><p class="ctxnote">Red is a harder defense, among '+Object.keys(D.teams).length+' D1 teams. Predicted is our forecast. It sits closer to zero than what has happened so far, because a few nights are mostly luck. How well players shoot (true shooting) next game: '+pcs(r.ts[1])+' for every position. No defense we tested makes one position miss more than another.</p></section>';
 }
 /* one cell said in words, for the position they are expected to hold down most */
 function slEx(r){

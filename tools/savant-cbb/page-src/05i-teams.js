@@ -42,12 +42,14 @@ function teamPlaces(tb,k){
 }
 /* One team table. cols: keys of TC. o: at (places by column), k (the column it is ranked by), grp (a column's group, for the phone),
    on (the group a phone shows), top (the row that names the groups), sort (headings that sort). */
+/* a rank of 100 or more needs a wider column, or it runs into the logo (Adam, Dec 30, 2026) */
+function wideRank(L){return L.some(function(k){return k>99;})?' r3':'';}
 function teamTable(tb,sn,rows,cols,o){
   var g=function(k){return o.grp?' g'+o.grp[k]:'';},cell=function(k,r){
     var c=TC[k],x=o.at[k](r),cl='r'+g(k)+(k===o.k?' by':'');if(!x)return '<td class="'+cl+'">'+(c[0]==='market'?'no line':'—')+'</td>';
     var t=teamShow(c[2],x.v),b=c[3]?col(Math.max(1,Math.min(99,Math.round(100*(1-(x.rank-1)/Math.max(1,x.of-1)))))):null;
     return '<td class="'+cl+'" title="'+(k==='gap'?'We have them '+ord(r.us_rank)+', the market '+ord(r.market_rank):ord(x.rank)+' of '+x.of)+'">'+(b?'<span class="hc" style="background:'+b+';color:'+inkOn(b)+'">'+t+'</span>':t)+'</td>';};
-  return '<table class="tt'+(o.grp?' all on'+o.on+(o.four?' four':''):' c'+cols.length)+'">'+(o.top?'<colgroup><col class="crk"><col class="ctm">'+cols.map(function(){return '<col>';}).join('')+'</colgroup>':'')+'<thead>'+(o.top||'')+'<tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(k){var c=TC[k];
+  return '<table class="tt'+wideRank(rows.map(function(r){var x=o.at[o.k](r);return x?x.rank:0;}))+(o.grp?' all on'+o.on+(o.four?' four':''):' c'+cols.length)+'">'+(o.top?'<colgroup><col class="crk"><col class="ctm">'+cols.map(function(){return '<col>';}).join('')+'</colgroup>':'')+'<thead>'+(o.top||'')+'<tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(k){var c=TC[k];
       return '<th class="r'+g(k)+'"'+(o.sort&&k===o.k?' aria-sort="'+(M.TEAM_RANKS[k]==='low'||k==='netrank'?'ascending':'descending')+'"':'')+'>'+(o.sort?'<button type="button" class="th" data-tsort="'+k+'">'+c[1]+'</button>':c[1])+'</th>';}).join('')+'</tr></thead><tbody>'
     +rows.map(function(r){var x=o.at[o.k](r);return '<tr><td class="r rn">'+(x?x.rank:'—')+'</td><td class="tm"><a href="#team-'+esc(r.id)+'/'+esc(sn)+'">'+tinyLogo(r.id)+'<span><b>'+esc(r.name)+'</b><small><span class="hide-s">'+esc(confName(r.conf,sn))+' · </span>'+r.w+'–'+r.l+'</small></span></a></td>'+cols.map(function(k){return cell(k,r);}).join('')+'</tr>';}).join('')+'</tbody></table>';
 }

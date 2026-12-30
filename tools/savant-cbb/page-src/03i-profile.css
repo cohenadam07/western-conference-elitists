@@ -1,7 +1,14 @@
 
 /* the front page, the All-Savant teams, the wide team table, rows that open, the career charts and Compare (05a, 05g, 05i, 05m to 05o) */
-/* dots behind the glass, for a fourth tab */
+/* dots behind the glass, for a fourth tab and on. Left, middle and right for each dot make nine places, and no two tabs of a row may share
+   one, or the dots stand still between them (Adam, Dec 30, 2026: "Make sure it animates between any two pages within a tab") */
 body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="4"] .gbg b{transform:translateX(50cqw)}
+body[data-list="4"] .gbg b:nth-of-type(2){transform:translateX(var(--c))}
+body[data-list="5"] .gbg b{transform:translateX(var(--c))}
+body[data-list="5"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
+body[data-list="6"] .gbg b{transform:translateX(50cqw)}
+body[data-list="6"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 /* a team of five */
 .ap .five{padding-bottom:22px}
 .ap .hg+.five,.ap .five+.hg{margin-top:12px}
