@@ -149,6 +149,11 @@ def stage(site, run, season, cache):
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copy(src, dst)
                 ext_new = True
+        import split_days as SD
+        src, dst = SD.path(os.path.join(run, "out")), SD.path(pub)     # B588: only while the Mac's upload is behind
+        if os.path.exists(src) and not _same(src, dst):
+            shutil.copy(src, dst)
+            ext_new = True
     if ext_new:
         # savant-ext/live.json, not index.json: the history build (basketball-savant-ext.yml)
         # owns index.json, and two jobs committing one file would trip over each other's rebases.

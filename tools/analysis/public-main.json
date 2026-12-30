@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "connector 3.15.0 (the college player rating explained: cbb_leaderboard, cbb_get_player_profile, instructions)",
+ "commit": "PR 289 (nba_contract_value, connector 3.16.0)",
  "public": {
-  "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "c17b8d9b03283e3b3819bd19df944c63b465f2c2bcec345a2212ba6e71bc5b88",
-  "upfront": 84508
+  "tools": 98,
+  "tools_sha256": "9bc55551e74638c622eff2e4cf413e712978ad0e52553b45297a3226dfefecb2",
+  "instructions_sha256": "f8f391717449c7d2f5a14afc3c38459f93b008499f6e0c6163aa1d891cb05ba3",
+  "upfront": 86030
  },
  "key": {
-  "tools": 98,
-  "tools_sha256": "994c81c7a6e5ff2bd552fe297c9a06cfe34a1956e0da37ba550ba7e0ecb9b353",
-  "instructions_sha256": "f55fb60cfeb571c1f9cad06419e43e0aa958f0255b49b34c067b4fb3733a14c9",
-  "upfront": 88472
+  "tools": 99,
+  "tools_sha256": "2eee3052a00d266bc04058570f0d35cb18c3f23d5163ec5f520899e5dba69013",
+  "instructions_sha256": "07b43bf50bfeea6ac0f17faaf7216502ebeaa3625848803b42775846da42d299",
+  "upfront": 89994
  },
  "unknown": {
-  "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "64079c4ed65a26e10771eb7ecd0d4a156af910b84a698add786474d334988a8a",
-  "upfront": 84508
+  "tools": 98,
+  "tools_sha256": "9bc55551e74638c622eff2e4cf413e712978ad0e52553b45297a3226dfefecb2",
+  "instructions_sha256": "3906920d372e30c8cfe195f338a3ea314c19984eb33677b402b10169bf18918d",
+  "upfront": 86030
  },
  "unchecked": {
-  "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "fb6dc79f45279444370afa62d5ef12c0f2124368791c404c6b162cb34c85b94f",
-  "upfront": 84508
+  "tools": 98,
+  "tools_sha256": "9bc55551e74638c622eff2e4cf413e712978ad0e52553b45297a3226dfefecb2",
+  "instructions_sha256": "ec8e80f93806ab627530bbb049850ac24cb27e0342874795085643125f34657f",
+  "upfront": 86030
  }
 }
