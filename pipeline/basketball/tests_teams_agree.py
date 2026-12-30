@@ -126,6 +126,37 @@ class Step(unittest.TestCase):
         self.assertEqual((rc, state, main), (0, 'warning', 'MAC'))
         self.assertIn('not pushed', light)
 
+    def test_a_merge_meanwhile_does_not_bring_the_whole_history(self):
+        """GitHub checks out the newest commit alone. Main then took a merged PR whose branch started further back, and the
+        step spent 7 of its 15 minutes fetching every commit behind it (Dec 30, 2026, B646)."""
+        w = "import os\nopen(os.environ['{}'],'w').write('{}')\n{}\n"
+        self.put('pipeline/basketball/contracts/follow_trades.py', w.format('FOLLOW_DETAIL', 'moved Davis', "open('pipeline/basketball/contracts/data/contracts_current.json','w').write('GSW\\n')"))
+        self.put('pipeline/basketball/teams_agree.py', w.format('TEAMS_DETAIL', 'all agree', ''))
+        self.put('gm_state.txt', 'old')
+        self.save(self.site)
+        for i in range(6):
+            self.put(f'old{i}', str(i))
+            self.save(self.site)
+        self.git(self.other, 'pull', '-q')
+        self.git(self.other, 'checkout', '-q', '-b', 'pr', 'HEAD~4')
+        self.put('pr.txt', 'merged', self.other)
+        self.git(self.other, 'add', '-A')
+        self.git(self.other, 'commit', '-q', '-m', 'pr')
+        self.git(self.t, 'clone', '-q', '--depth', '1', f'file://{self.t}/origin.git', 'cloud')
+        self.site = os.path.join(self.t, 'cloud')
+        self.put('gm_state.txt', 'changed by the refresh')      # GM Savant leaves tracked files changed
+        self.git(self.other, 'checkout', '-q', 'main')
+        self.git(self.other, 'merge', '-q', '--no-ff', '-m', 'merge the PR', 'pr')
+        self.git(self.other, 'push', '-q', 'origin', 'main')
+        env = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com'}
+        r = subprocess.run(['bash', 'pipeline/basketball/contracts/follow_trades.sh'], cwd=self.site, env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertLessEqual(int(self.git(self.site, 'rev-list', '--count', 'HEAD')), 3)      # main's newest and the move
+        origin = lambda *a: self.git(self.t, '--git-dir=origin.git', *a).strip()
+        self.assertEqual((origin('show', 'main:pipeline/basketball/contracts/data/contracts_current.json'), origin('show', 'main:pr.txt')), ('GSW', 'merged'))
+        self.assertEqual(origin('log', '-1', '--format=%s', 'main~1'), 'merge the PR')       # nothing on main was replaced
+        self.assertEqual((origin('show', 'main:gm_state.txt'), open(os.path.join(self.site, 'gm_state.txt')).read()), ('old', 'changed by the refresh'))
+
 
 if __name__ == '__main__':
     unittest.main()
