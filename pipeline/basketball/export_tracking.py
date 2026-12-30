@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import savant_config as C  # noqa: E402
+import nba_answers as NA  # noqa: E402
 import savant_engine as E  # noqa: E402
 from espn_shim import UNAVAILABLE, is_mac_table  # noqa: E402
 
@@ -34,6 +35,7 @@ season = sys.argv[2] if len(sys.argv) > 2 else C.SEASON
 seen = {}
 
 _call, _call_frames = E.call, E.call_frames
+watch = NA.Watch()
 
 
 def _note(name, params, frames):
@@ -45,12 +47,16 @@ def _note(name, params, frames):
 
 def call(EndpointClass, params, frame=0, use_cache=True):
     df = _call(EndpointClass, params, frame, use_cache)
+    if E._fresh(params):
+        watch.after(len(E.STALE_USED))
     _note(EndpointClass.__name__, params, [frame])
     return df
 
 
 def call_frames(EndpointClass, params, frames, use_cache=True):
     out = _call_frames(EndpointClass, params, frames, use_cache)
+    if E._fresh(params):
+        watch.after(len(E.STALE_USED))
     _note(EndpointClass.__name__, params, list(frames))
     return out
 
@@ -60,6 +66,8 @@ E.call, E.call_frames = call, call_frames
 import refresh_current as R  # noqa: E402
 
 print(f"=== tracking export {season} ({dt.datetime.now():%Y-%m-%d %H:%M}) ===")
+if not NA.answers(lambda: NA.season_log(season)):
+    NA.stop()
 rc = R.main(season)
 if rc not in (0,):
     print(f"refresh exited {rc}; nothing exported")
