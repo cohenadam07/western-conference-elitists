@@ -3674,7 +3674,7 @@
       "pipeline/intl/test_aba.py",
       "tools/savant-intl/check.mjs"
      ],
-     "bugs": ["B600", "B617"]
+     "bugs": ["B600", "B617", "B636"]
     },
    {
     "id": "NBA GM Savant draft by year, who a pick became, and how he drafts (draft_classes, draft_mix, did)",
@@ -3725,6 +3725,27 @@
     ],
     "bugs": [
      "none"
+    ]
+   },
+   {
+    "id": "nba.salaries and nba.team_payroll 2026-27, after a trade (Contract tab, team salary lines): the team a contract is counted on",
+    "definition": "The contract of a player traded this season is counted on his new team from the first refresh after three facts agree: ESPN's rosters list him there and not on the old team, a dated ESPN transaction line this season names him and both teams as a trade, and Sleeper's rosters list him there too. Only the team moves; every salary, option and guarantee stays as last read. A trade bonus that changes a salary waits for the next read of Basketball-Reference.",
+    "covers": "2026-27, live contracts (not dead money), from Dec 30 2026",
+    "inputs": "ESPN rosters and transactions, Sleeper's player list, contracts_current.json",
+    "second_calc": "follow_trades.payrolls adds the payrolls apart from build_contracts.team_payroll; each team must change by exactly what came in less what went out",
+    "totals": "League payroll unchanged; no contract added or lost; every published figure the same before and after",
+    "cases": "pipeline/basketball/contracts/test_follow_trades.py: the Davis trade (four contracts, both payrolls), 15 moves from ESPN's real 2026 lines and none of them backwards, a waiver then a signing, each fact missing, a build that fails",
+    "outside": "ESPN's rosters of Dec 30 2026: the four men in the Davis trade were the only rostered players whose card and contract teams differed",
+    "gate": "A failed check puts every file back and turns teams-agree red; teams_agree.py compares cards, contracts and GM Savant after every GM Savant refresh, amber at once and red from the third day",
+    "checks": [
+     "pipeline/basketball/contracts/test_follow_trades.py",
+     "pipeline/basketball/tests_teams_agree.py",
+     "pipeline/basketball/contracts/follow_trades.py",
+     "pipeline/basketball/teams_agree.py"
+    ],
+    "bugs": [
+     "B624",
+     "B626"
     ]
    }
   ]

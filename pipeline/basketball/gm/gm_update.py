@@ -59,13 +59,14 @@ def refresh_sources(today, offline):
     if pagefacts.ONLY:
         # the cloud: Basketball-Reference and NBA.com pages come only as parsed facts from the Mac lane; ESPN directly
         if not offline:
-            c, b = get(espn_tx.url(y), delay=4, max_age_h=age)
-            notes.append(f'{espn_tx.url(y).split("/")[2]} {c}')
+            for cy in espn_tx.years(today):         # B625: calendar years; url(season's end) was next year's page all fall
+                c, b = get(espn_tx.url(cy), delay=4, max_age_h=age)
+                notes.append(f'{espn_tx.url(cy).split("/")[2]} {c}')
             scoreboard(today)
         subprocess.run([sys.executable, os.path.join(HERE, 'espn_tx.py')], check=True, cwd=HERE, capture_output=True)
         return notes
     if not offline:
-        for url in (br_tx.url(y), espn_tx.url(y), NBA_FEED):
+        for url in (br_tx.url(y), *map(espn_tx.url, espn_tx.years(today)), NBA_FEED):
             c, b = get(url, delay=4, max_age_h=age)
             notes.append(f'{url.split("/")[2]} {c}')
         if '06-20' <= today[5:] <= '06-30':
@@ -304,7 +305,7 @@ def fingerprints(date):
     y = season_end(date)
     cache = sorted((f, os.path.getsize(os.path.join(CACHE, f))) for f in os.listdir(CACHE) if not f.endswith('.url') and os.path.isfile(os.path.join(CACHE, f))) \
         if os.path.isdir(CACHE) else []
-    tx = [code_hash(), date, os.environ.get('GM_ASOF')] + [sha(path_of(u)) for u in (br_tx.url(y), espn_tx.url(y), NBA_FEED, draft_url(y))] + \
+    tx = [code_hash(), date, os.environ.get('GM_ASOF')] + [sha(path_of(u)) for u in (br_tx.url(y), *map(espn_tx.url, espn_tx.years(date)), NBA_FEED, draft_url(y))] + \
          [sha(os.path.join(OUT, f)) for f in ('br_tx.json', 'espn_tx.json', 'ledger_hold.json', 'fo_pending.json', 'fo_events.json')] + [cache]
     import pagefacts
     facts = sorted((f, sha(os.path.join(pagefacts.DIR, f))) for f in os.listdir(pagefacts.DIR)) if os.path.isdir(pagefacts.DIR) else []
@@ -362,6 +363,7 @@ def rebuild(asof, light, full=False, offline=False):
     else:
         print('  ledger and credit: no new transaction or front-office change, kept', flush=True)
     run('pick_owner.py', env)                        # whose pick each traded pick was (a second or two)
+    run('pay_buys.py', env)                          # what a salary buys: gm5.py reads it, and holding.py on import gm5.py (B634)
     run('contract_grades.py', env)                   # every deal on file against its pay; a gate stops the night if finished seasons moved
     out = run('grade.py', env)
     for line in out.splitlines():
@@ -370,7 +372,7 @@ def rebuild(asof, light, full=False, offline=False):
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
     # conservation check also stops the night; trades after pay (both sides must add up to zero, or it stops)
-    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'pay_buys.py', 'trade_pay.py', 'taxline.py',
+    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py', 'taxline.py',
               'playoff_share.py', 'pickluck.py', 'day_grades.py'):     # pickluck.py: what the lottery and obvious picks gave, which gm5.py takes out; day_grades.py: each move as projected that day
         run(s, env)
     if full or not os.path.exists(os.path.join(OUT, 'swaps_report.json')):

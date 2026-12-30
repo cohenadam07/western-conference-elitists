@@ -122,6 +122,7 @@ form{background:var(--surface);border:1px solid var(--border);border-radius:8px;
 h1{font:600 24px/1.2 Newsreader,Georgia,serif;margin:0 0 4px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
 p{color:var(--muted);margin:10px 0 18px;font-size:13px}label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 input{width:100%;box-sizing:border-box;height:42px;border:1px solid #C7CED8;border-radius:6px;padding:0 10px;font:inherit}
+@media (pointer:coarse){input{font-size:16px}}
 input:focus-visible,button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 button{margin-top:18px;width:100%;height:44px;border:0;border-radius:6px;background:var(--primary);color:#fff;font:600 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
 .err{color:var(--red);font-size:13px;margin-top:12px}</style></head><body>

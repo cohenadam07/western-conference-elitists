@@ -1,6 +1,6 @@
 {
  "note": "Our salaries against Fanspo (outside_check.py, B449): a check, never a source. Their figures are not kept.",
- "checked": "2026-12-29",
+ "checked": "2026-12-30",
  "compared": 1111,
  "same": 1080,
  "gaps": [
@@ -153,20 +153,6 @@
    "state": "estimate"
   },
   {
-   "player": "Aaron Gordon",
-   "nba_id": 203932,
-   "br_id": "gordoaa01",
-   "team": "LAC",
-   "season": "2026-27",
-   "ours": 32815862,
-   "we_are": "lower",
-   "apart": "under 1%",
-   "dead_money": false,
-   "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
-  },
-  {
    "player": "Walker Kessler",
    "nba_id": 1631117,
    "br_id": "kesslwa01",
@@ -307,20 +293,6 @@
    "since": "2026-12-22",
    "why": "only the total has been reported; both sites estimate the years",
    "state": "estimate"
-  },
-  {
-   "player": "Kyle Kuzma",
-   "nba_id": 1628398,
-   "br_id": "kuzmaky01",
-   "team": "MIL",
-   "season": "2026-27",
-   "ours": 20500000,
-   "we_are": "higher",
-   "apart": "under 1%",
-   "dead_money": false,
-   "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
   },
   {
    "player": "Saddiq Bey",
@@ -481,6 +453,34 @@
    "since": "2026-12-22",
    "why": "44 days at the $2,449,421 a one-year minimum deal counts on the cap; the other figure is 44 days of what he is paid, and the league pays the difference",
    "state": "rule"
+  },
+  {
+   "player": "Aaron Gordon",
+   "nba_id": 203932,
+   "br_id": "gordoaa01",
+   "team": "LAC",
+   "season": "2026-27",
+   "ours": 32815862,
+   "we_are": "lower",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2026-12-22"
+  },
+  {
+   "player": "Kyle Kuzma",
+   "nba_id": 1628398,
+   "br_id": "kuzmaky01",
+   "team": "MIL",
+   "season": "2026-27",
+   "ours": 20500000,
+   "we_are": "higher",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2026-12-22"
   }
  ],
  "not_on_ours": [
@@ -491,6 +491,13 @@
    "dead_money": false,
    "player": "Johnny Furphy",
    "why": "A qualifying offer, not a contract season"
+  },
+  {
+   "nba_id": 1642358,
+   "team": "NOP",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "AJ Johnson"
   },
   {
    "nba_id": 1643415,
@@ -523,13 +530,6 @@
    "dead_money": false,
    "player": "Gary Trent Jr.",
    "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
-  },
-  {
-   "nba_id": 1642358,
-   "team": "NOP",
-   "season": "2027-28",
-   "dead_money": false,
-   "player": "AJ Johnson"
   }
  ],
  "only_on_ours": [

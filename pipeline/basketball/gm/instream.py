@@ -248,7 +248,7 @@ def pairs(by, PGD, k, cuts=CUTS, last=proj.LAST_COMPLETE, first=1997, w=None):
 def evaluate():
     rows, by = proj.table()
     PGD = load()
-    hp = json.load(open(os.path.join(OUT, 'proj_hp.json')))
+    hp = proj.settings('proj')
     rep = [f'{VERSION}: decisions during the season, 1996-97 to 2025-26, players who played the season before. Out of sample, split by player.',
            'RMSE in points (era footing). "this season" = the season the decision is made in (k=1 from the last completed season).', '']
     for cut in ('12-15', '02-01'):
@@ -267,7 +267,7 @@ def evaluate():
 def fit_all():
     rows, by = proj.table()
     PGD = load()
-    hp = json.load(open(os.path.join(OUT, 'proj_hp.json')))
+    hp = proj.settings('proj')
     only = os.environ.get('GM_FIT_ONLY')
     for T in ([int(only)] if only else range(2001, proj.LAST_COMPLETE + 1)):
         w = worth(by, PGD, T)

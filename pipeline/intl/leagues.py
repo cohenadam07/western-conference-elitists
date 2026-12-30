@@ -74,6 +74,7 @@ LEAGUES = {
         "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "ABA League's index rating",
         # a man in the EuroLeague or EuroCup the same season still opens there from a search, as he did before (Dec 30 2026)
         "yields": True,
+        "fd_gaps": True,        # many box scores before 2005-06 leave fouls drawn out (aggregate.has_fouls_drawn)
         "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
         # 2001-02 is on the site too, but its calendar and box scores disagree in 15 of 135 games: not used
         "seasons": {"first": 2002, "last": 2026},
