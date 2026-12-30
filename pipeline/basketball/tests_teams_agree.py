@@ -63,6 +63,54 @@ class Compare(unittest.TestCase):
         self.assertGreater(min(n.values()), T.FEWEST)
 
 
+class TradeList(unittest.TestCase):
+    """The Davis trade as Hoops Rumors listed it on Dec 30 2026, agreed and not official, above the Dec 16 trade, which was (B647)."""
+    P = '<a href="https://www.basketball-reference.com/players/{}/{}.html?utm_medium=linker" target="_blank">{}</a>'
+    PAGE = ('<p>As we did with <a href="https://x/2026-nba-offseason-trades.html">2026\u2019s offseason trades</a>, we\u2019ll keep track.</p><hr />'
+            '<p><strong><a target="_blank" href="https://x/davis.html"><em>TBD</em></a></strong></p>\n<ul>\n<li><em><strong>Warriors</strong> to acquire <strong>'
+            + P.format('d', 'davisan02', 'Anthony Davis') + '</strong>.</em></li>\n<li><em><strong>Wizards</strong> to acquire ' + P.format('g', 'greendr01', 'Draymond Green')
+            + ' and the Warriors\u2019 2032 first-round pick.</em></li>\n</ul>\n<p><strong><a href="https://x/dunn.html">December 16</a></strong></p>\n<ul><li><strong>Nuggets</strong> acquire '
+            + P.format('d', 'dunnkr01', 'Kris Dunn') + '.</li><li><strong>Clippers</strong> acquire ' + P.format('g', 'gordoaa01', 'Aaron Gordon') + '.</li></ul>')
+    BR = {203076: 'davisan02', 1627739: 'dunnkr01', 3: 'someone01'}
+
+    def diff(self, i, team, where='gm', says='XXX'):
+        return {'nba_id': i, 'player': str(i), 'team': team, 'where': where, 'says': says}
+
+    def test_reads_official_and_agreed(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        self.assertEqual([(x['day'], x['official'], x['url']) for x in t], [('TBD', False, 'https://x/davis.html'), ('December 16', True, 'https://x/dunn.html')])
+        self.assertEqual(t[0]['to'], {'GSW': {'davisan02'}, 'WAS': {'greendr01'}})
+        dated = self.PAGE.replace('<em>TBD</em>', 'December 29')                # agreed trades have also been listed under a day, in italics
+        self.assertFalse(L.read(dated)[0]['official'])
+
+    def test_a_page_it_cannot_read_is_an_error_not_an_empty_list(self):
+        import trade_list as L
+        with self.assertRaises(ValueError):
+            L.read('<p>Just a moment...</p>')
+
+    def test_agreed_never_red_and_the_count_starts_the_day_it_is_official(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        d = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), [], '2026-12-30')
+        later = T.dated(L.explain([self.diff(203076, 'GSW')], t, self.BR), d, '2027-01-09')
+        self.assertEqual((later[0]['since'], T.verdict(later, OK, '2027-01-09')[0]), ('2026-12-30', 2))
+        self.assertIn('agreed, not official', T.verdict(later, OK, '2027-01-09')[1])
+        now = [{**x, 'official': True} for x in t]
+        done = T.dated(L.explain([self.diff(203076, 'GSW')], now, self.BR), later, '2027-01-10')
+        rc, line = T.verdict(done, OK, '2027-01-10')
+        self.assertEqual((done[0]['since'], rc), ('2027-01-10', 2))
+        self.assertIn('Official and not in GM Savant: https://x/davis.html', line)
+        self.assertEqual(T.verdict(done, OK, '2027-01-13')[0], 1)
+
+    def test_only_his_own_trade_to_that_team_excuses_him(self):
+        import trade_list as L
+        t = L.read(self.PAGE)
+        d = L.explain([self.diff(203076, 'LAL'), self.diff(3, 'GSW'), self.diff(1627739, 'DEN'), self.diff(99, 'GSW')], t, self.BR)
+        self.assertEqual([x.get('trade') for x in d], [None, None, 'official', None])
+        self.assertEqual(T.verdict(T.dated(d[:1], [], '2026-12-30'), OK, '2027-01-02')[0], 1)
+
+
 class Step(unittest.TestCase):
     """follow_trades.sh against a real git remote, with the two Python steps and the check-in stood in for."""
 
@@ -125,6 +173,37 @@ class Step(unittest.TestCase):
         rc, state, main, light = self.run_step(0, 0, push)
         self.assertEqual((rc, state, main), (0, 'warning', 'MAC'))
         self.assertIn('not pushed', light)
+
+    def test_a_merge_meanwhile_does_not_bring_the_whole_history(self):
+        """GitHub checks out the newest commit alone. Main then took a merged PR whose branch started further back, and the
+        step spent 7 of its 15 minutes fetching every commit behind it (Dec 30, 2026, B646)."""
+        w = "import os\nopen(os.environ['{}'],'w').write('{}')\n{}\n"
+        self.put('pipeline/basketball/contracts/follow_trades.py', w.format('FOLLOW_DETAIL', 'moved Davis', "open('pipeline/basketball/contracts/data/contracts_current.json','w').write('GSW\\n')"))
+        self.put('pipeline/basketball/teams_agree.py', w.format('TEAMS_DETAIL', 'all agree', ''))
+        self.put('gm_state.txt', 'old')
+        self.save(self.site)
+        for i in range(6):
+            self.put(f'old{i}', str(i))
+            self.save(self.site)
+        self.git(self.other, 'pull', '-q')
+        self.git(self.other, 'checkout', '-q', '-b', 'pr', 'HEAD~4')
+        self.put('pr.txt', 'merged', self.other)
+        self.git(self.other, 'add', '-A')
+        self.git(self.other, 'commit', '-q', '-m', 'pr')
+        self.git(self.t, 'clone', '-q', '--depth', '1', f'file://{self.t}/origin.git', 'cloud')
+        self.site = os.path.join(self.t, 'cloud')
+        self.put('gm_state.txt', 'changed by the refresh')      # GM Savant leaves tracked files changed
+        self.git(self.other, 'checkout', '-q', 'main')
+        self.git(self.other, 'merge', '-q', '--no-ff', '-m', 'merge the PR', 'pr')
+        self.git(self.other, 'push', '-q', 'origin', 'main')
+        env = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com'}
+        r = subprocess.run(['bash', 'pipeline/basketball/contracts/follow_trades.sh'], cwd=self.site, env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertLessEqual(int(self.git(self.site, 'rev-list', '--count', 'HEAD')), 3)      # main's newest and the move
+        origin = lambda *a: self.git(self.t, '--git-dir=origin.git', *a).strip()
+        self.assertEqual((origin('show', 'main:pipeline/basketball/contracts/data/contracts_current.json'), origin('show', 'main:pr.txt')), ('GSW', 'merged'))
+        self.assertEqual(origin('log', '-1', '--format=%s', 'main~1'), 'merge the PR')       # nothing on main was replaced
+        self.assertEqual((origin('show', 'main:gm_state.txt'), open(os.path.join(self.site, 'gm_state.txt')).read()), ('old', 'changed by the refresh'))
 
 
 if __name__ == '__main__':

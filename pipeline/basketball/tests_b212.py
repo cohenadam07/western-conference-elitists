@@ -146,6 +146,30 @@ class Windows(Case):
         r = E.load_track("Possessions", 10, S).loc[TWO]
         self.assertTrue(pd.isna(r.TOUCHES))
 
+    def test_hustle_alone_off_does_not_blank_the_camera_windows(self):
+        # B640: every camera total matched; nothing here reads a hustle column
+        p = os.path.join(self.tmp.name, "games", f"{S}.json.gz")
+        doc = json.load(gzip.open(p, "rt"))
+        good = dict(ok=False, off=320, compared=31722, through=day(20), tables_off=["hustle"])
+        for check, blank in ((good, False), ({**good, "tables_off": ["drives", "hustle"]}, True), ({**good, "why": "no totals"}, True),
+                             ({**good, "compared": 0}, True), ({**good, "through": day(19)}, True)):
+            with gzip.open(p, "wt") as f:
+                json.dump({**doc, "check": check}, f)
+            self.shim = SH.Shim(S, tables(), self.tmp.name, tracking_dir=self.tmp.name, mac_through=day(20))
+            r = E.load_track("Possessions", 10, S).loc[TWO]
+            self.assertEqual(bool(pd.isna(r.TOUCHES)), blank, check)
+
+    def test_a_game_he_did_not_play_is_not_in_his_window(self):
+        # B641: DeAndre Jordan, Nov 29 2026: 11 games in the Misc and shot tables, 10 in the box scores, the same 137 minutes
+        import track_windows as TW
+        w = TW.Windows({9: [dict(date=day(i), min=13.7, pts=2, ast=0, reb=4, poss=30.0) for i in range(1, 11)]}, {}, None, None)
+        w.whole = {9: (11, 137.0)}
+        self.assertEqual((w.count(9, 11), w.count(9, 10), w.count(9, 4)), (10, 10, 4))
+        w.whole = {9: (11, 151.0)}                    # an eleventh game with minutes: the box scores are the ones behind
+        self.assertEqual(w.count(9, 11), 11)
+        w.whole = {}                                  # no Misc table: the row is taken at its word
+        self.assertEqual((w.count(9, 11), w.count(8, 11)), (11, 11))
+
     def test_a_day_with_no_number_is_not_a_zero(self):
         p = os.path.join(self.tmp.name, "games", f"{S}.json.gz")
         doc = json.load(gzip.open(p, "rt"))

@@ -846,6 +846,9 @@ def main():
             import nba as DR
             for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"], tracking=tracking):
                 print(f"  data room: {os.path.basename(os.path.dirname(r['path']))} {season}: {r['rows']} rows through {r['through']}")
+                if r.get("held"):                # amber: a source is wrong, and nothing that failed a check went out (B640)
+                    import ball_screens
+                    ball_screens.warn(r["held"])
         except Exception as e:  # noqa
             print(f"::warning::the Data Room's NBA tables failed: {repr(e)[:160]}")
     os.environ.setdefault("SAVANT_PUBLIC", os.path.abspath(a.public))
