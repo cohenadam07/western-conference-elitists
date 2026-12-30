@@ -39,6 +39,15 @@ class TransferValues(unittest.TestCase):
         self.assertFalse(any("value" in x for x in got["roster"]["transfers_out"]), "the older number is gone, not left beside it")
         self.assertEqual(got["values"]["retention"], [41.5, 1], "retention is not touched")
 
+    def test_the_raw_table_has_it_for_its_own_season(self):
+        pub = self.public(season([("10", "1", 6.0, 1.0, 1000), ("10", "2", 3.0, 1.0, 500)]))
+        blank = dict.fromkeys(B.MOVE_COLS)
+        rows = [[dict(blank, season="2024-25", team=t, player=p, savant_value=99.0, rate=4.4)[c] for c in B.MOVE_COLS] for t, p in (("1", "10"), ("2", "10"), ("1", "77"))]
+        b = B.move_values(dict(season="2024-25", data=dict(roster_moves=dict(cols=B.MOVE_COLS, rows=rows))), pub)
+        v, rate = B.MOVE_COLS.index("savant_value"), B.MOVE_COLS.index("rate")
+        self.assertEqual([(x[v], x[rate]) for x in b["data"]["roster_moves"]["rows"]], [(50.0, 4.4), (10.0, 4.4), (None, 4.4)])   # each team's own, and nothing for a man the page lacks
+        self.assertEqual(B.move_values(dict(season="2024-25", data={}), pub)["data"], {})
+
     def test_running_twice_changes_nothing(self):
         pub = self.public(season([("10", "1", 6.0, 1.0, 1000)]))
         b = B.transfer_values(bundle(dict(eid="10", name="Man 10", to="2", value=5.0)), pub)
@@ -63,6 +72,7 @@ class TransferValues(unittest.TestCase):
         main = src[src.index("def main():"):]
         self.assertLess(main.index("save_bundle(B)"), main.index("transfer_values(B, a.public)"), "a stored bundle keeps what retention needs")
         self.assertLess(main.index("transfer_values(B, a.public)"), main.index("pass_two(bundles"), "before anything is written")
+        self.assertLess(main.index("move_values(B, a.public)"), main.index("pass_two(bundles"), "and the raw table with it")
 
 
 if __name__ == "__main__":
