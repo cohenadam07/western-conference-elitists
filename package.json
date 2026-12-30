@@ -24,7 +24,7 @@
     "check:savant-football": "node --test tools/savant-football/check.mjs && node --test tools/savant-football/more.mjs",
     "check:savant-ufc": "node --test tools/savant-ufc/check.mjs",
     "check:savant-coaching": "node --test tools/savant-coaching/check.mjs",
-    "check:gm-rules": "python3 -W ignore pipeline/basketball/contracts/test_reported_terms.py && python3 -W ignore pipeline/basketball/gm/tests_contract_grades.py && python3 -W ignore pipeline/basketball/gm/tests_fo_news.py && python3 -W ignore pipeline/basketball/gm/tests_blend.py && python3 -W ignore pipeline/basketball/gm/tests_draft_rights.py && python3 -W ignore pipeline/basketball/gm/tests_state_files.py",
+    "check:gm-rules": "python3 -W ignore pipeline/basketball/contracts/test_reported_terms.py && python3 -W ignore pipeline/basketball/gm/tests_contract_grades.py && python3 -W ignore pipeline/basketball/gm/tests_fo_news.py && python3 -W ignore pipeline/basketball/gm/tests_blend.py && python3 -W ignore pipeline/basketball/gm/tests_draft_rights.py && python3 -W ignore pipeline/basketball/gm/tests_state_files.py && python3 -W ignore pipeline/basketball/gm/tests_pickledger.py",
     "check:savant-gm": "node --test tools/savant-gm/check.mjs tools/savant-gm/market.mjs",
     "check:ops": "node --test tools/ops/check.mjs tools/ops/build_cost.mjs && python3 -W ignore tools/ops/job_starter_test.py && python3 -W ignore tools/ops/failure_emails_test.py",
     "check:savant-contracts": "node --test tools/savant-contracts/check.mjs",
