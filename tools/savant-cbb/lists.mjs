@@ -226,16 +226,14 @@ test('its words go with it, wherever the registry is read, and only over the old
   assert.ok(html.includes("p==='registry.json'?M.withValueWords(d)"), 'the page reads them here too')
 })
 
-/* Whatever reads a season's table has to put Savant value right first, or the site says two numbers under one name. The AI connector
-   and its raw tables wait for Adam's yes, so they are named here until then. */
-const WAITING = ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs']
+/* Whatever reads a season's table has to put Savant value right first, or the site says two numbers under one name. */
 test('every reader of a season table uses the one conversion', () => {
   const found = []
   for (const dir of ['scripts/lib', 'api', 'pipeline/dataroom']) for (const f of readdirSync(path.join(ROOT, dir)).filter((x) => /\.m?js$/.test(x))) {
     const src = readFileSync(path.join(ROOT, dir, f), 'utf8'), at = `${dir}/${f}`
     if (!/cbb\/s\/\$\{/.test(src) && !(/_cbb\.js$/.test(f) && /`s\/\$\{/.test(src)) && !(/join\(publicDir, 'cbb'\)/.test(src) && /join\(root, 's'/.test(src))) continue
     found.push(at)
-    assert.equal(/withSeasonValue\(|\.allAmericans\(/.test(src), !WAITING.includes(at), `${at}: ${WAITING.includes(at) ? 'switched, so take it off the waiting list' : 'prints the older Savant value'}`)
+    assert.match(src, /withSeasonValue\(|\.allAmericans\(/, `${at}: prints the older Savant value`)
   }
   assert.deepEqual(found.sort(), ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs', 'scripts/lib/lab-data.mjs', 'scripts/lib/tile-data.mjs'], 'a new reader is welcome: add it here once it converts')
 })

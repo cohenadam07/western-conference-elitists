@@ -1,13 +1,15 @@
-// Check for Savant value and the All-Savant Teams: every player, every season.
+// Check for the older Savant value (points over a replacement at his position) and the All-Savant Teams it picked: every player,
+// every season. The published files still hold it, retention and the forecast count on it, and past honours come from it. What the
+// site and the connector call Savant value since Dec 2026 is worked out from the player rating (lists.mjs, top20.mjs, and 2 and 3 here).
 //
 //   node --test tools/savant-cbb/value.mjs        (part of check:savant-cbb and check:savant)
 //
 // tools/savant-cbb/expected-value.json.gz is the Python's own answer (college_value.py dump), and it
 // holds, for every player-season on the site:
 //   1. the table the page reads, and the page's arithmetic in public/savant-cbb.js
-//   2. the connector's value line
-// and for every player on any team, through a real MCP client, BY NAME as a person would ask:
-//   3. cbb_get_player_profile and cbb_all_savant_team
+// and through a real MCP client, BY NAME as a person would ask, for every man on an All-Savant Team, every season:
+//   2. cbb_get_player_profile gives the new number, worked out here a second way
+//   3. cbb_all_savant_team gives the All-Savant Teams, picked here a second way
 // plus:
 //   4. the published teams are what the table's values pick, in the page's shape
 //   5. honours are only for finished seasons; player pages and Draft cards carry the same list
@@ -149,29 +151,94 @@ before(async () => {
 after(() => server.close())
 const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, `${name} ${JSON.stringify(args)}: ${r.content?.[0]?.text}`); return r.structuredContent }
 
-test('the connector, by name, on every national team player', { timeout: 300000 }, async () => {
-  let n = 0
+/* Savant value and the All-Savant picks written out again from the table, none of savant-cbb.js: his rating without its recruiting part,
+   times what his season counts for (full.poss: a blowout at the share of a game he plays in closer ones, a lost game back in; pipeline/college/test_full_games.py
+   holds that column to the box scores); at his position, over the average man there, each weighed by the possessions he really played. */
+function again(d) {
+  const S = d.samples, F = d.full, up = Math.round, gone = (x) => x === null || x === undefined
+  const men = d.players.map((p, i) => {
+    const rating = d.values.prtg.r[i], all = (S.poss_g || S.poss)[i]
+    if (gone(rating) || gone(all)) return null
+    const lost = F.back[i] || [0, 0, 0], poss = F.poss[i], rate = up(100 * (rating - (d.rparts.recruiting[i] || 0) + lost[2])) / 100
+    return { i, id: p[0], pos: p[C.pos], conf: p[C.conf], cls: p[C.cls], qual: p[C.qual], rate, poss, all: all + lost[1], value: up(rate * poss / 10) / 10 }
+  })
+  const zero = {}
+  for (const pos of groupsOf(d)) { const g = men.filter((m) => m && m.pos === pos); zero[pos] = up(100 * g.reduce((a, m) => a + m.rate * m.all, 0) / g.reduce((a, m) => a + m.all, 0)) / 100 }
+  for (const m of men) if (m && m.pos) m.here = up((m.rate - zero[m.pos]) * m.poss / 10) / 10
+  return { men, zero, ranked: men.filter((m) => m && m.qual && m.pos).sort((a, b) => b.here - a.here || (a.id < b.id ? -1 : 1)) }   // a tie goes by id: Massinburg and Harper, 193.2 each in 2018-19
+}
+/* Player of the Year written out again (Adam, Dec 30, 2026): the men within 3% of the top total, the best of them per possession, and with him whoever is
+   less than a point away. */
+function poyAgain(men) {
+  const L = men.filter((m) => m && m.qual).sort((a, b) => b.value - a.value), top = L[0].value
+  const near = L.filter((m) => m === L[0] || (top > 0 && m.value >= 0.97 * top)), won = near.slice().sort((a, b) => b.rate - a.rate || b.value - a.value)[0]
+  return { won, near, all: near.filter((m) => Math.round(10 * Math.abs(m.value - won.value)) < 10) }
+}
+test('the connector, by name, on every man of the All-Savant Teams: today\'s Savant value and teams, not the older ones', { timeout: 300000 }, async () => {
+  let n = 0, moved = 0
   for (const s of seasons) {
-    const d = docs[s], t = teams[s]
-    for (const k of [['first', '1'], ['second', '2'], ['third', '3']]) {
-      const a = await call('cbb_all_savant_team', { season: s, team: k[0] })
-      assert.deepEqual(a.players.map((x) => x.id), t.national[k[1]].map((x) => x.id))
-      for (const x of t.national[k[1]]) {
-        const i = d.players.findIndex((p) => p[0] === x.id)
+    const d = docs[s], { men, zero, ranked } = again(d), used = new Set(), byValue = men.filter((m) => m && m.qual).sort((a, b) => b.value - a.value)
+    for (const [k, name] of ['first', 'second', 'third'].entries()) {
+      const want = SHAPE(d).flatMap(([pos, seats]) => { const got = ranked.filter((m) => pos.includes(m.pos) && !used.has(m.id)).slice(0, seats); got.forEach((m) => used.add(m.id)); return got })
+      const a = await call('cbb_all_savant_team', { season: s, team: name })
+      assert.deepEqual(a.players.map((x) => x.id).sort(), want.map((m) => m.id).sort(), `${s} ${name}`)
+      assert.equal(a.label, `All-Savant ${name} team`)
+      assert.deepEqual(a.position_averages, zero, s)
+      for (const x of a.players) {
+        const m = men.find((y) => y && y.id === x.id), of = byValue.filter((y) => y.value > m.value).length + 1
+        assert.deepEqual([x.savant_value, x.position_value], [m.value, m.here], `${s} ${x.name}`)
         const r = await call('cbb_get_player_profile', { player: x.name, season: s, group: 'impact' })
         assert.equal(r.player.id, x.id, `${s}: "${x.name}" resolved to ${r.player.name}`)
-        assert.equal(r.savant_value.value, valueAt(s, i))
+        assert.deepEqual([r.savant_value.value, r.savant_value.rate, r.savant_value.full_game_possessions, r.savant_value.position_value], [m.value, m.rate, m.poss, m.here], `${s} ${x.name}`)
+        assert.deepEqual([r.savant_value.national_rank.rank, r.savant_value.national_rank.of], [of, byValue.length], `${s} ${x.name}`)
+        const bar = r.stats.find((y) => y.key === 'value')
+        if (bar) assert.equal(bar.value, m.value, `${s} ${x.name}: one number on the bar and in the line`)
         assert.equal(r.tier, d.tier)
         assert.ok(r.adjustment_confidence && r.schedule_strength, `${s} ${x.name}`)
+        if (m.value !== valueAt(s, m.i)) moved++
         n++
       }
     }
     const f = await call('cbb_all_savant_team', { season: s, team: 'freshman' })
-    assert.deepEqual(f.players.map((x) => x.id), t.freshman.map((x) => x.id))
-    const p = await call('cbb_all_savant_team', { season: s, team: 'player_of_the_year' })
-    assert.equal(p.players[0].id, t.poy.id)
+    assert.ok(f.players.length === 5 && f.players.every((x) => x.class === 'Fr'), s)
+    assert.deepEqual(f.freshman_of_the_year.map((x) => x.id), poyAgain(men.filter((m) => m && m.cls === 'Fr')).all.map((m) => m.id), `${s} Freshman of the Year`)
+    const y = await call('cbb_all_savant_team', { season: s, team: 'player_of_the_year' }), want = poyAgain(men)
+    assert.deepEqual(y.players.map((x) => [x.id, x.savant_value, x.rate]), want.all.map((m) => [m.id, m.value, m.rate]), s)
+    assert.deepEqual((y.close || []).map((x) => x.id), want.near.length > 1 ? want.near.map((m) => m.id) : [], `${s}: who else was within 3%`)
+    assert.equal(y.label, want.all.length > 1 ? 'All-Savant Co-Players of the Year' : 'All-Savant Player of the Year')
   }
-  assert.ok(n >= 100)
+  assert.ok(n >= 200 && moved > 0.95 * n, `${n} men, ${moved} with a number the older table does not have`)
+})
+
+test('Player of the Year as Adam settled it, by hand, and a conference has its own', async () => {
+  const poy = async (season, conference) => (await call('cbb_all_savant_team', { season, team: 'player_of_the_year', ...(conference ? { conference } : {}) }))
+  const names = async (...a) => (await poy(...a)).players.map((x) => x.name)
+  const z = (await call('cbb_get_player_profile', { player: 'Zion Williamson', season: '2018-19', group: 'impact' })).savant_value
+  assert.deepEqual([z.games, z.games_back, z.national_rank.rank], [33, 2, 2])      // 31 on his profile; the two lost to a broken box score count here (B644)
+  assert.deepEqual(await names('2018-19'), ['Zion Williamson'])                      // 297.8 at +14.9 per 100, over Cassius Winston's 300.4 at +12.7
+  assert.deepEqual((await poy('2018-19')).close.map((x) => x.name), ['Cassius Winston', 'Zion Williamson'])
+  assert.deepEqual(await names('2021-22'), ['Keegan Murray', 'Oscar Tshiebwe'])      // 271.9 and 271.6: the one tie
+  assert.deepEqual(await names('2022-23'), ['Zach Edey'])
+  assert.deepEqual(await names('2023-24'), ['Zach Edey'])
+  assert.deepEqual(await names('2018-19', 'Big Ten'), ['Cassius Winston'])
+  for (const [s, c] of [['2018-19', 'ACC'], ['2025-26', 'SEC'], ['2016-17', 'WCC']]) {
+    const d = docs[s], { men } = again(d), y = await poy(s, c), id = d.players.find((p) => p[C.id] === y.players[0].id)[C.conf]
+    assert.deepEqual(y.players.map((x) => x.id), poyAgain(men.filter((m) => m && m.conf === id)).all.map((m) => m.id), `${s} ${c}`)
+    assert.equal(y.label, `All-Savant ${c} Player of the Year`)
+  }
+  await assert.rejects(call('cbb_all_savant_team', { team: 'conference' }), /Name a conference/)
+  await assert.rejects(call('cbb_all_savant_team', { team: 'player_of_the_year', conference: 'Nowhere' }), /No conference matches/)
+})
+
+test('a career, a roster and a leaderboard give the same number as the profile', async () => {
+  const s = '2024-25', m = again(docs[s]).men.find((x) => x && docs[s].players[x.i][C.name] === 'Johni Broome')
+  assert.equal(m.value, 309.5)                                                       // by hand: (15.7 - .21) x 1,998 / 100, Dec 30, 2026
+  const career = await call('cbb_player_career', { player: 'Johni Broome' }), row = career.seasons.find((x) => x.season === s)
+  assert.equal(row.savant_value.value, m.value)
+  const team = await call('cbb_team_profile', { team: 'Auburn', season: s })
+  assert.equal(team.roster.find((x) => x.name === 'Johni Broome').savant_value, m.value)
+  const top = await call('cbb_leaderboard', { stat: 'value', season: s, limit: 2 })
+  assert.deepEqual(top.rows.map((x) => [x.name, x.value]), [['Johni Broome', 309.5], ['Cooper Flagg', 271.2]])
 })
 
 test('box-score seasons say so', async () => {
