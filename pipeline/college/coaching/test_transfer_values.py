@@ -58,6 +58,26 @@ class TransferValues(unittest.TestCase):
         b = B.transfer_values(bundle(dict(eid="10", name="Man 10", to="2", value=148.6)), tempfile.mkdtemp())
         self.assertEqual(b["cts"][("1", "coach-a")]["roster"]["transfers_out"], [dict(eid="10", name="Man 10", to="2", savant_value=None)])
 
+    def test_the_refresh_finds_the_tables_from_a_relative_path(self):
+        """cloud_run.sh runs `cloud_cbcs.py refresh .`: the folder it builds in must still reach the season tables."""
+        import cloud_cbcs as CL
+        was = os.getcwd()
+        try:
+            os.chdir(os.path.join(HERE, "..", "..", ".."))
+            tmp = CL.beside(os.path.join(".", "public"))
+        finally:
+            os.chdir(was)
+        self.assertGreater(len(SV.by_player(tmp, "2024-25")), 4000)
+
+    def test_a_list_without_numbers_stops_the_build(self):
+        man = dict(eid="10", name="Man 10", to="2", value=148.6)
+        with self.assertRaises(SystemExit):
+            B.transfer_gate([B.transfer_values(bundle(man), tempfile.mkdtemp())], "nowhere")
+        pub = self.public(season([("10", "1", 6.0, 1.0, 1000)]))
+        B.transfer_gate([B.transfer_values(bundle(man), pub)], pub)
+        early = dict(bundle(man), season="2012-13")
+        B.transfer_gate([B.transfer_values(early, tempfile.mkdtemp())], "nowhere")   # the site has no 2011-12
+
     def test_a_half_rounds_as_the_page_rounds_it(self):
         self.assertEqual([SV._round(x) for x in (2.5, -2.5, 0.5, -0.5, 1.49)], [3, -2, 1, 0, 1])
 
