@@ -115,6 +115,18 @@ def refresh_current_rosters(public):
     return sum(len(v) for v in teams.values())
 
 
+def beside(public):
+    """An empty folder to build in, with the site's CBB Savant files linked into it: the build reads each man's Savant value
+    there. The link is a full path. cloud_run.sh passes "." for the repo, and until Dec 31, 2026 the link was made from that: a
+    link holds its words as they are, so in the new folder it led nowhere, and the refresh right after CBB Savant 2.0.0 went
+    live left "Transferred out" without one number. (NBA Coaching Savant's index was linked the same broken way, so no coach's
+    page has ever linked to his NBA one; nba_links in build.py. That one stays off until Adam asks for it.)"""
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="cbcs-")
+    os.symlink(os.path.abspath(os.path.join(public, "cbb")), os.path.join(tmp, "cbb"))
+    return tmp
+
+
 def refresh(repo):
     public = os.path.join(repo, "public")
     import games as GM
@@ -122,10 +134,7 @@ def refresh(repo):
     n = refresh_current_rosters(public)
     print(f"{CURRENT}: {n} roster rows refreshed")
     # build beside public/, swap in only on success, so a failure never leaves half a site to publish
-    import tempfile
-    tmp = tempfile.mkdtemp(prefix="cbcs-")
-    for d in ("cbb", "bcs"):
-        os.symlink(os.path.join(public, d), os.path.join(tmp, d))
+    tmp = beside(public)
     rc = subprocess.call([sys.executable, "-W", "ignore", os.path.join(HERE, "build.py"), "--merge", CURRENT, "--public", tmp])
     if rc:
         print("::warning::CBB Coaching Savant's merge build failed; CBB Savant is unaffected")

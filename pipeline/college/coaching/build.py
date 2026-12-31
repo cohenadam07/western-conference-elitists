@@ -815,6 +815,21 @@ def transfer_values(b, public):
     return b
 
 
+def transfer_gate(bundles, public):
+    """Stop the build when the men who transferred out have no Savant value to show. Only a season the site has no table for may
+    lack them (2008-09, 2011-12, 2012-13); in any other, nearly every man has one (Dec 31, 2026: the tables could not be
+    read, and every number on the list went out empty)."""
+    n = have = 0
+    for b in bundles:
+        out = [x for c in b["cts"].values() for x in (c.get("roster") or {}).get("transfers_out") or []]
+        if out and RS.year_of(b["season"]) - 1 not in (2009, 2012, 2013):
+            n += len(out)
+            have += sum(x.get("savant_value") is not None for x in out)
+    if n and have < 0.8 * n:
+        raise SystemExit(f"transferred out: {have} of {n} men have a Savant value; are CBB Savant's season tables in {public}/cbb/s?")
+    log(f"transferred out: {have} of {n} men have a Savant value")
+
+
 def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
@@ -1508,6 +1523,7 @@ def main():
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
     for B in bundles.values():
         transfer_values(B, a.public)
+    transfer_gate(bundles.values(), a.public)
     pass_two(bundles, I, a.public)
     log(f"done in {time.time() - t0:.0f}s")
 
