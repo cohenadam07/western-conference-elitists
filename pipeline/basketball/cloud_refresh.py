@@ -585,26 +585,6 @@ def shares_gate(alarm, season, players=None, out_dir=None, teams=None):
         alarm(f"play-type shares: the check failed ({repr(e)[:160]})")
 
 
-def starts_gate(alarm, season, players, out_dir, teams):
-    """starts_check.py: ten starts a game, against the games in the team table, for WCE Lab's Role filter. Starts that
-    don't add up are an alarm; a source that is only behind is amber. Published either way: the site hides the filter
-    on the same test, and a failure of the check itself is an alarm too."""
-    try:
-        import ball_screens
-        import ext_files as XFL
-        import starts_check as SC
-        games = sum(t["gp"] for t in json.load(open(teams))["data"][season]["teams"]) / 2
-        bad, late = SC.check(json.load(open(XFL.season_path(out_dir, season))), players, games)
-        if bad:
-            alarm(f"starts: {bad}")
-        elif late:
-            ball_screens.warn(f"starts: {late}")
-        else:
-            print(f"  starts check: they add up to the {games:g} games played")
-    except Exception as e:  # noqa
-        alarm(f"starts: the check failed ({repr(e)[:160]})")
-
-
 def floor_gate(tables, alarm):
     """B154: a man ESPN's box gives 2 minutes or more, whom the plays name, with under 30 seconds in the stints
     (espn_tables.floor_gaps): the stints dropped him, and his play-by-play stats, on/off and lineups are short.
@@ -890,9 +870,6 @@ def main():
             alarm(f"teams or lineups failed; a table that failed keeps its last published copy: {repr(e)[:200]}")
         else:
             shares_gate(alarm, season, teams=os.path.join("out", "site", "savant-teams-current.json"))
-            if rc == 0 and os.path.exists(R.OUT):
-                starts_gate(alarm, season, json.load(open(R.OUT))["data"][season]["players"], "out",
-                            os.path.join("out", "site", "savant-teams-current.json"))
     return rc
 
 

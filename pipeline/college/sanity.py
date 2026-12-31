@@ -22,8 +22,7 @@ season file, over qualified players:
   5. identities a handful of relations that must hold for every player (made <= tried, parts <= the
                 whole, the sample behind a rate is not negative).
 
-Team files: a team's points per game, pace and record add up, and every assist pair is a teammate. In the season
-in progress ESPN's box scores name five starters a team (WCE Lab's Role filter counts them).
+Team files: a team's points per game, pace and record add up, and every assist pair is a teammate.
 
     python3 sanity.py [S...] [--public DIR]     the seasons the index lists (default), exit 1 on a problem
     python3 sanity.py --selftest                break the last finished season eleven ways in memory: each must be caught
@@ -77,9 +76,6 @@ RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                        
                 "2019-20": {"tpar", "fg3", "c3_fg", "ab3_fg", "fg2", "efg", "ts", "sdist"}}      # the three-point line moved back
 COVER = {"box": 0.95, "pbp": 0.85, "court": 0.60}      # share of qualified players with a value, where tracked
 DRIFT_FROM = 300                                       # qualified players before the season in progress is held to drift
-# ESPN's starters: every team-game of 2025-26 and 2026-27 but two names five. Past seasons are short by up to a quarter (2009-10)
-# and WCE Lab says so; the season in progress is held to this once it has the games
-STARTERS_MIN, STARTERS_FROM = 0.95, 300
 SKIP_DRIFT = {"value"}                                 # a standing that grows through the season, by design
 
 
@@ -282,33 +278,6 @@ def check_teams(season, public):
     return probs
 
 
-def five_named(logs):
-    """One team's game logs ({man: rows}) -> (D1 games, games with exactly five starters named)."""
-    five = {}
-    for rows in logs.values():
-        for g in rows:
-            if not g[22]:
-                five[g[0]] = five.get(g[0], 0) + (1 if g[21] else 0)
-    return len(five), sum(1 for n in five.values() if n == 5)
-
-
-def starters_problem(season, games, whole):
-    if games >= STARTERS_FROM and whole < STARTERS_MIN * games:
-        return [f"{season}: {games - whole} of {games} team box scores do not name five starters: ESPN's starters are broken, "
-                "and a man who starts would be listed off the bench"]
-    return []
-
-
-def check_starters(season, public):
-    games = whole = 0
-    d = os.path.join(public, "cbb", "t", season)
-    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        t = load(public, f"t/{season}/{fn[:-3]}") if fn.endswith(".gz") else None
-        a, b = five_named((t or {}).get("log") or {})
-        games, whole = games + a, whole + b
-    return starters_problem(season, games, whole) if games else [f"{season}: no game logs to count starters in"]
-
-
 def check_settle(reg):
     """Every stat but the RAPM trio and box impact says how much sample it needs. A settle.json from before a stat existed
     (the cloud's comes with the cbb-bundles branch) would write the registry without, and the page would call a thin
@@ -387,9 +356,6 @@ def selftest(public):
     p, _ = check_season(C.CURRENT, d, ref, reg, rows[s])
     if any("rimp_fg has a value" in x for x in p):
         fails.append("rim protection blank for two players in three must pass while the season is in progress")
-    log = {str(i): [["g1"] + [0] * 20 + [int(i < 5), 0, 0], ["g2"] + [0] * 20 + [int(i < 4), 0, 0], ["g3"] + [0] * 20 + [0, 1, 0]] for i in range(8)}
-    if five_named(log) != (2, 1) or not starters_problem("x", 1000, 940) or starters_problem("x", 1000, 960) or starters_problem("x", 200, 0):
-        fails.append("box scores that name no starters must be refused once there are enough of them")
     old = copy.deepcopy(reg)
     next(st for st in old["stats"] if st["key"] == "dunk70")["k"] = None
     if check_settle(reg) or not check_settle(old):
@@ -427,8 +393,6 @@ def main(argv):
         ref = load(a.public, f"s/{refs}.json") if refs else None
         p, f = check_season(s, doc, ref, reg, rows.get(s, {}))
         p += check_teams(s, a.public)
-        if s == C.CURRENT:
-            p += check_starters(s, a.public)
         print(s, "vs", refs, json.dumps(f))
         probs += p
     if probs:

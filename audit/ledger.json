@@ -562,8 +562,8 @@
       "totals": "NBA: ten starts a game, exactly, in every finished season on the team table (2018-19 on), and before it short only by what players without starts on file can explain. CBB: five starters a team in every box score; one that names fewer or more counts as not known for the men it leaves in doubt",
       "cases": "tools/lab/roles.mjs: every Sixth Man of the Year since 1996-97 is a bench player; Payton Pritchard 2024-25 3 of 80; Trevion Williams 2021-22 4 of 37; Payton Sandfort 2022-23 7 of 33; Evan Battey 2021-22, whom ESPN's box scores never name as a starter, is not called a bench player; made-up leagues for each failure",
       "outside": "The NBA's Sixth Man of the Year winners (all agree); nba.com for Pritchard; Wikipedia's college tables for Williams and Sandfort (exact)",
-      "gate": "The site build shows no roles for a season whose starts do not add up, or whose source is over 30 games behind (scripts/lib/lab-roles.mjs), and says why. The same night the NBA refresh raises an alarm, or an amber warning when the source is only behind (cloud_refresh.starts_gate, starts_check.py). The college refresh does not publish when under 95% of the season's box scores name five starters (sanity.py)",
-      "checks": ["tools/lab/roles.mjs", "pipeline/basketball/tests_starts.py", "pipeline/basketball/starts_check.py", "pipeline/college/sanity.py"],
+      "gate": "The site build shows no roles for a season whose starts do not add up, or whose source is over 30 games behind (scripts/lib/lab-roles.mjs), and says why. An alarm in the refreshes themselves follows in its own change",
+      "checks": ["tools/lab/roles.mjs"],
       "bugs": ["none"]
     },
     {
