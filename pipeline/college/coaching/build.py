@@ -815,6 +815,18 @@ def transfer_values(b, public):
     return b
 
 
+def move_values(b, public):
+    """roster_moves, the raw table of every player-season, with the same number for the season the row is about, in place.
+    `rate` beside it stays the older per-possession rate, the one the roster model and retention are built on."""
+    d = (b.get("data") or {}).get("roster_moves")
+    if d:
+        values = SV.by_player(public, b["season"])
+        p, t, v = (d["cols"].index(c) for c in ("player", "team", "savant_value"))
+        for row in d["rows"]:
+            row[v] = values.get((str(row[p]), str(row[t])))
+    return b
+
+
 def transfer_gate(bundles, public):
     """Stop the build when the men who transferred out have no Savant value to show. Only a season the site has no table for may
     lack them (2008-09, 2011-12, 2012-13); in any other, nearly every man has one (Dec 31, 2026: the tables could not be
@@ -1491,7 +1503,7 @@ def dictionary():
         "stints": (STINT_COLS, "Every lineup stretch of the lineup games, College Savant's stints, from the team's side."),
         "units": (UNIT_COLS, "Five-man units per coach-team-season, garbage time out; adj_net shrunk to the team by 800 possessions."),
         "rotation": (ROT_COLS, "The Rotation Map's rows: each man's usual windows (minute ranges, 0 = tip-off, 40 = the end of regulation) and his on-floor share per minute in the games he played. Every man with 60 minutes under the coach, or early in a season 2 a game. Usual windows from fewer than 8 lineup games are a guess (about three in five of them still hold at the season's end); the page draws them from 8."),
-        "roster_moves": (MOVE_COLS, "Every player-season: how he arrived (returning, transfer, hs, juco, intl), from where, his Savant value and rate, and his next stop."),
+        "roster_moves": (MOVE_COLS, "Every player-season: how he arrived (returning, transfer, hs, juco, intl), from where, his Savant value that season (a season total over an average D1 player, as CBB Savant shows it), his Savant rate (box-score points per 100 possessions over a replacement at his position, the older count the roster model uses), and his next stop."),
         "programs": (["season", "team", "coach", "w", "l", "interim", "confirmed", "ncaa_seed", "ncaa_result", "ap_pre", "ap_peak", "ap_final", "spend_pct", "adj_net", "exp_net_roster", "source_url"],
                      "Every program-season with a head coach on record: the registry, the NCAA Tournament, the AP poll (ESPN), spending percentile (EADA), College Savant's net and the roster model."),
     }
@@ -1523,6 +1535,7 @@ def main():
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
     for B in bundles.values():
         transfer_values(B, a.public)
+        move_values(B, a.public)
     transfer_gate(bundles.values(), a.public)
     pass_two(bundles, I, a.public)
     log(f"done in {time.time() - t0:.0f}s")

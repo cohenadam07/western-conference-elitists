@@ -68,7 +68,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
   (`MOVED`). Every other old address still opens its page.
 - **The older All-Savant Teams are off this page.** The tab of that name picks by the new Savant value at each position, for the country or any
   conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
-  `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
+  `cbb_all_savant_team` uses the same code (see "Who reads it" below).
 - **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
   One winner (Adam, Dec 30, 2026, on a few hours of co-winners: "We can't be having co winners every year"). When others are within 3% of the top total it goes to whoever of them was
   better per possession, by one rule for every season, conference and class, and the card says so. Close so far: 2018-19 (Williamson over Winston), 2020-21 (Garza over Mobley)
@@ -156,8 +156,11 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
   average D1 man, 1,201 of 4,951 team-seasons had nobody left to count; see `coaching/config.py`.
 - The prediction model and the coaching roster model keep the older rate (`vparts.rate`), which they were fitted on.
 
-**Waiting for Adam's yes:** the AI connector and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`), in a commit of their own. He also has to say what
-becomes of past All-Savant honours, still shown on NBA player pages, Draft Savant and in the connector.
+**The AI connector** (3.17.0) and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`) switch in a commit of their own, because every connector change needs
+Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the teams and Player of the Year it picks, and a profile's honours are the page's
+Accolades (`accolades.json`; the season in progress is worked out on the spot). The raw tables of past seasons are rewritten by the first refresh after the merge. The
+connector also takes from the page who is in his fifth year (`years/`), real ages against rough ones, and the conferences' 2026-27 names; `tools/savant-cbb/connector.mjs`
+runs the page's own functions beside it. The older number's honours (`honours.json`) are still on NBA player pages and Draft Savant.
 
 **What a season counts for (Dec 30, 2026, `pipeline/college/full_games.py`, B644).** Adam asked how Zion Williamson was not Player of the Year, and two flaws came out.
 Through 2021-22 a game is left out for both teams when either box score does not add up, so Williamson had 31 of 33 games; a side whose own box adds up now gets it back,

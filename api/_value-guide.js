@@ -7,7 +7,7 @@
 //
 // Each line is a claim about a model, so tools/savant-mcp/valueguide.mjs holds them to the models' own files:
 //   nba  public/savant-value.json, tools/savant-value/value.py
-//   cbb  pipeline/college/seed/value_model.json, pipeline/college/college_value.py
+//   cbb  public/savant-cbb.js (seasonValue): the player rating times playing time, since Dec 2026
 //   nfl  pipeline/football/award.py, award_weights.json
 //   cfb  pipeline/cfb/value.py, pipeline/cfb/numbers.py
 // Change a model and that check fails until the words here are true again.
@@ -21,9 +21,9 @@ export const VALUE_GUIDE = {
     misses: 'What it misses: defense that does not show up in steals, blocks, defensive rebounds or on/off, and the strength of the opponents he faced.',
   },
   cbb: {
-    what: WHAT('points', 'the possessions he played'),
-    counts: 'What counts: shooting efficiency times how much he shoots, assists and turnovers, rebounding, and steals and blocks, adjusted for the opponents he faced and weighed by how they go with college teams\' results. From 2024-25 a smaller part is how his team does with him on and off the floor; earlier seasons are box score only, so do not compare values across that line. Taking a lot of shots earns nothing by itself: a big scorer with ordinary efficiency gains little.',
-    misses: 'What it misses: defense that does not show up in steals, blocks, defensive rebounds or on/off. It adjusts for opponents but not for how good his own team is, so it can run high on players from weaker teams.',
+    what: 'Savant value is a season total: the points a player has added over an average D1 player, at any position. It is how good he has been (his player rating without its recruiting part) times the possessions he played, so missed games and a small role lower it. A list by it shows the most valuable seasons (so far, while a season is on), not the best players or the best prospects.',
+    counts: "What counts: opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role and position. From 2024-25, what his lineups did beyond that is added. A game decided by 15 or more counts at the share of a game he plays in closer ones, so sitting out a blowout does not cost him. Recruiting stars, votes and awards are not in it.",
+    misses: "What it misses: defense beyond steals, blocks and rebounds. His team's strength is part of it, so a player on a great team gets some credit for the team.",
   },
   nfl: {
     what: WHAT('expected points', 'the snaps he played'),
@@ -41,12 +41,12 @@ const ACROSS = {
   nba: 'Each player is measured against his own position, so two players at different positions are not measured against the same man.',
   nfl: 'Quarterbacks have the most points at stake, so theirs run far above everyone else\'s: compare players within a position.',
 }
-ACROSS.cbb = ACROSS.nba
+ACROSS.cbb = 'Zero is an average D1 player whatever his position, so players at different positions can go on one list. WCE\'s All-Savant Teams use the same number against the average player at his own position (position_value).'
 ACROSS.cfb = ACROSS.nfl
 
 const WHY = {
   nba: 'If someone asks why a player is high or low, give the reason and not only his rank: savant_value in nba_get_player_profile has his parts (scoring, playmaking, rebounding, defense, on-floor impact) and his rate per 100 possessions.',
-  cbb: 'If someone asks why a player is high or low, give the reason and not only his rank: savant_value in cbb_get_player_profile has his parts (scoring, playmaking, rebounding, defense, floor), his rate per 100 possessions and the possessions he played.',
+  cbb: 'If someone asks why a player is high or low, give the reason and not only his rank: cbb_get_player_profile has his rate per 100 possessions and his possessions (savant_value) and what his rating is made of (player_rating).',
   nfl: 'If someone asks why a player is high or low, give the reason and not only his rank: savant_value in nfl_get_player_profile has his points by part of the job.',
   cfb: 'If someone asks why a player is high or low, give the reason and not only his rank: savant_value in cfb_get_player_profile has his rate, the replacement rate and his volume.',
 }
@@ -56,15 +56,17 @@ export const valueNotes = (sport) => [VALUE_GUIDE[sport].what, VALUE_GUIDE[sport
 
 /** One line, for a result where Savant value is one number among many. */
 export const VALUE_SHORT = 'Savant value is a season total, how well he played times how much, against a replacement-level player at his position: the most valuable seasons, not the best players.'
+/** The same for men's college basketball, where the zero is an average D1 player. */
+export const CBB_VALUE_SHORT = 'Savant value is a season total, how good he has been times how much he has played, against an average D1 player at any position: the most valuable seasons, not the best players.'
 
 // ---- the college player rating (Dec 27 2026) ----
 // Adam: "Make sure you update the connector and stuff so it knows what this is and what to use it for." These are the only
 // words for it. tools/savant-mcp/ratingguide.mjs holds each claim to the model and to the published proof (rating-proof.json).
 export const RATING_KEYS = ['prtg', 'prtg_o', 'prtg_d']
-export const RATING_SHORT = 'Player rating is how good he has been per possession this season, on one scale for every position; Savant value is what his season has added up to at his position.'
+export const RATING_SHORT = 'Player rating is how good he has been per possession this season, on one scale for every position; Savant value is what his season has added up to.'
 export const RATING_GUIDE = {
   what: 'The player rating is how many points per 100 possessions better than an average D1 player a man makes his team, at any position: his offensive rating plus his defensive rating. It is a rate, not a total, so it does not reward minutes.',
-  use: 'Use it for who has been the best player, for comparing players at different positions, and for what a player may bring to a team next season, transfers included. Use Savant value for whose season has been worth the most at his position, and for All-Savant Teams.',
+  use: 'Use it for who has been the best player, for comparing players at different positions, and for what a player may bring to a team next season, transfers included. Use Savant value for whose season has been worth the most, and for WCE\'s All-Savant Teams.',
   counts: "What counts: opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role, recruiting stars and position. From 2024-25, what his lineups did beyond that is added. It uses that season only.",
   early: 'Unsettled until he has played 10 games: after 2 games it is typically 3.2 points from where he ends the season, after 10 games 1.7. Players a point or so apart are a tie.',
   misses: "What it misses: defense beyond steals, blocks and rebounds. For the next season it runs about half a point low on freshmen and more than a point high on stars of weak teams.",
