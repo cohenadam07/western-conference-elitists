@@ -68,24 +68,45 @@ document.addEventListener('change',function(e){
   el.querySelector('.ckd').textContent=rcButton(now);
 });
 document.addEventListener('close',function(e){var el=e.target;if(el.id!=='rclsd'||!el.isConnected)return;var k=rcRead(el);if(k!==el.dataset.was){S.rcls=k;S.rmore=null;render();}},true);
+/* Starters or the bench (Adam, Dec 31, 2026: "for CBB savant all lists and stat leaderboards as an additional filter"). The rule is the Sixth
+   Man award's: a bench player came off the bench in more games than he started. The build counts it from the starting five in every game
+   log (scripts/lib/cbb-roles.mjs), {start:{id:[starts, games]}, bench:{...}} a season, or {why} for a season whose box scores leave too many
+   starters out. A man in neither is in neither list, and the line over a list says how many. RO: the season on screen's, set as its menu is drawn. Best games goes by
+   that night instead (05j-next.js). No file, no menu. */
+var RO=null;
+function withRoles(sn,p){return Promise.all([p,load('roles/'+sn+'.json').catch(function(){return null;})]).then(function(a){a[0].ro=a[1];return a[0];});}
+function roleOn(){return S.rrole==='start'||S.rrole==='bench'?S.rrole:null;}
+function inRole(id){var k=roleOn();return !k||!!(RO&&RO[k]&&RO[k][id]);}
+function rolePick(has,none){
+  if(!has)S.rrole='all';
+  return has?pick('rrole','Role',[['all','Starters and bench'],['start','Starters'],['bench','Bench']],roleOn()||'all'):none?pick('rrole','Role',[['all','Starters not on file']],'all'):'';
+}
+function roleMenu(d){RO=d.ro||null;return rolePick(RO&&RO.start,RO&&RO.why);}
+function roleTag(id){var k=roleOn(),x=k&&RO&&RO[k]&&RO[k][id];return x?' · <span class="nw">started '+x[0]+' of '+x[1]+'</span>':'';}
+/* end: the full stop, where nothing comes after it */
+function roleSay(d,end){
+  var k=roleOn();if(!k||!RO||!RO.start)return '';
+  var out=d.players.filter(function(p){return p[C.qual]&&!RO.start[p[C.id]]&&!RO.bench[p[C.id]];}).length,was=seasonOver(d.season);
+  return '. '+(k==='bench'?'Bench: came off the bench in more games than he started':'Starters: started at least half of his games')+(out?'. '+n0(out)+(out===1?' man is':' men are')+' left out, because too many of '+(out===1?'his':'their')+' box scores '+(was?'didn’t':'don’t')+' name the starters':'')+(end||'');
+}
 function whoMenus(d,noPos){
   var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[clsKey(p)])cl[clsKey(p)]=1;});var have=CLO.filter(function(k){return cl[k];});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
   if(pos.indexOf(S.rpos)<0)S.rpos='all';
   S.rcls=rcKeep(rcSet(),have);
   if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
-  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+classPick(have,noPos)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+classPick(have,noPos)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf)+roleMenu(d);
 }
 /* Adam, Dec 30, 2026: "let's just add a freshman toggle to the savant value instead of having an entire section in the riser section" */
 function freshSwitch(d){return d.players.some(function(p){return p[C.qual]&&p[C.cls]==='Fr';})?seg('fro',[['0','Everyone'],['1','Freshmen']],S.rcls==='Fr'?'1':S.rcls==='all'?'0':'','Everyone or freshmen'):'';}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-fro]');if(b){S.rcls=b.dataset.fro==='1'?'Fr':'all';S.rmore=null;render();}});
-function inWho(p){var L=rcSet();return (S.rpos==='all'||p[C.pos]===S.rpos)&&(!L||L.indexOf(clsKey(p))>=0)&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
-/* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
-function whoWord(n){var L=S.rcls==='left'?null:rcSet(),k=n===1?0:1;return (S.rpos==='all'?(L?wordList(L.map(function(c){return CLN[c][k];}),!k):k?'players':'player'):(L?wordList(L.map(function(c){return CLN[c][2];}),!k)+' ':'')+S.rpos.toLowerCase()+(k?'s':''))+(S.rcls==='left'?' with a year or more left':'');}
+function inWho(p){var L=rcSet();return inRole(p[C.id])&&(S.rpos==='all'||p[C.pos]===S.rpos)&&(!L||L.indexOf(clsKey(p))>=0)&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
+/* the men a pick leaves, in words: "freshman guards", "seniors", "players", "bench guards", "starters" */
+function whoWord(n){var L=S.rcls==='left'?null:rcSet(),k=n===1?0:1,ro=roleOn();if(ro==='start'&&!L&&S.rpos==='all')return (k?'starters':'starter')+(S.rcls==='left'?' with a year or more left':'');return (ro==='bench'?'bench ':ro?'starting ':'')+(S.rpos==='all'?(L?wordList(L.map(function(c){return CLN[c][k];}),!k):k?'players':'player'):(L?wordList(L.map(function(c){return CLN[c][2];}),!k)+' ':'')+S.rpos.toLowerCase()+(k?'s':''))+(S.rcls==='left'?' with a year or more left':'');}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
-  var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all',w=whoWord(n);
-  return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
+  var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all'||roleOn(),w=whoWord(n);
+  return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)))+roleSay(d,'.');
 }
 function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(clsOf(p)):'');}
 function moreButton(n,of){return n<of?'<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show '+Math.min(50,of-n)+' more</button>':'';}

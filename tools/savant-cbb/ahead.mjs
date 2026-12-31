@@ -12,6 +12,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { gunzipSync } from 'node:zlib'
 import { careers } from '../../scripts/lib/cbb-careers.mjs'
+import { seasonRoles } from '../../scripts/lib/cbb-roles.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../..'), PUB = path.join(ROOT, 'public'), CBB = path.join(PUB, 'cbb')
 const html = readFileSync(path.join(PUB, 'college-basketball-savant.html'), 'utf8')
@@ -63,7 +64,7 @@ const tabs = (view) => { const row = /<nav class="lsw[^>]*>(.*?)<\/nav>/s.exec(v
 
 const season = read(`s/${current}`), team = read(`teams/${current}`).teams.filter((t) => t.net != null).sort((a, b) => b.net - a.net)[0].id
 const vet = (() => { for (const p of season.players) if (p[M.COL.team] === team) { const c = read('p/' + String(p[0]).slice(-2))[p[0]]; if (c && c.r.length > 2) return p[0] } return null })()
-const shard = String(vet).slice(-2), CAREERS = careers(CBB), files = { [`/cbb/career/${shard}.json`]: CAREERS[shard] }
+const shard = String(vet).slice(-2), CAREERS = careers(CBB), files = { [`/cbb/career/${shard}.json`]: CAREERS[shard], [`/cbb/roles/${current}.json`]: seasonRoles(CBB, current) }
 const ROWS = { leaders: '#ratings', teams: '#teams', predictions: '#predictions', 'a team': `#team-${team}/${current}`, 'a player': `#player-${vet}/${current}` }
 
 for (const [name, first] of Object.entries(ROWS)) {
