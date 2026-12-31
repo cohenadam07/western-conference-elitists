@@ -1,6 +1,10 @@
 """Hand-built cases for photos.py's matching and license rules (no network): python3 test_photos.py"""
+import os
+import tempfile
 import unittest
+from unittest import mock
 
+import photos
 from photos import author, br_player, credit, free_license, image_ext, norm, pick
 
 
@@ -115,6 +119,16 @@ class License(unittest.TestCase):
         self.assertEqual(image_ext(b'\x89PNG\r\n\x1a\nabc'), 'png')
         self.assertEqual(image_ext(b'RIFF1234WEBPabc'), 'webp')
         self.assertIsNone(image_ext(b'<html>an error page'))
+
+
+class ReviewPage(unittest.TestCase):
+    def test_a_hand_pick_has_no_wikidata_item(self):        # KeyError on the first real run, Dec 30 2026
+        row = {'name': 'Rich Cho', 'thumb': 't.jpg', 'page': 'p', 'commons_file': 'c.jpg', 'credit': 'x', 'status': 'matched (picked by hand)'}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(photos, 'OUT', d):
+            photos.review([row, {**row, 'name': 'Doc Rivers', 'wikidata': 'Q1'}])
+            page = open(os.path.join(d, 'gm_photos_review.html')).read()
+        self.assertIn('Rich Cho', page)
+        self.assertEqual(page.count('wikidata.org'), 1)
 
 
 if __name__ == '__main__':

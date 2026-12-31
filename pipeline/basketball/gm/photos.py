@@ -446,7 +446,7 @@ def review(report):
     """A contact sheet: every matched face next to its name and Wikidata item, for a person to check before it ships."""
     cells = ''.join(
         f'<figure><img src="{html.escape(r["thumb"])}" loading=lazy><figcaption><b>{html.escape(r["name"])}</b><br>'
-        f'<a href="https://www.wikidata.org/wiki/{r["wikidata"]}">{r["wikidata"]}</a> · '
+        + (f'<a href="https://www.wikidata.org/wiki/{r["wikidata"]}">{r["wikidata"]}</a> · ' if r.get('wikidata') else '') +   # a hand pick has none
         f'<a href="{html.escape(r["page"] or "")}">{html.escape(r["commons_file"])}</a><br><small>{html.escape(r["credit"])}</small>{'<br><b style=color:#b00>' + html.escape(r['status']) + '</b>' if r['status'] != 'matched' else ''}</figcaption></figure>'
         for r in report if r.get('thumb'))
     rest = ''.join(f'<li>{html.escape(r["name"])}: {html.escape(r["status"])}</li>' for r in report if not r.get('thumb'))
