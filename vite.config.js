@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import seoBuild from './scripts/lib/seo-build.mjs'
+import cbbRoles from './scripts/lib/cbb-roles.mjs'
 import compressData from './scripts/lib/compress-data.mjs'
 import loadSizes from './scripts/lib/load-sizes.mjs'
 import savantApi from './scripts/lib/savant-api.mjs'
@@ -34,5 +35,5 @@ export default defineConfig({
   // siteSearch: the two name lists behind the ribbon's search box (after savantApi: it reads its player lists)
   // tileData: one true, current fact for each homepage tile (the All-Savant team so far, the next card...)
   // loadSizes: how big each data file is, for the progress meter (last: it reads the files as they ship)
-  plugins: [cleanAddresses(), checkGameAssets(), whatsNew(), tileData(), react(), seoBuild(), savantApi(), siteSearch(), compressData(), loadSizes()],
+  plugins: [cleanAddresses(), checkGameAssets(), whatsNew(), tileData(), react(), seoBuild(), savantApi(), siteSearch(), cbbRoles(), compressData(), loadSizes()],
 })

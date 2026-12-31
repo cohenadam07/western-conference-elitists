@@ -153,7 +153,7 @@ jobs:
       - name: College pages
         if: always()
         run: >-
-          node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs
+          node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/roles.mjs
           tools/savant-cbb/questions.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
       - name: The site's API and the connector
         if: always()
