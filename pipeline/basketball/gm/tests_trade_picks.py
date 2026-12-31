@@ -83,6 +83,10 @@ BY_HAND = {
     ('2026-07-06', 'HOU', 'CHO'): ['2027:2:MEM', '2028:2:HOU', '2033:2:HOU'],
     ('2026-07-06', 'CHO', 'HOU'): [],
     ('2026-07-06', 'DET', 'OKC'): ['2030:2:MIN', '2031:2:DET'],
+    ('2024-02-08', 'POR', 'BOS'): ['2027:2:POR'],                      # Dalano Banton: left out by the source (B654)
+    ('2026-07-13', 'CHO', 'PHO'): ['2027:2:BOS', '2029:1:MIN'],        # Miles Bridges: the first left out (B653)
+    ('2026-07-13', 'PHO', 'CHO'): ['2033:1:PHO'],
+    ('2026-07-28', 'PHI', 'LAC'): ['2027:2:GSW'],                      # Johni Broome: left out (B653)
     ('2026-07-08', 'DAL', 'MEM'): ['2029:2:HOU', '2030:1:GSW'],
     ('2026-07-08', 'DAL', 'WAS'): ['2033:2:DAL'],
     ('2026-07-08', 'DET', 'LAC'): ['2030:2:DET'],
@@ -93,6 +97,16 @@ BY_HAND = {
     ('2026-07-19', 'DAL', 'OKC'): ['2027:2:CHI'],
     ('2026-07-19', 'ATL', 'OKC'): ['2031:2:ATL', '2031:2:HOU/ATL', '2032:2:ATL'],
     ('2026-09-08', 'NOP', 'MEM'): ['2031:2:TOR', '2032:2:NOP/MEM'],
+}
+
+# who may end up with each traded 2027 pick, read from Hoops Rumors' two lists (https://www.hoopsrumors.com/2026/09/traded-first-round-picks-for-2027-nba-draft.html and
+# facts.SECONDS_2027) on Dec 30, 2026: our books must have it with one of them, and every pick that is not here with its own team (B654)
+LIST_DAY = '2026-12-30'
+LIST_2027 = {
+    '1:ATL': 'SAS', '1:CLE': 'MEM UTA PHO', '1:DAL': 'CHO', '1:DEN': 'OKC LAC TOR', '1:LAL': 'MEM', '1:MIA': 'CHO', '1:MIL': 'NOP ATL', '1:MIN': 'MEM UTA PHO', '1:NYK': 'BRK NOP', '1:PHO': 'HOU',
+    '1:SAS': 'SAC OKC', '2:ATL': 'DAL', '2:BOS': 'UTA PHO', '2:BRK': 'WAS MIL', '2:CHI': 'OKC', '2:CHO': 'SAC OKC', '2:CLE': 'CHI', '2:DAL': 'WAS MIL', '2:DEN': 'UTA', '2:GSW': 'PHI WAS',
+    '2:HOU': 'PHI NOP NYK SAS MIA WAS', '2:IND': 'PHI NOP NYK SAS MIA WAS', '2:LAC': 'UTA', '2:LAL': 'NOP MEM', '2:MEM': 'CHO', '2:MIA': 'PHI NOP NYK SAS MIA WAS', '2:MIN': 'POR', '2:NOP': 'CHO POR HOU',
+    '2:OKC': 'PHI NOP NYK SAS MIA WAS', '2:ORL': 'UTA PHO', '2:PHO': 'PHI WAS', '2:POR': 'CHO POR HOU', '2:UTA': 'IND', '2:WAS': 'NYK',
 }
 
 
@@ -125,6 +139,25 @@ class Built(unittest.TestCase):
         gap = {(e['date'], e['asset']) for e in self.E if e['kind'] == 'repair' and any(e['date'] == d for d, _, _ in BY_HAND)}
         ours = {(d, 'pick:' + a) for (d, _, _), v in BY_HAND.items() for a in v if '/' not in a}
         self.assertEqual(gap & ours, {('2026-07-08', 'pick:2029:2:LAL'), ('2026-07-06', 'pick:2028:2:HOU')})
+
+    def test_every_2027_pick_is_with_a_team_that_may_get_it(self):
+        """B654: seven 2027 seconds sat with, or came from, the wrong team, because the source did not say whose they were. All sixty picks of
+        that draft against Hoops Rumors' lists; and no group of picks is booked twice to one of the teams that share it."""
+        at = {}
+        for e in self.E:
+            if e['asset'].startswith('pick:2027:') and e['date'] <= LIST_DAY:
+                at[e['asset'][10:]] = e['to']
+        teams = {t for v in LIST_2027.values() for t in v.split()} | {k[2:] for k in LIST_2027}
+        off = {}
+        for r in '12':
+            for t in teams:
+                k = f'{r}:{t}'
+                if at.get(k, t) not in LIST_2027.get(k, t).split():
+                    off[k] = at.get(k, t)
+        self.assertEqual(off, {})
+        for a, b, one, other in (('BOS', 'ORL', 'UTA', 'PHO'), ('BRK', 'DAL', 'WAS', 'MIL'), ('NOP', 'POR', 'CHO', 'HOU')):
+            self.assertEqual({at[f'2:{a}'], at[f'2:{b}']}, {one, other}, (a, b))
+        self.assertEqual(sorted(at[f'2:{t}'] for t in ('OKC', 'HOU', 'IND', 'MIA')), ['MIA', 'NOP', 'NYK', 'PHI'])      # the best to the worst of the four, one each
 
     def test_no_note_with_another_giver(self):
         """From 2024-25 on, no trade has a team giving a pick our books put in another giver's hands in that very trade."""
@@ -159,6 +192,20 @@ class Built(unittest.TestCase):
         self.assertIsNone(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected in 2017 & unprotected in 2018'), '2016-08-31'))
         self.assertEqual(SN.protection(a(2, '2017 2nd-rd pick is top-35 protected'), '2016-08-31'), 35)
         self.assertEqual(SN.protection(a(1, '2017 1st-rd pick is top-10 protected in 2017 & unprotected in 2018'), '2016-08-31'), 10)
+
+    def test_the_protected_firsts_of_2027_are_priced_with_their_protection(self):
+        """B651: the source leaves out that five firsts still to come are protected, or how far. From Hoops Rumors' list of the traded 2027 firsts:
+        {whose: (the best slot that goes, the day it was traded)}. Less than the same pick with no protection, by the chance it does not go."""
+        import snapshots as SN
+        for t, (first, day) in {'LAL': (5, '2023-02-09'), 'DAL': (3, '2024-02-08'), 'DEN': (6, '2022-06-23'), 'SAS': (17, '2025-06-25'), 'MIA': (15, '2024-01-23')}.items():
+            a = dict(self.A[f'pick:2027:1:{t}'], id=f'pick:2027:1:{t}')
+            lad = SN.terms_as_of(a, day)
+            self.assertEqual(lad[0][2027], (first, 30), t)
+            v, plain = SN.ladder_value(lad, t, day), SN.pick_value(2027, 1, t, day)
+            self.assertLess(v['expected_v10'], plain['expected_v10'], t)
+            self.assertAlmostEqual(v['p_by_year'][2027], float(SN.slot_dist(2027, day, 1)[t][first:31].sum()), delta=.06, msg=t)       # by hand, from the chances
+        early = dict(self.A['pick:2027:1:SAS'], id='pick:2027:1:SAS')
+        self.assertIsNone(SN.terms_as_of(early, '2025-02-03'))                  # San Antonio to Sacramento: the whole pick; the protection began in June
 
     def test_the_warriors_first_is_protected(self):
         """Top-20 protected in 2030, a second if it does not go: less than the same pick unprotected, more than a second."""
