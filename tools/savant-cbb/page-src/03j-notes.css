@@ -111,10 +111,7 @@
 /* ---- a team ---- */
 .rkb{margin-top:1px;font-size:14px;color:var(--muted)}
 .rkb b{font-size:16.5px;font-weight:700;color:var(--text);letter-spacing:-.01em}
-.rob{position:relative;display:block;width:100%;min-width:84px;height:7px;margin:5px 0 3px;border-radius:99px;background:rgba(23,38,61,.08)}
-.rob i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--hue)}
-.rob i.dn{background:#8B9099}
-.rob::after{content:"";position:absolute;left:30%;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;background:#7A818C}
+.bar.rob{width:100%;min-width:84px;margin:5px 0 3px;text-align:left}
 .tbl td.val{width:27%;height:58px;padding-top:7px;padding-bottom:7px;white-space:normal}
 .tbl td.val small{font-family:var(--font)}
 .hg .tt.c4 th.r{width:62px}.hg .tt.c4 th:first-child.r{width:26px}
