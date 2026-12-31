@@ -9,7 +9,7 @@ Exactly one candidate must pass; two or more is "ambiguous" and gets no photo. N
 
 The photo is the item's image (P18) on Wikimedia Commons, taken only under a free license (CC BY, CC BY-SA, CC0 or
 public domain; never NC or ND), with its author and license written as the credit line build_page.py requires.
-Files go to public/gm-photos/<gm file>.jpg (a 240-px-wide Commons thumbnail) and public/gm-photos/credits.json.
+Files go to public/gm-photos/<gm file>.jpg, or .png or .webp (a 240-px-wide Commons thumbnail) and public/gm-photos/credits.json.
 A photo already there (one Adam added by hand) is never replaced.
 
     python3 photos.py            # look up, download, write the review sheet
@@ -377,6 +377,17 @@ def main():
         finish(report, credits, dry)
 
 
+def image_ext(body):
+    """The file type by its first bytes, among those build_page.py shows; None for anything else (an error page)."""
+    if body[:3] == b'\xff\xd8\xff':
+        return 'jpg'
+    if body[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'png'
+    if body[:4] == b'RIFF' and body[8:12] == b'WEBP':
+        return 'webp'
+    return None
+
+
 def run(people, report, credits, offline, dry):
     for p in people:
         first = min((s['start'] for s in p['spells'] if s.get('start')), default='')
@@ -405,12 +416,15 @@ def run(people, report, credits, offline, dry):
         row['status'] = why or (f'matched (check: {flag})' if flag else 'matched')
         if row['status'].startswith('matched') and not dry:
             code, body = get(row['thumb'], delay=3.0, headers=UA, offline=offline)
-            if code == 200 and body[:3] == b'\xff\xd8\xff':
+            if code in (403, 429):         # a block or a rate limit ends the run; the next one skips what is already here
+                raise Stop(f'{code} from {row["thumb"].split("/")[2]}')
+            ext = image_ext(body) if code == 200 else None
+            if ext:
                 os.makedirs(PHOTOS, exist_ok=True)
-                open(os.path.join(PHOTOS, p['file'] + '.jpg'), 'wb').write(body)
-                credits[p['file'] + '.jpg'] = row['credit']
+                open(os.path.join(PHOTOS, f"{p['file']}.{ext}"), 'wb').write(body)
+                credits[f"{p['file']}.{ext}"] = row['credit']
             else:
-                row['status'] = f'download failed ({code}, not a JPEG)' if code == 200 else f'download failed ({code})'
+                row['status'] = f'download failed ({code}, not a JPEG, PNG or WebP)' if code == 200 else f'download failed ({code})'
         report.append(row)
         print(f"{row['status']:<28} {p['name']}", flush=True)
 

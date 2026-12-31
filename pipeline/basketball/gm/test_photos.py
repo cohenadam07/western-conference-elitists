@@ -1,7 +1,7 @@
 """Hand-built cases for photos.py's matching and license rules (no network): python3 test_photos.py"""
 import unittest
 
-from photos import author, br_player, credit, free_license, norm, pick
+from photos import author, br_player, credit, free_license, image_ext, norm, pick
 
 
 def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None, br=None):
@@ -109,6 +109,12 @@ class License(unittest.TestCase):
         m = {'LicenseShortName': {'value': 'CC BY-SA 2.0'}, 'Artist': {'value': '<a href="x">Keith Allison</a>'}}
         self.assertEqual(credit(m), 'Keith Allison / Wikimedia Commons, CC BY-SA 2.0')
         self.assertIsNone(credit({'LicenseShortName': {'value': 'CC BY-SA 2.0'}}))
+
+    def test_file_type_by_first_bytes(self):
+        self.assertEqual(image_ext(b'\xff\xd8\xff\xe0abc'), 'jpg')
+        self.assertEqual(image_ext(b'\x89PNG\r\n\x1a\nabc'), 'png')
+        self.assertEqual(image_ext(b'RIFF1234WEBPabc'), 'webp')
+        self.assertIsNone(image_ext(b'<html>an error page'))
 
 
 if __name__ == '__main__':
