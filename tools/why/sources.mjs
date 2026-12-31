@@ -40,6 +40,7 @@ const again = (sport, key, where = 'same') => near(() => Math.abs(json('research
 /* GM Savant's own tests, saved from its last full rebuild by tools/why/gm_savant.py */
 const gm = () => json('research/why-care/gm-savant.json')
 const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.json')[sport][key].same.pairs)
+const looks = () => json('research/playmaking/results.json')
 const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
 const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
 const weeks8 = '| 8 | 4,211 | 0.484 | 0.538 | +0.054 |'
@@ -72,6 +73,20 @@ export const SOURCES = {
     '2013-14': from(NBA, 'P(make) comes from our model of 2.7M shots, 2013-14 through 2025-26'),
     '2024-25': from(NBA, 'validated on a season it never saw: trained through 2024-25'), '2025-26': from(NBA, 'it scored 2025-26 better than a shot-zone table'),
     2: from(NBA, 'calibrated within 2 points in every decile', 2)
+  },
+  'nba.looks': {
+    say: ['70', '3', '10', '1'],
+    '.48': near(() => looks().halves.good.r), '.49': near(() => looks().halves.look.r), '.30': near(() => looks().halves.gain.r),
+    71: calc(() => looks().passers), 100: from('research/playmaking/measure.py', 'keep = n[n >= 100].index', 100), 85: near(() => looks().halves.good.settles),
+    28: calc(() => +looks().through.slice(8)), 2026: calc(() => looks().through.slice(0, 4))
+  },
+  'nba.looksgain': {
+    say: ['0.10', '1'],
+    '.49': near(() => looks().halves.look.r), '.30': near(() => looks().halves.gain.r), 185: near(() => 5 * Math.round(looks().halves.gain.settles / 5))
+  },
+  'nba.looksopen': {
+    say: ['50'],
+    89: near(() => 100 * looks().open.set3), 26: near(() => 100 * looks().open.rim)
   },
   'nba.shotmk': {
     say: ['+5', '5', '100', '1200'],
