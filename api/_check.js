@@ -36,6 +36,13 @@ export function parseClaim(v) {
   return { n: Number(`${m[1]}${m[2] || '0'}${m[3] ? '.' + m[3] : ''}`), places: m[3] ? m[3].length : 0, percent: m[4] === '%' }
 }
 
+// A figure given only as a limit: "<1%", ">99%", "90%+" (cbb_season_ahead: its tests can't tell those apart). It matches the same limit and nothing
+// else: "0.4%" is not "<1%", because the data never said 0.4.
+const limitOf = (v) => {
+  const t = String(v ?? '').toLowerCase().replace(/\b(under|less than|below)\s+/, '<').replace(/\b(over|more than|above)\s+/, '>').replace(/\s/g, '')
+  return /^[<>]\d+(\.\d+)?%$|^\d+(\.\d+)?%\+$/.test(t) ? t : null
+}
+
 const roundTo = (x, places) => Math.round(x * 10 ** places + (x >= 0 ? 1e-9 : -1e-9)) / 10 ** places
 const same = (claim, actual) => Number.isFinite(actual) && roundTo(actual / (claim.scale || 1), claim.places) === roundTo(claim.n, claim.places)
 
@@ -43,6 +50,7 @@ const same = (claim, actual) => Number.isFinite(actual) && roundTo(actual / (cla
 // percent is compared in percent units. "0.7%" passed for .663, because .663 rounds to 0.7 before the sign is read.
 const SHARE = /^[-+]?0?\.\d{3,}$|^[-+]?1\.0{3,}$/
 function valueMatch(claim, rec) {
+  if (claim.limit) return limitOf(rec.display ?? rec.shown ?? rec.value) === claim.limit ? 'exact' : null
   const text = String(rec.display ?? rec.shown ?? '').trim().replace(/[−–]/g, '-')
   const shown = parseClaim(text), v = typeof rec.value === 'number' ? rec.value : null
   const share = shown ? !shown.percent && SHARE.test(text) : v != null && Math.abs(v) <= 1
@@ -286,7 +294,7 @@ function judge(check, root) {
     return { ...out, verdict: 'not found', note: check.who ? `"${check.who}" fits ${owners.size} rows here (${names.slice(0, 6).join('; ')}${names.length > 6 ? '; ...' : ''}): name one in full.` : `Several rows in this result hold "${check.stat}": say whose with who.` }
   }
   if (pool.every((h) => h.rec.value == null && (h.rec.tracked === false || /not tracked/i.test(h.rec.display || '')))) return NOT_TRACKED
-  const claim = check.value == null ? null : parseClaim(check.value)
+  const limit = limitOf(check.value), claim = check.value == null ? null : limit ? { limit } : parseClaim(check.value)
   if (check.value != null && !claim) return { ...out, verdict: 'not found', note: `"${check.value}" is not a number this tool can read.` }
   // A stat can sit in more than one of his records (a season each, a card and its contract). The value and the percentile
   // have to come from the same one; where rows differ, the one that matched is named, never passed in silence.

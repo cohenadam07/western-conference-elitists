@@ -15,6 +15,7 @@ import { z } from 'zod'
 import '../../public/savant-cbb.js'
 import { clearCache } from '../../api/_core.js'
 import { careers, noGhosts } from '../../scripts/lib/cbb-careers.mjs'
+import { seasonRoles } from '../../scripts/lib/cbb-roles.mjs'
 
 const M = globalThis.SavantCBB, C = M.COL
 const ROOT = path.resolve(import.meta.dirname, '../..'), CBB = path.join(ROOT, 'public', 'cbb')
@@ -27,10 +28,14 @@ const cut = (start, end = '\n') => { const i = html.indexOf(start); assert.ok(i 
 const page = new Function('M', 'C', 'IDX', 'S', 'AAS', 'ord', `${cut('var CONF27=')}\n${cut('var CONF={')}\n${cut('function confName(')}\n${cut('function markYears(')}\n${cut('function clsOf(')}\n${cut('function clsKey(')}\n${cut('function ageLine(', '\n}') + '\n}'}\n${cut('function aaOf(')}\n${cut('function aaTeam(')}\n${cut('var WON=')}\n${cut('function wonNow(', '\n}') + '\n}'}
 return { confName, markYears, clsOf, clsKey, ageLine, wonNow, WON }`)(M, C, idx, { season: now }, {}, (n) => `${n}th`)
 
+// roles/<season>.json is made in the build and never stored: the build's own code makes it here for both sides
+const ROLES = {}, roles = (s) => (ROLES[s] ||= seasonRoles(CBB, s))
+let noRoles = false
 let server, api, tools, built = {}
 before(async () => {
   server = http.createServer((q, r) => {
-    const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, 'public', u + '.gz'), k = /^\/cbb\/career\/(\d\d)\.json$/.exec(u)
+    const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, 'public', u + '.gz'), k = /^\/cbb\/career\/(\d\d)\.json$/.exec(u), ro = /^\/cbb\/roles\/(\d{4}-\d\d)\.json$/.exec(u)
+    if (ro && !noRoles) { r.writeHead(200); r.end(JSON.stringify(roles(ro[1]))); return }
     if (k && built[k[1]]) { r.writeHead(200); r.end(JSON.stringify(built[k[1]])); return }
     if (!existsSync(f)) { r.writeHead(404); r.end(); return }
     r.writeHead(200); r.end(gunzipSync(readFileSync(f)))
@@ -137,4 +142,47 @@ test('conferences go by the page\'s names, in the season asked, and both names f
     assert.equal(t.conference, page.confName(t.teams[0].conf, s)); assert.equal(t.conference, name)
   }
   assert.equal((await call('cbb_team_rankings', { season: now, conference: 'MAAC', limit: 1 })).structured.conference, 'Metro')
+})
+
+/* The page's Starters or Bench menu (Adam, Dec 31, 2026). Its All-Savant view is run whole, with the cards it draws handed back instead */
+const line = (n, end) => { const i = html.indexOf(`function ${n}(`); assert.ok(i > 0, `the page no longer has ${n}()`); return html.slice(i, html.indexOf(end || '\n', i) + (end ? 2 : 0)) }
+async function pageTeams(s, rrole, rconf) {
+  const five = [], out = {}, env = { M, C, IDX: idx, AAS: {}, REG: read('registry'), esc: String, n0: String, S: { season: s, rrole, rconf, rpos: 'all', rcls: 'all' }, whoMenus: null,
+    load: async (f) => (/^roles/.test(f) ? roles(s) : season(s)), aaPanel: (name, men) => { five.push([name, men.map((r) => r.i)]); return '' }, poyCard: (d, w, sn, whose) => { out.whose = whose; out.poy = w.shared.map((r) => r.i); return '' } }
+  const world = new Proxy(env, { has: (_, k) => typeof k === 'string', get: (t, k) => (k === Symbol.unscopables ? undefined : t[k] != null ? t[k] : k in globalThis ? globalThis[k] : k === 'AAN' ? ['1st', '2nd', '3rd'] : () => '') })
+  await new Function('world', `with(world){return (function(){var RO=null;${cut('var CONF27=')}\n${cut('var CONF={')}\n${cut('function confName(')}\nfunction whoMenus(d){return roleMenu(d);}\n${['aaOf', 'withRoles', 'roleOn', 'inRole', 'roleMenu'].map((n) => line(n)).join('\n')}\n${line('rolePick', '\n}')}\n${line('roleSay', '\n}')}\n${line('vAllSavant', '\n}')}\nreturn vAllSavant()})()}`)(world)
+  return { ...out, five }
+}
+test('starters or bench: the lists hold the page\'s men, the All-Savant teams and Player of the Year are the page\'s, and a season that can\'t be split says so', async () => {
+  for (const s of ['2016-17', '2024-25', now]) {
+    const d = season(s), R = roles(s), T = M.topSeasons(d, Infinity).rows
+    for (const [role, key] of [['starters', 'start'], ['bench', 'bench']]) {
+      const k = `${s} ${role}`, want = T.filter((r) => R[key][d.players[r.i][C.id]]), got = (await call('cbb_leaderboard', { stat: 'value', season: s, role, limit: 100 })).structured
+      assert.equal(got.players, want.length, k); assert.ok(want.length < T.length)
+      assert.deepEqual(got.rows.map((x) => [x.id, x.started, x.of_games]), want.slice(0, 100).map((r) => { const id = d.players[r.i][C.id]; return [id, ...R[key][id]] }), k)
+      const all = (await call('cbb_leaderboard', { stat: 'pts', season: s, limit: 100 })).structured, some = (await call('cbb_leaderboard', { stat: 'pts', season: s, role, limit: 100 })).structured
+      const both = all.rows.filter((x) => R[key][x.id]); assert.deepEqual(some.rows.slice(0, both.length).map((x) => [x.id, x.value, x.percentile]), both.map((x) => [x.id, x.value, x.percentile]), `${k}: a percentile stays against everyone`)
+      for (const [conference, cid] of [[undefined, 'all'], ['Big 12', '8']]) {
+        const page = await pageTeams(s, key, cid)
+        for (const [n, team] of ['first', 'second', 'third'].entries()) {
+          if (!page.five[n]) continue
+          const a = (await call('cbb_all_savant_team', { season: s, team, role, conference })).structured
+          assert.deepEqual(a.players.map((p) => p.id), page.five[n][1].map((i) => d.players[i][C.id]), `${k} ${team} ${cid}`)
+          for (const p of a.players) assert.deepEqual([p.started, p.of_games], R[key][p.id])
+          assert.ok(a.label.startsWith(page.five[n][0].split(/ 1st| 2nd| 3rd/)[0]), `${a.label}: ${page.five[n][0]}`)
+        }
+        const w = (await call('cbb_all_savant_team', { season: s, team: 'player_of_the_year', role, conference })).structured
+        assert.deepEqual(w.players.map((p) => p.id), page.poy.map((i) => d.players[i][C.id]), `${k} Player of the Year ${cid}`)
+      }
+      const fr = (await call('cbb_all_savant_team', { season: s, team: 'freshman', role })).structured; assert.ok(fr.players.every((p) => p.class === 'Fr' && R[key][p.id]) && fr.freshman_of_the_year.every((p) => R[key][p.id]))
+    }
+  }
+  // by hand: Payton Sandfort, the Big Ten's sixth man of the year, started 7 of 33
+  const iowa = (await call('cbb_leaderboard', { stat: 'value', season: '2022-23', role: 'bench', team: 'Iowa' })).structured.rows.find((x) => x.name === 'Payton Sandfort'); assert.deepEqual([iowa.started, iowa.of_games], [7, 33])
+  for (const name of ['cbb_leaderboard', 'cbb_all_savant_team']) {
+    await assert.rejects(call(name, { season: '2009-10', role: 'bench' }), /can't be told apart in 2009-10: too many/)
+    noRoles = true; clearCache()
+    await assert.rejects(call(name, { season: now, role: 'bench' }), /not on file/); await call(name, { season: now })
+    noRoles = false; clearCache()
+  }
 })

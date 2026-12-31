@@ -54,6 +54,7 @@
 //                                                 cbb_team_profile, cbb_team_rankings, cbb_lineups,
 //                                                 cbb_all_savant_team, cbb_game, cbb_schedule,
 //                                                 cbb_play_context, cbb_shot_chart, cbb_rotation
+//   api/_cbb-ahead.js    CBB Savant  cbb_season_ahead (games to come, March odds, NBA chances, shooters, risers, best games; _cbb-more.js, _cbb-cards.js)
 //   api/_gm.js           NBA GM Savant        nba_search_gms, nba_get_gm_profile, nba_gm_leaders,
 //                                             nba_gm_decisions, nba_gm_asset_tree
 //   api/_cbcoaching.js   CBB Coaching Savant  cbb_search_coaches, cbb_get_coach_profile,
@@ -142,6 +143,7 @@ import { tools as bcoaching } from './_bcoaching.js'
 import { tools as coaching } from './_coaching.js'
 import { tools as draft } from './_draft.js'
 import { tools as cbb } from './_cbb.js'
+import { tools as cbbAhead } from './_cbb-ahead.js'
 import { tools as cbcoaching } from './_cbcoaching.js'
 import { tools as gm } from './_gm.js'
 import { tools as cfb } from './_cfb.js'
@@ -159,7 +161,7 @@ import { nbaOnly, teamNote, notFoundNote } from './_ambiguous.js'
 import { skillsFor } from './_skills.js'
 import { checkTool } from './_check.js'
 
-const SECTIONS = [basketball, basketballLists, contractValue, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
+const SECTIONS = [basketball, basketballLists, contractValue, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbbAhead, cbcoaching, cfb, intl, dataroom, site]
 const PRO_SECTIONS = [pro]
 export const PRO_TOOLS = PRO_SECTIONS.flat().map((t) => t.name)
 export { ANALYSIS_TOOLS }
@@ -207,7 +209,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.17.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.18.0' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -316,6 +318,9 @@ const unlabel = (schema) => {
   const { $schema, ...rest } = schema
   return rest
 }
+// The listing also leaves out how short or long a text may be ("minLength", "maxLength": about 3,300 characters over every tool, connector
+// 3.18.0). The server still checks both on every call and says so when one is off; an app has no use for them up front.
+const noLengths = (x) => (Array.isArray(x) ? x.map(noLengths) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k, v]) => !(/^(min|max)Length$/.test(k) && typeof v === 'number')).map(([k, v]) => [k, noLengths(v)])) : x)
 function keepListing(server) {
   const set = server.server.setRequestHandler.bind(server.server)
   server.server.setRequestHandler = (method, ...rest) => {
@@ -323,7 +328,7 @@ function keepListing(server) {
     const list = rest[0]
     return set(method, async (...args) => {
       const out = await list(...args)
-      return { ...out, tools: out.tools.map((t) => ({ ...t, inputSchema: unlabel(t.inputSchema), ...(t.outputSchema && { outputSchema: unlabel(t.outputSchema) }) })) }
+      return { ...out, tools: out.tools.map((t) => ({ ...t, inputSchema: noLengths(unlabel(t.inputSchema)), ...(t.outputSchema && { outputSchema: unlabel(t.outputSchema) }) })) }
     })
   }
 }
