@@ -321,3 +321,13 @@ test('the header reads the page’s background, and its words can be read on eve
   assert.deepEqual(run('rgba(0, 0, 0, 0)').v, {}, 'a page with no color of its own keeps the cream')
   assert.ok(readFileSync(path.join(ROOT, 'src/lab/lab.css'), 'utf8').includes('body:has(.lab) { --wce-nav-bg: #fff; }'))
 })
+
+test('the Teams tab shows Schedule beside our ratings on a phone, as Home does (Adam, Dec 31, 2026)', () => {
+  const src = readFileSync(new URL('./page-src/05i-teams.js', import.meta.url), 'utf8'), css = readFileSync(new URL('./page-src/03i-profile.css', import.meta.url), 'utf8')
+  const { TV, BESIDE } = new Function(src.slice(src.indexOf('var TV={'), src.indexOf('/* a cell as it prints */')) + ';return {TV,BESIDE}')()
+  const phone = (v) => TV.teams.flatMap(([, ks], i) => ks.filter((k) => i === v || BESIDE[k] === v))
+  const home = html.match(/var cols=(\['net'[^\]]*\]),at=\{\}/)[1]
+  assert.deepEqual(phone(0), JSON.parse(home.replace(/'/g, '"')), 'the first view is the four columns Home shows, in its order')
+  assert.deepEqual(phone(1), ['sos', 'luck', 'tempo'], 'and Schedule stays with luck and pace too')
+  assert.ok(css.includes('.tt.on0 :is(th,td).g1.b0{display:table-cell}'), 'the column is let through on that view')
+})
