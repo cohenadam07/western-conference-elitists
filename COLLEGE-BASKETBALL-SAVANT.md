@@ -1170,6 +1170,9 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Wins
   needed and biggest games must show the very odds on March odds, and a win and a loss must average to them; each school's transfers must
   add up, and every man who came must have left somewhere. Then `next.mjs` runs on the files. A failure keeps the last good ones and turns `cbb-next` red.
+- **The connector:** `cbb_season_ahead` (`api/_cbb-ahead.js`, 3.18.0) answers March odds, NBA chances, next season's rating, real shooting, risers and best games,
+  and (`api/_cbb-more.js`) the games to come, big, wild and comeback games, a lead's chance, another league and our accuracy, from these files;
+  `cbb_team_profile` has the team cards (`api/_cbb-cards.js`). A lead's chance and the league sum are written twice, on the page and there. `season-ahead.mjs` runs the page's own lists beside it, and its accuracy lines must be on the page word for word: change one, change both.
 - **Not covered:** March odds, wins needed and biggest games stop on the day of the first league tournament game, or March 1 if sooner, and the page keeps the last
   ones with their date: the simulator plays every tournament from its start, so it cannot use one that has begun. Nothing runs from
   April 15 to December 20, as the player models have not been tested earlier in a season.

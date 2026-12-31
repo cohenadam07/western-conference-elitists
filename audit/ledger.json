@@ -3186,7 +3186,8 @@
    "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room. The charts' file must agree with the scoreboard",
    "checks": [
     "pipeline/college/test_predictions.py",
-    "tools/savant-cbb/predictions.mjs"
+    "tools/savant-cbb/predictions.mjs",
+    "tools/savant-cbb/season-ahead.mjs"
    ],
    "bugs": [
     "B622, Dec 30, 2026: ESPN corrected five box scores from Dec 15 and 16 (Southern at Oregon, 100-84, not 85) and the replay kept the old ones. The refresh now checks every replayed game against the season file and makes the replay again when one changed (outdated)"
@@ -3403,7 +3404,8 @@
     "gate": "predictions.py rivals: a failure keeps the last comparison, with its dates, and turns cbb-predictions red in the Control Room",
     "checks": [
      "pipeline/college/test_predictions.py",
-     "tools/savant-cbb/predictions.mjs"
+     "tools/savant-cbb/predictions.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none: a new measure"
@@ -3794,7 +3796,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3812,7 +3815,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3830,7 +3834,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3848,7 +3853,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "Dec 29, 2026: learned only from men who then played 300 or more minutes, and the roster builder had another number for the same man. Fixed: every returner, one number, test_one_forecast_a_man"
@@ -3866,7 +3872,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "Dec 29, 2026: learned on whole seasons but fed December lines and league ratings; the card gave the training count as the test count. Fixed: a fit a date, test_the_translator_speaks_for_its_date"
@@ -3884,7 +3891,8 @@
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
-     "tools/why/check.mjs"
+     "tools/why/check.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3901,7 +3909,8 @@
     "outside": "teams exactly on their 50% line got in 63% of the time (56 of 89), on their 90% line 58 of 58 (we had said 95%) (research/cbb-next/stakes)",
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
-     "pipeline/college/test_next.py"
+     "pipeline/college/test_next.py",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3918,7 +3927,8 @@
     "outside": "50,120 past team games: results moved who got in 1.10 times as much as said (.98 to 1.22), and who finished first in the league .93 (.87 to .98)",
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
-     "pipeline/college/test_next.py"
+     "pipeline/college/test_next.py",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3936,7 +3946,8 @@
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/next_wild.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "pipeline/college/test_next.py",
-     "tools/savant-cbb/next.mjs"
+     "tools/savant-cbb/next.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -3953,7 +3964,8 @@
     "outside": "of a December top 25, 73% of freshmen and 32% of most improved are in it at the end, 2017-18 on",
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
-     "pipeline/college/test_next.py"
+     "pipeline/college/test_next.py",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "Dec 29, 2026: the gain shown in December was a quarter too big (top 25: said 4.6, was 3.7). Fixed: cooled by a fit at each date; now said 3.65, was 3.74"
@@ -3970,7 +3982,8 @@
     "outside": "none found",
     "gate": "a finished file, remade once a year (pack2.py); tools/savant-cbb/next.mjs fails if a count and its percentage part",
     "checks": [
-     "tools/savant-cbb/next.mjs"
+     "tools/savant-cbb/next.mjs",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -4004,7 +4017,8 @@
     "outside": "14,210 December shooters, 2017-18 to 2025-26: typical miss 1.8 points on what came next, 7.4 for the percentage so far, 2.5 pulled to the average; the 80% range held 80.4%",
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
-     "pipeline/college/test_next.py"
+     "pipeline/college/test_next.py",
+     "tools/savant-cbb/season-ahead.mjs"
     ],
     "bugs": [
      "none"
@@ -4109,7 +4123,8 @@
    "outside": "box scores as ESPN has them",
    "gate": "made once a year (--best); next.mjs fails when a finished season has no file",
    "checks": [
-    "tools/savant-cbb/next.mjs"
+    "tools/savant-cbb/next.mjs",
+    "tools/savant-cbb/season-ahead.mjs"
    ],
    "bugs": [
     "None found so far"
@@ -4182,7 +4197,9 @@
    "gate": "The build writes no split for a season where over 10% of qualified men can't be told apart (scripts/lib/lab-roles.mjs), and the page says so. No file, no switch",
    "checks": [
     "tools/savant-cbb/roles.mjs",
-    "pipeline/college/test_next.py"
+    "pipeline/college/test_next.py",
+    "tools/savant-cbb/season-ahead.mjs",
+    "tools/savant-cbb/connector.mjs"
    ],
    "bugs": [
     "none"

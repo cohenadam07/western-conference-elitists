@@ -158,6 +158,16 @@ test('in a list, who picks the row: the right player passes and another player\'
   assert.match(anyone.checks[0].note, /say whose with who/)
 })
 
+/* cbb_season_ahead says "<1%", ">99%" and "90%+" where its tests can't tell closer; "not a number this tool can read" sent the assistant to
+   fix a figure that was right (Dec 31, 2026) */
+test('a chance given only as a limit passes as that limit, in signs or words, and as nothing closer', async () => {
+  const at = { view: 'march', list: 'makes_it', limit: 50 }, row = (await call(pub, 'cbb_season_ahead', at)).structuredContent.teams.find((t) => t.title === '<1%')
+  assert.ok(row, 'fifty teams, and none with under a 1% chance at the title')
+  const r = await check(['<1%', 'under 1%', '0.4%', '1%', '>99%'].map((value) => ({ tool: 'cbb_season_ahead', args: at, stat: 'title', who: row.name, value })))
+  assert.deepEqual(r.checks.map((c) => c.verdict), ['pass', 'pass', 'wrong', 'wrong', 'wrong'], JSON.stringify(r.checks))
+  assert.match(r.checks[2].note, /The data says <1%, not 0\.4%/)
+})
+
 test('it re-runs only tools this address lists, with their own argument checks', async () => {
   const off = await call(pub, 'wce_check_numbers', { checks: [{ tool: 'savant_sql', args: { sql: 'select 1' }, stat: 'x', value: 1 }] })
   assert.equal(off.isError, true)
