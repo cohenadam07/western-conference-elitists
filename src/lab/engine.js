@@ -392,6 +392,8 @@ export function filterRows(d, f) {
     if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
     if (f.team && d.team[i] !== f.team) continue
     if (f.conf && d.conf && d.conf[i] !== f.conf) continue
+    // starter (1) or bench (0); a man whose starts are not on file is neither, never a guess (scripts/lib/lab-roles.mjs)
+    if (f.role && !(d.role && d.role[i] === (f.role === 's' ? 1 : 0))) continue
     // an age or experience filter drops rows with none listed (in JS null <= 22 is true)
     if ((f.ageMin != null || f.ageMax != null) && (!d.age || miss(d.age[i]))) continue
     if (f.ageMin != null && !(d.age[i] >= f.ageMin)) continue
@@ -406,6 +408,20 @@ export function filterRows(d, f) {
   }
   return out
 }
+
+// Starters or bench: what the Lab says about a list held to one. `rest` is how many men the other filters let through
+// whose starts are not on file; `none`: the seasons in range with no roles at all.
+export const ROLES = [['', 'Everyone'], ['s', 'Starters'], ['b', 'Bench']]
+export function roleLine(files, seasons, filters) {
+  if (!filters.role) return ''
+  const has = seasons.filter((s) => files[s] && files[s].role), none = seasons.filter((s) => files[s] && !files[s].role)
+  const rest = has.reduce((n, s) => n + filterRows(files[s], { ...filters, role: '' }).filter((i) => files[s].role[i] == null).length, 0)
+  const said = filters.role === 'b' ? 'Bench only: came off the bench in more games than he started' : 'Starters only: started at least half of his games'
+  const left = rest ? `. ${rest} left out: not enough starting lineups on file to say` : ''
+  return said + left + (none.length ? `. ${none.length > 2 ? `${none.length} seasons` : none.join(' and ')} left out: starts not on file` : '')
+}
+// beside a name while a role is picked: the games behind it
+export const roleTag = (d, i) => (d.role && d.role[i] != null && d.gg[i] ? `started ${d.gs[i]} of ${d.gg[i]}` : null)
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 

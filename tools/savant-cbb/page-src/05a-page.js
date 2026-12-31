@@ -582,6 +582,9 @@ function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player'
 function navMark(k){document.querySelectorAll('.nav a').forEach(function(x){x.setAttribute('aria-current',x.dataset.k===k?'page':'false');});}
 function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false,back=null;pending=[];
+  /* a link that opens a list on the bench or the starters: #leaders/bench, #ratings/starters, #savant-value/bench */
+  var rl=/^(leaders|ratings|savant-value|top-20|all-savant|best-games|nba-chances|risers)(\/.+)?\/(bench|starters)$/.exec(h);
+  if(rl){S.rrole=rl[3]==='bench'?'bench':'start';S.rmore=null;h=rl[1]+(rl[2]||'');history.replaceState(history.state,'','#'+h);}
   if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}
   if(h!==lastHash){back=turnTo(h);if(h.split('/')[0]!==lastHash.split('/')[0]){OPEN={};KX=back&&back.kx||null;}}
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');S.rbh=a[3]||'';p=vTeam(a[0],a[1],a[2]);}

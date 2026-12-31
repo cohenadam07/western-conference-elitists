@@ -143,7 +143,7 @@ jobs:
         run: >-
           node --test --test-concurrency=1 tools/forms/check.mjs tools/whats-new/check.mjs tools/search/check.mjs
           tools/page-assembly/check.mjs tools/themes/check.mjs tools/tiles/check.mjs tools/dynasty-swipe/check.mjs
-          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs
+          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs tools/lab/roles.mjs
       - name: NBA and NFL coaching, GM, contract and draft pages
         if: always()
         run: >-

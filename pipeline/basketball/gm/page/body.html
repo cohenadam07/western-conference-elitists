@@ -37,7 +37,7 @@
   <section id="card" hidden>
     <div class="id">
       <div class="id-head"><div class="id-mark" id="ini"></div>
-        <div><h1 class="id-name" id="name"></h1><div class="id-meta" id="meta"></div><p class="cap" id="missing" hidden></p><p class="photocredit" id="photoCredit"></p><div class="chips" id="spellChips" hidden></div></div>
+        <div><h1 class="id-name" id="name"></h1><div class="id-meta" id="meta"></div><p class="gone" id="goneNote" hidden></p><p class="cap" id="missing" hidden></p><p class="photocredit" id="photoCredit"></p><div class="chips" id="spellChips" hidden></div></div>
         <div class="place" id="place"></div></div>
       <div class="ctabs" id="ctabs" role="tablist" aria-label="This GM"></div>
     </div>
@@ -103,7 +103,7 @@
         <div class="cbars" id="yearBars" role="group" aria-label="Pick a season"></div><div class="key" id="yearKey"></div>
         <h3 class="sh" id="yearH"></h3><p class="sub" id="yearSub"></p><div class="two" id="yearList" aria-live="polite"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
-      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?"><wce-i>i</wce-i></button><p class="lead" id="pickLead"></p>
+      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?"><wce-i>i</wce-i></button><p class="gone" id="pickGone" hidden></p><p class="lead" id="pickLead"></p>
         <p class="sub">Above the line, picks the team holds; below it, hollow, picks sent away or a swap it owes. The number is today's expected value in wins, and a taller tile is worth more. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
         <div id="picks" data-show="1"></div><div id="pickOne" aria-live="polite"></div>

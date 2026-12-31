@@ -29,6 +29,7 @@ import class_outlook  # noqa: E402  (how draft classes have played, and what is 
 import context  # noqa: E402  (his market, the team's worth, and whether stars had been signing there)
 import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
+import vacancy  # noqa: E402  (a team between GMs)
 import page_extras as PX  # noqa: E402  (what the page shows beside the grades: rosters by year, honours, pieces, the books)
 import pickledger  # noqa: E402  (every pick a team holds, owes or lost, the next seven drafts)
 import season_ranks  # noqa: E402  (each season's value created, ranked among the teams)
@@ -972,6 +973,8 @@ def main():
                 today = H.get((last, r['team'])) or []
                 card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team'], whole=True) if a.startswith('pick:')]
                 card['pick_ledger'] = PICKS[r['team']]
+            elif vacancy.just_left(r['team'], r['end'], r['active'], VACANT_NOW):
+                card['pick_ledger'] = PICKS[r['team']]                # nobody in charge: the team's picks stay on the last card until there is
             ss = spell_seasons(r)
             card['season_ranks'] = season_ranks.card(SEASON_ROWS, r['team'], ss)
             card.update(SAL.spell(r, {y: sh for y, sh, _ in ss}, ss, decs))      # payroll, tax, dead money, value per dollar, cap management, cap outlook: null until 1.1.0
@@ -1066,7 +1069,7 @@ def main():
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'apron_cost': {k: round(v, 1) for k, v in apron_cost.main().items()}, 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each on what it has done, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
-                    'open_vacancies': VACANT_NOW,        # teams between GMs today: no card is in office there, and the checks expect none (B643)
+                    'open_vacancies': VACANT_NOW, 'open_job_picks': True,        # teams between GMs today: no card is in office there, and the checks expect none (B643); its last card carries the picks
                     'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made, less what the contracts he signed cost above the league\'s average (from 2005-06)',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,

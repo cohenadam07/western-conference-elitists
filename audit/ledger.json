@@ -4152,6 +4152,41 @@
     "B619: ESPN's class stops at Senior, so men in a fifth year or later read Sr all season",
     "Dec 30, 2026: the floor on the share proven went from 10% to 8% (2025-26 has 9.1%, with no input missing), and the checks on the inputs were added with it"
    ]
+  },
+  {
+   "id": "lab.role",
+   "definition": "WCE Lab (/lab) Role filter, NBA and CBB players. Bench: came off the bench in more games than he started that season (the NBA's own test for Sixth Man of the Year). Starter: started half or more. No role when the games whose starters are not on file could change the answer; he is then in neither list and the page says how many were left out. The season's games so far decide it, so it is worked out again every time the site is built.",
+   "covers": "NBA regular season 1996-97 on. CBB games between D1 teams, 2013-14 on; 2009-10 and 2010-11 are not shown because about a quarter of ESPN's box scores name no starters. The Lab's own pools and qualifying bar are unchanged.",
+   "inputs": "NBA: Starts % and the games behind it in public/savant-ext/s/<season>.json, games played by team in public/savant-teams*.json. CBB: the starter mark in every game log in public/cbb/t/<season>/, and games started in public/cbb/s/<season>.json.gz",
+   "second_calc": "tools/lab/roles.mjs: NBA roles read again from the published percentage; CBB roles for the season in progress, 2025-26 and 2020-21 counted game by game by separate code, as the fewest and most games he can have started. Zero differences allowed",
+   "totals": "NBA: ten starts a game, exactly, in every finished season on the team table (2018-19 on), and before it short only by what players without starts on file can explain. CBB: five starters a team in every box score; one that names fewer or more counts as not known for the men it leaves in doubt",
+   "cases": "tools/lab/roles.mjs: every Sixth Man of the Year since 1996-97 is a bench player; Payton Pritchard 2024-25 3 of 80; Trevion Williams 2021-22 4 of 37; Payton Sandfort 2022-23 7 of 33; Evan Battey 2021-22, whom ESPN's box scores never name as a starter, is not called a bench player; made-up leagues for each failure",
+   "outside": "The NBA's Sixth Man of the Year winners (all agree); nba.com for Pritchard; Wikipedia's college tables for Williams and Sandfort (exact)",
+   "gate": "The site build shows no roles for a season whose starts do not add up, or whose source is over 30 games behind (scripts/lib/lab-roles.mjs), and says why. An alarm in the refreshes themselves follows in its own change",
+   "checks": [
+    "tools/lab/roles.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.role (CBB Savant): starters or bench on the player lists",
+   "definition": "The same rule and count as lab.role. Bench: came off the bench in more D1 games than he started; starter: started half or more; neither when the missing lineups could change his answer. It only cuts a list: ranks, percentiles and pools stay as they are without it. Best games goes by that night: did he start that game.",
+   "covers": "2013-14 on. 2009-10 and 2010-11 read 'Starters not on file'. Every player list: Player ratings, Savant value, All-Savant, every stat leaderboard, Best games, NBA chances and Risers",
+   "inputs": "the starter mark in every game log, public/cbb/t/<season>/; games and games started in public/cbb/s/<season>.json.gz",
+   "second_calc": "tools/savant-cbb/roles.mjs counts every log of 2017-18 and the season in progress by separate code: zero differences; Best games' marks are counted again from the logs",
+   "totals": "every ranked man is a starter, a bench player or left out, never two of them; about five starters a team",
+   "cases": "Trevion Williams 2021-22 and Payton Sandfort 2022-23 bench; Zach Edey 2022-23 and Cooper Flagg 2024-25 starters",
+   "outside": "Wikipedia's college tables for Williams (4 of 37) and Sandfort (7 of 33), through lab.role",
+   "gate": "The build writes no split for a season where over 10% of qualified men can't be told apart (scripts/lib/lab-roles.mjs), and the page says so. No file, no switch",
+   "checks": [
+    "tools/savant-cbb/roles.mjs",
+    "pipeline/college/test_next.py"
+   ],
+   "bugs": [
+    "none"
+   ]
   }
   ]
 }
