@@ -685,6 +685,11 @@ def main():
         print(f"later seasons added: {m['player']} ({m['team']}): {', '.join(m['seasons'])}")
     for m in charges.apply(contracts, AS_OF):                        # B451: waived players' charges, contracts that ended
         print(f"reported charges: {m['player']} ({m['team']}): {m['was'] or 0:,} -> {m['now']:,}")
+    for m in trades.released_unmarked(contracts, SEASON, LAST_TRADE):   # B661
+        TRADE_MOVES.append(m)
+        print(f'released, not marked: {m}')
+    for m in trades.undated(contracts, WINDOW_START):
+        print(f'signing date before this deal could start, left blank: {m}')
     guessed = splits.estimated(contracts, AS_OF)
     print(f"yearly split only estimated: {len(guessed)} ({', '.join(guessed)})")
     options_rep = declined_options(contracts, raw)
