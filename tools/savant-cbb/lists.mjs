@@ -422,7 +422,7 @@ test('5th year: only men our source stops at Senior or calls a graduate, who sta
 })
 
 const fn = (name) => new RegExp(`function ${name}\\([\\s\\S]*?\\n(?=function |var |/\\*|document)`).exec(code)[0]
-const pageBits = () => new Function('M', 'C', 'CLS2', 'S', 'REG', `${/var CLO=.*\n/.exec(code)[0]}${['markYears', 'clsOf', 'clsKey', 'rcSet', 'rcKeep', 'wordList', 'inWho', 'whoWord'].map(fn).join('')};return {markYears,clsOf,clsKey,rcSet,rcKeep,inWho,whoWord}`)
+const pageBits = () => new Function('M', 'C', 'CLS2', 'S', 'REG', `${/var CLO=.*\n/.exec(code)[0]}${['ord', 'markYears', 'clsOf', 'clsKey', 'rcSet', 'rcKeep', 'wordList', 'roleOn', 'inRole', 'inWho', 'whoWord'].map(fn).join('')};return {markYears,clsOf,clsKey,rcSet,rcKeep,inWho,whoWord}`)
 test('his label says 5th or 6th year, stays as it was without a file, and never changes the class the numbers use', () => {
   const P = pageBits()(M, C, { Sr: 'Senior', Gr: 'Graduate' }, {}, {}), d = structuredClone(docs.get('2026-27')), was = d.players.map((p) => p[C.cls])
   P.markYears(d, null); assert.ok(d.players.every((p) => P.clsOf(p) === p[C.cls]))

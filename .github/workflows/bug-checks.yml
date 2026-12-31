@@ -143,18 +143,18 @@ jobs:
         run: >-
           node --test --test-concurrency=1 tools/forms/check.mjs tools/whats-new/check.mjs tools/search/check.mjs
           tools/page-assembly/check.mjs tools/themes/check.mjs tools/tiles/check.mjs tools/dynasty-swipe/check.mjs
-          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs
+          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs tools/lab/roles.mjs
       - name: NBA and NFL coaching, GM, contract and draft pages
         if: always()
         run: >-
           node --test --test-concurrency=1 tools/savant-contracts/check.mjs tools/savant-gm/check.mjs tools/savant-gm/market.mjs tools/savant-draft/check.mjs
           tools/savant-coaching/check.mjs tools/savant-bcoaching/check.mjs tools/savant-value/check.mjs tools/savant-value/allsavant.mjs
-          tools/savant-ballscreens/check.mjs tools/savant-mtchc/check.mjs
+          tools/savant-ballscreens/check.mjs tools/savant-playmaking/check.mjs tools/savant-mtchc/check.mjs
       - name: College pages
         if: always()
         run: >-
           node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/connector.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/lists.mjs tools/savant-cbb/notes.mjs tools/savant-cbb/nights.mjs
-          tools/savant-cbb/questions.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
+          tools/savant-cbb/questions.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/roles.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
       - name: The site's API and the connector
         if: always()
         run: >-

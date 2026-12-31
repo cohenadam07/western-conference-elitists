@@ -107,6 +107,11 @@ run_once() {
     # back to what main has: the last good set online beats a mixed one
     git checkout -q -- public/bcs 2>/dev/null; git clean -fdq public/bcs 2>/dev/null
   fi
+  # Assist quality is a file a passer (about 480): once the night's slate is all in, like the two tables above
+  python3 $BB/cloud_publish.py pending . >/dev/null
+  if [ $? -eq 10 ] && [ "$(date -u +%u)" != "1" ] && git cat-file -e HEAD:public/savant-ext/playmaking/index.json 2>/dev/null; then
+    git reset -q HEAD -- public/savant-ext/playmaking && git checkout -q -- public/savant-ext/playmaking && git clean -fdq public/savant-ext/playmaking
+  fi
   local SEASON THROUGH MSG
   read SEASON THROUGH < <(python3 -c "import json;d=json.load(open('public/savant-current.json'));print(d['seasons'][0], d.get('through') or 'latest')")
   if git diff --cached --quiet -- public/savant-current.json public/savant-ext; then MSG="Basketball Savant: heartbeat ($SEASON through $THROUGH)"

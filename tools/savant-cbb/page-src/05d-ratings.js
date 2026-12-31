@@ -14,7 +14,7 @@ function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" h
 var ranked=M.rated,ratingRank=M.ratingRank;
 function vRatings(){
   var sn=S.season;
-  return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;})]).then(function(a){
+  return Promise.all([withRoles(sn,load('s/'+sn+'.json')),load('rating-proof.json').catch(function(){return null;})]).then(function(a){
     var d=a[0],why=a[1];
     var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
     placesOf(sn,d);
@@ -29,7 +29,7 @@ function vRatings(){
     if(S.rconf==='mid'&&key==='prtg')h+='<section class="card full"><div class="hd"><h2>Who can play up a level? Don’t go by points.</h2></div><div class="ny"><div><small>Top fifth by this rating</small><strong>36%</strong></div><div><small>Top fifth by points</small><strong>19%</strong></div><div><small>Everyone who moved up</small><strong>13%</strong></div></div><p class="ctxnote keep">How many became stars (+5 or better) after moving up to a big league. 849 men since 2016-17, picked the December before.</p></section>';
     h+=listPanel(listHead(unit,whoLine(ids.length,all.length,d,over),sn,menus),ids.slice(0,n).map(function(i){
       var p=P[i],s=V.min_share&&V.min_share.r[i];
-      return listRow({i:i,id:p[C.id],rk:n0(rk[i]),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
+      return listRow({i:i,id:p[C.id],rk:n0(rk[i]),pic:photo(p),name:p[C.name],meta:whoMeta(p)+roleTag(p[C.id]),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
         od:(key==='prtg'?['Offense '+sg(V.prtg_o.r[i]),'Defense '+sg(V.prtg_d.r[i])]:['Overall '+sg(V.prtg.r[i])]).concat(M.ok(s)?[Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr>']:[])},sn);
     }));
     h+=moreButton(n,ids.length);

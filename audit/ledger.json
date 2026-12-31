@@ -3552,6 +3552,25 @@
      "bugs": ["B600", "B617", "B636"]
     },
   {
+    "id": "NBA Savant Shots he sets up (playmaking.py): the card section (savant-ext/playmaking/), and pmgood, pmlook, pmgain, pmopen in the Leaderboard Builder and the Lab",
+    "definition": "For every assisted basket: the shot's worth = the chance that shooter makes it x 2 or 3. The chance = a league model (spot, distance, the shot's name, two or three, clock; fitted on 2022-23 to 2025-26, shifted once so the season's average chance is what the season has made) moved by the shooter's own results on that kind of shot on EARLIER days (a logistic regression per kind; old shots count half after 500 days). Value per shot = average worth. High-value shot = worth more than the season's average shot. Better than their usual shot = worth less the shooter's average worth over all his shots, leaning on the league by 30 shots. Setups = a passer's five most common pairs of teammate and kind of shot, 3 or more assists each; their open count uses only shots whose range settles the side of 4 feet. Open = nobody within 4 feet of the shooter: the NBA's closest-defender counts for that player, day, quarter, range and two or three; where a quarter's makes fall in more than one range each counts by its odds. The NBA's counts never leave Adam's Mac: only a passer's season totals are uploaded and published (playmaking.open_totals), and no shot is published with how open it was.",
+    "covers": "2026-27 on, regular season, season totals. Ranked and percentiled: passers with 100+ assists. 25 to 99: the same numbers, marked small sample, no rank. Under 25: the map and counts. Openness only for days read on Adam's Mac; not tracked otherwise, and shown for a passer only when 90% of his assists are covered.",
+    "inputs": "ESPN play-by-play (the assister on each make) and shot coordinates through espn_shim; stats.nba.com LeagueDashPlayerPtShot by day, quarter and range, read and matched to ESPN's plays on Adam's Mac (openness_days.py), whose season totals come through the tracking-data branch; seed/playmaking_league.joblib and seed/playmaking.json (playmaking_fit.py)",
+    "second_calc": "playmaking.recount: every passer's assists, look, good and gain added up again shot by shot in plain Python, nightly, tolerance 1e-9; playmaking.open_check does the same for openness on the Mac before anything is uploaded; check.mjs counts rows, pool, ranks and good looks a third time from the published files",
+    "totals": "Kinds and teammates each add up to a passer's assists; season assists within 0.5% of the box scores (25,296 against 25,299 through Dec 28 2026, the same 482 passers); the chances average what the season has made within 1 point; the shooter half must beat the league half on the season's log loss (.63416 against .63603 on 84,034 shots it was not fitted on)",
+    "cases": "tools/savant-playmaking/test_playmaking.py: six shots and three passers worked out by hand; 22 ranked passers with a 99-assist man left out; every openness label; the same lob to Giannis and to Trae Young, the same three to Hield and to Gobert",
+    "outside": "Assists: NBA box totals (Giddey 257, both). Shot worth has no outside source that is public shot by shot",
+    "gate": "playmaking.check in ext_engine.apply_all: a failed check publishes nothing new (the last files stay, dated), blanks the four stats with the reason and raises the run's alarm, which turns /control red. For openness, a game where the NBA's ranges miss over half of ESPN's makes is left out whole (6 of 481 through Dec 28 2026); in every other game a shot is used only where the NBA's makes for that player, quarter and shot value equal ESPN's exactly, else it is not tracked. If the NBA's ranges hold makes ESPN doesn't (over 0.2%; 3 of 38,694 so far), the Mac uploads no totals. With no totals in the upload the site keeps its last ones, with their date, and a passer whose assists are under 90% covered reads not tracked",
+    "checks": [
+     "tools/savant-playmaking/test_playmaking.py",
+     "tools/savant-playmaking/check.mjs",
+     "research/playmaking/measure.py"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+  {
     "id": "NBA GM Savant draft by year, who a pick became, and how he drafts (draft_classes, draft_mix, did)",
     "definition": "A draft's value is the sum of its picks' wins over what their slots usually bring (as they turned out), placed among the teams that drafted that year and among every team's draft on file. Position is the one a player has played most; age is on the first February of his would-be rookie season. The league's shares are every team's picks in the same drafts, weighted by the GM's picks in each. Honors are the ones a player won in a season he played for the team, 'first' if he had none before",
     "covers": "Every draft 1979 on that has finished its first season; positions and ages where a player has a season on file; at least five picks for the shares",
@@ -4132,6 +4151,41 @@
    "bugs": [
     "B619: ESPN's class stops at Senior, so men in a fifth year or later read Sr all season",
     "Dec 30, 2026: the floor on the share proven went from 10% to 8% (2025-26 has 9.1%, with no input missing), and the checks on the inputs were added with it"
+   ]
+  },
+  {
+   "id": "lab.role",
+   "definition": "WCE Lab (/lab) Role filter, NBA and CBB players. Bench: came off the bench in more games than he started that season (the NBA's own test for Sixth Man of the Year). Starter: started half or more. No role when the games whose starters are not on file could change the answer; he is then in neither list and the page says how many were left out. The season's games so far decide it, so it is worked out again every time the site is built.",
+   "covers": "NBA regular season 1996-97 on. CBB games between D1 teams, 2013-14 on; 2009-10 and 2010-11 are not shown because about a quarter of ESPN's box scores name no starters. The Lab's own pools and qualifying bar are unchanged.",
+   "inputs": "NBA: Starts % and the games behind it in public/savant-ext/s/<season>.json, games played by team in public/savant-teams*.json. CBB: the starter mark in every game log in public/cbb/t/<season>/, and games started in public/cbb/s/<season>.json.gz",
+   "second_calc": "tools/lab/roles.mjs: NBA roles read again from the published percentage; CBB roles for the season in progress, 2025-26 and 2020-21 counted game by game by separate code, as the fewest and most games he can have started. Zero differences allowed",
+   "totals": "NBA: ten starts a game, exactly, in every finished season on the team table (2018-19 on), and before it short only by what players without starts on file can explain. CBB: five starters a team in every box score; one that names fewer or more counts as not known for the men it leaves in doubt",
+   "cases": "tools/lab/roles.mjs: every Sixth Man of the Year since 1996-97 is a bench player; Payton Pritchard 2024-25 3 of 80; Trevion Williams 2021-22 4 of 37; Payton Sandfort 2022-23 7 of 33; Evan Battey 2021-22, whom ESPN's box scores never name as a starter, is not called a bench player; made-up leagues for each failure",
+   "outside": "The NBA's Sixth Man of the Year winners (all agree); nba.com for Pritchard; Wikipedia's college tables for Williams and Sandfort (exact)",
+   "gate": "The site build shows no roles for a season whose starts do not add up, or whose source is over 30 games behind (scripts/lib/lab-roles.mjs), and says why. An alarm in the refreshes themselves follows in its own change",
+   "checks": [
+    "tools/lab/roles.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.role (CBB Savant): starters or bench on the player lists",
+   "definition": "The same rule and count as lab.role. Bench: came off the bench in more D1 games than he started; starter: started half or more; neither when the missing lineups could change his answer. It only cuts a list: ranks, percentiles and pools stay as they are without it. Best games goes by that night: did he start that game.",
+   "covers": "2013-14 on. 2009-10 and 2010-11 read 'Starters not on file'. Every player list: Player ratings, Savant value, All-Savant, every stat leaderboard, Best games, NBA chances and Risers",
+   "inputs": "the starter mark in every game log, public/cbb/t/<season>/; games and games started in public/cbb/s/<season>.json.gz",
+   "second_calc": "tools/savant-cbb/roles.mjs counts every log of 2017-18 and the season in progress by separate code: zero differences; Best games' marks are counted again from the logs",
+   "totals": "every ranked man is a starter, a bench player or left out, never two of them; about five starters a team",
+   "cases": "Trevion Williams 2021-22 and Payton Sandfort 2022-23 bench; Zach Edey 2022-23 and Cooper Flagg 2024-25 starters",
+   "outside": "Wikipedia's college tables for Williams (4 of 37) and Sandfort (7 of 33), through lab.role",
+   "gate": "The build writes no split for a season where over 10% of qualified men can't be told apart (scripts/lib/lab-roles.mjs), and the page says so. No file, no switch",
+   "checks": [
+    "tools/savant-cbb/roles.mjs",
+    "pipeline/college/test_next.py"
+   ],
+   "bugs": [
+    "none"
    ]
   }
   ]

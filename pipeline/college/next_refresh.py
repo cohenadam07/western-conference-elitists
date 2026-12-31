@@ -87,19 +87,33 @@ def best(x, n):
     return x.sort_values("score", ascending=False, kind="stable").head(n)
 
 
+LISTED = .9                   # a season splits into starters and bench only when this share of its lines comes from a box score naming five starters
+
+
+def by_role(g):
+    """{start, bench}: the lines of men who started that night, and of men who came off the bench. A box score that doesn't name exactly
+    five starters for his team is in neither. None: the season has too many like that to list."""
+    ok = g.groupby(["gid", "team_id"]).starter.transform("sum") == 5
+    return dict(start=g[ok & (g.starter == 1)], bench=g[ok & (g.starter == 0)]) if len(g) and ok.mean() >= LISTED else None
+
+
 def best_games(season, g):
     old, last = D.frozen("games"), g.date.max()
     tidy = lambda q: [r[:-1] + [round(r[-1], 1)] for r in q]                    # noqa: E731
     top = lambda q, n: tidy(sorted(q, key=lambda r: -r[-1])[:n])                # noqa: E731
-    return dict(through=last.date().isoformat(), cols=GAME, season=tidy(rows(best(g, 100), season)), week=tidy(rows(best(g[g.date > last - pd.Timedelta(days=7)], 40), season)),
-                all=top(old["all"] + rows(best(g, 100), season), 100), march=top(old["march"] + rows(best(g[g.postseason == 1], 50), season), 50), scored=old["scored"] + len(g))
+    cut = lambda g, old: dict(season=tidy(rows(best(g, 100), season)), week=tidy(rows(best(g[g.date > last - pd.Timedelta(days=7)], 40), season)),      # noqa: E731
+                              all=top(old["all"] + rows(best(g, 100), season), 100), march=top(old["march"] + rows(best(g[g.postseason == 1], 50), season), 50))
+    split = by_role(g)
+    return dict(through=last.date().isoformat(), cols=GAME, **cut(g, old), scored=old["scored"] + len(g)) | (dict(roles={k: cut(v, old["roles"][k]) for k, v in split.items()}) if split else {})
 
 
 def best_of(season):
     """A finished season's best nights, for the year menu: the top 100, and the top 40 from the postseason. Made once, like made-<season>."""
     g = scores(season)
     tidy = lambda q: [r[:-1] + [round(r[-1], 1)] for r in rows(q, season)]      # noqa: E731
-    return dict(season=season, cols=GAME, all=tidy(best(g, 100)), march=tidy(best(g[g.postseason == 1], 40)), scored=len(g))
+    cut = lambda g: dict(all=tidy(best(g, 100)), march=tidy(best(g[g.postseason == 1], 40)))      # noqa: E731
+    split = by_role(g)
+    return dict(season=season, cols=GAME, **cut(g), scored=len(g)) | (dict(roles={k: cut(v) for k, v in split.items()}) if split else {})
 
 
 def windows(g, t, after=False):
@@ -378,6 +392,17 @@ def gate(new, old, now, sched, today):
             want(len(s) >= 40 and s == sorted(s, reverse=True) and 0 < s[-1] and s[0] < 45, f"best-games: {k} is short, out of order or out of range")
             want(len({(r[at["gid"]], r[at["player_id"]]) for r in d[k]}) == len(s), f"best-games: {k} has a game twice")
             want(all(r[at["pts"]] <= r[at["team_pts"]] and r[at["min"]] <= 70 for r in d[k]), f"best-games: {k} has a line that cannot be")
+        want("roles" in d, f"best-games: under {LISTED:.0%} of the season's box scores name five starters, so starters and bench can't be told apart")
+        if "roles" in d:                                                         # starters and bench: the same list cut in two, less the box scores that don't name a five
+            key = lambda r: (r[at["gid"]], r[at["player_id"]])                   # noqa: E731
+            for k in ("season", "week", "all", "march"):
+                L = {w: d["roles"][w][k] for w in ("start", "bench")}
+                S = {w: [key(r) for r in q] for w, q in L.items()}
+                want(all(q == sorted(q, key=lambda r: -r[-1]) for q in L.values()) and all(len(q) >= (1 if k == "week" else 40) for q in L.values()), f"best-games: {k} by role is short or out of order")
+                want(len(set(S["start"] + S["bench"])) == len(S["start"] + S["bench"]), f"best-games: {k} has a man starting and coming off the bench in one game")
+                whole, lost = [key(r) for r in d[k]], set(S["start"] + S["bench"])
+                lost = sum(r not in lost for r in whole)
+                want(lost <= (.35 if k in ("all", "march") else .1) * len(whole), f"best-games: {lost} of the {len(whole)} in {k} are in neither the starters' nor the bench's list")
         if "best-games" in old:
             o = old["best-games"]
             want(d["scored"] >= o["scored"], f"best-games: {d['scored']} lines scored, down from {o['scored']}")

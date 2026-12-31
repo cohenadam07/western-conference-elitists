@@ -115,6 +115,19 @@ class Vacancies(unittest.TestCase):
             self.assertTrue(got[0].startswith(says), got)
 
 
+class OpenJob(unittest.TestCase):
+    """Whose page a team's picks are on while nobody has the job (Adam, Dec 30, 2026)."""
+    NAMED = [{'team': 'MIL', 'since': '2026-12-22', 'left': 'A'}]
+
+    def test_the_last_one_out_until_the_next_is_named(self):
+        left = lambda team, end, active=False, named=self.NAMED: vacancy.just_left(team, end, active, named)
+        self.assertTrue(left('MIL', '2026-12-21'))
+        self.assertFalse(left('MIL', '2026-12-21', named=[]))                  # a successor is named: credit.py lists no vacancy, and the picks go to the new card
+        self.assertFalse(left('MIL', '2017-05-23'))                            # an earlier GM of the same team
+        self.assertFalse(left('BOS', '2026-12-21'))                            # someone else who left that day, and was replaced
+        self.assertFalse(left('MIL', None, active=True))
+
+
 @unittest.skipUnless(BUILT, 'needs the built cards')
 class Built(unittest.TestCase):
     @classmethod
@@ -130,8 +143,11 @@ class Built(unittest.TestCase):
         spells = [dict(s, who=g['name']) for g in cards for s in g['spells']]
         named = json.load(gzip.open(os.path.join(PUB, 'index.json.gz')))['meta']['open_vacancies']
         self.assertEqual(vacancy.problems(set(self.L), spells, named), [])
+        for s in spells:                                                     # in office, or the last one out of a job still open (Adam, Dec 30, 2026)
+            left = vacancy.just_left(s['team'], s['end'], s['active'], named)
+            self.assertEqual(s.get('pick_ledger'), self.L[s['team']] if s['active'] or left else None, (s['who'], s['team']))
+        self.assertEqual({s['team'] for s in spells if s.get('pick_ledger')}, set(self.L))            # so every team's picks show on somebody's page
         for s in spells:
-            self.assertEqual(s.get('pick_ledger'), self.L[s['team']] if s['active'] else None, (s['who'], s['team']))
             if s['active']:
                 self.assertEqual(s['picks_owned'], self.owned[s['team']], (s['who'], s['team']))
 

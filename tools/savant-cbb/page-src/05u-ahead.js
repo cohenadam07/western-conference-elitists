@@ -8,7 +8,7 @@ function nx(l){return l.map(function(f){return 'next/'+f+'.json';});}
 function rowFiles(h,r){
   if(r.more)return r.more;
   var in_=function(k){return TABS[k].some(function(t){return t[0]===h||h.indexOf(t[0]+'/')===0&&t[0]!=='predictions'&&t[0]!=='teams';});},cur=IDX.current;
-  if(in_('leaders')&&h!=='ratings/why')return ['s/'+S.season+'.json','rating-proof.json','s/'+cur+'.json'].concat(nx(['best-games','players','risers','freshmen-past','recruits','ranks']),h==='risers'?nx(['shooters']):[]);
+  if(in_('leaders')&&h!=='ratings/why')return ['s/'+S.season+'.json','roles/'+S.season+'.json','rating-proof.json','s/'+cur+'.json','roles/'+cur+'.json'].concat(nx(['best-games','players','risers','freshmen-past','recruits','ranks']),h==='risers'?nx(['shooters']):[]);
   if(in_('teams'))return ['teams/'+S.season+'.json'];
   if(in_('predictions'))return ['predictions/now.json','predictions/accuracy.json'].concat(nx(['march','wins','big-games']),/big-games/.test(h)?nx(['wild-'+cur,'lead']):[]);
   return [];

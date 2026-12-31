@@ -652,9 +652,10 @@ def main():
         for a in r.get('athletes', []):
             if a['espn_id'] in seen_espn:
                 continue
-            held = trades.same_contract(a['name'], team, a['contract'].get('salary'), waiting_trades)
+            held = trades.same_contract(a['name'], team, a['contract'].get('salary'), waiting_trades, let_go)
             if held:                                      # B624: one contract, still counted where Basketball-Reference has it
                 TRADE_MOVES.append(held)
+                trades.keep_espn_id(contracts, a['name'], team, a['espn_id'])
                 continue
             espn_only.append(f"{a['name']} ({team})")
             # the NBA's own record of his signing first: the roster match took Drew Peterson (CHI, his first day there) for
@@ -684,6 +685,11 @@ def main():
         print(f"later seasons added: {m['player']} ({m['team']}): {', '.join(m['seasons'])}")
     for m in charges.apply(contracts, AS_OF):                        # B451: waived players' charges, contracts that ended
         print(f"reported charges: {m['player']} ({m['team']}): {m['was'] or 0:,} -> {m['now']:,}")
+    for m in trades.released_unmarked(contracts, SEASON, LAST_TRADE):   # B661
+        TRADE_MOVES.append(m)
+        print(f'released, not marked: {m}')
+    for m in trades.undated(contracts, WINDOW_START):
+        print(f'signing date before this deal could start, left blank: {m}')
     guessed = splits.estimated(contracts, AS_OF)
     print(f"yearly split only estimated: {len(guessed)} ({', '.join(guessed)})")
     options_rep = declined_options(contracts, raw)
@@ -747,6 +753,12 @@ def add_reported_trades(listed, on_espn, read=follow_trades.reported):
     for w in waiting:
         print(f'trade waiting: {w}')
     return [x for x in ask if x[0] not in found]
+
+
+def let_go(br_id):
+    """His latest move on GM Savant's ledger is a waiver: a new team listing him is a new deal, not a trade still to be confirmed."""
+    evs = sorted(_MOVES.get(br_id or '', []), key=lambda e: e['date'])
+    return bool(evs) and evs[-1]['kind'] in ('waive', 'release')
 
 
 def claim_after(br_id, waived_dates):

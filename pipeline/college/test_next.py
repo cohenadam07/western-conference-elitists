@@ -481,6 +481,18 @@ class Morning(unittest.TestCase):
         self.stops(lambda n: n["best-games"]["all"].pop(0) and n["best-games"]["all"].pop(0) and n["best-games"].update(all=n["best-games"]["all"][20:]), "best game on record")
         self.stops(lambda n: n["best-games"].update(scored=5), "down from")
 
+    def test_best_games_by_role(self):
+        r = lambda n: n["best-games"]["roles"]                                                  # noqa: E731
+        self.stops(lambda n: n["best-games"].pop("roles"), "can't be told apart")
+        self.stops(lambda n: r(n)["bench"]["season"].reverse(), "season by role is short or out of order")
+        self.stops(lambda n: r(n)["bench"]["season"].insert(0, r(n)["start"]["season"][0]), "starting and coming off the bench in one game")
+        self.stops(lambda n: r(n)["start"].update(season=r(n)["start"]["season"][50:]), "in neither the starters' nor the bench's list")
+        g = N.pd.DataFrame(dict(gid=["1"] * 7 + ["2"] * 7, team_id=["9"] * 14, starter=[1] * 5 + [0] * 2 + [1] * 4 + [0] * 3))
+        self.assertIsNone(N.by_role(g), "half the box scores name four")
+        g = N.pd.concat([g.assign(gid=g.gid + str(i), starter=[1] * 5 + [0] * 2 + ([1] * 4 + [0] * 3 if i == 0 else [1] * 5 + [0] * 2)) for i in range(10)])
+        a = N.by_role(g)
+        self.assertEqual((len(a["start"]), len(a["bench"])), (95, 38), "the one that names four is in neither")
+
     def test_win_chance_by_hand(self):
         """Up 10 with five minutes left, even teams, nobody's ball: 10 / sqrt(1.198^2 + 15.6302^2 / 8) = 1.768 of a normal curve, 96.2%."""
         c = lambda *a: 100 * float(W.chance(*(np.float64(x) for x in a)))                       # noqa: E731

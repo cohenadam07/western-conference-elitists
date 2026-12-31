@@ -138,7 +138,7 @@ def games(work):
     with contextlib.redirect_stdout(io.StringIO()):
         score.main()
     w = json.load(open(os.path.join(work, "weights.json")))
-    fz = dict(value=w["value"], oO=w["oO"], site=w["site"], fit=w["fit"], last5={}, all=[], march=[], scored=0)
+    fz = dict(value=w["value"], oO=w["oO"], site=w["site"], fit=w["fit"], last5={}, all=[], march=[], scored=0, roles=dict(start=dict(all=[], march=[]), bench=dict(all=[], march=[])))
     save("games", **fz)
     D.frozen.cache_clear()
     every = []
@@ -154,7 +154,18 @@ def games(work):
     for t in range(8, 27):                                      # what his next five were, on the games before his last five and on those five
         d = N.windows(every, t, after=True)
         fz["last5"][t] = {v: round(float(np.linalg.lstsq(np.c_[np.ones(len(d)), d["p_" + v], d["r_" + v]], d["n_" + v], rcond=None)[0][2]), 5) for v in ("min", "pts")}
+    fz["roles"] = role_tops()
     save("games", **fz)
+
+
+def role_tops():
+    """The best nights on record by men who started, and by men who came off the bench, from the seasons whose box scores name their starters."""
+    out = {k: dict(all=[], march=[]) for k in ("start", "bench")}
+    for s in PAST:
+        for k, g in (N.by_role(N.scores(s)) or {}).items():
+            out[k]["all"] += N.rows(N.best(g, 100), s)
+            out[k]["march"] += N.rows(N.best(g[g.postseason == 1], 50), s)
+    return {k: {c: sorted(v[c], key=lambda r: -r[-1])[:n] for c, n in (("all", 100), ("march", 50))} for k, v in out.items()}
 
 
 # ---------- players ----------

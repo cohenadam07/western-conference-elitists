@@ -9,6 +9,7 @@ import whatsNew from './scripts/lib/whats-new.mjs'
 import tileData from './scripts/lib/tile-data.mjs'
 import siteSearch from './scripts/lib/site-search.mjs'
 import cbbCareers from './scripts/lib/cbb-careers.mjs'
+import cbbRoles from './scripts/lib/cbb-roles.mjs'
 import { CLEAN } from './scripts/lib/seo-content.mjs'
 
 // vercel.json serves each Savant page at its clean address (/nba-savant is
@@ -35,6 +36,7 @@ export default defineConfig({
   // siteSearch: the two name lists behind the ribbon's search box (after savantApi: it reads its player lists)
   // tileData: one true, current fact for each homepage tile (the All-Savant team so far, the next card...)
   // cbbCareers: what a college player's Career tab needs, so it doesn't download whole seasons
+  // cbbRoles: who starts and who comes off the bench, for the college lists' Role menu
   // loadSizes: how big each data file is, for the progress meter (last: it reads the files as they ship)
-  plugins: [cleanAddresses(), checkGameAssets(), whatsNew(), tileData(), react(), seoBuild(), savantApi(), siteSearch(), cbbCareers(), compressData(), loadSizes()],
+  plugins: [cleanAddresses(), checkGameAssets(), whatsNew(), tileData(), react(), seoBuild(), savantApi(), siteSearch(), cbbCareers(), cbbRoles(), compressData(), loadSizes()],
 })

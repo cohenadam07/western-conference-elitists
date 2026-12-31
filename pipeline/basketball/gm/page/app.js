@@ -234,6 +234,8 @@ function show(file, tab) {
 }
 const fact = (l, v, sub, k) => `<div class="tile"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
 const last = (n) => { const w = n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, '').split(' '); return w[w.length - 1]; };
+// the last one to run a team whose job is open: { team, since } from the index, or nothing
+const jobOpen = (s) => (s.active || !s.end ? null : (IDX.meta.open_vacancies || []).find((v) => code3(v.team) === code3(s.team) && Date.parse(v.since) - Date.parse(s.end) === 864e5));
 const inSpell = (s) => CUR.decisions.filter((d) => d.team === s.team && d.date >= (s.credited_from || s.start) && (!s.end || d.date <= s.end));
 const width = (el) => el.clientWidth || (el.parentNode && el.parentNode.clientWidth) || 900;
 function card() {
@@ -246,6 +248,9 @@ function card() {
   $('ini').classList.toggle('hasphoto', !!ph);
   $('photoCredit').textContent = ph && ph.credit ? `Photo: ${ph.credit}` : '';
   $('meta').innerHTML = `<b>${esc(s.team_name || team(s.team))}</b>, ${span(s)} · ${s.seasons.toFixed(1)} seasons${s.early_era ? ' · early era' : ''}${g.coach_id ? ` · also a head coach: <a class="pl" href="${COACH}${encodeURIComponent(g.coach_id)}">NBA Coaching Savant</a>` : ''}`;
+  const open = jobOpen(s);
+  $('goneNote').hidden = !open;
+  $('goneNote').innerHTML = open ? `<b>${esc(g.name)} is no longer in office.</b> ${esc(TEAM[code3(s.team)])} has had no GM since ${longDay(open.since)}, ${open.since.slice(0, 4)}.` : '';
   $('spellChips').hidden = g.spells.length < 2;
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const H = HOW0(), at = standing(CURFILE, s, H), now = s.active ? standing(CURFILE, s, H, 'active') : null, V = seen(s);
@@ -706,9 +711,11 @@ function pickRow(r, m, mine) {
   return more ? `<details class="pk ${r.kind.replace(' ', '-')}"><summary>${line}</summary><div class="pd">${more}</div></details>` : `<div class="pk"><div class="ps">${line}</div></div>`;
 }
 function ledger(s) {
-  const P = s.active && s.pick_ledger, mine = code3(s.team);
+  const open = jobOpen(s), P = (s.active || open) && s.pick_ledger, mine = code3(s.team);
   $('picksPanel').hidden = !P;
   if (!P) return;
+  $('pickGone').hidden = !open;
+  $('pickGone').innerHTML = open ? `<b>${esc(CUR.name)} is no longer in office.</b> These are ${esc(TEAM[mine])}’s picks today. They stay here until the team names a GM, then move to that GM’s page, and they count for nothing in the grades here.` : '';
   const of = (k, r) => P.rows.filter((x) => k.includes(x.kind) && x.round === r).length, held = ['own', 'from'], n = (k, w) => `${k || 'no'} ${w[k === 1 ? 0 : 1]}`, years = [...new Set(P.rows.map((r) => r.year))];
   const away = ['owed', 'taken'], a1 = P.rows.filter((r) => away.includes(r.kind) && r.round === 1 && (r.kind === 'owed' || r.team === mine)).length, a2 = of(['owed'], 2);
   $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} wins, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;

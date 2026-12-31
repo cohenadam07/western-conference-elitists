@@ -26,7 +26,7 @@
 | `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
 | `05f-why.js` | why the player rating matters (`#ratings/why`) |
 | `05g-seasons.js` | Savant value (`#savant-value`, once `#best-seasons` and `#top-20`; `/position` counts it against his own position) and the All-Savant teams with a Player of the Year (`#all-savant`, for part of Dec 29, 2026 `#all-americans`), all worked out in `public/savant-cbb.js` |
-| `05h-lists.js` | the tabs (`TABS`: every tab, the tabs inside it, each one's question, and `MOVED` for old addresses) and what the lists share: the menus, a player's row and his place on each list, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
+| `05h-lists.js` | the tabs (`TABS`: every tab, the tabs inside it, each one's question, and `MOVED` for old addresses) and what the lists share: the menus (position, class, conference, and starters or bench from `scripts/lib/cbb-roles.mjs`), a player's row and his place on each list, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
 | `05i-teams.js` | the Teams tab: every team number (`TC`), and the tab and group of columns that show it (`TV`) |
 | `05j-next.js` | March odds, Best games, NBA chances, a player's What's next tab, where a team's rating comes from, old-team twins and home court. Its files are `public/cbb/next/`, written by `research/cbb-next/pack.py` |
 | `05k-stakes.js` | Wins needed, Big games, Risers (freshmen, most improved, shooters), the portal class, the real three-point card and the roster builder (a team's Next season tab). Same folder of files |
