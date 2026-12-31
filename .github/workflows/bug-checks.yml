@@ -143,7 +143,7 @@ jobs:
         run: >-
           node --test --test-concurrency=1 tools/forms/check.mjs tools/whats-new/check.mjs tools/search/check.mjs
           tools/page-assembly/check.mjs tools/themes/check.mjs tools/tiles/check.mjs tools/dynasty-swipe/check.mjs
-          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs
+          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs tools/lab/roles.mjs
       - name: NBA and NFL coaching, GM, contract and draft pages
         if: always()
         run: >-
@@ -178,6 +178,7 @@ jobs:
           python3 -W ignore tools/ops/job_starter_test.py || bad=1
           python3 -W ignore tools/ops/failure_emails_test.py || bad=1
           python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1
+          python3 -W ignore pipeline/basketball/tests_starts.py || bad=1
           exit $bad
 
   # On its own machine since Dec 27 2026: these take about 21 minutes and the steps above about 14, so a run was stopped at 35
