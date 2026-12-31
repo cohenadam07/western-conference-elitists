@@ -1082,10 +1082,15 @@ async function exportCard(){
   finally{ if(shell)shell.remove(); btn.disabled=false; lab.textContent=prev; }
 }
 
-/* the player's CBB Savant card, where one exists (public/cbb/links.json) */
-let cbbLinks=null,cbbHon={};
-if(typeof fetch==='function') fetch('/cbb/links.json').then(r=>r.ok?r.json():null).then(j=>{cbbLinks=j&&j.by_draft;cbbHon=(j&&j.draft_honours)||{};}).catch(()=>{});
-function cbbLink(p){const e=cbbLinks&&cbbLinks[p.id];if(!e)return '';const h=(cbbHon[p.id]||[]).map(x=>x[2]+' '+x[0]).join(', ');return '<a href="/cbb-savant#player-'+e+'">CBB Savant card</a>'+(h?' · '+h:'');}
+/* the player's CBB Savant card, where one exists (public/cbb/links.json), and the All-Savant honours on it (accolades.json: finished seasons; the AP's
+   teams are the voters' and stay on the card) */
+let cbbLinks=null,cbbWon=null;
+if(typeof fetch==='function'){
+  const got=f=>fetch('/cbb/'+f+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  Promise.all([got('links'),got('accolades')]).then(a=>{cbbLinks=a[0]&&a[0].by_draft;cbbWon=a[1];if(cbbLinks&&cbbLinks[curId]&&typeof render==='function')try{render()}catch(e){}});
+}
+function cbbHonours(e){const A=cbbWon,by={};if(A&&A.short)(A.men[e]||[]).filter(x=>A.short[x[1]]).forEach(x=>{(by[x[0]]=by[x[0]]||[]).push(A.short[x[1]].replace('%',(x[0]>='2026-27'&&A.conf27[x[2]])||A.conf[x[2]]||'Independent'));});return Object.keys(by).sort().map(s=>s+': '+by[s].join(', '));}
+function cbbLink(p){const e=cbbLinks&&cbbLinks[p.id];if(!e)return '';const h=cbbHonours(e).join('; ');return '<a href="/cbb-savant#player-'+e+'">CBB Savant card</a>'+(h?' · All-Savant '+h:'');}
 // International prospects (EuroLeague, EuroCup, Next Gen) read their numbers from International Savant,
 // shown against ITS pool ("vs EuroLeague guards, 2025-26") and never ranked inside this class's NCAA-heavy pool.
 let intlDraft=null;

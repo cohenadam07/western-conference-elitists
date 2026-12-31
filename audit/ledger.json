@@ -4060,7 +4060,7 @@
   },
   {
    "id": "cbb.accolades (CBB Savant): what a player has won",
-   "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, labelled as the voters' pick. The season in progress says so far",
+   "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, labelled as the voters' pick. The season in progress says so far. NBA player pages and NBA Draft Savant show the same All-Savant honours for finished seasons, without the AP's",
    "covers": "15 finished seasons, 2009-10 on (not 2011-12 or 2012-13), and the season in progress, worked out on the page",
    "inputs": "public/cbb/s/<season>.json through public/savant-cbb.js; tools/savant-cbb/ap-all-americans.json",
    "second_calc": "tools/savant-cbb/notes.mjs works the teams and the award out by other code; accolades.mjs --check rebuilds the file from the season files",
@@ -4070,6 +4070,7 @@
    "gate": "nights.mjs fails when a finished season is rebuilt and the file is not",
    "checks": [
     "tools/savant-cbb/nights.mjs",
+    "tools/savant-cbb/value.mjs",
     "tools/savant-cbb/notes.mjs"
    ],
    "bugs": [

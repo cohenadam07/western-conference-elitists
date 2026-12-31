@@ -12,6 +12,10 @@ import '../../public/savant-cbb.js'
 const M = globalThis.SavantCBB, C = M.COL, CBB = new URL('../../public/cbb/', import.meta.url)
 const read = (p) => JSON.parse(gunzipSync(readFileSync(new URL(p + '.json.gz', CBB))))
 const AP = JSON.parse(readFileSync(new URL('./ap-all-americans.json', import.meta.url)))
+// The words other pages use for them (the NBA player pages, NBA Draft Savant): short, for a chip under the words "All-Savant". % is the conference,
+// whose names are the page's own.
+const PAGE = readFileSync(new URL('./page-src/05a-page.js', import.meta.url), 'utf8'), names = (v) => { const m = PAGE.match(new RegExp(`^var ${v}=({[^}]*});`, 'm')); if (!m) throw new Error(`05a-page.js no longer has ${v}`); return new Function(`return ${m[1]}`)() }
+const SHORT = { p: 'POY', ps: 'Co-POY', n1: '1st team', n2: '2nd team', n3: '3rd team', fp: 'Freshman of the Year', fps: 'Co-Freshman of the Year', f: 'Freshman team', cp: '% POY', cps: '% Co-POY', c1: '% 1st team', c2: '% 2nd team', c3: '% 3rd team' }
 // two men by one name that season: which one the voters meant
 const SCHOOL = { '2010-11 Jordan Hamilton': 'Texas', '2013-14 Kyle Anderson': 'UCLA', '2016-17 Justin Jackson': 'North Carolina' }
 const plain = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '')
@@ -38,7 +42,8 @@ export function build() {
       else lost.push(s + ' ' + n + (at.length ? ' (' + at.length + ' by that name)' : ''))
     }
   }
-  return { file: { seasons, men }, lost }
+  // conf27: leagues that took a new name on July 1, 2026
+  return { file: { seasons, short: SHORT, conf: names('CONF'), conf27: names('CONF27'), men }, lost }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

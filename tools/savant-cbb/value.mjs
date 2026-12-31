@@ -31,7 +31,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import '../../public/savant-cbb.js'
-import { collegeHonours } from '../../scripts/lib/player-pages.mjs'
+import { collegeHonour, collegeHonours } from '../../scripts/lib/player-pages.mjs'
 
 const M = globalThis.SavantCBB, C = M.COL
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -116,19 +116,33 @@ test('a season in progress is a standing, and only finished seasons give honours
   assert.equal(teams[cur].so_far, !teams[cur].final)
 })
 
-test('player pages and Draft cards carry the same honours', () => {
-  const links = read('links.json')
-  const map = collegeHonours(ROOT)
+test('NBA player pages and Draft cards show the honours on his college page', () => {
+  const A = read('accolades.json'), links = read('links.json'), map = collegeHonours(ROOT), draft = readFileSync(path.join(ROOT, 'public/draft-savant.html'), 'utf8'), cbb = readFileSync(path.join(ROOT, 'public/college-basketball-savant.html'), 'utf8')
+  const cut = (html, a) => { const i = html.indexOf(a); assert.ok(i > 0, `no ${a}`); return html.slice(i, html.indexOf('\n', i)) }
+  const page = new Function(`var S={season:'2025-26'};${cut(cbb, 'var CONF27=')}\n${cut(cbb, 'var CONF={')}\n${cut(cbb, 'function confName(')}\n${cut(cbb, 'var WON=')}\nreturn {WON,confName}`)()
+  const card = new Function('cbbWon', `${cut(draft, 'function cbbHonours(')}\nreturn cbbHonours`)
+  // the short words say what the Accolades card says, and every honour but the AP's has them
+  const brief = (k) => page.WON[k].replace(/^All-Savant /, '').replace('Player of the Year', 'POY')
+  assert.deepEqual(A.short, Object.fromEntries(Object.keys(page.WON).filter((k) => k[0] !== 'a').map((k) => [k, brief(k)])))
+  const want = (e) => (A.men[e] || []).filter((x) => x[1][0] !== 'a').map(([s, k, c]) => `${brief(k).replace('%', c && page.confName(c, s))} ${s}`)
   let n = 0
-  for (const [nba, c] of map) {
-    assert.deepEqual(c.list, honours[c.eid].map((h) => `${h[2]} ${h[0]}`), nba)
-    assert.equal(String(links.nba[c.eid]), nba)
-    n++
-  }
-  assert.ok(n > 20, `only ${n} NBA players carry a college honour`)
-  for (const [d, list] of Object.entries(links.draft_honours)) assert.deepEqual(list, honours[links.by_draft[d]], d)
-  assert.ok(Object.keys(links.draft_honours).length > 10)
-  assert.match(readFileSync(path.join(ROOT, 'public/draft-savant.html'), 'utf8'), /draft_honours/)
+  for (const [e, nba] of Object.entries(links.nba)) { assert.deepEqual(map.get(String(nba))?.list || [], want(e), e); if (want(e).length) n++ }
+  assert.equal(map.size, n); assert.ok(n > 250, `only ${n} NBA players carry a college honour`)
+  const bySeason = (list) => list.reduce((o, [s, w]) => { const at = o.find((x) => x[0] === s); if (at) at[1].push(w); else o.push([s, [w]]); return o }, []).map(([s, w]) => `${s}: ${w.join(', ')}`)
+  const split = (x) => [x.slice(-7), x.slice(0, -8)], say = card(A); n = 0
+  for (const e of Object.values(links.by_draft)) { assert.deepEqual(say(e), bySeason(want(e).map(split)), e); if (want(e).length) n++ }
+  assert.ok(n > 250, `only ${n} prospects carry one`)
+  // by hand, from the All-Savant tab: Zion Williamson 2018-19, Lonzo Ball 2016-17, Oscar Tshiebwe's shared award
+  const id = (name, s) => read('search.json').players.find((p) => p[1] === name && p[3] >= s)[0]
+  assert.deepEqual(say(id('Zion Williamson', '2018-19')), ['2018-19: POY, 1st team, Freshman of the Year, Freshman team, ACC POY, ACC 1st team'])
+  assert.match(say(id('Lonzo Ball', '2016-17'))[0], /^2016-17: POY,/); assert.ok(say(id('Oscar Tshiebwe', '2021-22')).some((x) => /^2021-22: Co-POY,/.test(x)))
+  // both pages say whose teams they are: a chip that says POY alone would read as the league's award
+  assert.match(draft, /' · All-Savant '\+h/); assert.match(readFileSync(path.join(ROOT, 'scripts/lib/player-pages.mjs'), 'utf8'), />All-Savant in college</)
+  // a league's name goes with the season
+  const T = { ...A, men: { 1: [['2025-26', 'c1', '13'], ['2026-27', 'c1', '13'], ['2026-27', 'a1']] } }
+  assert.deepEqual(card(T)('1'), ['2025-26: MAAC 1st team', '2026-27: Metro 1st team']); assert.deepEqual(T.men[1].slice(0, 2).map((x) => collegeHonour(T, x)), ['MAAC 1st team 2025-26', 'Metro 1st team 2026-27'])
+  // the older picks (honours.json, draft_honours) go by the older Savant value: no page or tool may read them
+  for (const f of ['public/draft-savant.html', 'public/basketball-savant.html', 'public/college-basketball-savant.html', 'scripts/lib/player-pages.mjs', 'api/_cbb.js']) assert.doesNotMatch(readFileSync(path.join(ROOT, f), 'utf8'), /cbb\/honours|draft_honours|'honours\.json/, f)
 })
 
 let server, client

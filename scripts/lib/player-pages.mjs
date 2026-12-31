@@ -150,13 +150,18 @@ function describe(e, row, season, prof, usable) {
   return d
 }
 
-// College honours from CBB Savant, for NBA players it can link: {NBA id: {eid, list}}.
+// What he won in college, from CBB Savant, for NBA players it can link: {NBA id: {eid, list}}. The same All-Savant honours as the Accolades card on
+// his college page (accolades.json, finished seasons only), without the AP's teams, which are the voters'.
+export const collegeHonour = (A, [season, key, conf]) => `${A.short[key].replace('%', (season >= '2026-27' && A.conf27[conf]) || A.conf[conf] || 'Independent')} ${season}`
 export function collegeHonours(root) {
   const read = (f) => { const p = path.join(root, 'public', 'cbb', f); return existsSync(p) ? JSON.parse(gunzipSync(readFileSync(p)).toString('utf8')) : null }
-  const links = read('links.json.gz'), hon = read('honours.json.gz')
+  const links = read('links.json.gz'), A = read('accolades.json.gz')
   const out = new Map()
-  if (!links || !hon) return out
-  for (const [eid, nba] of Object.entries(links.nba || {})) if (hon[eid]) out.set(String(nba), { eid, list: hon[eid].map((h) => `${h[2]} ${h[0]}`) })
+  if (!links || !A) return out
+  for (const [eid, nba] of Object.entries(links.nba || {})) {
+    const list = (A.men[eid] || []).filter((x) => A.short[x[1]]).map((x) => collegeHonour(A, x))
+    if (list.length) out.set(String(nba), { eid, list })
+  }
   return out
 }
 
@@ -206,7 +211,7 @@ function renderPlayer(ctx, e) {
   const statline = L ? '<p class=sl>' + [['PPG', L.ppg], ['RPG', L.rpg], ['APG', L.apg], ['TPG', L.tpg], ['MPG', L.mpg]].map(([l, v]) => `<span><b>${f1(v)}</b> ${l}</span>`).join('') : ''
   const college = ctx.college && ctx.college.get(String(e.id))
   const accos = (acc.length ? '<p class=ac>' + acc.map((a) => `<span${a.major ? ' class=mj' : ''}>${esc(a.short)}</span>`).join('') : '') +
-    (college ? `<p class=ac><a href="/cbb-savant#player-${esc(college.eid)}">In college</a>: ${college.list.map((h) => `<span>${esc(h)}</span>`).join('')}` : '')
+    (college ? `<p class=ac><a href="/cbb-savant#player-${esc(college.eid)}">All-Savant in college</a>: ${college.list.map((h) => `<span>${esc(h)}</span>`).join('')}` : '')
 
   const wt = val(row, 'strength'), vt = val(row, 'vert'), la = val(row, 'lateral')
   const meas = [
