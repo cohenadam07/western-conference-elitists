@@ -2,7 +2,7 @@
 'use strict';
 var M=window.SavantCBB,C=M.COL,$=function(s){return document.querySelector(s);};
 var API='/cbb/',cache={},REG,IDX,SEARCH,LINKS={},HON={},BYK={},TEAMS={};
-var S={rotPrev:false,season:null,pool:'pos',adj:true,gt:false,per:70,lstat:'bi',lpos:'all',lmin:null,tsort:'net',tab5:'5',tshot:'own',splitTab:'site',wwA:null,wwOn:[],wwOff:[],cmpA:null,cmpB:null,lastP:null,lastT:null,astTab:'1',astConf:null};
+var S={rotPrev:false,season:null,pool:'pos',adj:true,gt:false,per:70,lstat:'bi',lpos:'all',role:'all',lmin:null,tsort:'net',tab5:'5',tshot:'own',splitTab:'site',wwA:null,wwOn:[],wwOff:[],cmpA:null,cmpB:null,lastP:null,lastT:null,astTab:'1',astConf:null};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
 function sg(v,d){d=d==null?1:d;if(v==null||!isFinite(v))return '—';if(Math.abs(v)<0.5*Math.pow(10,-d))return (0).toFixed(d);return (v>=0?'+':'−')+Math.abs(v).toFixed(d);}
@@ -197,6 +197,23 @@ function rankTxt(v,most){return v&&v[1]!=null?ord(v[1])+(most?' most':'')+' of '
 function ssTag(on){return on?'<span class="tag ss">small sample</span>':'';}
 
 /* how the four positions are decided: pipeline/college/positions.py. pipeline/college/test_positions.py holds the numbers here to it */
+/* Starters or the bench (Adam, Dec 31, 2026). The rule is the Sixth Man award's: a bench player came off the bench in more games than he
+   started. The build counts it from the starting five in every game log (scripts/lib/cbb-roles.mjs): {start:{id:[starts, games]}, bench:{...}}
+   a season, or {why} for one whose box scores leave too many starters out. A man in neither is in neither list. No file, no switch. */
+var RO=null;
+function withRoles(sn,p){return Promise.all([p,load('roles/'+sn+'.json').catch(function(){return null;})]).then(function(a){a[0].ro=a[1];return a[0];});}
+function roleOn(){return S.role==='start'||S.role==='bench'?S.role:null;}
+function roleSeg(d){
+  RO=d.ro||null;if(!RO||!RO.start)S.role='all';
+  return !RO?'':RO.start?'<span class="ctl">'+seg('role',[['all','Everyone'],['start','Starters'],['bench','Bench']],S.role,'Starters or bench')+'</span>':'<span class="ctl">Starters not on file for '+esc(d.season)+'</span>';
+}
+function inRole(id){var k=roleOn();return !k||!!(RO&&RO[k]&&RO[k][id]);}
+function roleTag(id){var k=roleOn(),x=k&&RO&&RO[k]&&RO[k][id];return x?'<span style="white-space:nowrap">started '+x[0]+' of '+x[1]+'</span>':'';}
+function roleSay(d){
+  var k=roleOn();if(!k)return '';
+  var out=d.players.filter(function(p){return p[C.qual]&&!RO.start[p[C.id]]&&!RO.bench[p[C.id]];}).length,was=seasonOver(d.season);
+  return (k==='bench'?'Bench: came off the bench in more games than he started.':'Starters: started at least half of his games.')+(out?' '+n0(out)+(out===1?' man is':' men are')+' left out, because too many of '+(out===1?'his':'their')+' box scores '+(was?'didn’t':'don’t')+' name the starters.':'');
+}
 function posNote(){return '<details class="posn"><summary>How positions work</summary><p>ESPN lists nearly every college player only as a guard, a forward or a center. We start from that listing and use height to split it into four groups. Where height alone is often wrong, one more fact decides.</p><ul><li><b>Guard:</b> a listed guard 6′6″ or shorter, or a taller one who runs the offense (over his career he assists on 18% or more of his teammates’ baskets while he’s on the floor).</li><li><b>Wing:</b> any other tall listed guard, or a listed forward from 6′5″ to 6′7″. A 6′8″ forward under 215 pounds is a Wing too.</li><li><b>Forward:</b> a listed forward 6′8″ or 6′9″, a 6′7″ one of 230 pounds or more, or a 6′10″ or 6′11″ one who shoots threes (20% or more of his career shots) or runs the offense.</li><li><b>Center:</b> a listed center, or any other listed forward 6′10″ or taller.</li></ul><p>Career numbers are pulled toward average until he has played a lot, so one hot week can’t move him. A few players ESPN lists out of line with their height go by height, and a few are set by hand where at least two published sources agree against the rule. Players between two spots are a judgment call: scouts, award lists and draft boards agree with each other only about three times in four.</p></details>';}
 /* which groups a season's table holds, in order */
 function posIn(d){return ['Guard','Wing','Forward','Center','Big'].filter(function(k){return d.players.some(function(p){return p[C.pos]===k;});});}
@@ -505,19 +522,20 @@ function vTeams(){
 
 /* ---------- leaders ---------- */
 function vLeaders(){
-  return load('s/'+S.season+'.json').then(function(d){
+  return withRoles(S.season,load('s/'+S.season+'.json')).then(function(d){
     var st=statOf(S.lstat),c=M.column(d,st.key,{adj:S.adj,gt:S.gt})||[],ns=st.sample?M.samples(d,st,st.sample,S.gt):null,pa=(S.gt&&d.samples.poss_g)||d.samples.poss,P=d.players;
     /* A season a few games old has nobody at 100 possessions, so its minimums start lower. */
     var mins=earlyNote(S.season)?[25,50,100,300]:[100,300,500,800],lmin=S.lmin!=null&&mins.indexOf(S.lmin)>=0?S.lmin:mins[earlyNote(S.season)?0:1];
-    var ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((pa[i]||0)<lmin)continue;if(ns&&!((ns[i]||0)>0))continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((ns&&ns[i])||0)<st.floor)continue;ids.push(i);}
+    var rs=roleSeg(d),ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i])||!inRole(P[i][C.id]))continue;if((pa[i]||0)<lmin)continue;if(ns&&!((ns[i]||0)>0))continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((ns&&ns[i])||0)<st.floor)continue;ids.push(i);}
     ids.sort(function(a,b){return st.lower?c[a]-c[b]:c[b]-c[a];});
     var opts=REG.groups.map(function(g){return '<optgroup label="'+esc(g)+'">'+REG.stats.filter(function(s){return s.group===g;}).map(function(s){return '<option value="'+s.key+'"'+(s.key===st.key?' selected':'')+'>'+esc(s.label)+'</option>';}).join('')+'</optgroup>';}).join('');
     var label=(st.pool==='all'&&S.lpos!=='all'?S.lpos+'s only, percentiles vs all D1 players':'vs D1'+(S.lpos==='all'?' players':' '+S.lpos.toLowerCase()+'s'))+', '+(S.adj&&M.hasAdj(d,st.key)?'opponent-adjusted':'raw')+', '+S.season;
-    var h='<section class="trow"><div><h1>Leaders</h1><p class="sub">'+esc(st.what)+'</p></div></section><section class="card full"><div class="hd"><h2>'+esc(st.label)+'</h2><span class="meta">'+esc(label)+' · '+ids.length+' players</span></div><div class="ctrls" style="margin-bottom:12px"><label class="ctl" for="lstat">Stat<select class="sel" id="lstat">'+opts+'</select></label>'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),S.season)+'<span class="ctl">'+seg('lpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.lpos,'Position')+'</span><label class="ctl" for="lmin">Min. possessions<select class="sel" id="lmin">'+mins.map(function(v){return '<option value="'+v+'"'+(v===lmin?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label></div>';
+    var h='<section class="trow"><div><h1>Leaders</h1><p class="sub">'+esc(st.what)+'</p></div></section><section class="card full"><div class="hd"><h2>'+esc(st.label)+'</h2><span class="meta">'+esc(label)+' · '+ids.length+(roleOn()==='bench'?' bench players':roleOn()?' starters':' players')+'</span></div><div class="ctrls" style="margin-bottom:12px"><label class="ctl" for="lstat">Stat<select class="sel" id="lstat">'+opts+'</select></label>'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),S.season)+'<span class="ctl">'+seg('lpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.lpos,'Position')+'</span>'+rs+'<label class="ctl" for="lmin">Min. possessions<select class="sel" id="lmin">'+mins.map(function(v){return '<option value="'+v+'"'+(v===lmin?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label></div>';
     if(earlyNote(S.season))h+='<p class="pool-n" style="margin-top:0">'+esc(earlyNote(S.season))+'</p>';
+    if(roleOn())h+='<p class="pool-n" style="margin-top:0">'+roleSay(d)+'</p>';
     if(!ids.length){var any=false;for(var j=0;j<c.length&&!any;j++)any=M.ok(c[j]);return {html:h+empty(any?'Nobody meets these filters yet. Try a lower minimum or another season.':(st.start&&S.season<st.start?'Not tracked in '+S.season+'. It starts in '+st.start+'.':'No values for this stat in '+S.season+' yet.'))+'</section>',cur:'leaders'};}
     var rows=ids.slice(0,100);
-    h+='<div class="twrap"><table class="tbl"><thead><tr><th class="r">#</th><th>Player</th><th class="hide-s">Team</th><th class="hide-s">Pos</th><th class="r">'+esc(st.label)+'</th><th class="tw hide-s">Percentile</th></tr></thead><tbody>'+rows.map(function(i,k){var p=P[i],r=M.row(d,REG,st,i,{poolName:S.lpos==='all'?'all':'pos',adj:S.adj,gt:S.gt,per:S.per});return '<tr><td class="r">'+(k+1)+'</td><td>'+playerLink(p[C.id],p[C.name])+'</td><td class="hide-s">'+teamLink(p[C.team])+'</td><td class="pos hide-s">'+esc(p[C.pos]||'')+'</td><td class="r">'+esc(M.display(st,c[i],S.per))+(r.settling?'<small class="show-s">small sample</small>':'')+'</td><td class="tw hide-s">'+(r.pct!=null?bar(r,st.label,'sm',p[C.name]):'')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+    h+='<div class="twrap"><table class="tbl"><thead><tr><th class="r">#</th><th>Player</th><th class="hide-s">Team</th><th class="hide-s">Pos</th><th class="r">'+esc(st.label)+'</th><th class="tw hide-s">Percentile</th></tr></thead><tbody>'+rows.map(function(i,k){var p=P[i],r=M.row(d,REG,st,i,{poolName:S.lpos==='all'?'all':'pos',adj:S.adj,gt:S.gt,per:S.per});return '<tr><td class="r">'+(k+1)+'</td><td>'+playerLink(p[C.id],p[C.name])+(roleOn()?'<small class="pos" style="display:block">'+roleTag(p[C.id])+'</small>':'')+'</td><td class="hide-s">'+teamLink(p[C.team])+'</td><td class="pos hide-s">'+esc(p[C.pos]||'')+'</td><td class="r">'+esc(M.display(st,c[i],S.per))+(r.settling?'<small class="show-s">small sample</small>':'')+'</td><td class="tw hide-s">'+(r.pct!=null?bar(r,st.label,'sm',p[C.name]):'')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
     return {html:h,cur:'leaders'};
   });
 }
@@ -564,6 +582,8 @@ function ctlKey(el){
 function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:/^ratings/.test(h)?['title rows*2','Loading the player ratings']:h==='top-20'?['title rows*2','Loading the Top 20']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
+  /* a link that opens a list on the bench or the starters: #leaders/bench, #ratings/starters, #top-20/bench */
+  var rl=/^(leaders|ratings|top-20)\/(bench|starters)$/.exec(h);if(rl){S.role=rl[2]==='bench'?'bench':'start';S.rmore=50;h=rl[1];history.replaceState(history.state,'','#'+h);}
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');p=vTeam(a[0],a[1]);}
   else if(h==='teams')p=vTeams();
   else if(h==='leaders')p=vLeaders();
@@ -592,7 +612,8 @@ function render(){
 }
 document.addEventListener('click',function(e){
   var rc=e.target.closest('.rmr i[data-m]');if(rc){rmShow(rc);return;}
-  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rkey],[data-rpos],[data-rmore]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rkey],[data-rpos],[data-rmore],[data-role]');if(!t)return;var d=t.dataset;
+  if(d.role){S.role=d.role;S.rmore=50;}
   if(d.tshot)S.tshot=d.tshot;
   if(d.ast)S.astTab=d.ast;
   if(d.rkey){S.rkey=d.rkey;S.rmore=50;}if(d.rpos){S.rpos=d.rpos;S.rmore=50;}if(d.rmore)S.rmore=+d.rmore;

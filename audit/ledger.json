@@ -567,6 +567,19 @@
       "bugs": ["none"]
     },
     {
+      "id": "cbb.role (CBB Savant): starters or bench on the player lists",
+      "definition": "The same rule and count as lab.role. Bench: came off the bench in more D1 games than he started; starter: started half or more; neither when the missing lineups could change his answer. It only cuts a list: ranks, percentiles and pools stay as they are without it.",
+      "covers": "2013-14 on. 2009-10 and 2010-11 read 'Starters not on file'. Player ratings, Top 20 and Leaders",
+      "inputs": "the starter mark in every game log, public/cbb/t/<season>/; games and games started in public/cbb/s/<season>.json.gz",
+      "second_calc": "tools/savant-cbb/roles.mjs counts every log of 2017-18 and the season in progress by separate code: zero differences",
+      "totals": "every ranked man is a starter, a bench player or left out, never two of them; about five starters a team",
+      "cases": "Trevion Williams 2021-22 and Payton Sandfort 2022-23 bench; Zach Edey 2022-23 and Cooper Flagg 2024-25 starters",
+      "outside": "Wikipedia's college tables for Williams (4 of 37) and Sandfort (7 of 33), through lab.role",
+      "gate": "The build writes no split for a season where over 10% of qualified men can't be told apart (scripts/lib/lab-roles.mjs), and the page says so. No file, no switch",
+      "checks": ["tools/savant-cbb/roles.mjs"],
+      "bugs": ["none"]
+    },
+    {
       "id": "nba.tracking_games (Data Room) and the Lab's rolling tracking and hustle stats",
       "definition": "NBA.com camera tracking and hustle, one row per player per game day, 2026-27 on: NBA.com's LeagueDashPtStats (Drives, Passing, Possessions, CatchShoot, PullUpShot, Defense, Rebounding, SpeedDistance, ElbowTouch, PostTouch, PaintTouch; player, Totals) and LeagueHustleStatsPlayer (Totals), each asked for one date at a time (DateFrom = DateTo), Regular Season. A player plays at most one game a day, so a day's totals are that game's. Counts as NBA.com gives them; distance from DIST_FEET (exact); time of possession and the offense/defense miles as NBA.com rounds them (0.1 a game); dribbles and seconds holding the ball = NBA.com's per-touch average (two decimals) x touches, so estimates; speeds are the game's averages. A table that leaves a player out of a day (rebounding, hustle) leaves those columns blank, because NBA.com's own season table does not count that game for him either. In the Lab: 47 rolling stats from these columns, worked out on window totals like every other rolling stat (drive FG% = drive FGM / drive FGA; seconds per touch = seconds / touches; mph = (feet / 5280) / (minutes / 60) with box-score minutes; rebound chance % = box-score rebounds / rebound chances; rim FG% allowed = rim makes / rim attempts defended, lower is better). Games without the stat's columns are skipped, so a window holds his last N tracked games (NBA.com has no camera tracking at all for IND at DEN on Nov 7 2026).",
       "covers": "NBA regular season 2026-27 from opening night, every player NBA.com tracks; through the newest day the Mac has saved (54 of 55 game days through Dec 16 2026 at first fill; NBA.com posts a day's tracking several hours after the games)",
