@@ -89,9 +89,13 @@ test('a replayed game is never shown as part of the record', () => {
   assert.ok(src.includes('Past seasons</b> were tested after the fact') && src.includes("(PD.score.n?'Locked before tip. ':'Replayed. ')"))
   if (D.score.n) assert.ok(D.score.n <= D.score.locked, 'more games graded than were ever locked')
   const A = P(D), live = { f: 'games-locked-2026-27', season: '2026-27', kind: 'locked', first: '2026-12-28', last: '2027-01-09', won: 1, picks: 2, miss: 9 }
-  assert.equal(A.source({ files: [{ ...live, n: 99 }, ...INDEX.files] }).k, 'all', 'under 100 games the page opens on the replay')
-  assert.equal(A.source({ files: [{ ...live, n: 100 }, ...INDEX.files] }).k, live.f, 'then on the record')
-  for (const s of A.sources({ files: [{ ...live, n: 100 }, ...INDEX.files] })) {
+  // beside the replays only: the real record passed 100 games on Dec 30, 2026, and with it in the list the 99 below were never the record
+  const replays = INDEX.files.filter((f) => f.kind === 'replay')
+  assert.equal(A.source({ files: [{ ...live, n: 99 }, ...replays] }).k, 'all', 'under 100 games the page opens on the replay')
+  assert.equal(A.source({ files: [{ ...live, n: 100 }, ...replays] }).k, live.f, 'then on the record')
+  const real = INDEX.files.find((f) => f.kind === 'locked')
+  if (real) assert.equal(A.source(INDEX).k, real.n >= 100 ? real.f : 'all', 'the published list opens by the same rule')
+  for (const s of A.sources({ files: [{ ...live, n: 100 }, ...replays] })) {
     assert.equal(new Set(s.f.map((f) => f.kind)).size, 1, `${s.l} mixes the record and a replay`)
     assert.ok(s.locked ? s.l.includes('public record') : s.l.includes('(replay)'), s.l)
   }
