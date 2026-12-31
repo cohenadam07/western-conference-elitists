@@ -331,3 +331,18 @@ test('the Teams tab shows Schedule beside our ratings on a phone, as Home does (
   assert.deepEqual(phone(1), ['sos', 'luck', 'tempo'], 'and Schedule stays with luck and pace too')
   assert.ok(css.includes('.tt.on0 :is(th,td).g1.b0{display:table-cell}'), 'the column is let through on that view')
 })
+
+test('a roster’s bars are the page’s own red and blue ones, on the percentile his own page shows (Adam, Dec 31, 2026)', () => {
+  const src = readFileSync(new URL('./page-src/05a-page.js', import.meta.url), 'utf8'), fn = src.slice(src.indexOf('rbar=function(i,k,who)'), src.indexOf(',few0='))
+  assert.ok(/return M\.ok\(x\.pct\)\?bar\(x,/.test(fn) && fn.includes("poolName:'all'"), 'drawn by bar(), against all of D1')
+  assert.ok(src.includes('percentiles among all D1 players who qualify, at any position'), 'and the card names that pool')
+  const R = read('registry'), d = read('s/2026-27'); M.withSeasonValue(d)
+  const o = { adj: true, gt: false, per: 70, poolName: 'all' }, qual = d.players.map((p, i) => i).filter((i) => d.players[i][C.qual])
+  for (const k of ['prtg', 'value']) {
+    const s = R.stats.find((x) => x.key === k), c = d.values[k].r, V = qual.map((i) => c[i]).filter((v) => v != null)
+    for (const i of qual.filter((_, n) => n % 97 === 0)) {
+      const want = Math.max(1, Math.min(99, Math.round(100 * (V.filter((v) => v < c[i]).length + V.filter((v) => v === c[i]).length / 2) / V.length)))
+      assert.equal(M.row(d, R, s, i, o).pct, want, `${k}: ${d.players[i][C.name]}`)
+    }
+  }
+})
