@@ -1,27 +1,27 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-26",
- "moves_through": "2026-12-25",
- "moves_read": "2026-12-26",
+ "as_of": "2026-12-30",
+ "moves_through": "2026-12-28",
+ "moves_read": "2026-12-30",
  "red_after_days": 3,
  "filled": [],
  "carried": [],
  "left": [],
  "teams": {
-  "POR": [
+  "WAS": [
    {
-    "short": "new deal, salary not yet reported",
-    "player": "Gary Trent Jr.",
-    "nba_id": 1629018,
+    "short": "waived Jun 30, what he is still owed not yet reported",
+    "player": "Kristaps Porzingis",
+    "nba_id": 204001,
     "br_id": null,
-    "team": "POR",
-    "kind": "unlisted",
-    "reason": "signed for the rest of the season on 2026-12-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
-    "since": "2026-12-25",
-    "days": 1
+    "team": "WAS",
+    "kind": "left",
+    "reason": "now with GSW 2026-06-30, and no source says what WAS still owes him",
+    "since": "2026-12-30",
+    "days": 0
    }
   ]
  },
  "status": "warning",
- "line": "1 team incomplete: POR (Gary Trent Jr. 1d) | 0 filled, 0 carried forward"
+ "line": "1 team incomplete: WAS (Kristaps Porzingis 0d) | 0 filled, 0 carried forward"
 }
