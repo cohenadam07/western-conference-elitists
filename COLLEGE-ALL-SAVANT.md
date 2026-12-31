@@ -1,5 +1,7 @@
 # College All-Savant Teams
 
+**Dec 28, 2026 (in review):** CBB Savant's own page no longer has the teams described here. Its All-Savant tab picks them a new way, by the new Savant value (`COLLEGE-BASKETBALL-SAVANT.md`, "The tabs, and the lists"). The pipeline, the connector and past honours below are unchanged until that ships.
+
 Shipped in College Basketball Savant 1.1.0; 2009-10 and 2010-11 added in 1.2.0. Pipeline: `pipeline/college/college_value.py`, `team_fit.py`, `allsavant.py`, `ap_check.py`. Check: `tools/savant-cbb/value.mjs`.
 
 ## The method in one paragraph

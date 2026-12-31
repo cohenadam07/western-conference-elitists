@@ -268,14 +268,17 @@ test('CBB: values and percentiles equal the CBB Savant card (M.row), position an
   const M = globalThis.SavantCBB
   const CB = path.join(PUB, 'cbb')
   const cm = J(path.join(dist, 'lab-data/cbb/meta.json')).entities.player
-  const reg = J(path.join(CB, 'registry.json.gz'))
+  const reg = M.withValueWords(J(path.join(CB, 'registry.json.gz')))
+  // Savant value reads as on the page, by the one conversion (savant-cbb.js withSeasonValue), and so do its words
+  const sv = cm.stats.find((x) => x.key === 'value')
+  assert.match(sv.what, /over an average D1 player/); assert.equal(sv.thr, 0, 'a running total has no settle point')
   assert.ok(cm.seasons.length >= 14, 'CBB seasons missing')
   let n = 0
   // the full check (every row) took 8 minutes and found 0 of 4.46 million off; here every row of
   // the newest season and every 7th row of the rest
   for (const s of cm.seasons) {
     const d = J(path.join(dist, `lab-data/cbb/player/${s}.json.gz`))
-    const doc = J(path.join(CB, 's', `${s}.json.gz`))
+    const doc = M.withSeasonValue(J(path.join(CB, 's', `${s}.json.gz`)))
     assert.equal(d.id.length, doc.players.length, `${s}: row count`)
     const R = makeRanker(d, cm.stats, {})
     const step = s === cm.seasons[0] ? 1 : 7
@@ -296,6 +299,21 @@ test('CBB: values and percentiles equal the CBB Savant card (M.row), position an
     }
   }
   assert.ok(n > 500000, `only ${n} CBB percentiles checked`)
+})
+
+test('CBB: the Lab shows only real ages, never a stand-in made from his class, and has no age filter', () => {
+  const cm = J(path.join(dist, 'lab-data/cbb/meta.json')).entities.player
+  assert.ok(!cm.filters.includes('age') && cm.filters.includes('exp'))
+  let real = 0
+  for (const s of cm.seasons) {
+    const d = J(path.join(dist, `lab-data/cbb/player/${s}.json.gz`)), P = J(path.join(PUB, 'cbb/s', `${s}.json.gz`)).players
+    P.forEach((p, i) => {
+      const a = p[5], fake = a === null || a === undefined || (s >= '2017-18' && Math.round(a * 100) % 100 === 30)
+      assert.equal(d.age[i], fake ? null : Math.round(a * 10) / 10, `${s} ${p[1]}`)
+      if (!fake) real++
+    })
+  }
+  assert.ok(real > 30000, `${real} real ages`)
 })
 
 // ---- CFB: within slot (widened as the page widens), return stats against every returner ----

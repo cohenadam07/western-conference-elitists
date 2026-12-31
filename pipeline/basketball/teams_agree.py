@@ -8,7 +8,8 @@ that night while the contracts and GM Savant did not, and no light said so. This
     exit 0 all agree; 2 something differs (amber); 1 something has differed for RED_AFTER_DAYS days, or nothing could be compared
 
 The projections' player list is the yardstick: it is the men on an ESPN roster now. A man with no contract on file, or none on
-GM Savant's ledger, is counted as not compared, never as agreeing."""
+GM Savant's ledger, is counted as not compared, never as agreeing. A man whose trade is agreed but not official yet
+(trade_list.py) is listed and never turns the light red: ESPN moves him early, and his old team is still right."""
 import datetime as dt
 import json
 import os
@@ -55,8 +56,8 @@ def compare(now, places):
 
 
 def dated(diffs, before, today):
-    """Each difference with the day it was first seen: a man who moves again starts a new count."""
-    k = lambda d: (d['nba_id'], d['where'], d['team'])  # noqa: E731
+    """Each difference with the day it was first seen: a man who moves again starts a new count, and so does a trade the day it is official."""
+    k = lambda d: (d['nba_id'], d['where'], d['team'], d.get('trade') == 'agreed')  # noqa: E731
     old = {k(d): d['since'] for d in before}
     return [{**d, 'since': old.get(k(d), today)} for d in diffs]
 
@@ -69,9 +70,14 @@ def verdict(diffs, compared, today):
     if not diffs:
         return 0, 'every player is on the same team on ' + ', '.join(f'{WHERE[w]}s ({n})' if w != 'gm' else f'GM Savant ({n})' for w, n in compared.items())
     age = lambda d: (dt.date.fromisoformat(today) - dt.date.fromisoformat(d['since'])).days  # noqa: E731
-    old = [d for d in diffs if age(d) >= RED_AFTER_DAYS]
-    show = sorted(diffs, key=lambda d: d['since'])[:6]
-    line = f"{len(diffs)} differ: " + '; '.join(f"{d['player']} is on {d['team']}, {WHERE[d['where']]} says {d['says']} ({age(d)}d)" for d in show) + ('; and more' if len(diffs) > 6 else '')
+    # a trade that is agreed but not official: ESPN has moved him already and the old team is still right (B647)
+    old = [d for d in diffs if age(d) >= RED_AFTER_DAYS and d.get('trade') != 'agreed']
+    show = sorted(diffs, key=lambda d: (d.get('trade') == 'agreed', d['since']))[:6]
+    say = lambda d: 'agreed, not official' if d.get('trade') == 'agreed' else f'{age(d)}d'  # noqa: E731
+    line = f"{len(diffs)} differ: " + '; '.join(f"{d['player']} is on {d['team']}, {WHERE[d['where']]} says {d['says']} ({say(d)})" for d in show) + ('; and more' if len(diffs) > 6 else '')
+    late = sorted({d['story'] for d in diffs if d.get('trade') == 'official' and d['where'] == 'gm'})
+    if late:
+        line += '. Official and not in GM Savant: ' + ' '.join(late)
     return (1 if old else 2), line
 
 
@@ -90,9 +96,17 @@ def main():
         places = {'cards': {int(p['id']): {p['team']} for p in cards if p.get('team')},
                   'contracts': on_contracts(cur['contracts'], proj['season']), 'gm': on_ledger(events, br)}
         diffs, n = compare(now, places)
+        unread = ''
+        if diffs:
+            import trade_list
+            try:
+                diffs = trade_list.explain(diffs, trade_list.current(), {i: b for b, i in br.items()})
+            except Exception as e:  # noqa: BLE001 - without the list every difference counts toward red, as before
+                unread = f'. The trade list was not read ({e}), so nothing here is known to be only agreed'
         before = json.load(open(STATE)).get('differ', []) if os.path.exists(STATE) else []
         diffs = dated(diffs, before, today)
         rc, line = verdict(diffs, n, today)
+        line += unread
         if diffs != before or not os.path.exists(STATE):         # no commit for a night with no news
             json.dump({'about': 'NBA players whose team is not the same everywhere on the site (pipeline/basketball/teams_agree.py)', 'red_after_days': RED_AFTER_DAYS,
                        'differ': diffs}, open(STATE, 'w'), indent=1, ensure_ascii=False)

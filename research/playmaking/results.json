@@ -1,0 +1,39 @@
+{
+ "through": "2026-12-28",
+ "passers": 71,
+ "model": {
+  "shots": 84034,
+  "shot_only": 0.63603,
+  "with_shooter": 0.63416
+ },
+ "halves": {
+  "good": {
+   "r": 0.482,
+   "settles": 85
+  },
+  "look": {
+   "r": 0.486,
+   "settles": 83
+  },
+  "gain": {
+   "r": 0.301,
+   "settles": 183
+  },
+  "op": {
+   "r": 0.305,
+   "settles": 179
+  }
+ },
+ "open": {
+  "lob": 0.3335,
+  "mid": 0.4959,
+  "off3": 0.8559,
+  "paint": 0.3128,
+  "rim": 0.262,
+  "set3": 0.8945
+ },
+ "open_read": [
+  24621,
+  25296
+ ]
+}

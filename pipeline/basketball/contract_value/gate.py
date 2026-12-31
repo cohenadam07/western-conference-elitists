@@ -30,10 +30,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
 import mix  # noqa: E402
+import rookies  # noqa: E402
 import twos  # noqa: E402
 
 
-GATES = 6                # the tests named "gate:" in check.mjs; one missing is a failure
+GATES = 7                # the tests named "gate:" in check.mjs; one missing is a failure
 DEAL_GATES = 4           # and the ones named "new deal gate:"
 OWN_GATES = 2            # and the ones named "own title gate:"
 ALARM = "NBA Savant Value tab held back: "
@@ -85,6 +86,7 @@ def run(check=check):
                 raise FileNotFoundError("no shots table among tonight's Data Room files")
         except Exception as e:                  # noqa: BLE001
             print(f"::warning::twos_now.json was not brought up to date: {repr(e)[:200]}")
+        rookies.tonight(season_now())           # a man who made his first appearance tonight gets his forecast; nobody else's moves
         mix.write(season_now())                 # tonight's ratings: box scores, what lineups did beyond them, games started
         why = check()
     except Exception as e:                      # noqa: BLE001: a check that can't run has not passed

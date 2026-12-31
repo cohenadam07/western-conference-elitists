@@ -13,7 +13,7 @@ import { grade } from './ufc_rating.mjs'
 const win = { customElements: { get: () => null, define() {} } }
 new Function('window', 'customElements', 'HTMLElement', 'document', read('public/wce-why.js'))(win, win.customElements, class {}, {})
 const { entries, by } = win.wceWhy
-const words = (e) => [e.name, e.ask, e.tldr, e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
+const words = (e) => [e.name, e.ask, e.tldr, ...(e.big || []), e.why, e.read, e.limit, e.proof.text, e.proof.title, e.proof.note, ...(e.proof.rows || []).flat().filter((x) => x !== 1), ...(e.more ? [e.more[1]] : [])].filter(Boolean).join(' | ')
 export const numbers = (t) => [...new Set((t.match(/\b(?:19|20)\d\d-\d\d\b|[+]?\d[\d,]*(?:\.\d+)?|\.\d+/g) || []).map((n) => n.replace(/,/g, '')))]
 const plain = (n) => String(n).replace(/,/g, '')
 /* the card may round its source, never bend it */
@@ -42,7 +42,8 @@ const STATS = {
   ufc: JSON.parse(read('public/ufc-savant-data.json')).cfg.metrics.map((m) => m.key)
 }
 /* icons that sit on a title or a legend, not on a stat */
-const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nba.worth', 'nba.addpg', 'nba.titleodds', 'nba.homeodds', 'nba.deal', 'nba.dealedge', 'nba.per1m', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions',
+const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nba.worth', 'nba.addpg', 'nba.titleodds', 'nba.homeodds', 'nba.deal', 'nba.dealedge', 'nba.per1m', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions', 'cbb.value_pos',
+  'cbb.march', 'cbb.beat', 'cbb.game', 'cbb.nba', 'cbb.nextseason', 'cbb.translate', 'cbb.form', 'cbb.madeof', 'cbb.homecourt', 'cbb.wins', 'cbb.stakes', 'cbb.winchance', 'cbb.freshmen', 'cbb.improved', 'cbb.portal', 'cbb.real3', 'cbb.roster', 'cbb.slow',
   'cfb.value', 'cfb.allsavant', 'cfb.heisman', 'cfb.power', 'cfb.playoff', 'cfb.resume', 'cfb.adjust', 'cfb.faced', 'cfb.settle', 'intl.team', 'intl.settle', 'draft.signals']
 const PAGES = { nba: ['public/basketball-savant.html', 'public/savant-fantasy.js', 'public/savant-paid-tab.js'], nfl: ['public/football-savant.html'], cbb: ['public/college-basketball-savant.html'],
   cfb: ['public/college-football-savant.html'], intl: ['public/international-savant.html'], bcs: ['public/basketball-coaching-savant.html'], cbcs: ['public/college-basketball-coaching-savant.html'],
@@ -60,6 +61,10 @@ for (const [page, keys] of Object.entries(STATS)) {
     assert.deepEqual([...not].filter((k) => !keys.includes(k)), [], 'on the not-ours list, no longer on the page')
   })
 }
+
+test('every card can be drawn: with bars, with only a note, and with nothing left blank', () => {
+  for (const [id, e] of Object.entries(entries)) assert.doesNotMatch(win.wceWhy.card(e, true), /undefined|NaN|null/, id)
+})
 
 test('every key an entry answers to is a stat or a place that exists, once', () => {
   const seen = new Set()
@@ -96,6 +101,16 @@ for (const [id, e] of Object.entries(entries)) {
     if (CLAIMS[id]) assert.ok(read(CLAIMS[id].file).includes(CLAIMS[id].text), `${CLAIMS[id].file} no longer says "${CLAIMS[id].text}"`)
   })
 }
+
+test('every card answers its own question in one bold line, right under it', () => {
+  for (const [id, e] of Object.entries(entries)) {
+    assert.ok(e.tldr, `${id}: no tldr, the one-line answer to "${e.ask}"`)
+    assert.ok(e.tldr.length <= 110, `${id}: ${e.tldr.length} characters is more than a line or two on a phone`)
+    assert.match(e.tldr, /[.!]$/, id)
+    assert.ok(!e.why.startsWith(e.tldr.split('. ')[0]), `${id}: the text under it starts by saying it again`)
+  }
+  assert.ok(read('public/wce-why.js').includes(`esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '')`), 'the card no longer shows it')
+})
 
 test('a stat may only say it looks ahead with a measured test on the card, and every card says what it can’t do', () => {
   for (const [id, e] of Object.entries(entries)) {

@@ -286,14 +286,20 @@ test('the page script parses, escapes links and never draws an empty number', ()
 test('Gary Trent Jr.: one season under contract, three on the cap as dead money', () => {
   const d = P[1629018]
   if (d.season !== '2026-27') return
-  assert.deepEqual([d.current.years_left, d.current.dollars_left, d.current.free_agent.summer], [1, 15200000, 2027])
-  assert.deepEqual(d.years.map((y) => [y.season, y.salary, y.dead_money]), [['2026-27', 15200000, false]])
-  const mil = d.dead_money_elsewhere.filter((x) => x.team === 'MIL')
-  assert.equal(mil.length, 1)
-  assert.deepEqual(mil[0].years.map((y) => [y.season, y.salary, y.dead_money]), [['2027-28', 16400000, true], ['2028-29', 16400000, true], ['2029-30', 16000000, true]])
-  assert.ok(d.ruling && link(d.ruling.url) && mil[0].why)
-  assert.equal(d.free_agency.team_rights, null)
-  assert.ok(d.apron.some((a) => /can't be traded/.test(a.text)) && !d.apron.some((a) => /take back|combined/.test(a.text)))
+  const mil = d.dead_money_elsewhere.filter((x) => x.team === 'MIL'), struck = mil.find((x) => x.why), rows = (x) => x.years.map((y) => [y.season, y.salary, y.dead_money])
+  assert.deepEqual(rows(struck), [['2027-28', 16400000, true], ['2028-29', 16400000, true], ['2029-30', 16000000, true]])
+  assert.deepEqual([d.current.years_left, d.current.free_agent.summer], [1, 2027])
+  if (d.current.team === 'MIL') {              // until the refresh that sees Portland's deal (B661)
+    assert.deepEqual([mil.length, d.current.dollars_left], [1, 15200000])
+    assert.deepEqual(rows(d), [['2026-27', 15200000, false]])
+    assert.ok(d.ruling && link(d.ruling.url))
+    assert.equal(d.free_agency.team_rights, null)
+    assert.ok(d.apron.some((a) => /can't be traded/.test(a.text)) && !d.apron.some((a) => /take back|combined/.test(a.text)))
+  } else {                                     // Milwaukee let him go and Portland signed him, Dec 25, 2026: each team's pay on its own line
+    assert.deepEqual(rows({ years: mil.filter((x) => !x.why).flatMap((x) => x.years) }), [['2026-27', 15200000, true]])
+    assert.deepEqual([d.current.team, d.current.salary, d.current.dollars_left], ['POR', 1520330, 1520330])
+    assert.deepEqual(rows(d), [['2026-27', 1520330, false]])
+  }
 })
 
 test('nba.salaries says what its rows are: a traded player mostly has one, so teams are added up from team_payroll (B353)', () => {

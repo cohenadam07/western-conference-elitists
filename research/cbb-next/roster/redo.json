@@ -1,0 +1,370 @@
+{
+ "12-23": {
+  "miss": {
+   "builder": 4.78,
+   "rating_pulled": 6.07,
+   "returning_minutes": 5.98,
+   "program": 5.52
+  },
+  "teams": 3573,
+  "highest": [
+   32.6,
+   31.2,
+   30.9
+  ],
+  "twelve_highest": {
+   "said": 29.0,
+   "was": 27.7
+  },
+  "returners_only": {
+   "miss": 5.03,
+   "six_open": 5.76,
+   "six_open_low_since_2022": 1.6
+  },
+  "change_against_the_team": {
+   "all trans": "1.05 [0.77, 1.23]",
+   "all fresh": "1.09 [0.78, 1.43]",
+   "all ret": "0.98 [0.88, 1.08]",
+   "all who left": "1.03 [0.95, 1.11]",
+   "best trans": "0.79 [0.43, 1.08]",
+   "best fresh": "0.40 [-0.11, 0.91]",
+   "best ret": "1.00 [0.85, 1.17]",
+   "best left": "1.07 [0.95, 1.21]"
+  },
+  "change_rebuilt": {
+   "returner": "0.99 [0.96, 1.03]",
+   "transfer": "0.89 [0.81, 0.96]",
+   "transfers": "1.01 [0.88, 1.09]"
+  },
+  "eight_or_more": {
+   "n": 50,
+   "said": 4.3,
+   "did": 6.3
+  },
+  "change_range_held": {
+   "one man": 81,
+   "several": 76,
+   "3 points or more": 75
+  },
+  "team_range_held": {
+   "0 to 3 open": 81,
+   "4 to 5 open": 81,
+   "6 to 7 open": 78,
+   "8 to 10 open": 81,
+   "full roster": 80
+  },
+  "next_season": {
+   "men": 17622,
+   "miss": 1.83,
+   "miss_300": 1.65,
+   "held": {
+    "all": [
+     79,
+     12171
+    ],
+    "stayed": [
+     80,
+     8984
+    ],
+    "moved": [
+     75,
+     3187
+    ],
+    "freshmen": [
+     78,
+     3256
+    ],
+    "top100_freshmen": [
+     77,
+     372
+    ],
+    "plus5": [
+     73,
+     627
+    ]
+   },
+   "ran_high": {
+    "all": 0.56,
+    "stayed": 0.46,
+    "moved": 0.85,
+    "played_300": 0.08
+   }
+  }
+ },
+ "01-20": {
+  "miss": {
+   "builder": 4.65,
+   "rating_pulled": 5.92,
+   "returning_minutes": 5.89,
+   "program": 5.45
+  },
+  "teams": 3573,
+  "highest": [
+   32.7,
+   32.5,
+   30.0
+  ],
+  "twelve_highest": {
+   "said": 29.5,
+   "was": 28.4
+  },
+  "returners_only": {
+   "miss": 4.91,
+   "six_open": 5.68,
+   "six_open_low_since_2022": 1.67
+  },
+  "change_against_the_team": {
+   "all trans": "1.06 [0.80, 1.22]",
+   "all fresh": "1.05 [0.77, 1.36]",
+   "all ret": "0.97 [0.89, 1.06]",
+   "all who left": "1.04 [0.98, 1.12]",
+   "best trans": "0.82 [0.49, 1.05]",
+   "best fresh": "0.47 [-0.07, 0.96]",
+   "best ret": "0.96 [0.83, 1.11]",
+   "best left": "1.09 [0.98, 1.23]"
+  },
+  "change_rebuilt": {
+   "returner": "1.00 [0.96, 1.03]",
+   "transfer": "0.92 [0.85, 0.98]",
+   "transfers": "1.02 [0.92, 1.09]"
+  },
+  "eight_or_more": {
+   "n": 50,
+   "said": 4.6,
+   "did": 6.3
+  },
+  "change_range_held": {
+   "one man": 81,
+   "several": 76,
+   "3 points or more": 75
+  },
+  "team_range_held": {
+   "0 to 3 open": 79,
+   "4 to 5 open": 79,
+   "6 to 7 open": 77,
+   "8 to 10 open": 76,
+   "full roster": 79
+  },
+  "next_season": {
+   "men": 19213,
+   "miss": 1.76,
+   "miss_300": 1.59,
+   "held": {
+    "all": [
+     78,
+     13390
+    ],
+    "stayed": [
+     80,
+     9946
+    ],
+    "moved": [
+     74,
+     3444
+    ],
+    "freshmen": [
+     77,
+     3762
+    ],
+    "top100_freshmen": [
+     77,
+     412
+    ],
+    "plus5": [
+     74,
+     655
+    ]
+   },
+   "ran_high": {
+    "all": 0.55,
+    "stayed": 0.47,
+    "moved": 0.8,
+    "played_300": 0.06
+   }
+  }
+ },
+ "02-20": {
+  "miss": {
+   "builder": 4.59,
+   "rating_pulled": 5.88,
+   "returning_minutes": 5.85,
+   "program": 5.41
+  },
+  "teams": 3573,
+  "highest": [
+   32.6,
+   32.2,
+   30.2
+  ],
+  "twelve_highest": {
+   "said": 29.8,
+   "was": 28.9
+  },
+  "returners_only": {
+   "miss": 4.86,
+   "six_open": 5.56,
+   "six_open_low_since_2022": 1.7
+  },
+  "change_against_the_team": {
+   "all trans": "1.10 [0.85, 1.23]",
+   "all fresh": "0.96 [0.64, 1.30]",
+   "all ret": "0.97 [0.89, 1.06]",
+   "all who left": "1.04 [0.98, 1.12]",
+   "best trans": "0.86 [0.52, 1.09]",
+   "best fresh": "0.36 [-0.21, 0.86]",
+   "best ret": "0.94 [0.81, 1.08]",
+   "best left": "1.08 [0.96, 1.21]"
+  },
+  "change_rebuilt": {
+   "returner": "0.99 [0.95, 1.02]",
+   "transfer": "0.94 [0.88, 0.99]",
+   "transfers": "1.04 [0.97, 1.09]"
+  },
+  "eight_or_more": {
+   "n": 50,
+   "said": 4.9,
+   "did": 6.4
+  },
+  "change_range_held": {
+   "one man": 81,
+   "several": 76,
+   "3 points or more": 76
+  },
+  "team_range_held": {
+   "0 to 3 open": 80,
+   "4 to 5 open": 81,
+   "6 to 7 open": 74,
+   "8 to 10 open": 77,
+   "full roster": 79
+  },
+  "next_season": {
+   "men": 20132,
+   "miss": 1.71,
+   "miss_300": 1.55,
+   "held": {
+    "all": [
+     78,
+     14122
+    ],
+    "stayed": [
+     79,
+     10536
+    ],
+    "moved": [
+     74,
+     3586
+    ],
+    "freshmen": [
+     77,
+     4093
+    ],
+    "top100_freshmen": [
+     77,
+     428
+    ],
+    "plus5": [
+     71,
+     686
+    ]
+   },
+   "ran_high": {
+    "all": 0.55,
+    "stayed": 0.49,
+    "moved": 0.75,
+    "played_300": 0.06
+   }
+  }
+ },
+ "end": {
+  "miss": {
+   "builder": 4.54,
+   "rating_pulled": 5.67,
+   "returning_minutes": 5.6,
+   "program": 5.26
+  },
+  "teams": 3573,
+  "highest": [
+   30.9,
+   30.2,
+   29.5
+  ],
+  "twelve_highest": {
+   "said": 29.0,
+   "was": 29.8
+  },
+  "returners_only": {
+   "miss": 4.79,
+   "six_open": 5.31,
+   "six_open_low_since_2022": 1.36
+  },
+  "change_against_the_team": {
+   "all trans": "1.13 [0.94, 1.23]",
+   "all fresh": "1.04 [0.75, 1.35]",
+   "all ret": "0.97 [0.91, 1.04]",
+   "all who left": "1.07 [1.01, 1.14]",
+   "best trans": "0.90 [0.60, 1.11]",
+   "best fresh": "0.31 [-0.30, 0.86]",
+   "best ret": "0.96 [0.83, 1.09]",
+   "best left": "1.09 [0.99, 1.20]"
+  },
+  "change_rebuilt": {
+   "returner": "1.02 [0.98, 1.05]",
+   "transfer": "0.97 [0.92, 1.02]",
+   "transfers": "1.04 [0.99, 1.10]"
+  },
+  "eight_or_more": {
+   "n": 58,
+   "said": 4.0,
+   "did": 5.4
+  },
+  "change_range_held": {
+   "one man": 81,
+   "several": 75,
+   "3 points or more": 72
+  },
+  "team_range_held": {
+   "0 to 3 open": 78,
+   "4 to 5 open": 78,
+   "6 to 7 open": 78,
+   "8 to 10 open": 76,
+   "full roster": 79
+  },
+  "next_season": {
+   "men": 20463,
+   "miss": 1.67,
+   "miss_300": 1.51,
+   "held": {
+    "all": [
+     78,
+     14383
+    ],
+    "stayed": [
+     79,
+     10752
+    ],
+    "moved": [
+     75,
+     3631
+    ],
+    "freshmen": [
+     78,
+     4212
+    ],
+    "top100_freshmen": [
+     80,
+     433
+    ],
+    "plus5": [
+     72,
+     647
+    ]
+   },
+   "ran_high": {
+    "all": 0.52,
+    "stayed": 0.47,
+    "moved": 0.68,
+    "played_300": 0.04
+   }
+  }
+ }
+}

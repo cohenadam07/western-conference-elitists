@@ -1,0 +1,176 @@
+{
+ "fga": {
+  "nights": 149570,
+  "page_off_everybody_pct": -0.303,
+  "pull": [
+   32,
+   128,
+   32,
+   32
+  ],
+  "as_fit_py": -0.294,
+  "who": {
+   "picked_on_old": 1.5,
+   "old_pct": {
+    "0": 0.0478,
+    "0.5": 0.0175,
+    "1": 0.0,
+    "1.5": -0.0044,
+    "2": 0.0017
+   },
+   "new_pct": {
+    "0": 0.042,
+    "0.5": 0.0197,
+    "1": 0.0,
+    "1.5": -0.0069,
+    "2": -0.003
+   },
+   "seasons_better": 4.0
+  },
+  "cap": {
+   "picked_on_old": 3,
+   "old_pct": {
+    "0.5": 0.0666,
+    "1": 0.0332,
+    "1.5": 0.0108,
+    "2": 0.0023,
+    "3": 0.0004
+   },
+   "new_pct": {
+    "0.5": 0.0219,
+    "1": 0.0239,
+    "1.5": 0.0148,
+    "2": 0.0062,
+    "3": -0.0004
+   },
+   "seasons_better": 4.0
+  },
+  "trend": {
+   "weights": [
+    0.882,
+    0.003
+   ],
+   "alone": 0.887,
+   "old_pct": -0.0,
+   "new_pct": 0.0,
+   "seasons_better": 1
+  },
+  "agree": {
+   "weights": [
+    0.865,
+    0.15
+   ],
+   "alone": 0.887,
+   "old_pct": -0.0001,
+   "new_pct": -0.0,
+   "seasons_better": 3
+  },
+  "up_so_far": {
+   "one big night": {
+    "teams": 134,
+    "nights": 864,
+    "before": 10.0,
+    "after": 3.5
+   },
+   "most nights": {
+    "teams": 2327,
+    "nights": 26613,
+    "before": 13.7,
+    "after": 4.0
+   },
+   "all": {
+    "teams": 3043,
+    "nights": 34333,
+    "before": 13.1,
+    "after": 3.6
+   }
+  }
+ },
+ "pts": {
+  "nights": 149570,
+  "page_off_everybody_pct": -0.078,
+  "pull": [
+   128,
+   128,
+   64,
+   128
+  ],
+  "as_fit_py": -0.107,
+  "who": {
+   "picked_on_old": 1,
+   "old_pct": {
+    "0": 0.0053,
+    "0.5": 0.0012,
+    "1": 0.0,
+    "1.5": 0.0002,
+    "2": 0.0019
+   },
+   "new_pct": {
+    "0": 0.0051,
+    "0.5": 0.0017,
+    "1": 0.0,
+    "1.5": -0.0003,
+    "2": -0.0103
+   },
+   "seasons_better": 0.0
+  },
+  "cap": {
+   "picked_on_old": 3,
+   "old_pct": {
+    "0.5": 0.0339,
+    "1": 0.0295,
+    "1.5": 0.0204,
+    "2": 0.0098,
+    "3": 0.0015
+   },
+   "new_pct": {
+    "0.5": 0.0055,
+    "1": -0.0012,
+    "1.5": 0.0037,
+    "2": -0.0025,
+    "3": -0.0034
+   },
+   "seasons_better": 4.0
+  },
+  "trend": {
+   "weights": [
+    0.706,
+    0.024
+   ],
+   "alone": 0.752,
+   "old_pct": -0.0003,
+   "new_pct": 0.0008,
+   "seasons_better": 1
+  },
+  "agree": {
+   "weights": [
+    0.832,
+    -0.595
+   ],
+   "alone": 0.752,
+   "old_pct": -0.0004,
+   "new_pct": 0.0012,
+   "seasons_better": 2
+  },
+  "up_so_far": {
+   "one big night": {
+    "teams": 298,
+    "nights": 2259,
+    "before": 10.2,
+    "after": 4.3
+   },
+   "most nights": {
+    "teams": 2318,
+    "nights": 25095,
+    "before": 15.8,
+    "after": 2.2
+   },
+   "all": {
+    "teams": 3578,
+    "nights": 40992,
+    "before": 14.0,
+    "after": 2.4
+   }
+  }
+ }
+}

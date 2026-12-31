@@ -20,6 +20,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const open = []
 // closed as each test ends: every page holds all the seasons, and a dozen open at once ran past the 4 GB the checks allow
 afterEach(() => open.splice(0).forEach((w) => w.close()))
+// and in a test that opens many, each as soon as it has been checked. Let go of too, or the closed page keeps its seasons
+const done = (p) => { open.splice(open.indexOf(p.w), 1); p.w.close(); for (const k in p) delete p[k] }
 
 /* `swap(path)` may answer a request in the file's place: undefined = the file, null = not found, an Error = the network
    failed, a promise = late. */
@@ -447,6 +449,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
   assert.ok(!c.d.querySelector('#pvStats') && !/\$\d/.test(c.words()))
   const l = await visit('#lb?r=yearnet&c=worthfull', (f) => (f === 'contract-value/model.json' ? held : undefined))
   await l.until(() => /held back until they pass/.test(l.d.getElementById('lbTable').textContent), 'the hold on the board')
+  for (const x of [a, b, c, l]) done(x)
   // the new-deal forecast held back, not started, or not there: the rest of the tab stands
   for (const [f, says] of [[{ season: NOW, hold: 'test' }, /failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, /starts once teams have played 10 games/], [null, null], [new Error('offline'), null]]) {
     const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/forecast.json' ? f : undefined))
@@ -454,7 +457,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
     const next = n.d.getElementById('pvAsk_next'); assert.ok(!n.d.querySelector('.pv-o0'))
     if (says) assert.match(n.words(next), says); else assert.ok(!next)
     assert.ok(!n.d.getElementById('pvDealTop') && /paid \$/.test(n.words()))
-    assert.deepEqual(n.errors, [])
+    assert.deepEqual(n.errors, []); done(n)
   }
   // each team's title chance held back, not started, or not there: the line says so or is gone, and championship value stands
   const own = JSON.parse(file('contract-value/own.json')), card = JSON.parse(file('savant-current.json')).data[NOW].players.find((p) => p.id === 2544)
@@ -462,7 +465,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
     const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/own.json' ? f : undefined))
     await n.until('#pvStats .pv-row')
     assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-title')), says)
-    assert.deepEqual(n.errors, [])
+    assert.deepEqual(n.errors, []); done(n)
   }
   // his team's title chance: halfway between ours and the betting markets', both under it, with the date and source; with an old board or none, ours alone. What he adds never moves
   { const H = JSON.parse(file('contract-value/own.json')), day = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10)
@@ -478,7 +481,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
       assert.ok(home.includes(`this season${pct(shown ? (ours + 0.253) / 2 : ours)}`) && home.includes(`What he adds is our simulation alone: ${pct(ours)} with him`), home)
       if (shown) { assert.match(n.words(bar), /^Betting markets, [A-Z][a-z]{2} \d+25%$/); assert.match(n.words(bar.previousElementSibling), new RegExp(`^Our simulation${pct(ours)}$`)); assert.match(home, /The plain average of two numbers\. Our simulation: \d+%\. Betting markets: 25%, the middle of DraftKings, FanDuel on [A-Z][a-z]{2} \d+, with the bookmakers’ cut taken out, from The Odds API\. The markets are in this one number only/) }
       adds.push(home.match(/That is .+? he adds/)[0])
-      assert.deepEqual(n.errors, [])
+      assert.deepEqual(n.errors, []); done(n)
     }
     assert.equal(new Set(adds).size, team ? 1 : 0) }
   // Savant value fails to load: the pay stands, and the page says what is missing

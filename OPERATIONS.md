@@ -130,7 +130,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   and Sleeper's rosters agree, and never a salary. Then it compares every rostered player's team on cards, contracts and GM
   Savant (`teams_agree.py`; what differs, and since when, is in `data/teams-agree.json`). Amber: a trade is reported but not
   yet official, or one product is behind. Red: a check failed and nothing was changed, or a difference is three days old;
-  the line names the player. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
+  the line names the player. A trade Hoops Rumors' list still marks as agreed (`trade_list.py`) stays amber however old it is, and
+  the three days start when it is official. "Official and not in GM Savant" with the Mac away: read the linked story and add the
+  trade, with its sources, to `PRESS_TRADES` in `gm/facts.py`. No script enters picks: their conditions need reading. GM Savant takes its trades from Basketball-Reference through the Mac, so it is usually the last.
 - **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
   second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
   Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
@@ -169,6 +171,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code
   raised), so the page keeps the last published RAPM and says so in `savant-current.json` ("stale"). Everything else in
   the refresh went out. If the line names a season whose stints are not saved, do section 7.
+- **CBB March odds and outlook (`cbb-next`).** "nothing published" lists the checks that failed (`next_refresh.py`, `gate`), and the page
+  keeps its last good files. "stale" means the college refresh is behind, so look at that first. "Run next_freeze.py" means a new
+  season began and `pipeline/college/seed/next/` has not been remade (COLLEGE-BASKETBALL-SAVANT.md, "March odds").
 - **Adjusted EPA (NFL Savant).** Lines starting "FAILED:" after "== check adjusted EPA" mean its two calculations disagree or a
   number is out of range. The whole refresh stops and the page keeps yesterday's file. A yellow "not being made" warning is
   different: the new season's yearly state has not been built. See "Every August" in `pipeline/football/adjepa/README.md`.

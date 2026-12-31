@@ -9,6 +9,13 @@ credit.py named. Milwaukee was the first, from Dec 22, 2026.
 import datetime as dt
 
 
+def just_left(team, end, active, named):
+    """Is this the last job at a team whose GM is gone and not yet replaced? named: credit.py's open vacancies. Two who shared the job and
+    left together both are. Until the next GM is named his card carries the team's future picks (Adam, Dec 30, 2026); it is graded on
+    nothing after the day he left, and the first refresh with a successor moves them to the new card."""
+    return bool(not active and end and any(v['team'] == team and v['since'] == (dt.date.fromisoformat(end) + dt.timedelta(1)).isoformat() for v in named))
+
+
 def problems(teams, spells, named):
     """What is wrong, in words; [] when every team has a GM in office or is a named vacancy. teams: the thirty today. spells: every
     job on the cards, {'team', 'who', 'end', 'active'}. named: credit.py's, [{'team', 'since', 'left'}]."""

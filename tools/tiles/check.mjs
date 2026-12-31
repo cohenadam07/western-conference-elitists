@@ -74,8 +74,21 @@ test('CFB Savant: seeds one to four of the playoff field, by school name and rec
 test('CBB Savant shows the season being played, not the one the page still opens on', () => {
   const idx = json('cbb/index.json.gz')
   assert.equal(tiles.cbb.season, idx.current)
-  const a = json(`cbb/allsavant/${idx.current}.json.gz`)
-  assert.deepEqual(new Set(tiles.cbb.rows.map((r) => r.name)), new Set(a.national['1'].map((p) => p.name)))
+  // the five men worked out here again from the season's table, not by the page's allAmericans: rating less its recruiting part, less
+  // the average at his position, times what his season counts for (doc.full, checked against every game by tools/savant-cbb/top20.mjs).
+  // The page counts in tenths, from averages in hundredths, and men level on that go by id: on Dec 30, 2026 Keyshawn Hall and Roman Domon
+  // were both 73.2 for the last seat
+  const d = json(`cbb/s/${idx.current}.json.gz`), S = d.samples, P = d.players
+  const men = P.map((p, i) => {
+    const r = d.values.prtg.r[i], n = S.poss_g[i]
+    return r == null || n == null ? null : { id: String(p[0]), name: p[1], pos: p[3], q: p[11], n, rate: r - (d.rparts.recruiting[i] || 0), full: d.full.poss[i] }
+  }).filter(Boolean)
+  const zero = Object.fromEntries(['Guard', 'Wing', 'Forward', 'Center'].map((k) => { const L = men.filter((m) => m.pos === k); return [k, Math.round(100 * L.reduce((a, m) => a + m.rate * m.n, 0) / L.reduce((a, m) => a + m.n, 0)) / 100] }))
+  const best = men.filter((m) => m.q && m.pos).map((m) => ({ ...m, v: Math.round((m.rate - zero[m.pos]) * m.full / 10) / 10 })).sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1))
+  const five = [...best.filter((m) => m.pos === 'Guard').slice(0, 2), ...best.filter((m) => m.pos === 'Wing' || m.pos === 'Forward').slice(0, 2), best.find((m) => m.pos === 'Center')]
+  assert.deepEqual(new Set(tiles.cbb.rows.map((r) => r.name)), new Set(five.map((m) => m.name)))
+  for (const m of five) assert.ok(Math.abs(tiles.cbb.rows.find((r) => r.name === m.name).value - m.v) < 0.05, m.name)
+  assert.match(tiles.cbb.label, /^All-Savant 1st Team/)
 })
 
 test('the coaching tiles print the top of a Leaders board as the page prints it', () => {

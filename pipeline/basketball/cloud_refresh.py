@@ -782,6 +782,22 @@ def main():
     import rapm_live
     XE.RAPM_SOURCE = rapm_live.Live(tables, alarm, stale=E.STALE_USED)
 
+    # How good the shots each man's assists made were (playmaking.py): ESPN's passer on every basket, and the Mac's
+    # openness totals, or the site's own last ones when the upload has none.
+    import playmaking as PM
+    import ball_screens as BSW
+
+    def _box_ast():
+        out = {}
+        for x in tables.parsed:
+            for r in x["g"]["players"]:
+                nid = tables.idmap.get(str(r["eid"]))
+                if nid is not None and r.get("ast"):
+                    out[nid] = out.get(nid, 0) + int(r["ast"])
+        return out
+    XE.PLAYMAKING_SOURCE = PM.Live(shim.shot_rows, _box_ast, lambda: tables.names, tracking, alarm, warn=BSW.warn,
+                                    site=os.path.join(a.public, "savant-ext", "playmaking"))
+
     import refresh_current as R
     rc = R.main(season)
     if rc == 0 and os.path.exists(R.OUT):
@@ -830,6 +846,9 @@ def main():
             import nba as DR
             for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"], tracking=tracking):
                 print(f"  data room: {os.path.basename(os.path.dirname(r['path']))} {season}: {r['rows']} rows through {r['through']}")
+                if r.get("held"):                # amber: a source is wrong, and nothing that failed a check went out (B640)
+                    import ball_screens
+                    ball_screens.warn(r["held"])
         except Exception as e:  # noqa
             print(f"::warning::the Data Room's NBA tables failed: {repr(e)[:160]}")
     os.environ.setdefault("SAVANT_PUBLIC", os.path.abspath(a.public))

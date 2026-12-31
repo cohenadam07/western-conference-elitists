@@ -43,6 +43,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, ".."))
 
 import config as CF  # noqa: E402
 import cts as CT  # noqa: E402
@@ -58,6 +59,7 @@ import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
+import season_value as SV  # noqa: E402
 
 VERSION = "1.2.0"
 OUT = RS.OUT
@@ -799,6 +801,20 @@ def drop_removed(b):
     return b
 
 
+def transfer_values(b, public):
+    """The men who transferred out, with their Savant value as CBB Savant prints it (season_value.py), in place. It is read
+    from the season's own table on every build and never saved: a stored bundle holds the older number, points over a
+    replacement at his position, which retention still counts on (config.py says why)."""
+    values = SV.by_player(public, RS.season_label(RS.year_of(b["season"]) - 1))
+    for (team, _), c in b["cts"].items():
+        out = (c.get("roster") or {}).get("transfers_out") or []
+        for x in out:
+            x.pop("value", None)
+            x["savant_value"] = values.get((str(x["eid"]), str(team)))
+        out.sort(key=lambda x: -(x["savant_value"] if x["savant_value"] is not None else -1e9))
+    return b
+
+
 def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
@@ -1490,6 +1506,8 @@ def main():
         # 2023-24's percentiles were a place off until the next nightly build.
         bundles[s] = B if s == CURRENT else load_bundle(s)
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
+    for B in bundles.values():
+        transfer_values(B, a.public)
     pass_two(bundles, I, a.public)
     log(f"done in {time.time() - t0:.0f}s")
 

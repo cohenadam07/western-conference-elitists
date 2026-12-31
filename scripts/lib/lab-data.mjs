@@ -18,7 +18,8 @@
 //     est:{ key: [value | null] }      season in progress: where a small sample is likely to settle
 //     nt: { key: { row: note } }       per-cell notes the page prints (Synergy floors)
 //     wh: { key: reason }              stats the page withholds this season, with its words
-//     w:  { l10: { v, lo }, ... }      latest season only: the rolling windows }
+//     w:  { l10: { v, lo }, ... }      latest season only: the rolling windows
+//     role[], gs[], gg[], or roleWhy   starter or bench, games started of games counted (lab-roles.mjs) }
 //
 // Percentiles are NOT stored. The Lab ranks every number against the pool the reader picks
 // (qualified league, position, or the filtered cohort) with the pages' own midrank rule, and
@@ -37,6 +38,7 @@ import { readPageConfig } from './savant-api.mjs'
 
 import { addNbaMoney, teamMoney, MONEY_GROUP, TEAM_MONEY, TEAM_SOURCE } from './lab-contracts.mjs'
 import { addLabFaces } from './lab-faces.mjs'
+import { cbbRoles, nbaRoles, nbaTeamGames } from './lab-roles.mjs'
 
 export const LAB_BASE = 'lab-data'
 export const LAB_SCHEMA = 1
@@ -60,6 +62,7 @@ const NBA_PRESETS = [
   { name: 'Young risers', rank: 'sv', cols: ['sv100', 'pts', 'ts', 'usg'], ageMax: 23 },
   { name: 'High-usage efficiency', rank: 'ts', cols: ['usg', 'pts', 'ts', 'tov'], min: 28 },
   { name: 'Glass cleaners', rank: 'reb75', cols: ['reb75', 'dreb', 'oreb', 'blk'] },
+  { name: 'Shots he sets up', rank: 'pmgood', cols: ['pmlook', 'pmgain', 'pmopen', 'ast', 'ast75'] },
   { name: 'Pick-and-roll', rank: 'bsh75', cols: ['bshppp', 'bshrej', 'bss75', 'bssppp', 'bssroll'] },
 ]
 
@@ -69,6 +72,7 @@ const NBA_CHARTS = [
   ['ast', 'tov', 'Who creates without giving it away?'],
   ['tp3a', 'tp3', 'Who shoots threes often and makes them?'],
   ['blk', 'stl', 'Who wrecks plays at both levels?'],
+  ['ast', 'pmgood', 'Who creates the most, and are the shots worth it?'],
   ['bsh75', 'bshppp', 'Who runs the most pick-and-roll, and does it work?'],
 ]
 
@@ -110,7 +114,7 @@ function nbaStats(cfg, apiMeta) {
 }
 
 // Pack one season of NBA rows into columns.
-export function packNbaSeason({ season, api, ext, stats, latest }) {
+export function packNbaSeason({ season, api, ext, stats, latest, games }) {
   const rows = api.players
   const n = rows.length
   const col = (f) => rows.map(f)
@@ -165,6 +169,7 @@ export function packNbaSeason({ season, api, ext, stats, latest }) {
     q: col((p) => (p.qualified ? 1 : 0)),
     gp: col((p) => num(p.gp)),
     min: col((p) => num(p.min)),
+    ...nbaRoles({ season, ids: col((p) => String(p.id)), gp: col((p) => num(p.gp)), ext, games, live: !!api.in_progress }),
     v,
     lo,
     ...(Object.keys(est).length ? { est } : {}),
@@ -200,12 +205,14 @@ export function buildNbaLab({ publicDir, dist, warn = console.warn }) {
   const seasons = apiMeta.seasons
   const files = {}
   const info = {}
+  const games = nbaTeamGames(publicDir)
   for (const season of seasons) {
     const api = readJson(path.join(apiRoot, 'seasons', `${season}.json.gz`))
     if (apiMeta.current && apiMeta.current.season === season) api.through = apiMeta.current.through
     const xf = path.join(publicDir, 'savant-ext/s', `${season}.json`)
     const ext = existsSync(xf) ? readJson(xf) : null
-    const body = packNbaSeason({ season, api, ext, stats, latest: season === seasons[0] })
+    const body = packNbaSeason({ season, api, ext, stats, latest: season === seasons[0], games: games[season] })
+    if (body.roleOff) warn(`  lab-data/nba: ${body.roleWhy} (${body.roleOff.starts} starts, ${body.roleOff.want} expected)`)
     files[`player/${season}.json.gz`] = body
     info[season] = { rows: body.id.length, qualified: body.q.reduce((a, b) => a + b, 0), in_progress: body.in_progress, ...(body.through ? { through: body.through } : {}) }
   }
@@ -233,7 +240,7 @@ export function buildNbaLab({ publicDir, dist, warn = console.warn }) {
         pool: 'qualified NBA players',
         qualify: `Qualified: ${cfg.qualify.min_mpg}+ minutes a game and ${cfg.qualify.min_gp}+ games (pro-rated while a season is in progress).`,
         groups: { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Value' },
-        filters: ['team', 'pos', 'age', 'exp', 'min', 'window'],
+        filters: ['team', 'pos', 'role', 'age', 'exp', 'min', 'window'],
         minStat: { key: 'mpg', label: 'Min minutes a game' },
         link: '/nba-savant?p={id}',
         stats,
@@ -547,7 +554,7 @@ export function buildCbbLab({ publicDir }) {
   const M = globalThis.SavantCBB
   const C = M.COL
   const idx = readJson(path.join(root, 'index.json.gz'))
-  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const reg = M.withValueWords(readJson(path.join(root, 'registry.json.gz')))
   const search = readJson(path.join(root, 'search.json.gz'))
   const school = Object.fromEntries(search.teams.map((t) => [String(t[0]), t[1]]))
   const CONFS = CBB_CONFS
@@ -563,7 +570,7 @@ export function buildCbbLab({ publicDir }) {
   const info = {}
   const posSeen = new Set()
   for (const season of seasons) {
-    const doc = readJson(path.join(root, 's', `${season}.json.gz`))
+    const doc = M.withSeasonValue(readJson(path.join(root, 's', `${season}.json.gz`)))
     const P = doc.players
     const n = P.length
     const inProg = season === idx.current && !/-0[4-9]-/.test(doc.through || '')
@@ -618,11 +625,13 @@ export function buildCbbLab({ publicDir }) {
       conf: P.map((r) => CONFS[r[C.conf]] || ''),
       pos: P.map((r) => r[C.pos] || ''),
       hk: P.map((r) => (r[C.head] ? String(r[C.id]) : null)), // the card's photo flag (ESPN id)
-      age: P.map((r) => (M.ok(r[C.age]) ? Math.round(r[C.age] * 10) / 10 : null)),
+      // real birthdays only: T-Rank's stand-ins (ageOf) are his class again. So no age filter here; year in school does that job
+      age: P.map((r) => { const a = M.ageOf(r, season); return a === null ? null : Math.round(a * 10) / 10 }),
       exp: P.map((r) => CLASS_YEAR[r[C.cls]] || null),
       q: P.map((r) => (r[C.qual] ? 1 : 0)),
       gp: P.map((r) => num(r[C.gp])),
       min: P.map((r) => num(r[C.min])),
+      ...cbbRoles({ root, season, rows: P.map((r) => ({ id: r[C.id], gp: r[C.gp], gs: r[C.gs], q: r[C.qual] })) }),
       v,
       lo,
       xp,
@@ -635,13 +644,14 @@ export function buildCbbLab({ publicDir }) {
   // four groups since Dec 2026; a table from before that has Big for the last two
   const positions = ['Guard', 'Wing', 'Forward', 'Center', 'Big'].filter((p) => posSeen.has(p))
   const presets = [
-    { name: 'Best players', rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb'] },
+    { name: 'Best seasons', rank: 'value', cols: ['prtg', 'pts', 'ts', 'ast', 'reb'] },
+    { name: 'Best players', rank: 'prtg', cols: ['prtg_o', 'prtg_d', 'value', 'pts', 'ts'] },
     { name: 'Most impact (RAPM)', rank: 'rapm', cols: ['rapm_o', 'rapm_d', 'onoff', 'bi', 'value'] },
     { name: 'Shot makers', rank: 'shotmk', cols: ['ts', 'rim_fg', 'mid_fg', 'fg3', 'ft'] },
     { name: 'Pure shooters', rank: 'fg3', cols: ['tpar', 'c3_fg', 'ab3_fg', 'ft', 'uast70'] },
     { name: 'Playmakers', rank: 'ast_pct', cols: ['ast', 'ast_to', 'tov_pct', 'usg'] },
     { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf', 'bi'], pos: posSeen.has('Center') ? 'Center' : 'Big' },
-    { name: 'Freshmen', rank: 'value', cols: ['bi', 'pts', 'ts', 'usg'], expMax: 1 },
+    { name: 'Freshmen', rank: 'value', cols: ['prtg', 'pts', 'ts', 'usg'], expMax: 1 },
   ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) }))
   const meta = {
     schema: LAB_SCHEMA,
@@ -665,14 +675,14 @@ export function buildCbbLab({ publicDir }) {
         pool: 'qualified D1 players',
         qualify: `Qualified: ${Math.round((reg.qual_min_share || 0.3) * 100)}% of his team's minutes. RAPM ranks only players with ${reg.rapm_min}+ on-court possessions.`,
         groups: reg.groups,
-        filters: ['team', 'conf', 'pos', 'age', 'exp', 'min'],
+        filters: ['team', 'conf', 'pos', 'role', 'exp', 'min'],
         expLabel: 'Year in school (1 = freshman)',
         minStat: { key: 'mpg', label: 'Min minutes per game' },
         link: '/cbb-savant#player-{id}/{season}',
         stats,
         presets,
         charts: [['ts', 'usg', 'Who scores efficiently on a big load?'], ['rapm_o', 'rapm_d', 'Who helps on both ends?'], ['ast_pct', 'tov_pct', 'Who creates without giving it away?']].filter((c) => has(c[0]) && has(c[1])),
-        defaults: { rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb', 'usg'].filter(has) },
+        defaults: { rank: 'value', cols: ['prtg', 'pts', 'ts', 'ast', 'reb', 'usg'].filter(has) },
       },
     },
     source: 'CBB Savant: ESPN box scores and play-by-play, opponent-adjusted by WCE, per 70 possessions, garbage time out.',

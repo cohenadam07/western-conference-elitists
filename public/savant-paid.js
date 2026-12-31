@@ -81,6 +81,7 @@
     drvpts: ['x', 'points on drives', 'a point'], drvfg: ['pct', 'makes on drives', 'a make'], drvft: ['pct', 'free throws taken on drives', 'a free throw'], drvpass: ['pct', 'passes out of drives', 'a pass'], drvast: ['pct', 'assists on drives', 'an assist'], drvtov: ['pct', 'turnovers on drives', null, {bad: 1}],
     pass75: ['p75', 'passes', 'a pass'], secast75: ['p75', 'secondary assists', 'an assist'], ftast75: ['p75', 'free-throw assists', 'an assist'], astpts75: ['p75', 'points from his assists and the free throws they drew', 'a point'],
     astpass: ['pct', 'assists of every kind (secondary and free-throw too)', 'an assist'], astconv: ['same', 'ast75'], ptsc75: ['p75', 'points scored or assisted', 'a point'], pga75: ['p75', 'points from his assists', 'a point'],
+    pmgood: ['rate', 'assists'], pmlook: ['rate', 'average'], pmgain: ['rate', 'average'], pmopen: ['rate', 'assists'],
     gravall: ['rate', 'score'], gravonp: ['rate', 'score'], gravoni: ['rate', 'score'], gravoffi: ['rate', 'score'],
     // ---- screens
     scrast75: ['p75', 'screen assists', 'a screen assist'], scrpts75: ['p75', 'points from his screens', 'a point'],
@@ -109,7 +110,7 @@
     levsh: ['pg', 'leverage points from shooting', null], levcr: ['pg', 'leverage points from creation', null], levrb: ['pg', 'leverage points from rebounds', null], levto: ['pg', 'leverage points from turnovers', null]
   };
   var WHY = {
-    body: 'A body measure', score: 'A score, not a count', average: 'An average', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test', years: 'Three seasons in one number, not a count of this season’s'
+    body: 'A body measure', score: 'A score, not a count', average: 'An average', assists: 'A share of his assists, not a count', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test', years: 'Three seasons in one number, not a count of this season’s'
   };
   // the counts that can fall below zero: under average is a loss, not a purchase
   var SIGNED = {ts: 1, efg: 1, shotmk: 1, asttov: 1, rim: 1, oppfg: 1, bpm: 1, obpm: 1, dbpm: 1, vorp: 1, ws48: 1, onoff: 1, onoffadj: 1, rapm1: 1, orapm1: 1, drapm1: 1, nfgx: 1, n3px: 1, onoffo: 1, onoffd: 1, dfgall: 1, dfg3: 1, dfg2: 1, dfg10: 1, dfg15: 1, mhunt: 1, wpa: 1, gmsc: 1, lev: 1, levo: 1, levd: 1, levob: 1, levsh: 1, levcr: 1, levrb: 1, levto: 1};

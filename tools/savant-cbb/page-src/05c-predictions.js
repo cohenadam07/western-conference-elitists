@@ -46,14 +46,12 @@ function vPredictions(sub){
     PD=a[0];AI=a[1];return sc&&AI?acLoad():null;
   }).then(function(G){
     var d=PD;
-    function tab(k,l,on){return '<button type="button" role="tab" aria-selected="'+on+'" data-ptab="'+k+'">'+l+'</button>';}
-    return {cur:'predictions',html:'<section class="trow"><div><h1>Predictions<wce-why k="cbb.predictions"></wce-why></h1><p class="sub">A score and a win chance for every coming game between two Division I teams, locked before tip and graded in public. Results through '+esc(dateShort(d.through))+'.</p></div></section><div class="tabs" role="tablist" aria-label="Predictions">'+tab('','Games',!sc)+tab('/accuracy','How accurate?',sc)+'</div>'+(sc?acPage(G):acStrip()+pGames())+
-      '<details class="card full exp" id="phow"'+(PV.how?' open':'')+'><summary><h2>How it works</h2></summary><ul class="phow"><li><b>Before the season,</b> each player’s Savant value and minutes are forecast from his last two seasons, his class and any transfer, then added up. How the team rated the last three seasons counts too, and so does its coach’s record of beating this forecast.</li><li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. Part of any hot or cold shooting from three and at the line is taken out, because little of it lasts.</li><li><b>For each game,</b> it adds home court, that building’s own edge, travel, altitude, a second game in two days, who has played lately, and how each team earns its rating (rebounds and turnovers, for example).</li><li><b>Matchups are not in it.</b> We tested style against style, position against position, height, rematches and shot zones on past games. None made predictions better.</li><li><b>Each prediction locks</b> at least an hour before tip. The <a href="/cbb/predictions/locked-'+esc(d.season)+'.json">full list</a>, with the time each one was made, is open to anyone.</li><li><b>It does not read injury news.</b> It notices a regular is out only once he has missed a game. It never uses the betting line.</li><li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li><li><b>Past seasons</b> were tested after the fact: each game was predicted from earlier games only, by a model built after most of them were played.</li></ul></details>'};
+    return {cur:'predictions',html:'<div class="ap wide">'+pageTop('predictions',sc?'predictions/accuracy':'predictions',{why:'<wce-why k="cbb.predictions"></wce-why>'})+(sc?acPage(G):acStrip()+pGames())+
+      '<details class="card full exp" id="phow"'+(PV.how?' open':'')+'><summary><h2>How it works</h2></summary><ul class="phow"><li><b>Before the season,</b> each player’s box score value and minutes are forecast from his last two seasons, his class and any transfer, then added up. How the team rated the last three seasons counts too, and so does its coach’s record of beating this forecast.</li><li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. Part of any hot or cold shooting from three and at the line is taken out, because little of it lasts.</li><li><b>For each game,</b> it adds home court, that building’s own edge, travel, altitude, a second game in two days, who has played lately, and how each team earns its rating (rebounds and turnovers, for example).</li><li><b>Matchups are not in it.</b> We tested style against style, position against position, height, rematches and shot zones on past games. None made predictions better.</li><li><b>Each prediction locks</b> at least an hour before tip. The <a href="/cbb/predictions/locked-'+esc(d.season)+'.json">full list</a>, with the time each one was made, is open to anyone.</li><li><b>It does not read injury news.</b> It notices a regular is out only once he has missed a game. It never uses the betting line.</li><li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li><li><b>Past seasons</b> were tested after the fact: each game was predicted from earlier games only, by a model built after most of them were played.</li></ul></details></div>'};
   });
 }
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-pd],[data-ps],[data-pg],[data-ptab]');if(!t)return;var d=t.dataset;
-  if(d.ptab!=null){location.hash='#predictions'+d.ptab;return;}
+  var t=e.target.closest('[data-pd],[data-ps],[data-pg]');if(!t)return;var d=t.dataset;
   if(d.pd){PV.day=d.pd;PV.find='';}
   if(d.ps)PV.sort=d.ps;
   if(d.pg)PV.open[d.pg]=!PV.open[d.pg];
@@ -61,4 +59,16 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('toggle',function(e){if(e.target.id==='phow')PV.how=e.target.open;},true);
 document.addEventListener('input',function(e){if(e.target.id==='pfind'){PV.find=e.target.value;$('#plist').innerHTML=pList();}});
+/* the home page's taste of it: the best games on the next day that has any */
+function homeNext(doc){
+  var none='No games between two Division I teams in the next three days.',title='Next games',L=[];
+  if(doc){
+    PD=doc;var T=doc.teams,today=etDay(Date.now()),days=pDays(),day=days.filter(function(x){return x>=today;})[0];
+    if(day){title=(day===today?'Today’s':dayName(day,{weekday:'long'})+'’s')+' best games';
+      L=doc.up.filter(function(g){return etDay(g.start)===day;}).sort(function(a,b){return T[b.h].net+T[b.a].net-T[a.h].net-T[a.a].net;}).slice(0,6).map(function(g){
+        var hw=g.m>0,f=hw?g.h:g.a,o=hw?g.a:g.h,p=Math.min(99,Math.max(50,Math.round(hw?g.w:100-g.w)));
+        return listRow({href:'#predictions',rk:'',pic:'<span class="pfp" aria-hidden="true">'+teamMark(f)+'</span>',name:T[f].s+' by '+Math.abs(g.m).toFixed(1),meta:(g.n?'vs ':hw?'vs ':'at ')+esc(T[o].s)+' · '+etTime(g.start),v:p+'%'},S.season);});}
+  }
+  return homeCard(title,'#predictions','Predictions',L,none);
+}
 

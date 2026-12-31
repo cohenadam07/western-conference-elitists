@@ -148,7 +148,10 @@ def load_bundle(tracking_dir, season, through=None):
         return {}, "no day-by-day tables in the Mac's upload"
     with gzip.open(p, "rt") as g:
         doc = json.load(g)
-    if doc.get("season") != season or not (doc.get("check") or {}).get("ok"):
+    chk = doc.get("check") or {}
+    # B640: when the hustle table alone is off, every camera table matched. Nothing here reads a hustle column (COUNTS).
+    camera = not chk.get("why") and (chk.get("compared") or 0) > 0 and chk.get("through") == doc.get("through") and chk.get("tables_off") == ["hustle"]
+    if doc.get("season") != season or not (chk.get("ok") or camera):
         return {}, "the day-by-day tables did not pass their check against NBA.com's totals"
     if through and (dt.date.fromisoformat(through[:10]) - dt.date.fromisoformat(doc["through"])).days > STALE_DAYS:
         return {}, f"the day-by-day tables stop at {doc['through']}, more than {STALE_DAYS} days before the season tables"
@@ -189,6 +192,7 @@ class Windows:
         self.bands = {}
         self.used = {}              # (table, N) -> {source: players}
         self.off = []               # rows whose games are not the player's window (problems())
+        self.whole = {}             # {player: (games, minutes)} of the season as the Misc table counts it (`count`)
         self.uncounted = []         # tables whose own GP is short, with nothing beside them that counts every game
 
     # ---------------- which games a row covers
@@ -207,6 +211,14 @@ class Windows:
             if best is None or d < best[0] - 0.05:
                 best = (d, run)
         return best[1] if best[0] <= max(MIN_TOL[0], MIN_TOL[1] * mins) else None
+
+    def count(self, pid, gp):
+        """The games a season row of `gp` really covers. B641: NBA.com can count a game he did not play (DeAndre Jordan, Nov 29
+        2026: 11 games in the shot, hustle and Misc tables, 10 in the others and in the box scores, the same 137 minutes), so a
+        man's whole season looked longer than his last 10. Only when the Misc table's minutes are his box scores'."""
+        g, (games, mins) = self.games.get(pid) or [], self.whole.get(pid, (0, 0.0))
+        extra = 0 < len(g) < games and abs(sum(x["min"] for x in g) - mins) <= 1
+        return min(gp, len(g)) if extra else gp
 
     def stamp(self, rec, run):
         rec[POSS] = sum(x["poss"] for x in run) if run else None
@@ -358,6 +370,8 @@ class Windows:
     def window(self, name, params):
         """The table for a windowed request, or None when there is nothing to build it from."""
         fam, n = family(name, params), last_n(params)
+        if not self.whole:
+            self.whole = self.played(("hustle",), params)
         s, nba = self._sources(name, params, n)
         if not s and not any(nba):
             return None
@@ -376,8 +390,8 @@ class Windows:
                     rows.append({idc: pid})
                 continue
             rows.append(r)
-            want = min(n, int(_x(s[pid], "GP")) or n) if pid in s else n
-            if int(_x(r, "GP")) != want:
+            want = min(n, self.count(pid, int(_x(s[pid], "GP"))) or n) if pid in s else n
+            if self.count(pid, int(_x(r, "GP"))) != want:
                 self.off.append(f"{name} last {n}, player {pid}: a row of {int(_x(r, 'GP'))} games for a window of {want}")
         self.used[(" ".join(str(x) for x in fam if x), n)] = dict(used)
         cols = [c for c in next(iter(next(t for t in (s, *nba) if t).values())) if c != idc]
@@ -389,7 +403,7 @@ class Windows:
             if src is None:
                 return "blank", None
             return ("season", s.get(pid)) if src == -1 else ("nba", nba[src].get(pid))
-        if pid in s and 0 < _x(s[pid], "GP") <= n:
+        if pid in s and 0 < self.count(pid, _x(s[pid], "GP")) <= n:
             return "season", dict(s[pid])
         for t in nba:
             r = t.get(pid)
@@ -420,7 +434,7 @@ class Windows:
                 continue
             for pid in set().union(*four):
                 gps = [_x(t[pid], "GP") for t in four if pid in t]
-                if max(gps) <= n if i == -1 else all(g == n for g in gps):
+                if self.count(pid, max(gps)) <= n if i == -1 else all(g == n for g in gps):
                     out.setdefault(pid, i)
         return out
 

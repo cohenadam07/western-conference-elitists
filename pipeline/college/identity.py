@@ -375,6 +375,19 @@ def last_ages(season):
     return out
 
 
+def last_recs(season):
+    """{eid: his recruiting row}, from the latest earlier season on file that has one. In 2026-27 CBBD had given 21 men a new id with no recruit tied to
+    it, so Tre White (No. 50 of 2022) and Mark Mitchell (No. 20) lost a ranking they had the year before (B627). Where he ranked in high school never changes."""
+    y0, out = int(season[:4]), {}
+    for k in range(1, 7):
+        p = os.path.join(OUT, f"{y0 - k}-{str(y0 - k + 1)[2:]}.json")
+        if os.path.exists(p):
+            for e, v in json.load(open(p)).items():
+                if v.get("rec"):
+                    out.setdefault(e, v["rec"])
+    return out
+
+
 def build(seasons, log=print):
     os.makedirs(OUT, exist_ok=True)
     known_dob = {}                      # carried forward by id, oldest season first
@@ -422,7 +435,7 @@ def build(seasons, log=print):
     for s in sorted(seasons):
         d = os.path.join(SZ.OUT, s)
         pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
-        prev_age = last_ages(s)
+        prev_age, prev_rec = last_ages(s), last_recs(s)
         shown = published_class(s)
         ids = json.load(open(os.path.join(d, "ids.json")))
         played = pg[(pg["min"] > 0) | (pg.sec > 0)]
@@ -476,7 +489,7 @@ def build(seasons, log=print):
             rows[e] = {"name": b.get("name") or players[e]["name"], "team": t, "ht": b.get("ht"), "wt": b.get("wt"), "jersey": b.get("jersey"),
                        "cls": exp, "city": b.get("city"), "state": b.get("state"), "country": b.get("country"), "age": age,
                        "headshot": bool(b.get("headshot")), "listed": ids["pos"].get(e),
-                       "rec": None if not r else {"stars": r.get("stars"), "rating": r.get("rating"), "rank": r.get("ranking"), "hs": r.get("school"), "year": r.get("year"), "pos": r.get("position")},
+                       "rec": prev_rec.get(e) if not r else {"stars": r.get("stars"), "rating": r.get("rating"), "rank": r.get("ranking"), "hs": r.get("school"), "year": r.get("year"), "pos": r.get("position")},
                        "nba": nba.get(e)}
         fresh = [r for r in rows.values() if r["cls"] == "Fr"]
         if named and len(fresh) >= 300 and sum(1 for r in fresh if r["rec"]) < MIN_FRESHMEN_RANKED * len(fresh):

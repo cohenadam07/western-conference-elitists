@@ -1,4 +1,5 @@
-// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05g-top20.js): the player rating times possessions.
+// Check for Savant value, once the Top 20 (savant-cbb.js topSeasons, page-src/05g-seasons.js): Savant value,
+// the player rating without its recruiting part, times possessions.
 //
 //   node --test tools/savant-cbb/top20.mjs        (part of check:savant-cbb and check:savant)
 //   CBB_DIR=<a folder like public/cbb> node --test tools/savant-cbb/top20.mjs       the same, on files not published yet
@@ -65,7 +66,41 @@ test('a season without ratings says so, and one with nobody qualified is empty, 
   assert.deepEqual(M.topSeasons(made([['x', 4, 50, false]])).rows, [])
 })
 
-// the long way: what he would have played had he kept, all game, to his part of the team's undecided possessions
+// By hand, from a table with full_games.py's column: it is what counts, and a man's lost games are in his games, possessions and rating
+test('by hand: lost games are back in', () => {
+  const d = made([['Lost two', 10, 1000], ['Lost none', 10, 1100]])
+  d.players[0][C.gp] = 31; d.players[1][C.gp] = 33
+  d.full = { poss: [1150, 1200], back: { 0: [2, 100, 0.5] } }
+  assert.deepEqual(M.topSeasons(d).rows.map((r) => [r.i, r.gp, r.poss, r.rate, r.full, r.total]), [[0, 33, 1100, 10.5, 1150, 120.8], [1, 33, 1100, 10, 1200, 120]])
+})
+
+/* the long way, from the game logs on the site and not from doc.full: every game a man played, one at a time. The season's lost games come from
+   the seed. What he counts for in a game decided by 15 or more is his share of the closer ones, pulled toward his whole season's by five games, unless
+   he played under two fifths of that. */
+const gz = (p) => JSON.parse(gunzipSync(readFileSync(p)))
+const SEED = gz(path.join(ROOT, 'pipeline/college/seed/lost_games.json.gz'))
+function played(season) {
+  const G = gz(path.join(DIR, '..', 'games', season + '.json.gz')), g = new Map(G.rows.map((r) => [r[0], r])), at = (k) => G.cols.indexOf(k), men = new Map(), box = season < '2022-23'
+  for (const f of readdirSync(path.join(DIR, '..', 't', season))) {
+    const t = gz(path.join(DIR, '..', 't', season, f))
+    for (const [k, rows] of Object.entries(t.log)) for (const r of rows) {
+      const x = g.get(r[0])
+      if (r[22] || !r[7] || (box && !(x && x[at('box_ok')]))) continue
+      const id = String(t.roster[k][0])
+      if (!men.has(id)) men.set(id, [])
+      men.get(id).push([r[7], 40 + 5 * ((x && x[at('ot')]) || 0), r[5] - r[6]])
+    }
+  }
+  return men
+}
+function multiple(L) {
+  const part = ([m, len]) => Math.min(1, m / len), mean = (l) => l.reduce((a, b) => a + part(b), 0) / l.length, close = L.filter((x) => Math.abs(x[2]) < 15)
+  const usual = ((close.length ? mean(close) * close.length : 0) + 5 * mean(L)) / (close.length + 5)
+  let a = 0, b = 0
+  for (const x of L) { a += x[1] * (Math.abs(x[2]) >= 15 && part(x) >= 0.4 * usual ? usual : part(x)); b += x[1] * part(x) }
+  return a / b
+}
+// for a table built before Dec 30, 2026: what he would have played had he kept, all game, to his part of the team's undecided possessions
 const lift = (s, i) => {
   const [a, b, x, y] = ['on_poss', 'off_poss', 'on_poss_g', 'off_poss_g'].map((k) => (s[k] ? s[k][i] : null))
   if ([a, b, x, y].some((v) => v === null || v === undefined) || !a || !x) return 1
@@ -73,8 +108,10 @@ const lift = (s, i) => {
 }
 test('every season: the same 20 from a second calculation', { skip }, () => {
   for (const d of docs) {
+    const L = d.full ? played(d.season) : null, lost = (d.full && SEED[d.season]) || {}
+    const more = (id) => (lost[id] ? lost[id].g.reduce((a, g) => a + g[4], 0) : 0), k = (id, i) => (L ? multiple([...(L.get(id) || []), ...(lost[id] ? lost[id].g.map((g) => [g[1], 40 + 5 * g[2], g[3]]) : [])]) : lift(d.samples, i))
     // the long way round: a plain table, offense and defense apart, and the cut found by sorting the totals alone
-    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i], n: d.samples.poss_g[i], k: lift(d.samples, i) })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
+    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i] - d.rparts.recruiting[i] + ((lost[String(p[C.id])] || {}).r || 0), n: d.samples.poss_g[i] === null ? null : d.samples.poss_g[i] + more(String(p[C.id])), k: p[C.qual] ? k(String(p[C.id]), i) : 1 })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
     const left = men.map((m) => ({ ...m, z: m.od / (100 / Math.round(m.n * m.k)) })), T = M.topSeasons(d, 20)
     assert.equal(T.of, men.length)
     assert.equal(T.rows.length, 20)
@@ -88,9 +125,10 @@ test('every season: the same 20 from a second calculation', { skip }, () => {
   }
 })
 
-test('the 2025-26 list Adam was shown, to the man', { skip: skip || (docs.some((d) => d.season === '2025-26') ? false : '2025-26 not in this folder') }, () => {
+// Adam was shown Keaton Wagler fifth; Tyler Tanner passed him on Dec 30, 2026, when the credit for blowouts became the same rule every season
+test('the top five of 2025-26, to the man', { skip: skip || (docs.some((d) => d.season === '2025-26') ? false : '2025-26 not in this folder') }, () => {
   const d = docs.find((x) => x.season === '2025-26')
-  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Jeremy Fears Jr.', 'Zuby Ejiofor', 'Keaton Wagler'])
+  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Jeremy Fears Jr.', 'Zuby Ejiofor', 'Tyler Tanner'])
 })
 
 // The national player of the year (Wooden Award) of each finished season on the site, from the award's own list

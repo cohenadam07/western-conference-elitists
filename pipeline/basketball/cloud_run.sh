@@ -87,7 +87,7 @@ run_once() {
     echo "::error::coaching refresh skipped: no bcs-bundles branch (run the full build on the Mac and push it)"
   fi
   git add public/savant-current.json public/savant-proj.json public/savant-teams-current.json \
-          public/lineups public/savant-ext public/contract-value/model.json public/contract-value/forecast.json public/contract-value/own.json $(ls public/contract-value/market.json 2>/dev/null) public/contract-value/court $BB/contract_value/injuries.json $BB/contract_value/twos.json $BB/contract_value/twos_now.json $BB/contract_value/schedule.json data/savant-refresh.json $BB/seed/espn_ids.json
+          public/lineups public/savant-ext public/contract-value/model.json public/contract-value/forecast.json public/contract-value/own.json $(ls public/contract-value/market.json 2>/dev/null) public/contract-value/court $BB/contract_value/injuries.json $BB/contract_value/twos.json $BB/contract_value/twos_now.json $BB/contract_value/rookies.json $BB/contract_value/schedule.json data/savant-refresh.json $BB/seed/espn_ids.json
   # The coaching files. Only after a good coaching pass: a failed one may have written some
   # files and not others, and the last good set online beats a mixed one.
   if [ $BCS_OK = 1 ]; then
@@ -106,6 +106,11 @@ run_once() {
   else
     # back to what main has: the last good set online beats a mixed one
     git checkout -q -- public/bcs 2>/dev/null; git clean -fdq public/bcs 2>/dev/null
+  fi
+  # Assist quality is a file a passer (about 480): once the night's slate is all in, like the two tables above
+  python3 $BB/cloud_publish.py pending . >/dev/null
+  if [ $? -eq 10 ] && [ "$(date -u +%u)" != "1" ] && git cat-file -e HEAD:public/savant-ext/playmaking/index.json 2>/dev/null; then
+    git reset -q HEAD -- public/savant-ext/playmaking && git checkout -q -- public/savant-ext/playmaking && git clean -fdq public/savant-ext/playmaking
   fi
   local SEASON THROUGH MSG
   read SEASON THROUGH < <(python3 -c "import json;d=json.load(open('public/savant-current.json'));print(d['seasons'][0], d.get('through') or 'latest')")

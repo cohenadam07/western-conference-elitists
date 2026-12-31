@@ -28,6 +28,21 @@ class B53(unittest.TestCase):
         self.assertEqual(got["5106208"], 22.3)        # a year older than 2024-25, as of 2025-26: 23.3 this season
         self.assertEqual(got["5243155"], 20.3)
 
+    def test_a_ranked_recruit_keeps_his_ranking(self):
+        import identity as I
+        keep = I.OUT
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                I.OUT = d
+                json.dump({"4684301": {"rec": {"rank": 50, "stars": 4}}, "1": {"rec": {"rank": 9, "stars": 5}}}, open(os.path.join(d, "2023-24.json"), "w"))
+                json.dump({"4684301": {"rec": None}, "1": {"rec": {"rank": 8, "stars": 5}}, "2": {"rec": None}}, open(os.path.join(d, "2025-26.json"), "w"))
+                got = I.last_recs("2026-27")
+            finally:
+                I.OUT = keep
+        self.assertEqual({e: r["rank"] for e, r in got.items()}, {"4684301": 50, "1": 8})     # the newest one on file; a man without one gets none
+        import inspect
+        self.assertIn("prev_rec.get(e) if not r", inspect.getsource(I.build))
+
     def test_a_pull_with_no_birthdates_keeps_the_last_copy(self):
         import torvik as T
         keep = (T.DIR, T.parse, T.urllib.request.urlopen, T.GAP)
@@ -749,6 +764,38 @@ class B531ShotDiet(unittest.TestCase):
         from placed import placed
         # Joel Soriano 2022-23: 181 of his 280 shots were in a zone, 164 at the rim; made up: 100 twos with 10 and 11 unplaced
         self.assertEqual(list(placed(np.array([181.0, 90, 89, 0]), np.array([280.0, 100, 100, 0]))), [False, True, False, True])
+
+
+class B619(unittest.TestCase):
+    """A fifth year only for a man whose own record proves it, and no file when a source has gone missing."""
+    def row(self, team="1", age=18.6, name="Al Bo", cls="Sr"):
+        return dict(name=name, team=team, cls=cls, age=age, home="X", high="Y")
+
+    def test_when_he_started(self):
+        import collections
+        import class_years as Q
+        P = {y: self.row(age=18.6 + y - 2012) for y in range(2012, 2017)}
+        old = {y: {**p, "age": p["age"] + 1} for y, p in P.items()}
+        R = {y: {"a": {"1"}} if y >= 2012 else {} for y in range(2004, 2017)}
+        say = lambda P=P, R=R, rec={}: Q.start("a", 2016, P, R, rec, collections.defaultdict(list))      # noqa: B006,E731
+        self.assertEqual(say(), (2012, "age"))
+        self.assertIsNone(say(P=old)[0], "19.6 in his first season here: he may have been somewhere before")
+        self.assertEqual(say(P=old, rec={"a": ({2012}, False)}), (2012, "class"))
+        self.assertIsNone(say(rec={"a": ({2012}, True)})[0], "on the junior college list")
+        self.assertIsNone(say(rec={"a": ({2011}, False)})[0], "his class is not the season he came in")
+        self.assertIsNone(say(R={**R, 2011: {"a": {"1"}}})[0], "on a roster the year before")
+        self.assertIsNone(say(P={**P, 2014: self.row(name="Cy Do", age=20.6)})[0], "two names under one id")
+
+    def test_a_missing_source_stops_it(self):
+        import class_years as Q
+        d = {2025: dict(season="2025-26", of=1000, men={str(i): 5 for i in range(91)})}
+        seen, ok = {"age": (1832, .99)}, {2024: (364, 368, .19), 2025: (370, 416, .16)}
+        self.assertEqual(Q.gate(d, seen, {}, ok), [])
+        for bad in ({**ok, 2024: (300, 368, .19)}, {**ok, 2024: (364, 197, .19)}, {**ok, 2024: (364, 368, .17)}, {**ok, 2025: (370, 416, .1)}):
+            self.assertEqual(len(Q.gate(d, seen, {}, bad)), 1)
+        self.assertTrue(Q.gate(d, {"age": (1832, .98)}, {}, ok) and Q.gate(d, {}, {}, ok))
+        self.assertTrue(Q.gate({2025: {**d[2025], "of": 1200}}, seen, {}, ok), "under 8% proven")
+        self.assertTrue(Q.gate(d, seen, {2025: dict(men=dict.fromkeys(range(110)))}, ok), "far fewer than the last file")
 
 
 if __name__ == "__main__":

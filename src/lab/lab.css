@@ -3,6 +3,9 @@
    data rules in .claude/skills/wce-house-style still hold: pools named, percentile colour on data
    only and always with its number, hatching under settle points, "not tracked" never zero. */
 
+/* the site's bar takes the page's color; the Lab is white on a cream body */
+body:has(.lab) { --wce-nav-bg: #fff; }
+
 .lab {
   --bg: #fff; --bg2: #fafafa; --bg3: #f4f4f5; --ink: #09090b; --mut: #52525b; --faint: #71717a; --faint2: #a1a1aa;
   --line: #e4e4e7; --line2: #f1f1f3; --navy: #22395a; --navy2: #2e4c77; --red: #bc3a2c;
@@ -130,6 +133,7 @@
   font: 500 14px var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; min-height: 40px; }
 .lab-field input[type="number"] { width: 86px; }
 .lab-pair { display: flex; gap: 6px; }
+.lab-rolewhy { font: 400 13px var(--sans); color: var(--mut); max-width: 260px; }
 .lab-check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--mut); min-height: 40px; }
 .lab-linkbtn { font: 500 13.5px var(--sans); background: none; border: 0; color: var(--navy); cursor: pointer; padding: 8px 2px; min-height: 36px; text-decoration: none; }
 .lab-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
