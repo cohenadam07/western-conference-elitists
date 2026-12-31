@@ -67,7 +67,7 @@ test('B224: an adjusted value with no raw value never reaches the page, and noth
   // threes given the league's 3P%) until each is rebuilt
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   const fn = html.match(/^function noGhosts\(d\)\{.*\}$/m)
-  assert.ok(fn && /\.test\(p\)\?noGhosts\(d\):d/.test(html), 'the page cleans every season file as it loads it')
+  assert.ok(fn && /return sn\?M\.withSeasonValue\(noGhosts\(markYears\(d,a\[1\]\)\)\):/.test(html), 'the page cleans every season file as it loads it')
   const noGhosts = new Function(`${fn[0]};return noGhosts;`)()
   for (const x of idx.seasons) {
     const was = read(`s/${x.season}.json`), d = noGhosts(read(`s/${x.season}.json`))
@@ -340,12 +340,13 @@ test('1.4.1: a lineup names the surname, never Jr. or II', () => {
   assert.ok(!/String\(name\|\|''\)\.split\(' '\)\.slice\(-1\)\[0\]/.test(html))
 })
 
-test('1.4.1: the Defense row is all opponents, and Paint & mid says what it counts', async () => {
+test('1.4.1: the Defense column is all opponents, and Paint and mid-range says what it counts', async () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.match(html, /<th class="r">OReb%<\/th>/)
-  assert.match(html, /<th class="r">Paint &amp; mid<\/th>/)
-  assert.ok(!/<th class="r">(Reb%|Mid)<\/th>/.test(html))
-  assert.match(html, /num\(r\.drb==null\?null:100-r\.drb\)/, 'the Defense row shows opponents\' offensive rebound rate')
+  // Dec 28, 2026: a row a stat, Offense and Defense side by side, so it fits a phone
+  assert.ok(html.includes("['Offensive rebound %',num(r.orb)+ff('orb'),num(r.drb==null?null:100-r.drb)+ff('oorb')]"))
+  assert.ok(html.includes("['Paint and mid-range, %',num(r.mid)+ff('mid'),num(r.omid)+ff('omid')]"))
+  assert.ok(!/<th class="r">(Reb%|Mid)<\/th>|\['(Reb%|Rebound %|Mid|Mid-range)',num\(r\./.test(html))
+  assert.match(html, /num\(r\.drb==null\?null:100-r\.drb\)/, 'the Defense column shows opponents\' offensive rebound rate')
   const r = await client.callTool({ name: 'cbb_team_profile', arguments: { team: 'Duke', season: '2025-26' } })
   assert.ok(!r.isError, r.content?.[0]?.text)
   const text = r.content[0].text
@@ -378,11 +379,12 @@ test('1.5.0: every team stat has a D1 rank from one rule, and the page and the c
   assert.match(text, new RegExp(`Schedule: opponents' average net ${duke.sos} \\(${R.sos.rank}\\w\\w hardest of ${R.sos.of}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   assert.match(html, /var RK=M\.teamRanks\(tb,r\)/, 'the page ranks with the shared rule')
-  assert.match(html, /Ranks are among the '\+nD\+' D1 teams in '\+esc\(sn\)\+'/, 'the page names the pool')
+  assert.ok(html.includes("</b> of '+x.of+' D1':'Not ranked'"), 'every rank in the tiles names its pool')
+  assert.ok(html.includes("'Where the team stands on each number among the '+nD+' D1 teams in '+sn+'. 1st is best, except where"), 'and the explainer says which way each rank runs')
   for (const k of ['efg', 'tov', 'orb', 'ftr', 'rim', 'mid', 'three', 'oefg', 'otov', 'oorb', 'oftr', 'orim', 'omid', 'othree']) assert.ok(html.includes(`ff('${k}')`), `four factors: ${k} has its rank`)
 })
 
-test('1.5.0: the roster shows Savant value and its rank among qualified D1 players at his position', async () => {
+test('1.5.0: the roster shows Savant value; the connector ranks it among qualified D1 players at his position', async () => {
   const d = read('s/2025-26.json'), P = d.players, c = d.values.value.r
   const i = P.findIndex((p) => p[M.COL.name] === 'Cameron Boozer')
   const V = M.valueRank(d, i), pos = P[i][M.COL.pos]
@@ -397,11 +399,12 @@ test('1.5.0: the roster shows Savant value and its rank among qualified D1 playe
   assert.equal(boozer.position_rank.pool, `qualified D1 ${V.pool}, 2025-26`)
   assert.match(res.content[0].text, new RegExp(`Cameron Boozer \\(${V.value}, ${V.rank}\\w\\w of ${V.of} ${V.pool}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.match(html, /<th class="r" title="Savant value: points added this season over a replacement-level player at his position">Value<\/th>/)
+  // Dec 28, 2026: the page's roster shows the two numbers the Leaders tab ranks by, each with his place on that list
+  assert.ok(html.includes('<th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>\'+names.filter(function(n,k){'))
   assert.match(html, /M\.valueRank\(d,i\)/)
-  assert.match(html, /<summary>Savant value on the roster<\/summary>/, 'the new column has an explainer')
-  assert.match(html, /tex\('Value \(Savant value\)','The Value column is points: how many points he added to his team this season over a replacement-level player at his position/, 'the explainer says what the number is')
-  assert.match(html, /Value: Savant value, the points he added over a replacement player at his position/, 'so does the roster header')
+  assert.match(html, /<summary>The two numbers on the roster<\/summary>/, 'the columns have an explainer')
+  assert.match(html, /tex\('Savant value','Points: how many points he added to his team this season over an average D1 player/, 'the explainer says what the number is')
+  assert.match(html, /Savant value: the points he added over an average D1 player, '\+esc\(sn\)\+'\. No\. is his place in the country\./, 'so does the roster header')
 })
 
 test('1.5.0: a lineup names two players of one surname apart', () => {
@@ -427,8 +430,8 @@ test('1.5.0: CBB Coaching Savant shows the surname, never Jr. or II', () => {
 // ---- bug squash wave 1 (Dec 8 2026) ----
 test('B51: the page names no market rating where there is no line', () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.ok(html.includes("r.market!=null?' The market has them at '"), 'the team sentence says the market only where there is one')
-  assert.ok(!html.includes("on a neutral floor. The market has them at '+sg(r.market)"), 'the bare sentence printed "The market has them at — points"')
+  assert.ok(html.includes("(r.market!=null?tl('market','Market',") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
+  assert.ok(!html.includes('The market has them at'), 'the bare sentence printed "The market has them at — points"')
   assert.ok(html.includes("c[0]==='market'?'no line'"), 'the teams table says "no line"')
 })
 
@@ -534,7 +537,7 @@ test('1.7.0: a season file written before a stat existed says so, and a height h
 })
 test('1.7.0: the headline names the pool its number came from', () => {
   const src = readFileSync(path.join(ROOT, 'tools/savant-cbb/page-src/05a-page.js'), 'utf8')
-  assert.match(src, /S\.adj&&!M\.hasAdj\(d,top\.key\)\?M\.poolLabel\(pl,p,\{adj:false/)
+  assert.match(src, /endOf=function\(s\)\{[^}]*M\.poolLabel\(pl,p,\{adj:S\.adj&&M\.hasAdj\(d,s\.key\)/, 'Best at and Worst at each name theirs')
 })
 test('B102: the attempts under a rate move with the garbage-time toggle', () => {
   const d = read('s/2025-26.json')

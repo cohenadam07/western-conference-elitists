@@ -19,6 +19,7 @@
 
   /* kind: ahead = tested on games it had not seen, and it helps there; back = a fair account of what happened;
      context = how hard the job was, not how well it was done; style = a habit, neither good nor bad.
+     big: how often it is right, said first: [the number, the rest of the sentence].
      proof: rows are [label, value, 1 if it is ours], drawn as bars; or text alone when there is nothing to compare. */
   var KIND = {
     ahead: ['Looks ahead', 'Tested on games it had not seen'],
@@ -367,13 +368,25 @@
     },
     'cbb.value': {
       keys: ['cbb.value'], name: 'Savant value', kind: 'back',
-      ask: 'Who has earned it?',
-      tldr: 'Whoever is highest here. He has produced the most this season for his position.',
-      why: 'No votes, no hype. Savant value adds up everything a man has produced this season, scoring, passing, rebounding, defense and playing time, and holds it against the men at his position.',
-      read: 'It is points above a replacement-level player at his position. The more he does and the more he plays, the higher it goes.',
-      proof: { title: 'How far off it was on next season’s teams', unit: ' pts', low: 1, rows: [['Savant value', '5.9', 1], ['Points', '6.7'], ['Points + rebounds + assists', '6.7'], ['Minutes only', '7.5']],
-        note: 'Lower is better. The typical miss per 100 possessions on 3,541 teams, 2016-17 to 2025-26. It beat all three in every one of the 10 seasons.' },
-      limit: 'It counts what he has done. For who is best right now and what comes next, use the player rating. Just knowing how good the team was last season also did a little better (5.7).'
+      ask: 'Who is having the best season?',
+      tldr: 'Whoever is highest here. He has added the most points over an average Division I player.',
+      why: 'All-American teams are voted on. This isn’t. Savant value takes how good a man has been, adjusted for who he played, and multiplies it by how much he has played. No votes, and his high school ranking doesn’t count.',
+      read: '100 means he has added 100 more points this season than an average Division I player would have in the same playing time.',
+      proof: { title: 'Real All-Americans in the top 15 by each number', rows: [['Savant value', '133', 1], ['Total points', '70']],
+        note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our list, not to make it.' },
+      limit: 'A star who misses games slides down. It also gives some credit for being on a good team. For who is best right now, whatever he has played, use the player rating.',
+      test: 'Checked against the All-America teams'
+    },
+    'cbb.value_pos': {
+      keys: ['cbb.value_pos'], name: 'Savant value at his position', kind: 'back',
+      ask: 'Who is the best at each position?',
+      tldr: 'The man at the top of each list. He has added the most points over an average man there.',
+      why: 'A great center and a great guard help in different ways, and the average center rates higher than the average wing. This counts each man from the average player at his own position, so a wing is measured against wings. The best at each position make our All-Savant teams. Nobody votes.',
+      read: '80 means he has added 80 more points this season than an average man at his position would have in the same playing time.',
+      proof: { title: 'Real All-Americans on three teams of five', rows: [['Savant value at his position', '128', 1], ['Total points', '79']],
+        note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our teams, not to pick them.' },
+      limit: 'It depends on which position we have him at, and some men play two. A star who misses games slides down.',
+      test: 'Checked against the All-America teams'
     },
     'cbb.rapm': {
       keys: ['cbb.rapm', 'cbb.rapm_o', 'cbb.rapm_d'], name: 'RAPM', kind: 'back',
@@ -440,6 +453,184 @@
         note: 'Lower is better. 4,766 games with a line. Over the last three finished seasons it picked the winner 73% of the time. Those seasons are a replay by a model built later. Games from late December 2026 on are locked before tip.' },
       limit: 'It doesn’t beat the betting line, and this season it started further behind. Don’t bet on it.',
       more: ['#predictions/accuracy', 'See the full record']
+    },
+    /* what comes next: March odds, best games, NBA chances and a player's What's next tab (research/cbb-next) */
+    'cbb.march': {
+      keys: ['cbb.march'], name: 'March odds', kind: 'ahead',
+      ask: 'Is my team going to make it?',
+      tldr: 'The percentage is our answer: how often they get in when we play the season out.',
+      why: 'A record in December hides who you played and who is left. We play the rest of the season out thousands of times, league tournaments and Selection Sunday included, and count how often each team gets in.',
+      read: '60% means they got in 6 times out of 10. It isn’t a promise: a 60% team misses out plenty.',
+      proof: { title: 'At-large teams picked right, of 507 in 14 tournaments', unit: '', rows: [['Wins above bubble', '459', 1], ['Our team rating', '431'], ['Plain wins', '326']],
+        note: 'Wins above bubble asks how many more games they won than a bubble team would have, against the same schedule. The odds were tested from December 29 of eight past seasons. A formula built from rating, results so far and league missed by 6% more, the AP poll by 28% more.' },
+      limit: 'It doesn’t read injury news. For league tournaments and the Sweet 16 it does about as well as a formula that knows only the ratings, and December seeds miss by about two lines.'
+    },
+    'cbb.game': {
+      keys: ['cbb.game'], name: 'Game score', kind: 'back',
+      ask: 'Was that really the best game anyone has had?',
+      tldr: 'The higher the number, the better the night, with the opponent and the building counted in.',
+      why: 'Forty points on 35 shots against a bad team isn’t the same as thirty on 15 against a great one. This puts everything in his box score into one number, then adjusts for the opponent and the building.',
+      read: '+15 means he was 15 points better than an average Division I player would have been that night.',
+      proof: { title: 'How closely a team’s men add up to how well it played', unit: '', rows: [['Our game score', '.822', 1], ['The usual game score', '.788']],
+        note: '1 would be a perfect match. 60,824 team games.' },
+      limit: 'It can’t see good defense that leaves nothing in the box score, and one night says little about the next. About 1 game in 100 can’t be scored.'
+    },
+    'cbb.nba': {
+      keys: ['cbb.nba'], name: 'NBA chance', kind: 'ahead',
+      ask: 'Is he a pro?',
+      tldr: 'The two percentages are our answer: his chance to play in the NBA, and his chance to stick.',
+      big: ['71%', 'of the 100 players it liked most each year went on to play in the NBA. When it gave a player 75% or better, it said 88% on average, and 87% of them made it.'],
+      why: 'Scorers get the headlines, but most top college scorers never play a minute in the NBA. This looks at every college player since 2009-10 and asks which of them made it, and what they looked like when they were here.',
+      read: 'Two numbers: the chance he ever gets in an NBA game, and the chance he sticks for 1,000 minutes.',
+      proof: { title: 'Of each season’s top 100, how many played in the NBA', unit: '', rows: [['This', '71', 1], ['Our player rating', '58'], ['Recruiting rank', '44'], ['Points a game', '31']],
+        note: 'Seven seasons, 2018 to 2024, each rated with only what was known that spring. Around Christmas it is 66.' },
+      limit: 'It has no wingspan, injuries or scouting. Teams draft on all three. We know the birthday of only about one player in five.'
+    },
+    'cbb.nextseason': {
+      keys: ['cbb.nextseason'], name: 'Next season', kind: 'ahead',
+      ask: 'How good will he be a year from now?',
+      tldr: 'Most likely about where the dot is. The band shows how far off that could be.',
+      why: 'Freshmen usually jump, seniors barely move, and a hot start usually cools. This puts his age, his class, his past seasons and this one together. The roster builder uses the same number.',
+      read: 'The dot is our best guess and the band is where he most likely lands. Wide bands are honest: college players change a lot.',
+      proof: { title: 'Typical miss on next season’s rating, looking ahead from December', unit: '', low: 1, rows: [['Our forecast', '1.83', 1], ['This season so far, pulled toward average', '1.95'], ['This season so far, as it is', '1.99']],
+        note: 'Lower is better. 17,622 players who came back, whether or not they then played much. From a full season the miss is 1.67.' },
+      limit: 'It can’t pick breakout players better than simply taking the best ones who haven’t broken out yet.'
+    },
+    'cbb.translate': {
+      keys: ['cbb.translate'], name: 'In another league', kind: 'ahead',
+      ask: 'He scores 18 in a small league. What is that worth in the SEC?',
+      tldr: 'Usually a good deal less. Pick a league to see his likely numbers there.',
+      why: 'Every spring coaches pay for numbers put up against weaker teams. Of 294 men who scored 15 or more and then moved up into a top league, 14% did it again.',
+      read: 'Pick a league. You get his likely line there and the range around it.',
+      proof: { title: 'Typical miss on points a game after a move', unit: '', low: 1, rows: [['Ours', '3.3', 1], ['The same, pulled toward average', '4.0'], ['The same as now', '4.4']],
+        note: 'Lower is better. Looking ahead from December, 4,680 men who changed schools in eight summers, each summer forecast from earlier ones.' },
+      limit: 'It is the average for men who did move there. It adds almost nothing on three-point percentage, and it can’t know his role or his new coach’s plans.'
+    },
+    'cbb.form': {
+      keys: ['cbb.form'], name: 'Last five games', kind: 'ahead',
+      ask: 'Is he heating up, or just hot?',
+      tldr: 'If it’s the shooting, just hot. If it’s more minutes, some of it should last.',
+      why: 'Everyone notices a hot streak. Few ask what is behind it. More minutes usually last, because that is a coach’s decision. Hot shooting doesn’t.',
+      read: '“Up 2” means expect about two more a game than before the streak, not the whole jump.',
+      proof: { title: 'Three-point % in the next five games', unit: '%', rows: [['The hottest shooters', '34.1', 1], ['The coldest shooters', '34.4', 1]],
+        note: 'The hottest tenth had just made 49.2% and the coldest 21.2%. After that they shot the same.' },
+      limit: 'It doesn’t know why his minutes went up. If a teammate is hurt, they go back when he does.'
+    },
+    'cbb.madeof': {
+      keys: ['cbb.madeof'], name: 'Where a team’s rating comes from', kind: 'context',
+      ask: 'What happens if they lose their best player?',
+      tldr: 'The longer his bar, the more it hurts, though whoever replaces him wins a little of it back.',
+      why: 'A team rating is one number for a dozen men. This splits it up: how good each man is, times how much he plays. A team with half its rating in one man is one ankle from trouble.',
+      read: 'A bar of +8 means he accounts for 8 of the points per 100 possessions his team is better than average.',
+      proof: { note: 'Added up, the men usually land within 2 points of our team rating. When they miss by more, the last row shows how much. The biggest single part we have: 13.8, Zach Edey in 2023-24. Cameron Boozer’s 13.7 in 2025-26 is next.' },
+      limit: 'It is a split, not a forecast. If he goes out, someone else plays, so the team loses less than his whole bar.'
+    },
+    'cbb.homecourt': {
+      keys: ['cbb.homecourt'], name: 'Home court', kind: 'context',
+      ask: 'Is it really that hard to win there?',
+      tldr: 'At most schools, no harder than anywhere else. Only a few are clearly tougher than average.',
+      why: 'Every arena claims to be the toughest. We compared each school’s home games with what its rating said should happen, over every season we have.',
+      read: '4 points means they play about 4 points better at home than on a neutral floor.',
+      proof: { note: 'The average is 3.1 points, and most schools sit close to it. Real differences between schools are about 1.1 either way, so the range matters as much as the number.' },
+      limit: 'Even with every season counted, most schools can’t be told apart. Only a few are clearly tougher than average. A team that travels badly also looks tougher at home.'
+    },
+    'cbb.wins': {
+      keys: ['cbb.wins'], name: 'Wins they need', kind: 'ahead',
+      ask: 'How many wins gets us in?',
+      tldr: 'The “safe” number should do it. The “coin flip” number is about an even chance.',
+      why: 'Twenty wins means one thing in the Big Ten and another in a small league. We play the rest of your team’s own schedule out thousands of times and look at which win totals got it in.',
+      read: '“Coin flip” is the first total that got them in at least half the time. “Safe” is the first that did 9 times in 10.',
+      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '100%', 1], ['On our “coin flip” number', '63%']],
+        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 58 teams and 89 teams. We had said 95% for the 58, so some year one will miss. Going by league and record alone missed by 44% more.' },
+      limit: 'It counts wins over Division I teams before the league tournament. It moves as their schedule and rating do.'
+    },
+    'cbb.stakes': {
+      keys: ['cbb.stakes'], name: 'Big games', kind: 'ahead',
+      ask: 'Does tonight actually matter?',
+      tldr: 'The bigger the gap between winning and losing, the more it matters.',
+      why: 'Some big names are playing for nothing and some quiet games decide a season. This shows each team’s chance of making the tournament if it wins, and if it loses.',
+      read: 'Win 80%, lose 61% means tonight is worth 19 points of their odds.',
+      proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.10 times as much as we said they would, where 1 is exact.' },
+      limit: 'It doesn’t read injury news, and for a team on the bubble nearly every game is worth about the same.'
+    },
+    'cbb.winchance': {
+      keys: ['cbb.winchance'], name: 'Win chance', kind: 'ahead',
+      ask: 'Is this game over?',
+      tldr: 'Only when one team’s chance is almost all of it. The number shows how close it is to that.',
+      big: ['83%', 'of the teams we gave an 85% chance went on to win. Of the teams we gave 15%, 16% did.'],
+      why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock, who has the ball and who’s better into one number.',
+      read: '92% means teams in that spot win about 92 times out of 100.',
+      proof: { title: 'Average error on 2,180 games it had never seen (lower is better)', rows: [['Our win chance', '.325', 1], ['Score and clock alone', '.410']],
+        note: 'Teams it gave 15% won 16% of the time. Teams it gave 85% won 83%. The last two minutes are played out one possession at a time.' },
+      limit: 'It can’t see fouls to give, timeouts left or who is hurt, and it is only as good as our prediction before the game.'
+    },
+    'cbb.freshmen': {
+      keys: ['cbb.freshmen'], name: 'Freshmen, re-ranked', kind: 'ahead',
+      ask: 'Which freshmen did everyone miss?',
+      tldr: 'The ones ranked far higher here than they were as recruits.',
+      why: 'Recruiting rankings are made before anyone plays a college game. By Christmas there is something better to go on: what they have done. This lines up the two.',
+      read: '4th, and 172nd as a recruit, means only three freshmen have done more this season and 171 were ranked ahead of him in high school.',
+      proof: { title: 'How well each one matched the final order (1 is perfect)', rows: [['Our ranking at Christmas', '.85', 1], ['The recruiting ranking', '.44']],
+        note: 'Top-100 recruits, the last nine finished seasons.' },
+      limit: 'It counts playing time, so a good freshman stuck on a great bench sits low. For next season, the recruiting rank still tells you a little.'
+    },
+    'cbb.improved': {
+      keys: ['cbb.improved'], name: 'Most improved', kind: 'back',
+      ask: 'Did he get better, or just get more shots?',
+      tldr: 'The men on this list got better at each possession, not just busier.',
+      big: ['8 of 25', 'names on a Christmas list are usually still on it at the end, so the order moves. As a group they are real: a year later, 63% of the gain was still there.'],
+      why: 'Scoring jumps when a bench player starts. This asks something harder: per possession, how much better is he than players like him usually are a year later?',
+      read: '+5 means we think he will finish 5 points per 100 possessions better than we would have expected. The lucky part of a hot start is already taken off.',
+      proof: { note: 'It is real: the season after, the 25 most improved still had 63% of the gain. It is also early: only 8 of the 25 on a Christmas list are usually still on it at the end.' },
+      limit: 'A rising team lifts everybody on it a little. Read it as a group of risers, not an exact order.'
+    },
+    'cbb.portal': {
+      keys: ['cbb.portal'], name: 'The portal class', kind: 'back',
+      ask: 'Did we win the portal?',
+      tldr: 'The higher your number, the more your transfers have given you so far.',
+      why: 'Portal rankings come out before anyone has played. This adds up what the transfers have done since they arrived, and sets it beside what they did before and what we expected of them.',
+      read: '+10 means the transfers account for 10 of the points per 100 possessions their team is better than average.',
+      proof: { note: 'Tested on 7,494 moves. Our guess for each man missed by .92 points, against 1.04 for assuming he does the same as at his old school.' },
+      limit: 'It says what happened, not who is good at this. Schools that beat expectation one year are no likelier to do it the next.'
+    },
+    'cbb.real3': {
+      keys: ['cbb.real3'], name: 'Real three-point percentage', kind: 'ahead',
+      ask: 'He’s shooting 57% from three. Is he really that good?',
+      tldr: 'Almost certainly not. Expect him to make about this share from here.',
+      big: ['1.8 points', 'is how far off we usually are on a shooter’s true percentage at Christmas. His own percentage is off by 7.4.'],
+      why: 'A few dozen threes are mostly luck. This number uses his earlier seasons, his free throws and his role as well as this season.',
+      read: '38% means: from today on, expect him to make about 38 of every 100.',
+      proof: { title: 'Typical miss on the rest of his season, in points', rows: [['Real three-point percentage', '1.8', 1], ['His percentage so far', '7.4']], less: 1, note: 'Nine seasons, as of December 23. Men at 45% or better on 30 or more tries had been shooting 48.5%. The rest of the way they shot 36.5%.' },
+      limit: 'It doesn’t know who was guarding him, or that he changed his shot over the summer.'
+    },
+    'cbb.slow': {
+      keys: ['cbb.slow'], name: 'Who a defense slows down', kind: 'ahead',
+      ask: 'Is he about to face a team that shuts down big men?',
+      tldr: 'The further below zero, the more that defense takes away from men at his position.',
+      big: ['10% less', 'is what centers went on to score against the defenses we expected to be hardest on them. We had said 12% less.'],
+      why: 'Some defenses really do take shots away from one position. This compares every player with his own usual, so a team that only faced weak scorers gets no credit for it.',
+      read: '−13% for centers means: expect a center to score about 13% less than he usually does.',
+      proof: { title: 'How well each one repeats after February 1 (1 is perfect, 0 is luck)', rows: [['Shots, by position: guards', '.39', 1], ['Shots, by position: centers', '.23'], ['Points, by position: centers', '.12'], ['Making centers miss', '.03']], note: 'Fifteen seasons. The estimates were then scored on five seasons they had not seen.' },
+      limit: 'Most of it is just being a good defense against everyone. One night is still mostly the player and luck, and we don’t have who guarded him.'
+    },
+    'cbb.beat': {
+      keys: ['cbb.beat'], name: 'Who beats a team', kind: 'back',
+      ask: 'Does anybody have this team’s number?',
+      tldr: 'Hardly ever. A huge night against a team says next to nothing about the next one.',
+      big: ['+0.3', 'is all that was left the next time the teams met, for men who had beaten their usual by 8 or more. That is about what they did against anybody.'],
+      why: 'It shows who has hurt them this season, each man next to his own usual, so a star having a normal night doesn’t count and a bench player’s best night does.',
+      read: '0.5 → 10.7 means: he is usually 0.5 points better than an average D1 player, and that night he was 10.7 better.',
+      proof: { title: 'Men who had a big night against a team: how far above their usual?', unit: ' pts', rows: [['That night', '9.7'], ['The next time against that team', '0.3', 1], ['Another night, against somebody else', '0.2']], note: '4,355 men over 15 seasons, in game score.' },
+      limit: 'It is what happened, not a forecast. Each position at the top has our forecast for the next game under it. We don’t have who guarded him.'
+    },
+    'cbb.roster': {
+      keys: ['cbb.roster'], name: 'Next season’s roster', kind: 'ahead',
+      ask: 'If this transfer comes here, how good are we?',
+      tldr: 'Add him and watch the team rating. The change is our rough guess at what he is worth to you.',
+      why: 'Every spring the whole roster is up for grabs. This adds up what each man should give next season, shares out the minutes, and turns it into a team rating. Change a name and see what moves.',
+      read: '+15 means 15 points per 100 possessions better than an average D1 team.',
+      proof: { title: 'Typical miss on next season’s team rating, looking ahead from December', rows: [['The roster builder', '4.8', 1], ['This season’s rating alone', '6.1']], less: 1, note: '3,573 teams over 10 seasons. The rating alone is pulled toward average first, which helps it.' },
+      limit: 'Players change a lot over a summer, so the range is wide. One transfer’s effect is a rough guess, and one freshman’s failed our test, so recruits are left out.'
     },
     /* ---------- CFB Savant ---------- */
     'cfb.epa': {
@@ -1056,8 +1247,9 @@
     + '.in{overflow:auto;overscroll-behavior:contain;padding:4px 22px 24px}'
     + 'h2{margin:0;font:600 25px/1.16 var(--w-disp);letter-spacing:-.005em;text-wrap:balance}h2:focus{outline:0}'
     + 'h2::after{content:"";display:block;width:54px;height:3px;background:var(--w-mark);margin:12px 0 14px}'
-    + 'p{margin:0 0 14px;text-wrap:pretty}'
     + '.tl{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 12px}'
+    + 'p{margin:0 0 14px;text-wrap:pretty}'
+    + '.big{margin-bottom:16px;padding:12px 14px;border-radius:12px;background:var(--w-track);font-weight:500}.big b{display:block;font:700 32px/1.1 var(--w-disp);color:var(--w-main);margin-bottom:3px}'
     + 'h3{margin:0 0 3px;font:600 13px/1.35 var(--w-body);color:var(--w-ink)}'
     + '.pf{border-top:1px solid var(--w-line);padding-top:16px;margin-top:2px}'
     + '.k{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px}.k b{font:600 15px/1.3 var(--w-body)}.k span{font-size:13px;line-height:1.35;color:var(--w-mut)}'
@@ -1078,9 +1270,9 @@
   };
   function card(e, how) {
     var k = KIND[e.kind], p = e.proof;
-    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
+    return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2>' + (e.tldr ? '<p class="tl">' + esc(e.tldr) + '</p>' : '') + (e.big ? '<p class="big"><b>' + esc(e.big[0]) + '</b> ' + esc(e.big[1]) + '</p>' : '') + '<p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
       + '<section class="pf"><p class="k"><b>' + esc(k[0]) + '</b><span>' + esc(e.test || k[1]) + '</span></p>'
-      + (p.text ? '<p>' + esc(p.text) + '</p>' : '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) + '<p class="n">' + esc(p.note) + '</p>')
+      + (p.text ? '<p>' + esc(p.text) + '</p>' : (p.rows ? '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) : '') + '<p class="n">' + esc(p.note) + '</p>')
       + (e.more ? '<a class="more" href="' + esc(e.more[0]) + '">' + esc(e.more[1]) + '</a>' : '')
       + '<h3>What it can’t tell you</h3><p>' + esc(e.limit) + '</p></section>'
       + (how ? '<button type="button" class="how">How it’s calculated</button>' : '');
@@ -1140,5 +1332,5 @@
   };
   customElements.define('wce-i', Info);
 
-  window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open };
+  window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open, card: card };
 })();

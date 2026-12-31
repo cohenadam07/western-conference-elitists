@@ -49,6 +49,7 @@ import rating_proof as WHY  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
+import full_games as FG  # noqa: E402
 from placed import placed  # noqa: E402
 import positions as PS  # noqa: E402
 import ratings as RT  # noqa: E402
@@ -723,6 +724,8 @@ def player_season(season, gen, public, teams_cache, log):
         CV.apply_doc(doc, season)
     slope = PR.apply_doc(doc, season)
     log(f"{season}: player ratings" + (f", lineup step slope {slope:.2f}" if slope else ", box score only"))
+    # what his season counts for in Savant value: lost games back, blowouts in full
+    FG.apply_doc(doc, pd.DataFrame({"eid": d.eid.values, "gid": d.gid.values, "min": d["min"].fillna(0).values, "ot": d.tm_ot.fillna(0).values, "margin": (d.tm_pts - d.tm_opp_pts).fillna(0).values}))
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
     return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)

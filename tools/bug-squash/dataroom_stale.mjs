@@ -247,6 +247,12 @@ test('as on Dec 23 2026: copies with no checksum of their file and another row c
   assert.deepEqual(r.seasons, [...r.past, r.cur])
 })
 
+test('B587: the check that downloads a published season signs in to GitHub', () => {
+  const y = readFileSync(path.join(ROOT, '.github/workflows/bug-checks.yml'), 'utf8'), at = y.indexOf('run: npm run check:bug-squash')
+  assert.ok(at > 0)
+  assert.match(y.slice(y.lastIndexOf('- name:', at), at), /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+})
+
 test('a copy never held to its source is held to it once, newest first, within the cap', async () => {
   const man = P.readManifest(), key = 'cfb.plays', s = Object.keys(cat.sports.cfb.plays.seasons).sort().at(-2)
   const fresh = await now(key, man.tables[key], s)                     // one real download

@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-31",
+    "product": "CBB Savant",
+    "version": "2.0.0",
+    "text": "New player ratings, March odds, NBA chances and a page for every game",
+    "href": "/cbb-savant"
+  },
+  {
     "date": "2026-12-30",
     "product": "NBA Savant",
     "version": "2.16.0",

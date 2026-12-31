@@ -15,7 +15,9 @@ season (82) become 15 and 30.
 ESPN = "ESPN play-by-play, 2013-14 on (CBB Savant's own parse)"
 LINEUPS = "ESPN substitutions (2025-26 on) and CBBD's on-floor fives (2023-24, 2024-25), the games College Savant's lineup gate passes"
 CBB = "CBB Savant (opponent-adjusted team ratings)"
-VALUE = "CBB Savant's Savant value and its rate per 100 possessions"
+# The Savant rate is the per-possession half of the Savant value CBB Savant showed until Dec 2026 (college_value.py). The roster
+# model, the lineup projections and the development fits are all fitted on it, so it stays here under its own name.
+VALUE = "Savant rate: WCE's box-score points per 100 possessions against an average man at his position, with the on-floor part from 2024-25"
 WIKI = "Wikipedia program histories and team-season articles (facts only, each row linked)"
 REC = "CollegeBasketballData recruiting composite (2007 on), as WCE's own class score and fits"
 EADA = "U.S. Department of Education, Equity in Athletics (EADA): men's basketball expenses"
@@ -121,7 +123,10 @@ STATS = [
     X("hs_min", "High-school minutes", "roster", "much", "pct1", False, 1, "2009-10", "Share of minutes played by freshmen who arrived from high school.", "Σ freshman minutes ÷ team minutes", "rosters.py", "One season is a full sample."),
     X("juco_min", "JUCO and non-D1 minutes", "roster", "much", "pct1", False, 1, "2009-10", "Share of minutes played by newcomers with no D1 past and a US hometown: junior college or another level. ESPN does not say which.", "Σ such minutes ÷ team minutes", "rosters.py", "One season is a full sample."),
     X("intl_min", "International minutes", "roster", "much", "pct1", False, 1, "2009-10", "Share of minutes played by newcomers with no D1 past, no US recruiting row and a hometown abroad.", "Σ such minutes ÷ team minutes", "rosters.py", "One season is a full sample."),
-    X("retention", "Retention", "roster", "good", "pct1", False, 1, "2010-11", "Share of last season's value among players who could return (not seniors or graduates) that came back.", "Σ value of eligible men who returned ÷ Σ value of eligible men", "rosters.py; " + VALUE, "One season is a full sample."),
+    # Production here is points over a replacement at his position, not today's Savant value, whose zero is an average D1 man. Tested
+    # Dec 29, 2026 on 4,951 team-seasons: half of D1 is below that zero, so 1,201 team-seasons (24%) had nobody left to count and no
+    # number at all, and with the zero moved down to a replacement the two agree (r .97) and say the same about next season (.142, .140).
+    X("retention", "Retention", "roster", "good", "pct1", False, 1, "2010-11", "Share of last season's production, among players who could return (not seniors or graduates), that came back. Production is points over a replacement player at his position, so every rotation player counts for something, on a weak team too.", "Σ production of eligible men who returned ÷ Σ production of eligible men", "rosters.py; " + VALUE, "One season is a full sample."),
     X("portal_hit", "Portal hit rate", "roster", "good", "sgn1", False, 3, "2021-22", "His incoming D1 transfers' Savant rate at his school against what the roster model expected of them, per 100, averaged by minutes.", "Σ min × (rate − expected rate) ÷ Σ min, first-year transfers", "rosters.py; expect.py", "Hatched under 3 transfers."),
     X("class_rank", "Recruiting class", "roster", "much", "rank", True, 1, "2007-08", "His incoming class's national rank by WCE's class score (Σ composite rating, best first, each weighted 0.85 per place). Lower is a better class.", "Rank among D1 schools", REC, "One class is a full sample."),
     X("recruit_hit", "Recruit hit rate", "roster", "good", "sgn1", False, 3, "2008-09", "His high-school recruits' first-season Savant rate against what their recruit rank predicts, per 100.", "Σ min × (rate − expected(rank)) ÷ Σ min", f"{REC}; {VALUE}", "Hatched under 3 rated recruits."),

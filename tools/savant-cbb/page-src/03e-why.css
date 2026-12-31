@@ -4,7 +4,7 @@
 #whyd{cursor:pointer}
 #whyd canvas{display:block}
 #whys{height:44px;font-size:16px}
-#whyteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+#whyteam{flex:1 1 180px;min-width:0;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
 .whyp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px}
 .whyp button{display:grid;justify-items:center;gap:4px;padding:16px 8px;border:1px solid var(--control);border-radius:var(--r-card);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:center}
 .whyp button:hover:enabled{border-color:var(--hue)}
@@ -34,6 +34,5 @@
 .whyr u{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--hue)}
 .whyr .even s,.whyr .even u{background:var(--ring)}
 .whyr b{font-weight:600;font-variant-numeric:tabular-nums}
-.whys2{display:block;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--hue);border-radius:var(--r-card);background:var(--surface);color:var(--text);text-decoration:none;line-height:1.45}
-.whys2 u{color:var(--sel);text-underline-offset:3px;white-space:nowrap}
-@media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}.btabs{gap:0;justify-content:space-between}.btabs a{font-size:14px;white-space:nowrap}.btabs i{display:none}}
+@media (max-width:760px){#whyteam{width:100%;flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}}
+@media (max-width:760px){.ap .card .ctrls:has(#whys){grid-template-columns:minmax(0,1fr)}}   /* side by side the season menu ran 54 pixels off a phone */

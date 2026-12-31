@@ -1,0 +1,598 @@
+{
+ "12-23": {
+  "moves": 5368,
+  "stats": {
+   "mpg": {
+    "men": 4680,
+    "same": 7.644,
+    "pulled": 6.898,
+    "whole_seasons": 5.969,
+    "that_day": 5.98,
+    "gain": "-0.012 [-0.040, +0.011] 4 of 8",
+    "moving_up_ran": [
+     -0.29,
+     -0.2
+    ],
+    "top_tenth_ran": [
+     -0.8,
+     -0.51
+    ],
+    "range_held": 81,
+    "range_men": 1964
+   },
+   "ppg": {
+    "men": 4680,
+    "same": 4.382,
+    "pulled": 4.046,
+    "whole_seasons": 3.3,
+    "that_day": 3.278,
+    "gain": "+0.023 [+0.007, +0.050] 7 of 8",
+    "moving_up_ran": [
+     0.04,
+     0.17
+    ],
+    "top_tenth_ran": [
+     -0.21,
+     0.25
+    ],
+    "range_held": 79,
+    "range_men": 1964
+   },
+   "rpg": {
+    "men": 4680,
+    "same": 1.568,
+    "pulled": 1.468,
+    "whole_seasons": 1.206,
+    "that_day": 1.191,
+    "gain": "+0.015 [+0.009, +0.020] 8 of 8",
+    "moving_up_ran": [
+     -0.05,
+     -0.03
+    ],
+    "top_tenth_ran": [
+     -0.12,
+     -0.08
+    ],
+    "range_held": 80,
+    "range_men": 1964
+   },
+   "apg": {
+    "men": 4680,
+    "same": 0.784,
+    "pulled": 0.769,
+    "whole_seasons": 0.659,
+    "that_day": 0.647,
+    "gain": "+0.013 [+0.007, +0.023] 8 of 8",
+    "moving_up_ran": [
+     0.06,
+     0.06
+    ],
+    "top_tenth_ran": [
+     0.01,
+     0.08
+    ],
+    "range_held": 79,
+    "range_men": 1964
+   },
+   "usg": {
+    "men": 4099,
+    "same": 4.316,
+    "pulled": 3.978,
+    "whole_seasons": 3.381,
+    "that_day": 3.382,
+    "gain": "-0.001 [-0.017, +0.008] 3 of 8",
+    "moving_up_ran": [
+     0.16,
+     0.14
+    ],
+    "top_tenth_ran": [
+     0.35,
+     0.1
+    ],
+    "range_held": 78,
+    "range_men": 1720
+   },
+   "ts": {
+    "men": 3935,
+    "same": 6.996,
+    "pulled": 4.539,
+    "whole_seasons": 4.33,
+    "that_day": 4.325,
+    "gain": "+0.004 [-0.023, +0.040] 4 of 8",
+    "moving_up_ran": [
+     0.08,
+     -0.03
+    ],
+    "top_tenth_ran": [
+     -0.11,
+     0.42
+    ],
+    "range_held": 78,
+    "range_men": 1635
+   },
+   "fg3": {
+    "men": 2801,
+    "same": 8.544,
+    "pulled": 4.524,
+    "whole_seasons": 4.44,
+    "that_day": 4.448,
+    "gain": "-0.008 [-0.030, +0.002] 3 of 8",
+    "moving_up_ran": [
+     -0.86,
+     -1.03
+    ],
+    "top_tenth_ran": [
+     -1.6,
+     -1.55
+    ],
+    "range_held": 80,
+    "range_men": 1190
+   },
+   "prtg": {
+    "men": 4099,
+    "same": 1.978,
+    "pulled": 1.95,
+    "whole_seasons": 1.778,
+    "that_day": 1.747,
+    "gain": "+0.031 [+0.024, +0.042] 8 of 8",
+    "moving_up_ran": [
+     0.11,
+     -0.09
+    ],
+    "top_tenth_ran": [
+     0.54,
+     0.24
+    ],
+    "range_held": 78,
+    "range_men": 1720
+   }
+  }
+ },
+ "01-20": {
+  "moves": 6172,
+  "stats": {
+   "mpg": {
+    "men": 5392,
+    "same": 7.837,
+    "pulled": 6.974,
+    "whole_seasons": 5.954,
+    "that_day": 5.968,
+    "gain": "-0.015 [-0.024, -0.001] 2 of 8",
+    "moving_up_ran": [
+     -0.46,
+     -0.27
+    ],
+    "top_tenth_ran": [
+     -0.68,
+     -0.33
+    ],
+    "range_held": 80,
+    "range_men": 2188
+   },
+   "ppg": {
+    "men": 5392,
+    "same": 4.359,
+    "pulled": 4.053,
+    "whole_seasons": 3.253,
+    "that_day": 3.235,
+    "gain": "+0.018 [+0.003, +0.041] 6 of 8",
+    "moving_up_ran": [
+     -0.13,
+     0.08
+    ],
+    "top_tenth_ran": [
+     -0.36,
+     0.1
+    ],
+    "range_held": 78,
+    "range_men": 2188
+   },
+   "rpg": {
+    "men": 5392,
+    "same": 1.576,
+    "pulled": 1.479,
+    "whole_seasons": 1.207,
+    "that_day": 1.197,
+    "gain": "+0.010 [+0.006, +0.014] 8 of 8",
+    "moving_up_ran": [
+     -0.09,
+     -0.02
+    ],
+    "top_tenth_ran": [
+     -0.21,
+     -0.11
+    ],
+    "range_held": 81,
+    "range_men": 2188
+   },
+   "apg": {
+    "men": 5392,
+    "same": 0.756,
+    "pulled": 0.746,
+    "whole_seasons": 0.64,
+    "that_day": 0.631,
+    "gain": "+0.010 [+0.005, +0.017] 8 of 8",
+    "moving_up_ran": [
+     0.02,
+     0.05
+    ],
+    "top_tenth_ran": [
+     -0.02,
+     0.05
+    ],
+    "range_held": 79,
+    "range_men": 2188
+   },
+   "usg": {
+    "men": 4673,
+    "same": 4.378,
+    "pulled": 3.985,
+    "whole_seasons": 3.367,
+    "that_day": 3.371,
+    "gain": "-0.004 [-0.015, +0.003] 4 of 8",
+    "moving_up_ran": [
+     -0.01,
+     0.06
+    ],
+    "top_tenth_ran": [
+     0.05,
+     -0.04
+    ],
+    "range_held": 77,
+    "range_men": 1904
+   },
+   "ts": {
+    "men": 4477,
+    "same": 6.422,
+    "pulled": 4.533,
+    "whole_seasons": 4.323,
+    "that_day": 4.317,
+    "gain": "+0.006 [-0.015, +0.040] 5 of 8",
+    "moving_up_ran": [
+     -0.06,
+     -0.03
+    ],
+    "top_tenth_ran": [
+     -0.18,
+     0.22
+    ],
+    "range_held": 79,
+    "range_men": 1808
+   },
+   "fg3": {
+    "men": 3114,
+    "same": 7.699,
+    "pulled": 4.469,
+    "whole_seasons": 4.386,
+    "that_day": 4.397,
+    "gain": "-0.011 [-0.022, -0.003] 1 of 8",
+    "moving_up_ran": [
+     -0.87,
+     -1.01
+    ],
+    "top_tenth_ran": [
+     -1.32,
+     -1.26
+    ],
+    "range_held": 80,
+    "range_men": 1293
+   },
+   "prtg": {
+    "men": 4673,
+    "same": 1.983,
+    "pulled": 1.914,
+    "whole_seasons": 1.752,
+    "that_day": 1.733,
+    "gain": "+0.019 [+0.014, +0.026] 8 of 8",
+    "moving_up_ran": [
+     -0.02,
+     -0.07
+    ],
+    "top_tenth_ran": [
+     0.3,
+     0.24
+    ],
+    "range_held": 79,
+    "range_men": 1904
+   }
+  }
+ },
+ "02-20": {
+  "moves": 6616,
+  "stats": {
+   "mpg": {
+    "men": 5767,
+    "same": 8.054,
+    "pulled": 7.076,
+    "whole_seasons": 5.916,
+    "that_day": 5.924,
+    "gain": "-0.008 [-0.023, +0.002] 2 of 8",
+    "moving_up_ran": [
+     -0.71,
+     -0.51
+    ],
+    "top_tenth_ran": [
+     -0.74,
+     -0.46
+    ],
+    "range_held": 81,
+    "range_men": 2300
+   },
+   "ppg": {
+    "men": 5767,
+    "same": 4.369,
+    "pulled": 4.067,
+    "whole_seasons": 3.203,
+    "that_day": 3.186,
+    "gain": "+0.017 [+0.007, +0.033] 7 of 8",
+    "moving_up_ran": [
+     -0.3,
+     -0.05
+    ],
+    "top_tenth_ran": [
+     -0.6,
+     -0.16
+    ],
+    "range_held": 78,
+    "range_men": 2300
+   },
+   "rpg": {
+    "men": 5767,
+    "same": 1.593,
+    "pulled": 1.491,
+    "whole_seasons": 1.197,
+    "that_day": 1.19,
+    "gain": "+0.006 [+0.004, +0.008] 8 of 8",
+    "moving_up_ran": [
+     -0.15,
+     -0.07
+    ],
+    "top_tenth_ran": [
+     -0.28,
+     -0.17
+    ],
+    "range_held": 80,
+    "range_men": 2300
+   },
+   "apg": {
+    "men": 5767,
+    "same": 0.741,
+    "pulled": 0.732,
+    "whole_seasons": 0.623,
+    "that_day": 0.618,
+    "gain": "+0.005 [+0.003, +0.007] 8 of 8",
+    "moving_up_ran": [
+     -0.02,
+     0.0
+    ],
+    "top_tenth_ran": [
+     -0.04,
+     0.02
+    ],
+    "range_held": 79,
+    "range_men": 2300
+   },
+   "usg": {
+    "men": 4964,
+    "same": 4.413,
+    "pulled": 3.99,
+    "whole_seasons": 3.348,
+    "that_day": 3.346,
+    "gain": "+0.002 [-0.004, +0.007] 5 of 8",
+    "moving_up_ran": [
+     -0.17,
+     -0.07
+    ],
+    "top_tenth_ran": [
+     -0.25,
+     -0.19
+    ],
+    "range_held": 78,
+    "range_men": 1994
+   },
+   "ts": {
+    "men": 4748,
+    "same": 6.152,
+    "pulled": 4.552,
+    "whole_seasons": 4.336,
+    "that_day": 4.327,
+    "gain": "+0.009 [-0.011, +0.040] 6 of 8",
+    "moving_up_ran": [
+     -0.18,
+     -0.03
+    ],
+    "top_tenth_ran": [
+     0.12,
+     0.38
+    ],
+    "range_held": 80,
+    "range_men": 1888
+   },
+   "fg3": {
+    "men": 3291,
+    "same": 7.101,
+    "pulled": 4.475,
+    "whole_seasons": 4.398,
+    "that_day": 4.4,
+    "gain": "-0.002 [-0.007, +0.002] 4 of 8",
+    "moving_up_ran": [
+     -0.91,
+     -1.01
+    ],
+    "top_tenth_ran": [
+     -1.28,
+     -1.23
+    ],
+    "range_held": 80,
+    "range_men": 1336
+   },
+   "prtg": {
+    "men": 4964,
+    "same": 1.965,
+    "pulled": 1.856,
+    "whole_seasons": 1.711,
+    "that_day": 1.703,
+    "gain": "+0.008 [+0.003, +0.012] 7 of 8",
+    "moving_up_ran": [
+     -0.15,
+     -0.15
+    ],
+    "top_tenth_ran": [
+     0.19,
+     0.12
+    ],
+    "range_held": 79,
+    "range_men": 1994
+   }
+  }
+ },
+ "end": {
+  "moves": 5888,
+  "stats": {
+   "mpg": {
+    "men": 5169,
+    "same": 7.908,
+    "pulled": 7.005,
+    "whole_seasons": 5.738,
+    "that_day": 5.738,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     -0.27,
+     -0.27
+    ],
+    "top_tenth_ran": [
+     -0.08,
+     -0.08
+    ],
+    "range_held": 79,
+    "range_men": 2100
+   },
+   "ppg": {
+    "men": 5169,
+    "same": 4.376,
+    "pulled": 4.107,
+    "whole_seasons": 3.105,
+    "that_day": 3.105,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     0.02,
+     0.02
+    ],
+    "top_tenth_ran": [
+     0.13,
+     0.13
+    ],
+    "range_held": 79,
+    "range_men": 2100
+   },
+   "rpg": {
+    "men": 5169,
+    "same": 1.566,
+    "pulled": 1.485,
+    "whole_seasons": 1.145,
+    "that_day": 1.145,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     -0.03,
+     -0.03
+    ],
+    "top_tenth_ran": [
+     -0.11,
+     -0.11
+    ],
+    "range_held": 81,
+    "range_men": 2100
+   },
+   "apg": {
+    "men": 5169,
+    "same": 0.746,
+    "pulled": 0.747,
+    "whole_seasons": 0.609,
+    "that_day": 0.609,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     0.02,
+     0.02
+    ],
+    "top_tenth_ran": [
+     0.04,
+     0.04
+    ],
+    "range_held": 79,
+    "range_men": 2100
+   },
+   "usg": {
+    "men": 4498,
+    "same": 4.429,
+    "pulled": 4.028,
+    "whole_seasons": 3.285,
+    "that_day": 3.285,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     -0.07,
+     -0.07
+    ],
+    "top_tenth_ran": [
+     -0.12,
+     -0.12
+    ],
+    "range_held": 79,
+    "range_men": 1833
+   },
+   "ts": {
+    "men": 4305,
+    "same": 5.611,
+    "pulled": 4.48,
+    "whole_seasons": 4.264,
+    "that_day": 4.264,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     0.07,
+     0.07
+    ],
+    "top_tenth_ran": [
+     0.21,
+     0.21
+    ],
+    "range_held": 80,
+    "range_men": 1737
+   },
+   "fg3": {
+    "men": 3023,
+    "same": 6.373,
+    "pulled": 4.445,
+    "whole_seasons": 4.378,
+    "that_day": 4.378,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     -0.74,
+     -0.74
+    ],
+    "top_tenth_ran": [
+     -1.22,
+     -1.22
+    ],
+    "range_held": 80,
+    "range_men": 1243
+   },
+   "prtg": {
+    "men": 4498,
+    "same": 1.834,
+    "pulled": 1.754,
+    "whole_seasons": 1.661,
+    "that_day": 1.661,
+    "gain": "+0.000 [+0.000, +0.000] 0 of 8",
+    "moving_up_ran": [
+     -0.14,
+     -0.14
+    ],
+    "top_tenth_ran": [
+     0.14,
+     0.14
+    ],
+    "range_held": 80,
+    "range_men": 1833
+   }
+  }
+ }
+}

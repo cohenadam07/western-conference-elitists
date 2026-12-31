@@ -22,6 +22,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { buildSavantApi } from './savant-api.mjs'
 import { readAllSavantSlots, readValueModel } from './savant-value.mjs'
+import '../../public/savant-cbb.js' // sets globalThis.SavantCBB: CBB Savant's own arithmetic
 
 const ID = 'virtual:tile-data'
 const RESOLVED = '\0' + ID
@@ -73,15 +74,17 @@ export function ufc(root, now = new Date()) {
   return { label: 'Next card', date: c.date, text: `${main[0].name} vs. ${main[1].name}`, sub: where }
 }
 
-// CBB Savant: the national All-Savant 1st Team as it stands in the season being played. (Early
-// in a season the page itself still opens on last season; the tile does not follow it there.)
+// CBB Savant: the All-Savant 1st Team as it stands in the season being played, picked by the page's own code
+// (public/savant-cbb.js, allAmericans) from the season's own table. (Early in a season the page itself still opens on
+// last season; the tile does not follow it there.)
 export function cbb(root) {
-  const season = read(root, 'cbb/index.json.gz')?.current
-  const a = season && read(root, `cbb/allsavant/${season}.json.gz`)
-  const first = a?.national?.['1']
+  const idx = read(root, 'cbb/index.json.gz'), season = idx?.current
+  const d = season && read(root, `cbb/s/${season}.json.gz`)
+  const M = globalThis.SavantCBB, first = d?.players && M.allAmericans(d)?.national[0]
   if (!first?.length) return null
-  const rows = [...first].sort((x, y) => y.value - x.value).map((p) => ({ name: p.name, value: p.value, show: String(Math.round(p.value)) }))
-  return { label: a.final ? 'All-Savant 1st Team' : 'All-Savant 1st Team so far', unit: 'Savant value', season, through: a.final ? null : a.through, rows }
+  const rows = [...first].sort((x, y) => y.total - x.total).map((r) => ({ name: d.players[r.i][M.COL.name], value: r.total, show: String(Math.round(r.total)) }))
+  const final = !!idx.seasons?.find((s) => s.season === season)?.final
+  return { label: final ? 'All-Savant 1st Team' : 'All-Savant 1st Team so far', unit: 'Savant value at his position', season, through: final ? null : d.through, rows }
 }
 
 // International Savant: the top teams by adjusted net rating in the first league its registry lists,
