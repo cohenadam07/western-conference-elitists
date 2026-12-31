@@ -32,14 +32,26 @@ def placed(team, trade, espn_teams, br_teams):
     return to, f"counted on {to}: traded from {team} {when} (ledger and ESPN roster agree); Basketball-Reference's {team} list not yet updated"
 
 
-def same_contract(name, team, salary, waiting):
+def same_contract(name, team, salary, waiting, let_go=lambda br_id: False):
     """B624: ESPN lists him on a new team, Basketball-Reference still on the old one, and no trade is confirmed yet. When the two
     salaries are the same money it is one contract, so ESPN's row is left out and he counts once, where he was. A different
-    salary can be a new deal after a waiver, so that row stays. waiting: [(br_id, name, team, amount)] -> a line, or None."""
-    for _, n, old, amount in waiting:
+    salary can be a new deal after a waiver, so that row stays. ESPN with no salary at all (B660: Kristaps Porzingis, Dec 30 2026)
+    says nothing against the contract already on the old team's list, so he is held there too, unless a waiver is on record.
+    waiting: [(br_id, name, team, amount)]; let_go: br_id -> his latest move on record is a waiver. -> a line, or None."""
+    for br_id, n, old, amount in waiting:
+        if _norm(n) == _norm(name) and old != team and amount and not salary and not let_go(br_id):
+            return f'{name}: held on {old}: ESPN lists him on {team} without a salary, but no trade is confirmed yet'
         if _norm(n) == _norm(name) and old != team and salary and amount and abs(salary - amount) <= 1000:
             return f'{name}: held on {old}: ESPN lists him on {team} at the same salary, but no trade is confirmed yet'
     return None
+
+
+def keep_espn_id(contracts, name, team, espn_id):
+    """A held player's row stays on his old team, and ESPN's roster for that team no longer names him: it keeps ESPN's id for him,
+    which follow_trades.py looks him up by when the trade is confirmed (B660)."""
+    for c in contracts:
+        if c.get('br_id') and not c.get('espn_id') and c['team'] != team and _norm(c['player']) == _norm(name):
+            c['espn_id'] = espn_id
 
 
 def counted_twice(contracts, season, last_trade):

@@ -168,11 +168,21 @@ class Moves(unittest.TestCase):
             self.assertTrue(F.faults(self.cur, bad, moves))
 
 
+def put_back(cur):
+    """The Dec 30 refresh (B660) left Porzingis a second row with no figure, and the four men without ESPN's id: as on Dec 26."""
+    cur['contracts'] = [c for c in cur['contracts'] if not (c['player'] == 'Kristaps Porzingis' and not c.get('br_id') and all(s['cap_hit'] is None for s in c['seasons']))]
+    ids = {'Anthony Davis': '6583', 'Draymond Green': '6589', 'Kristaps Porzi\u0146\u0123is': '3102531', 'Moses Moody': '4432171'}
+    for c in cur['contracts']:
+        if c['player'] in MEN and F.current_team(c):
+            c['espn_id'] = c.get('espn_id') or ids[c['player']]
+
+
 class RealFile(unittest.TestCase):
     """The published contracts. Rebuilt on the Dec 26 teams, so it still runs once the site has made the trade."""
 
     def test_the_davis_trade(self):
         cur = json.load(open(os.path.join(HERE, 'data', 'contracts_current.json')))
+        put_back(cur)
         mine = {}
         for n, c in enumerate(cur['contracts']):
             if c['player'] in MEN and F.current_team(c):
@@ -255,12 +265,17 @@ F.main()
         self.env = {**os.environ, 'GM_OUT': gm, 'CT_MIN_FREE_GB': '1', 'FOLLOW_DETAIL': os.path.join(self.tmp.name, 'detail'), 'HOME': home, 'PYTHONPATH': hook}
         self.cur = os.path.join(self.root, 'pipeline', 'basketball', 'contracts', 'data', 'contracts_current.json')
         cur = json.load(open(self.cur))                       # the teams as they were on Dec 26
+        put_back(cur)
         for c in cur['contracts']:
             if c['player'] in MEN and F.current_team(c):
                 c['team'] = MEN[c['player']][0]
                 for s in c['seasons']:
                     s['team'] = MEN[c['player']][0]
         json.dump(cur, open(self.cur, 'w'), indent=1)
+        inc = os.path.join(os.path.dirname(self.cur), 'incomplete.json')          # and Washington's payroll whole again (B660)
+        d = json.load(open(inc))
+        d['teams'] = {t: left for t, v in d['teams'].items() if (left := [e for e in v if e['player'] != 'Kristaps Porzingis'])}
+        json.dump(d, open(inc, 'w'), indent=1)
 
     def run_it(self):
         import subprocess
@@ -380,6 +395,59 @@ class MacRefresh(unittest.TestCase):
         self.assertIn('held on WAS', trades.same_contract('Anthony Davis', 'GSW', 58456566, w))
         self.assertIsNone(trades.same_contract('Anthony Davis', 'GSW', 3000000, w))        # a new deal after a waiver
         self.assertIsNone(trades.same_contract('Someone Else', 'GSW', 58456566, w))
+
+    def test_espn_without_a_salary_does_not_make_a_second_contract(self):               # B660: Porzingis, Dec 30 2026
+        w = [('porzikr01', 'Kristaps Porzi\u0146\u0123is', 'GSW', 19512195)]
+        self.assertIn('held on GSW', trades.same_contract('Kristaps Porzingis', 'WAS', None, w))
+        self.assertIsNone(trades.same_contract('Kristaps Porzingis', 'WAS', None, w, lambda br: True))      # waived: a new deal
+        self.assertIsNone(trades.same_contract('Kristaps Porzingis', 'GSW', None, w))
+
+    def test_a_held_player_keeps_his_espn_id(self):
+        rows = [{'player': 'Kristaps Porzi\u0146\u0123is', 'team': 'GSW', 'br_id': 'porzikr01', 'espn_id': None}, {'player': 'Moses Moody', 'team': 'GSW', 'br_id': 'moodymo01', 'espn_id': None}]
+        trades.keep_espn_id(rows, 'Kristaps Porzingis', 'WAS', '3102531')
+        self.assertEqual([r['espn_id'] for r in rows], ['3102531', None])
+
+
+class NeverWaivedByGuess(unittest.TestCase):
+    """B660: Washington's payroll said Porzingis was "waived Jun 30" and lost its total. June 30 was his Golden State extension;
+    Washington never had him. A waiver is only ever written when a dated record has one."""
+
+    def run_(self, moves, contracts, prev_incomplete=()):
+        import complete as K
+        import datetime as dt
+        return K.run(contracts, [], {'E': None, 'today': '2026-12-30', 'season_days': (dt.date(2026, 10, 20), dt.date(2027, 4, 11)), 'moves_fresh': True,
+                                     'moves': lambda c: moves, 'yos': lambda c: 10, 'espn_exp': lambda c: None, 'games': lambda t: [], 'minimum': lambda c: None,
+                                     'league': lambda c, t: None, 'two_way_pay': lambda s: 0, 'answers': {}, 'cba_url': '', 'prev_incomplete': list(prev_incomplete),
+                                     'prev_as_of': '2026-12-26', 'prev_missing': set()})
+
+    def man(self):
+        return {'player': 'Kristaps Porzingis', 'nba_id': 204001, 'br_id': None, 'espn_id': '3102531', 'team': 'WAS', 'type': 'not stated', 'events': [],
+                'seasons': [{'season': '2026-27', 'team': 'WAS', 'cap_hit': None, 'dead_money': False, 'two_way': False, 'verification': 'not_available',
+                             'sources': [], 'detail': {}, 'as_of': '2026-12-30'}]}
+    GSW = [{'date': '2026-06-30', 'kind': 'sign', 'team': 'GSW', 'contract': 'contract', 'source': 'Basketball-Reference'}]
+
+    def test_a_team_he_was_never_on_does_not_owe_him(self):
+        e = self.run_(self.GSW, [self.man()])['teams']['WAS'][0]
+        self.assertEqual(e['kind'], 'unlisted')
+        self.assertNotIn('waived', e['short'] + e['reason'])
+
+    def test_a_real_waiver_still_says_so(self):
+        m = [{**self.GSW[0], 'team': 'WAS'}, {'date': '2026-12-01', 'kind': 'waive', 'team': 'WAS', 'contract': None, 'source': 'NBA.com'}]
+        e = self.run_(m, [self.man()])['teams']['WAS'][0]
+        self.assertEqual((e['kind'], e['short']), ('left', 'waived Dec 1, what he is still owed not yet reported'))
+
+    def test_leaving_without_a_waiver_is_not_called_one(self):
+        m = [{**self.GSW[0], 'team': 'WAS'}, {**self.GSW[0], 'date': '2026-07-10'}]
+        e = self.run_(m, [self.man()])['teams']['WAS'][0]
+        self.assertEqual(e['kind'], 'left')
+        self.assertNotIn('waived', e['short'] + e['reason'])
+
+    def test_the_wrong_entry_already_published_goes(self):
+        wrong = {'player': 'Kristaps Porzingis', 'nba_id': 204001, 'br_id': None, 'team': 'WAS', 'kind': 'left', 'since': '2026-12-30',
+                 'short': 'waived Jun 30, what he is still owed not yet reported', 'reason': 'now with GSW 2026-06-30, and no source says what WAS still owes him'}
+        self.assertEqual(self.run_(self.GSW, [], [wrong])['teams'], {})
+        waived = self.GSW + [{'date': '2026-12-01', 'kind': 'waive', 'team': 'WAS', 'contract': None, 'source': 'NBA.com'}]
+        self.assertEqual(list(self.run_(waived, [], [wrong])['teams']), ['WAS'])         # a waiver on record keeps it open
 
 
 class Sources(unittest.TestCase):
