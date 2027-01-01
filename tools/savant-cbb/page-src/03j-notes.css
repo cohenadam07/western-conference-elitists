@@ -112,11 +112,17 @@
 .rkb{margin-top:1px;font-size:14px;color:var(--muted)}
 .rkb b{font-size:16.5px;font-weight:700;color:var(--text);letter-spacing:-.01em}
 .bar.rob{width:100%;min-width:84px;margin:5px 0 3px;text-align:left}
+/* the roster and the results always fit: a long name takes a second line, and on a phone the columns keep their widths whatever the names are */
+.ros td.who a,.rsl td:nth-child(2) a{white-space:normal;overflow-wrap:anywhere}
+/* a search result stays inside its tile: the school goes under the name when the two do not fit side by side */
+.results a{flex-wrap:wrap;gap:1px 10px;overflow-wrap:anywhere}.results small{white-space:normal;min-width:0}
 .tbl td.val{width:27%;height:58px;padding-top:7px;padding-bottom:7px;white-space:normal}
 .tbl td.val small{font-family:var(--font)}
 .hg .tt.c4 th.r{width:62px}.hg .tt.c4 th:first-child.r{width:26px}
 @media (max-width:760px){
   .tbl td.val{width:31%;padding-left:10px;padding-right:0}
+  .lsw{flex-wrap:wrap;border-radius:26px}   /* tabs that do not fit one row take a second: a phone that shows its own font until ours loads */
+  .ros{table-layout:fixed}.ros th{white-space:normal;vertical-align:bottom}.ros th.r{width:31%;padding-left:10px;padding-right:0}.ros .bar.rob{min-width:0}
   .hg .tt.c4 th.r{width:46px;font-size:11.5px}.hg .tt.c4 th.r:last-child{width:56px}.hg .tt.c4 th:first-child.r{width:20px}.hg .tt.c4 td.rn{padding-right:6px}.hg .tt.c4 .hc{min-width:42px;padding:0 2px}.hg .tt.c4 .tm b{font-size:13px;letter-spacing:-.01em}.hg .tt.c4 td.r{font-size:13px}
 }
 /* three menus on a phone cut "Every position" to "Every p...": the two short ones share a row and the conference has its own */
