@@ -13,6 +13,7 @@ const C = globalThis.SavantCBB.COL, HOME = new URL('../../public/cbb/', import.m
 const CBB = process.env.CBB_PUBLIC ? pathToFileURL(process.env.CBB_PUBLIC.replace(/\/?$/, '/')) : HOME, OUT = new URL('awards.json.gz', HOME)
 const unzip = (u) => JSON.parse(gunzipSync(readFileSync(u))), read = (p) => unzip(new URL(p + '.json.gz', CBB))
 const SRC = JSON.parse(readFileSync(new URL('./awards-src.json', import.meta.url)))
+const LEAGUES = JSON.parse(readFileSync(new URL('./conference-poy.json', import.meta.url))).leagues
 export const plain = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '')
 const school = (s) => plain(String(s).replace(/\(.*?\)/g, '').replace(/\bSt\.$/, 'State').replace(/^St\. /, 'Saint '))
 // the NCAA's short names for schools ours spells another way
@@ -43,6 +44,18 @@ export function build() {
       if (k === 'a1') continue
       const ours = Object.entries(men).filter(([, L]) => L.some((x) => x[0] === s && (POY.includes(k) ? x[1] === 'poy' && x[2].includes(k) : x[1] === k))).map(([id]) => id).sort()
       if (ours.join() !== [...w].sort().join()) bad.push(`${s} ${k}: the NCAA's book gives ${ours.map((i) => i)}, ESPN ${w}`)
+    }
+  }
+  // each league's own Player of the Year, matched by name among the men whose team was in that league that season
+  for (const s of seasons) {
+    const P = read('s/' + s).players, lg = unzip(new URL(`finish/${s}.json.gz`, HOME)).teams
+    for (const [c, by] of Object.entries(LEAGUES)) {
+      for (const n of by[s] || []) {
+        const hit = P.filter((p) => plain(p[C.name]) === plain(n) && lg[String(p[C.team])]?.c?.[0] === c)
+        if (hit.length === 1) (men[String(hit[0][C.id])] ||= []).push([s, 'lpoy', c])
+        else bad.push(`${s} league ${c}: ${n}: ${hit.length ? hit.length + ' men by that name' : 'nobody by that name in the league'}`)
+      }
+      if (!(by[s] || []).length && Object.values(lg).some((t) => t.c && t.c[0] === c)) bad.push(`${s} league ${c}: no Player of the Year on file`)
     }
   }
   return { file: { seasons, men }, bad }

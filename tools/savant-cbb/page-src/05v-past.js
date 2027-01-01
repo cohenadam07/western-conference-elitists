@@ -51,12 +51,13 @@ function finishCard(F,id,sn){
     +'<dl class="finr">'+finishRows(x,sn).map(function(r){return '<div><dt>'+esc(r[0])+'</dt><dd><b>'+esc(r[1])+'</b>'+(r[2]?'<small>'+r[2]+'</small>':'')+'</dd></div>';}).join('')+'</dl></section>';
 }
 /* Awards voted on or given by others, by the names they go by */
-var REAL={poy:'National Player of the Year',mop:'Final Four Most Outstanding Player',con1:'Consensus All-American, 1st team',con2:'Consensus All-American, 2nd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team',dpoy:'NABC Defensive Player of the Year',frosh:'USBWA Freshman of the Year',cousy:'Bob Cousy Award, top point guard',west:'Jerry West Award, top shooting guard',erving:'Julius Erving Award, top small forward',malone:'Karl Malone Award, top power forward',kareem:'Kareem Abdul-Jabbar Award, top center',newell:'Pete Newell Big Man of the Year',henson:'Lou Henson Award, top mid-major player'};
+var REAL={poy:'National Player of the Year',mop:'Final Four Most Outstanding Player',lpoy:'% Player of the Year',con1:'Consensus All-American, 1st team',con2:'Consensus All-American, 2nd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team',dpoy:'NABC Defensive Player of the Year',frosh:'USBWA Freshman of the Year',cousy:'Bob Cousy Award, top point guard',west:'Jerry West Award, top shooting guard',erving:'Julius Erving Award, top small forward',malone:'Karl Malone Award, top power forward',kareem:'Kareem Abdul-Jabbar Award, top center',newell:'Pete Newell Big Man of the Year',henson:'Lou Henson Award, top mid-major player'};
 var VOTERS={ap:'AP',naismith:'Naismith',wooden:'Wooden',nabc:'NABC',usbwa:'USBWA'};
-function realName(x){return REAL[x[0]]+(x[0]==='poy'?' ('+x[1].map(function(k){return VOTERS[k];}).join(', ')+')':'');}
+/* x: [what, more]. The league's own award (lpoy) names the league it was in that season */
+function realName(x,s){return REAL[x[0]].replace('%',x[0]==='lpoy'?leagueThen(x[1],s):'')+(x[0]==='poy'?' ('+x[1].map(function(k){return VOTERS[k];}).join(', ')+')':'');}
 /* Stat titles (Adam, Jan 1, 2027: "I also mean all savant and wce awards. Scoring title, etc."): titles.json, tools/savant-cbb/titles.mjs */
 var TITLE={pts:['scoring',' a game',1],reb:['rebounding',' a game',1],ast:['assists',' a game',2],stl:['steals',' a game',2],blk:['blocks',' a game',2],m3:['made threes',' a game',2],fg:['field-goal %','%',1],p3:['3-point %','%',1],ft:['free-throw %','%',1]};
-var HGROUPS=[['real','Awards won','National awards, picked by voters.'],['titles','Stat titles','Led the country or the conference, every game counted. The national ones are the NCAA’s official leaders.'],['ours','Our All-Savant picks','Ours alone, by Savant value, with no votes.']];
+var HGROUPS=[['real','Awards won','Real awards, national and the conference’s own Player of the Year, picked by voters.'],['titles','Stat titles','Led the country or the conference, every game counted. The national ones are the NCAA’s official leaders.'],['ours','Our All-Savant picks','Ours alone, by Savant value, with no votes.']];
 /* everything he has won, [season, what, more], in the list it belongs to */
 function honorsOf(id,A,W,L){
   var H={real:[],titles:[],ours:[]},at=function(k,l){return l.indexOf(k);},R=Object.keys(REAL),T=Object.keys(TITLE);
@@ -69,7 +70,7 @@ function honorsOf(id,A,W,L){
 }
 function honorChip(x){
   var s=x[0],k=x[1],t=REAL[k]?null:TITLE[k],big=REAL[k]?/^(poy|mop|con1|a1)$/.test(k):t?!x[2]:/^(p|n)/.test(k);
-  return '<li'+(big?' class="big"':'')+'>'+esc(REAL[k]?realName(x.slice(1)):t?(x[2]?leagueThen(x[2],s):'National')+' '+t[0]+' title, '+x[3].toFixed(t[2])+t[1]:WON[k].replace('%',x[2]!=null?confName(x[2],s):''))+'</li>';
+  return '<li'+(big?' class="big"':'')+'>'+esc(REAL[k]?realName(x.slice(1),s):t?(x[2]?leagueThen(x[2],s):'National')+' '+t[0]+' title, '+x[3].toFixed(t[2])+t[1]:WON[k].replace('%',x[2]!=null?confName(x[2],s):''))+'</li>';
 }
 /* rows: [what is over the chips, its honors] */
 function honorGroup(name,say,rows){return rows.length?'<div class="wong"><h3>'+name+'</h3><p>'+say+'</p>'+rows.map(function(r){return '<div class="won"><small>'+r[0]+'</small><ul>'+r[1].map(honorChip).join('')+'</ul></div>';}).join('')+'</div>':'';}

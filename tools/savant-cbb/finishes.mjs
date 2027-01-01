@@ -84,7 +84,7 @@ test('real awards, stat titles and our own picks never share a heading, and ever
 
 test('four players and two teams read by hand', () => {
   const none = { men: {}, seasons: [] }
-  assert.equal(text(won('4600663', '2023-24', none, W, none)), 'Accolades|Awards won|National awards, picked by voters.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year')
+  assert.equal(text(won('4600663', '2023-24', none, W, none)), 'Accolades|Awards won|Real awards, national and the conference’s own Player of the Year, picked by voters.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year')
   const who = (name, s) => String(read('s/' + s).players.find((p) => p[C.name] === name)[C.id]), has = (name, s, ...want) => { const t = text(won(who(name, s), s)); for (const x of want) assert.ok(t.includes(x), `${name}: ${x}`) }
   has('Zion Williamson', '2018-19', 'National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)', 'USBWA Freshman of the Year', 'Karl Malone Award, top power forward', 'AP All-American, 1st team')
   has('Trae Young', '2017-18', 'National scoring title, 27.4 a game', 'National assists title, 8.72 a game')
@@ -93,7 +93,7 @@ test('four players and two teams read by hand', () => {
   assert.ok(!won('4600663', '2023-24', A, null).includes('Player of the Year ('), 'the awards file missing: the rest of the card still shows')
   const team = (id, s, F = { fin: read('finish/' + s), A, W, L }) => { const tb = read('teams/' + s); return P.teamHonors(F, tb.teams.find((t) => t.id === id), tb, read(`t/${s}/${id}`).roster, s) }
   const duke = team('150', '2014-15'), zags = team('2250', '2016-17')
-  assert.deepEqual([chips(part(duke, 0)), chips(part(duke, 1)), chips(part(duke, 3))], [['Consensus All-American, 1st team', 'AP All-American, 1st team', 'USBWA Freshman of the Year', 'Pete Newell Big Man of the Year', 'Final Four Most Outstanding Player'], ['ACC made threes title, 2.62 a game', 'ACC 3-point % title, 39.5%', 'ACC field-goal % title, 66.4%'], ['Best team in the ACC', 'Best offense in the ACC']])
+  assert.deepEqual([chips(part(duke, 0)), chips(part(duke, 1)), chips(part(duke, 3))], [['ACC Player of the Year', 'Consensus All-American, 1st team', 'AP All-American, 1st team', 'USBWA Freshman of the Year', 'Pete Newell Big Man of the Year', 'Final Four Most Outstanding Player'], ['ACC made threes title, 2.62 a game', 'ACC 3-point % title, 39.5%', 'ACC field-goal % title, 66.4%'], ['Best team in the ACC', 'Best offense in the ACC']])
   assert.ok(chips(part(duke, 2)).length > 5 && chips(part(duke, 2)).every((x) => /^All-Savant /.test(x)))
   assert.deepEqual(chips(part(zags, 3)), ['Best team in the WCC', 'Best defense in the country'])
   assert.equal(team('150', '2014-15', { fin: null }), '', 'no finish file, no card')
@@ -125,6 +125,8 @@ test('every finished season has its awards: one Player of the Year at least, ten
     assert.ok(W.seasons.includes(s), `${s} is over and has no awards: add it to tools/savant-cbb/awards-src.json and run awards.mjs`)
     const L = Object.values(W.men).flat().filter((x) => x[0] === s), n = (k) => L.filter((x) => x[1] === k).length
     assert.ok(n('poy') >= 1 && L.filter((x) => x[1] === 'poy' && x[2].includes('ap')).length === 1, s)
+    const F = read('finish/' + s).teams, lg = new Set(Object.values(F).map((t) => t.c?.[0]).filter(Boolean)), got = new Set(L.filter((x) => x[1] === 'lpoy').map((x) => x[2]))
+    assert.deepEqual([...lg].filter((c) => !got.has(c)), [], `${s}: every league that played has its Player of the Year`)
     assert.ok(n('con1') >= 5 && n('con2') >= 5, s); assert.equal(n('mop'), s === '2019-20' ? 0 : 1, s)
   }
 })

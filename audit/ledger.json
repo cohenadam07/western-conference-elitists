@@ -4098,10 +4098,10 @@
   },
   {
    "id": "cbb.awards (CBB Savant): the real awards a player won",
-   "definition": "National awards given by others: Player of the Year (AP, Naismith, Wooden, NABC, USBWA, each voter named), consensus All-America first and second team, NABC Defensive Player of the Year, USBWA Freshman of the Year, the five Hall of Fame position awards, the Newell big man award, the Henson mid-major award and the Final Four's Most Outstanding Player. Conference awards are not covered",
+   "definition": "National awards given by others: Player of the Year (AP, Naismith, Wooden, NABC, USBWA, each voter named), consensus All-America first and second team, NABC Defensive Player of the Year, USBWA Freshman of the Year, the five Hall of Fame position awards, the Newell big man award, the Henson mid-major award and the Final Four's Most Outstanding Player. Each league's own Player of the Year too, named with the league he was in; where the coaches and the press chose different men, both. All-conference teams and a league's other awards are not covered",
    "covers": "2009-10 to 2025-26; the position awards from the year each began",
-   "inputs": "tools/savant-cbb/awards-src.json",
-   "second_calc": "awards.mjs checks the names typed from the NCAA's book against ESPN's award lists, by player id",
+   "inputs": "tools/savant-cbb/awards-src.json and conference-poy.json",
+   "second_calc": "awards.mjs checks the names typed from the NCAA's book against ESPN's award lists, by player id, and that each league's winner was on a team in that league that season. The league winners were also compared with 76 of Wikipedia's season pages, which are written separately: all agree",
    "totals": "one AP Player of the Year and one Most Outstanding Player a season (none in 2020), at least five men on each consensus team; every name finds one player at the school named",
    "cases": "four players in tools/savant-cbb/finishes.mjs",
    "outside": "NCAA Men's Basketball Award Winners book (July 2026) and ESPN; the book's 2016 position awards are one row out, settled by ESPN's press release",
