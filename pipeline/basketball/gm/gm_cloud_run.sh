@@ -20,6 +20,7 @@ export GM_FACTS_ONLY=1
 [ -n "${GM_STATE_KEY:-}" ] || { echo "::error::no GM_STATE_KEY secret"; exit 1; }
 [ -n "$DRY" ] || { git config user.name "gm-savant-bot"; git config user.email "bot@wcehoops.com"; }
 mkdir -p "$GM_CACHE/dataroom" "$GM/out"
+. "$GM/built_from.sh"; built_from_mark "$RUNNER_TEMP/gm-built-from"    # the checks after this read what the build read (B663)
 . "$GM/state_release.sh"                            # state_download, state_upload: never a release with no state (B95)
 state_download gm-state.enc "$RUNNER_TEMP"; r=$?
 case $r in

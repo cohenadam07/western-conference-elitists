@@ -72,6 +72,9 @@ jobs:
         id: checks
         if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
         run: |
+          # main can move while the refresh works: the checks read what the build read, and main's files are put back after (B663)
+          . pipeline/basketball/gm/built_from.sh; trap built_from_give EXIT
+          built_from_take "$RUNNER_TEMP/gm-built-from" || exit 1
           export GM_CACHE="$RUNNER_TEMP/gm-cache"      # the game tables gm_cloud_run.sh fetched: two checks project a player mid-season (B453)
           export GM_FACTS_ONLY=1      # the minutes the page was built on. Without it a check read tonight's totals page by itself (B505, Dec 24, 2026)
           rc=0
