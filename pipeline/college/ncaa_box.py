@@ -13,6 +13,8 @@ else: it never asks the NCAA's site for anything. Adam's yes: Jan 1 2027, with c
 
 Written to <ESPN cache>/<season>/ncaa/: the two files as downloaded, and box.json.gz, the only one normalize.py reads.
 The downloads are pinned by SHA-256 (FILES): a file that changed upstream stops the pull.
+SportsDataverse replaced both play-by-play files on Jan 1 2027: read_games() gives the same 5,771 and 5,809 games from the
+old and the new ones (overtimes and opening fives, all that is read from them), so the pins moved to the new files.
 
 The rules (fill()):
   * ESPN's box stays wherever it adds up to ESPN's own final for both Division I teams, as in every other season. In 17

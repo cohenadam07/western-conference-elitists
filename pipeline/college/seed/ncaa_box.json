@@ -12,7 +12,7 @@
    ],
    "ncaa_mbb_pbp": [
     "ncaa_mbb_pbp_2012.parquet",
-    "38f5e781ccd60967e1ab4fcc8802d7e881cda24eb7a745d12db17342c4be77ca"
+    "355847055a87e0f23363bb943367df4837eccc35016cb95808723d15101cf900"
    ]
   },
   "2012-13": {
@@ -26,7 +26,7 @@
    ],
    "ncaa_mbb_pbp": [
     "ncaa_mbb_pbp_2013.parquet",
-    "666a0853457114fd82d4b823e0bbc588f10595057d442a983b6b19db48d17710"
+    "51d9fff0f70f2eb6807e9a780c486519ed9e91aec0aa2e0541f9a3493c34cc96"
    ]
   }
  },
