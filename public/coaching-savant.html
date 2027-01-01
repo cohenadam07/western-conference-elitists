@@ -70,6 +70,7 @@ body.view-home .treewrap,body.view-coach .treewrap{display:none}
 .results{position:absolute;top:calc(100% + 6px);right:0;width:300px;max-height:300px;overflow:auto;
   background:#FFF;border:3px solid var(--turf-dk);box-shadow:5px 5px 0 rgba(14,42,23,.4);padding:5px;z-index:40}
 .results[hidden]{display:none}
+@media(max-width:640px){#appSearch .results{left:0;right:auto;width:min(300px,calc(100vw - 62px))}}   /* lined up with the box's left edge: from the right it ran off the screen */
 .res{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;cursor:pointer}
 .res:hover,.res.on{background:var(--raise)}
 .res .rn{font-size:14px;font-weight:600}
