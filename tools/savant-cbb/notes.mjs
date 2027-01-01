@@ -395,7 +395,7 @@ Promise.all(cases.map(function(c){return new Promise(function(done){
     }
   } finally {
     chrome.removeAllListeners('exit'); const over = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await over; srv.closeAllConnections(); srv.close()
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) } catch { /* Chrome's last writes: the machine's temporary folder is cleared anyway */ }
   }
 })
 
@@ -406,6 +406,7 @@ test('a player with no college photo gets his team\'s logo, never initials, and 
   const d = structuredClone(docs.get('2010-11')), P = d.players
   assert.ok(P.some((p) => p[C.head]), 'the season file still flags the coaches\' photos')
   noStaff(d)
+  assert.ok(html.includes('if(sn)noStaff(d);return sn?M.withSeasonValue('), 'done to every season the page opens')
   assert.equal(P.filter((p) => p[C.head]).length, 0, 'ESPN has no college photo of anyone who left by 2011')
   for (const p of P) { const h = head(p); assert.ok(h.includes(`/teamlogos/ncaa/500/${p[C.team]}.png`) && !/headshots|class="hs ib"/.test(h), p[1]) }
   const now = docs.get(current).players.find((p) => p[C.head])

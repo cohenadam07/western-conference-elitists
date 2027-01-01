@@ -98,10 +98,12 @@ test('the page opens a night, links to it, and never calls a missing number zero
 
 /* ---------- who a defense slows down ---------- */
 test('points and shots against each position, worked out again here from every team’s box scores', () => {
+  // the card is rebuilt each morning and the box scores all night, so only the games it covers are counted (Jan 1, 2027: red after New Year's Eve's games)
+  const iso = (md) => `${+current.slice(0, 4) + (+md.slice(0, 2) < 7 ? 1 : 0)}-${md}`
   const D = read('next/matchups'), d = read('s/' + current), pos = new Map(d.players.map((p) => [String(p[C.id]), p[C.pos]])), men = new Map()
   for (const t of read('teams/' + current).teams) {
     const T = read(`t/${current}/${t.id}`)
-    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]), L = logOf(T, ix).filter((g) => !g.nd && g.min >= 10 && D.teams[g.opp] !== undefined && g.date); if (D.pos.includes(pos.get(id))) men.set(id + '/' + t.id, L.map((g) => ({ ...g, id, opp: String(g.opp), pos: pos.get(id), site: g.neutral ? 0 : g.home ? 1 : -1 }))) }
+    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]), L = logOf(T, ix).filter((g) => !g.nd && g.min >= 10 && D.teams[g.opp] !== undefined && g.date && iso(g.date) <= D.through); if (D.pos.includes(pos.get(id))) men.set(id + '/' + t.id, L.map((g) => ({ ...g, id, opp: String(g.opp), pos: pos.get(id), site: g.neutral ? 0 : g.home ? 1 : -1 }))) }
   }
   const by = new Map(); for (const L of men.values()) for (const g of L) by.set(g.id, (by.get(g.id) || []).concat(g))
   const N = [...by.values()].filter((L) => L.length >= 8).flat(); near(N.length, D.nights, 0.01 * D.nights, 'nights')
