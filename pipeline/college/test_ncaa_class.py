@@ -46,6 +46,25 @@ class NcaaClass(unittest.TestCase):
             both += len(bad)
         self.assertLessEqual(both, 2)
 
+    def test_one_freshman_year(self):
+        """2021-22's second-time freshmen (2020-21 did not count against anybody) are sophomores, and PJ Haggerty, six games in his first year, is a freshman."""
+        for s, name, want in (("2020-21", "Kenneth Lofton Jr.", "Fr"), ("2021-22", "Kenneth Lofton Jr.", "So"), ("2021-22", "Norchad Omier", "So"), ("2023-24", "PJ Haggerty", "Fr")):
+            self.assertEqual([c for n, c, _ in self.S[s].values() if n == name], [want], f"{name} {s}")
+        full = set()
+        for s in SEASONS:
+            fresh = {e for e, v in self.S[s].items() if v[1] == "Fr"}
+            self.assertEqual(sorted(fresh & full), [], s)
+            if s != SEASONS[-1]:
+                full |= {e for (e, _), x in L.shares(s).items() if x > L.FULL and e in fresh}
+
+    def test_the_rules_on_made_up_men(self):
+        fr = {"a": {2020: ["Fr", "Fr"], 2021: ["Fr", "So"], 2022: ["So", "Jr"]}, "b": {2020: ["Fr", "Fr"], 2021: ["Fr", "So"]}}
+        self.assertEqual(L.once(fr, {("a", 2020): .31, ("b", 2020): .30}), [("a", 2021)])
+        self.assertEqual((fr["a"][2021][0], fr["b"][2021][0]), ("So", "Fr"))
+        back = {"c": {2016: [None, "Jr"], 2017: ["Fr", "Sr"]}, "d": {2012: ["Jr", "Jr"], 2013: [None, "Sr"], 2014: ["Jr", "Gr"]}}
+        L.settle(back)
+        self.assertEqual([back["c"][2017][0], back["d"][2013][0], back["d"][2014][0]], [None, "Jr", "Jr"])
+
     def test_what_was_fitted_on_the_old_count_still_reads_it(self):
         s = "2012-13"
         was = L.seed()[s]["was"]

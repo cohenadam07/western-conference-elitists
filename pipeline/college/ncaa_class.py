@@ -2,7 +2,7 @@
 ncaa_class.py — every player's class (Fr, So, Jr, Sr) as the NCAA's rosters list it, in all seasons on the site.
 
 Ours was counted back from the latest class ESPN has for a man, so one who sat out a year read a class too high, and most men who went pro had none
-(B674, B675). Adam, Jan 1 2027, asked whether to go by the NCAA's class wherever we have their roster: "Yes".
+(B674, B680). Adam, Jan 1 2027, asked whether to go by the NCAA's class wherever we have their roster: "Yes".
 
     Data: SportsDataverse (sportsdataverse.org), CC BY 4.0, release ncaa_mbb_team_rosters, a file a season from 2009-10 on.
 
@@ -15,6 +15,8 @@ Writes seed/classes_ncaa.json.gz: {season: {"now": {ESPN id: class}, "was": {ESP
   * The NCAA's own lists contradict each other in about one season of 120: a junior listed as a freshman for a year, or a man going back a class. A class that
     cannot stand beside his other seasons (lower than one before it, or up by more years than have passed) gives way to ours: of the two seasons that
     clash, the one further from our count (or the one we had none for, which is then left blank). Staying in a class is fine: that is a redshirt, or the extra year everybody got for 2020-21.
+  * A man is a freshman for one full season. In 2021-22 the NCAA listed about 130 second-year men as freshmen again, because 2020-21 did not count against
+    anybody, and here and there a school's list is a year old. Who had already played more than FULL of his team's games as a freshman is a sophomore.
   * The NCAA has no class past Senior. Who is in his fifth year stays with class_years.py, which needs proof (Adam, Dec 30 2026), and a man on its list keeps
     his class and his label. The NCAA lists 95% of them as seniors and the rest, who lost two seasons, as juniors.
 
@@ -34,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(HERE, "seed", "classes_ncaa.json.gz")
 CBB = os.path.join(HERE, "..", "..", "public", "cbb")
 WORD = {"Fr.": "Fr", "So.": "So", "Jr.": "Jr", "Sr.": "Sr"}
+FULL = .3                 # the NCAA's own line: a season of up to 30% of the games can be given back to a man who was hurt
 YEAR = {"Fr": 1, "So": 2, "Jr": 3, "Sr": 4, "Gr": 4}
 
 
@@ -111,7 +114,42 @@ def settle(men):
                 break
             y = max(sorted(off), key=lambda k: (off[k], sum(k in p for p in bad)))
             S[y][0], n = None, n + 1
+        ys = [y for y in sorted(S) if S[y][0] or S[y][1]]
+        for a, y, b in zip(ys, ys[1:], ys[2:]):                         # left blank between two seasons in the same class: it was that one
+            if not S[y][0] and S[a][0] and S[a][0] == S[b][0] == S[a][1]:
+                S[y][0] = S[a][0]
+        while True:                                                     # and what is shown, theirs or ours, never goes back a class
+            say = [(y, YEAR[S[y][0] or S[y][1]]) for y in ys]
+            back = {y for (a, i), (b, j) in zip(say, say[1:]) if i > j for y in (a, b) if S[y][0] and S[y][1] and S[y][0] != S[y][1]}
+            if not back:
+                break
+            S[max(sorted(back), key=lambda y: abs(YEAR[S[y][0]] - YEAR[S[y][1]]))][0], n = None, n + 1
     return n
+
+
+def once(men, played):
+    """One freshman year: who was a freshman for more than FULL of his team's games is a sophomore at least from then on, whatever the list says."""
+    hit = []
+    for e, S in men.items():
+        full = False
+        for y in sorted(S):
+            if full and (S[y][0] or S[y][1]) == "Fr":
+                S[y][0] = "So"
+                hit.append((e, y))
+            full = full or (S[y][0] or S[y][1]) == "Fr" and played.get((e, y), 0) > FULL
+    return hit
+
+
+def shares(season):
+    """{(ESPN id, year): share of his team's games he got into}"""
+    out, folder = {}, os.path.join(CBB, "t", season)
+    for f in os.listdir(folder):
+        with gzip.open(os.path.join(folder, f), "rt") as fh:
+            t = json.load(fh)
+        for i, log in t["log"].items():
+            k = str(t["roster"][int(i)][0]), int(season[:4])
+            out[k] = max(out.get(k, 0), sum(1 for g in log if g[7]) / max(1, len(t["results"])))
+    return out
 
 
 def make(folder, only=(), log=print):
@@ -137,6 +175,11 @@ def make(folder, only=(), log=print):
         if len(got) < .93 * len(show):
             raise SystemExit(f"{s}: under 93% of the men were found; nothing written")
     log(f"{settle(men)} seasons where the NCAA's lists contradict each other: ours kept")
+    played = {}
+    for s in C.SEASONS[:-1]:
+        played |= shares(s)
+    hit = once(men, played)
+    log(f"{len(hit)} freshmen a second time after a full season, made sophomores: {dict(sorted(Counter(y for _, y in hit).items()))}")
     out = {}
     for s in C.SEASONS:
         y = int(s[:4])
