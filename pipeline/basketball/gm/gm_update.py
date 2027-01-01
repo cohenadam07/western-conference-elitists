@@ -63,7 +63,10 @@ def refresh_sources(today, offline):
                 c, b = get(espn_tx.url(cy), delay=4, max_age_h=age)
                 notes.append(f'{espn_tx.url(cy).split("/")[2]} {c}')
             scoreboard(today)
-        subprocess.run([sys.executable, os.path.join(HERE, 'espn_tx.py')], check=True, cwd=HERE, capture_output=True)
+        said = subprocess.run([sys.executable, os.path.join(HERE, 'espn_tx.py')], cwd=HERE, capture_output=True, text=True)
+        print('\n'.join(x for x in said.stdout.splitlines() if x.startswith('::')), end='\n' if '::' in said.stdout else '', flush=True)     # a year kept from last time (B671)
+        if said.returncode:
+            raise SystemExit(f'espn_tx.py failed: {said.stderr.strip()[-400:]}')
         return notes
     if not offline:
         for url in (br_tx.url(y), *map(espn_tx.url, espn_tx.years(today)), NBA_FEED):
