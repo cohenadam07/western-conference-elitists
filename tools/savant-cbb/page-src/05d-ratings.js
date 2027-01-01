@@ -5,7 +5,7 @@
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
 function photoOf(id,t,head){
-  return '<span class="pfp" aria-hidden="true">'+(head?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" data-t="'+esc(t)+'">':teamMark(t))+'</span>';
+  return '<span class="pfp" aria-hidden="true">'+(head&&!STAFF[id]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" data-t="'+esc(t)+'">':teamMark(t))+'</span>';
 }
 /* a missing photo gives way to the logo. Listened for here because a handler written into the tag can't see this script's functions */
 document.addEventListener('error',function(e){var i=e.target;if(i.matches&&i.matches('img.hs[data-t]'))i.outerHTML=teamMark(i.dataset.t);},true);
