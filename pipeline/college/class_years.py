@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+import ncaa_class as L
 import next_data as D
 import next_ranks as N
 
@@ -131,7 +132,7 @@ def seasons():
     for s in D.SEASONS:
         d = D.rd("cbb", "s", s)
         c = [d["cols"].index(k) for k in ("id", "name", "team", "cls", "age", "hometown", "high_school")]
-        out[D.year(s)] = {str(p[c[0]]): dict(name=p[c[1]], team=str(p[c[2]]), cls=p[c[3]], age=p[c[4]], home=p[c[5]], high=p[c[6]]) for p in d["players"]}
+        out[D.year(s)] = {str(p[c[0]]): dict(name=p[c[1]], team=str(p[c[2]]), cls=L.counted(s, p[c[0]], p[c[3]]), age=p[c[4]], home=p[c[5]], high=p[c[6]]) for p in d["players"]}
     return out
 
 

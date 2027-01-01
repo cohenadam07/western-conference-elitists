@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 import cbbd_client as CC  # noqa: E402
 import config as CF  # noqa: E402
 import espn_cbb as E  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 import season as SZ  # noqa: E402
 from namematch import words  # noqa: E402
 import same_player as SP  # noqa: E402
@@ -252,19 +253,33 @@ OTHER_MAN = {"4067017": {2017, 2018},                   # A.J. Lawson of North T
 
 
 def career_span():
-    """{eid: (first season year, last season year)} across every season on file."""
+    """{eid: (first season year, last season year)} across every season on file. Off the Mac a finished season's own tables
+    may not be here; the players it was published with stand in."""
     out = {}
-    for s in sorted(os.listdir(SZ.OUT)):
+    for s in sorted(set(os.listdir(SZ.OUT)) | set(CF.SEASONS)):
         p = os.path.join(SZ.OUT, s, "ids.json")
-        if not os.path.exists(p):
-            continue
+        if os.path.exists(p):
+            d = json.load(open(p))
+            men = d["pos"].keys() | d["names"].keys()
+        else:
+            men = published_ids(s)
         y = int(s[:4]) + 1
-        for e in json.load(open(p))["pos"].keys() | json.load(open(p))["names"].keys():
+        for e in sorted(men):
             if y in OTHER_MAN.get(e, ()):
                 continue
             a = out.get(e)
             out[e] = (a[0] if a else y, y)
     return out
+
+
+def published_ids(season, public=None):
+    """Every player a season was published with."""
+    p = os.path.join(public or os.path.join(HERE, "..", "..", "public"), "cbb", "s", f"{season}.json.gz")
+    if not os.path.exists(p):
+        return set()
+    d = json.loads(gzip.decompress(open(p, "rb").read()))
+    i = d["cols"].index("id")
+    return {str(r[i]) for r in d["players"]}
 
 
 def published_class(season, public=None):
@@ -276,7 +291,14 @@ def published_class(season, public=None):
         return {}
     d = json.loads(gzip.decompress(open(p, "rb").read()))
     i, c = d["cols"].index("id"), d["cols"].index("cls")
-    return {str(r[i]): r[c] for r in d["players"] if r[c] and str(r[i]) not in OTHER_MAN}
+    ours = {str(r[i]): NCL.counted(season, r[i], r[c]) for r in d["players"]}          # the count is ours; build.py lays the NCAA's over it
+    return {e: k for e, k in ours.items() if k and e not in OTHER_MAN}
+
+
+def listed_class(season):
+    """{eid: class} from published lists, for men whose ESPN record has none (seed/classes_listed.json)."""
+    with open(os.path.join(HERE, "seed", "classes_listed.json"), encoding="utf8") as fh:
+        return {e: v[0] for e, v in json.load(fh)["seasons"].get(season, {}).items()}
 
 
 def class_in(exp_any, cur, span, eid, year):
@@ -351,6 +373,44 @@ def recruits_by_name(season):
     return {k: v[0] for k, v in out.items() if len(v) == 1}
 
 
+def roster_keys(season):
+    """{eid: (ESPN team id, name)} of every man who played in `season`, by the team he played most for; {} where its tables are not on file."""
+    d = os.path.join(SZ.OUT, season)
+    try:
+        pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
+        names = json.load(open(os.path.join(d, "ids.json")))["names"]
+    except OSError:
+        return {}
+    pg = pg[(pg["min"] > 0) | (pg.sec > 0)]
+    m = pg.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False).drop_duplicates("eid")
+    return {e: (t, "".join(words(names.get(e, "")))) for e, t in zip(m.eid, m.team)}
+
+
+def near_recruits(season, span, rosters=roster_keys):
+    """{eid: recruit row} of the men whose first season is `season` and whose class CBBD never linked, where that class's
+    season is over: the class that entered that fall, the fall before (a redshirt: Jaron Blossomgame) or the fall after
+    (an early arrival: Jarnell Stokes). His exact name and the school he committed to. Every man of that name who played
+    for that school in the three seasons is a candidate, and two candidates mean none. Of the classes of 2010 to 2025
+    only 2012 is unlinked (0 of 347 rows), so no other class changes; a class still in its first season is left to build()."""
+    y, out = int(season[:4]), {}
+    for c in (y - 1, y, y + 1):
+        near = [f"{k}-{str(k + 1)[2:]}" for k in (c - 1, c, c + 1)]
+        named = recruits_by_name(near[1]) if near[1] <= CF.LAST_FINAL else {}
+        if not named:
+            continue
+        men, first = defaultdict(set), {}
+        for s in near:
+            for e, k in rosters(s).items():
+                first.setdefault(e, s)               # the first he played in: a redshirt can be listed the year before (Charles Buggs)
+                if k in named:
+                    men[k].add(e)
+        for k, es in men.items():
+            e = min(es)
+            if len(es) == 1 and first[e] == season and span.get(e, (0, 0))[0] >= c and rosters(season).get(e) == k:
+                out[e] = named[k]
+    return out
+
+
 def nba_ids():
     p = os.path.join(HERE, "..", "basketball", "seed", "espn_ids.json")
     try:
@@ -372,6 +432,35 @@ def last_ages(season):
             for e, v in json.load(open(p)).items():
                 if v.get("age") is not None:
                     out.setdefault(e, v["age"] + (k - 1))
+    return out
+
+
+def later_ages(season):
+    """{eid: his age on Feb 1 of `season`}, counted back from the first later season on file that has one. Where the
+    birthdates are (the Mac), they decide and this adds nothing."""
+    y0, out = int(season[:4]), {}
+    for k in range(1, 7):
+        p = os.path.join(OUT, f"{y0 + k}-{str(y0 + k + 1)[2:]}.json")
+        if os.path.exists(p):
+            for e, v in json.load(open(p)).items():
+                if v.get("age") is not None:
+                    out.setdefault(e, round(v["age"] - k, 2))
+    return out
+
+
+def published_recs(season, public=None):
+    """{eid: his recruiting row} as the nearest other season of his was published with: where the recruiting classes are not
+    on file (off the Mac). Where he ranked in high school never changes."""
+    out = {}
+    for s in sorted((x for x in CF.SEASONS if x != season), key=lambda x: (abs(int(x[:4]) - int(season[:4])), x)):
+        p = os.path.join(public or os.path.join(HERE, "..", "..", "public"), "cbb", "s", f"{s}.json.gz")
+        if abs(int(s[:4]) - int(season[:4])) > 5 or not os.path.exists(p):
+            continue
+        d = json.loads(gzip.decompress(open(p, "rb").read()))
+        c = {k: i for i, k in enumerate(d["cols"])}
+        for r in d["players"]:
+            if r[c["stars"]] or r[c["recruit_rank"]]:
+                out.setdefault(str(r[c["id"]]), {"stars": r[c["stars"]], "rank": r[c["recruit_rank"]], "hs": r[c["high_school"]]})
     return out
 
 
@@ -436,7 +525,10 @@ def build(seasons, log=print):
         d = os.path.join(SZ.OUT, s)
         pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
         prev_age, prev_rec = last_ages(s), last_recs(s)
-        shown = published_class(s)
+        next_age = later_ages(s)
+        if not rec:                          # no recruiting classes here (off the Mac)
+            prev_rec = {**published_recs(s), **prev_rec}
+        shown, listed = published_class(s), listed_class(s)
         ids = json.load(open(os.path.join(d, "ids.json")))
         played = pg[(pg["min"] > 0) | (pg.sec > 0)]
         mins = played.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False)
@@ -453,6 +545,7 @@ def build(seasons, log=print):
         src = Counter()
         ages_bad = []
         named = recruits_by_name(s)
+        near = near_recruits(s, span)
         same = Counter((t, "".join(words(players[e]["name"]))) for e, t in main.items())
         for e, t in main.items():
             b = load_bio(s, e)
@@ -477,15 +570,20 @@ def build(seasons, log=print):
             if age is None and sent.get(e) is not None:
                 age = sent[e]
                 src["ages from the Mac"] += 1
+            if age is None and age_c is None and next_age.get(e) is not None and 16 <= next_age[e] <= 27:
+                age_c = next_age[e]
+                src["a later season's age"] += 1
             if age is None and age_c is not None:
                 age = round(age_c, 2)
             elif age_c is None:
                 src[used or "none"] += 1
             r = rec.get(cb_id.get(e))
-            exp = shown.get(e) or class_in(b.get("exp"), cur, span, e, int(s[:4]) + 1)
+            exp = shown.get(e) or class_in(b.get("exp"), cur, span, e, int(s[:4]) + 1) or listed.get(e)
             k = (t, "".join(words(players[e]["name"])))
             if not r and exp == "Fr" and same[k] == 1:
                 r = named.get(k)
+            if not r and not prev_rec.get(e):
+                r = near.get(e)
             rows[e] = {"name": b.get("name") or players[e]["name"], "team": t, "ht": b.get("ht"), "wt": b.get("wt"), "jersey": b.get("jersey"),
                        "cls": exp, "city": b.get("city"), "state": b.get("state"), "country": b.get("country"), "age": age,
                        "headshot": bool(b.get("headshot")), "listed": ids["pos"].get(e),

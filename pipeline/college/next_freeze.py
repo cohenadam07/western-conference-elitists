@@ -2,7 +2,7 @@
 next_freeze.py: everything CBB Savant's "next" pages learned from finished seasons, fitted once and saved in seed/next/, so that the
 nightly run (next_refresh.py) fits nothing. Run it once a year, when the new season is config.CURRENT, and commit the folder:
 
-    python3 next_freeze.py [S] --work DIR [--only march games players teams classes roster translate shooters]       about 15 minutes, resumable
+    python3 next_freeze.py [S] --work DIR [--only march games players teams classes freshmen roster translate shooters]       about 15 minutes, resumable
 
   march      2017-18 on: how far a Dec 29 forecast is off and drifts, one game's luck; home court; the committee's habits (every
              tournament on file); last season's league tournaments
@@ -12,6 +12,7 @@ nightly run (next_refresh.py) fits nothing. Run it once a year, when the new sea
   translate  2009-10 on: what became of men who changed schools, from their lines at the same four days
   teams      every past team on what a twin is judged by
   classes    the rating a man is on pace for, at the same four days; what was expected of a man who came back or moved, 2009-10 on
+  freshmen   public/cbb/next/freshmen-past.json.gz, the finished freshman classes on the Risers page
   roster     next season's rating, minutes and team from this season's lines, 2009-10 on, at the same four days. roster-past, the page's record of it, is
              research/cbb-next/roster/past.py DIR
   matchups   how far to believe what a defense did to each position: run research/cbb-next/matchups/fit.py (half a minute)
@@ -46,6 +47,14 @@ LAST = D.year(PAST[-1])                    # the last finished season, college a
 RELEASE = "https://github.com/cohenadam07/western-conference-elitists/releases/download/"
 # men the site's college-to-NBA matcher has no link for: checked by hand, same name, school and years
 HAND = {"46245": "202962", "51842": "203479", "37517": "202814", "4278502": "1630189", "46953": "204065", "4898237": "1643016", "3149059": "1629745"}
+# freshmen of 2010-11 to 2020-21 our own lists of recruits left out, by ESPN's rank (its public API, classes of 2010 to 2020 read whole on Jan 1 2027):
+# every man on a finished class's list without a rank, whose name and school are a ranked recruit's. One man changed schools before
+# he played (Matt Carlino, ESPN's same id). next_ranks.py does this for the classes of 2021 on
+RANKED = {"51161": 149, "51309": 109, "51456": 34, "51797": 138, "56173": 12, "56293": 50, "56567": 24, "56652": 49, "56798": 108, "57804": 141, "61365": 249,
+          "61784": 119, "61800": 126, "62074": 136, "66222": 189, "66321": 21, "67147": 74, "67236": 236, "67250": 297, "3138158": 32, "3143566": 265,
+          "3148992": 251, "3906665": 294, "3914282": 87, "3914283": 40, "3917376": 4, "3917378": 8, "3928275": 278, "3934695": 203, "3947125": 45, "4066657":
+          51, "4080105": 190, "4278738": 254, "4295180": 48, "4397227": 155, "4397246": 162, "4411057": 194, "4412211": 209, "4433225": 277, "4572452": 135,
+          "4585610": 229, "4592435": 176, "4701551": 242}
 
 
 def save(name, **doc):
@@ -169,12 +178,12 @@ def role_tops():
 
 
 # ---------- players ----------
-def outcomes(work):
-    """{college player: the first season he had played one NBA minute, and 1,000}, regular seasons through last season's."""
+def outcomes(work, upto=PAST[-1]):
+    """{college player: the first season he had played one NBA minute, and 1,000}, regular seasons through last season's (or upto)."""
     t = D.load(os.path.join(F.PUBLIC, "dataroom", "parquet.json.gz"))["tables"]["nba.player_games"]["seasons"]
     got = []
     for s in t:
-        if not PAST[0] <= s <= PAST[-1]:
+        if not PAST[0] <= s <= upto:
             continue
         f = os.path.join(work, f"nba-{s}.parquet")
         if not os.path.exists(f):
@@ -429,6 +438,24 @@ def classes(work):
     save("classes", cuts=cuts, checks=checks, **final)
 
 
+def freshmen(work):
+    """public/cbb/next/freshmen-past.json.gz, the Risers page's finished classes: every man in his first season on file whom the NCAA lists as a freshman, by
+    Savant value. 2009-10 has no season before it."""
+    end = pd.concat([K.season_lines(s) for s in D.SEASONS], ignore_index=True)
+    end["value"], end["recruit_rank"] = end.value.fillna(0), end.recruit_rank.astype(float).fillna(end.id.map(RANKED))
+    top = end.sort_values(["value", "y"], kind="stable").groupby("id").last()[["season", "value"]]
+    first, pro, out = end.groupby("id").y.min(), set(outcomes(work, D.NOW).query("t1 == t1").player_id), {}
+    for s in PAST[1:]:
+        v = end[(end.season == s) & (end.cls == "Fr") & (end.id.map(first) == end.y)].sort_values("id")
+        v = v.assign(k=v.value.rank(ascending=False, method="first").astype(int), best=v.id.map(top.value), when=v.id.map(top.season))
+        v["bk"] = v.best.rank(ascending=False, method="first").astype(int)
+        out[s] = dict(of=len(v), players=[
+            [r.id, r.team, None if pd.isna(r.recruit_rank) else int(r.recruit_rank), r.k, D.num(r.value), D.num(r.prtg), K.whole(100 * r.share), None, r.bk, D.num(r.best), r.when, int(r.id in pro)]
+            for r in v[(v.k <= 100) | (v.recruit_rank <= 100) | (v.bk <= 50)].sort_values("k").itertuples()])
+    with open(os.path.join(F.PUBLIC, "cbb", "next", "freshmen-past.json.gz"), "wb") as f:
+        f.write(D.pack(dict(cols=K.FRESH, classes=out)))
+
+
 def held(a, q, v, first):
     """What each list was worth at a cut, 2017-18 on, by weights that had not seen the season: against the same list at the end."""
     same = lambda d, x, y, n: round(float(np.mean([len(set(g.nlargest(n, x).index) & set(g.nlargest(n, y).index)) / n for _, g in d.groupby("season")])), 3)      # noqa: E731
@@ -521,7 +548,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("season", nargs="?", default=D.NOW)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "teams", "classes", "roster", "translate", "shooters"])
+    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "teams", "classes", "freshmen", "roster", "translate", "shooters"])
     o = ap.parse_args()
     if o.season != D.NOW:
         raise SystemExit(f"next: config.CURRENT is {D.NOW}. Set CBB_SEASON={o.season} to freeze for another season")

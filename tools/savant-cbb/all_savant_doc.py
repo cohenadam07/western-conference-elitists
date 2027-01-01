@@ -54,7 +54,7 @@ for k,l in (('1','AP 1st'),('2','AP 2nd')):
         if i is None: aptb.append(f"| {l} | {n} | | | | | | | not found |"); continue
         aptb.append(f"| {l} | {P[i][1]} | {srch.get(P[i][2])} | {P[i][3]} | {d['values']['value']['r'][i]:.1f} | {d['vparts']['rate'][i]:+.1f} | {int(d['samples']['poss'][i]):,} | {sched(i)} | {names.get(''.join(words(n)),'none')} |")
 b=a['poy']; i=ix[b['id']]; vp=d['vparts']; r0=d['repl'][P[i][3]]
-OFF=["2002-03","2003-04","2004-05","2005-06","2006-07","2007-08","2008-09","2011-12","2012-13"]
+OFF=["2002-03","2003-04","2004-05","2005-06","2006-07","2007-08","2008-09"]
 offrows=[]
 for s in OFF:
     g=json.load(open(H+f'rebuilt/{s}/gates.json'))
@@ -177,7 +177,7 @@ A box-tier season needs a box score and a matching final score on at least 98% o
 
 ### Seasons tried and left off (1.2.0)
 
-Every season from 2002-03 to 2012-13 was tried with the same gate. Seven came from the Mac's archive, and four (2002-03 to 2005-06) were pulled from ESPN on Nov 2, all 20,237 final games found. Only 2009-10 and 2010-11 pass. The rest fail because ESPN lists some games' players with empty stats: the box was never recorded, and it is the same today. Before 2004-05 almost no game has a player box at all.
+Every season from 2002-03 to 2012-13 was tried with the same gate on ESPN's box scores alone. Seven came from the Mac's archive, and four (2002-03 to 2005-06) were pulled from ESPN on Nov 2, all 20,237 final games found. Only 2009-10 and 2010-11 pass. 2011-12 and 2012-13 (86%) joined on Jan 1, 2027 with the NCAA's box scores for the games ESPN left blank, from SportsDataverse's files (`pipeline/college/ncaa_box.py`). The rest fail because ESPN lists some games' players with empty stats: the box was never recorded, and it is the same today. Before 2004-05 almost no game has a player box at all.
 
 | Season | D1 games | Box and final score | |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Every season from 2002-03 to 2012-13 was tried with the same gate. Seven came fr
 ## Known gaps
 
 - **Tournament teams.** The field comes from the postseason games: 68 teams, except 2016-17 (66, as ESPN's archive lacks the two March 14 First Four games), 2020-21 (67, VCU's game was a no-contest) and 2019-20 (none, no tournament).
-- **2011-12 and 2012-13 are missing,** between 2010-11 and 2013-14. Careers skip them.
+- **2011-12 and 2012-13 use two sources:** ESPN's box score wherever it adds up, the NCAA's (SportsDataverse, CC BY 4.0) in about one game in seven.
 - **Value isn't comparable across the 2024-25 line.** Seasons from there on include the floor part.
 
 ## National teams by season

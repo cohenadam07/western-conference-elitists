@@ -248,11 +248,11 @@ test('how accurate: each record is the graded games added up again, and the othe
 })
 
 test('past freshman classes: the page\'s steals and top recruits, and who reached the NBA', async () => {
-  for (const cls of ['2016-17', '2024-25']) for (const [list, rfresh] of [['freshman_steals', 'steals'], ['top_recruits', 'top']]) {
+  for (const cls of ['2011-12', '2016-17', '2024-25']) for (const [list, rfresh] of [['freshman_steals', 'steals'], ['top_recruits', 'top']]) {
     const want = (await view('vRisers', { kview: 'fresh', rfresh, rclass: cls })).rows, got = await ask({ view: 'risers', list, season: cls, limit: 50 }); assert.equal(got.of, want.length, `${cls} ${list}`)
     got.players.forEach((p, i) => { assert.deepEqual([p.rank, p.id, `${p.recruiting_rank ? `#${p.recruiting_rank}` : 'Unranked'} to #${p.freshman_rank}`], [want[i].rk, want[i].id, want[i].v], p.name); assert.equal(p.played_in_the_nba, /played in the NBA/.test(want[i].meta), p.name) })
   }
-  await assert.rejects(ask({ view: 'risers', list: 'freshman_steals', season: '2011-12' }), /classes on file/i); await assert.rejects(ask({ view: 'risers', season: '2024-25' }), new RegExp(`${now} only`))
+  await assert.rejects(ask({ view: 'risers', list: 'freshman_steals', season: '2009-10' }), /classes on file/i); await assert.rejects(ask({ view: 'risers', season: '2024-25' }), new RegExp(`${now} only`))
 })
 
 test('a team\'s new cards: what the rating is made of, the portal, who they slow down, who beat them, the old teams and the gym, all as on its page', async () => {

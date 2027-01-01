@@ -114,12 +114,49 @@ def season_days(season):
 
 # One school under two ESPN ids. LIU's games came under 6446, "LIU Brooklyn Liu Brooklyn", with no conference, in 30
 # games of 2013-14 to 2018-19, so LIU was short of them and each read as a game against a non-D1 team (B331, Dec 22
-# 2026). Every one is a game its own id does not hold. Not 2011-12 and 2012-13: eight of those nine 6446 games are
-# also there under 112358.
+# 2026). Every one is a game its own id does not hold. In 2011-12 and 2012-13 it is nine games, eight of them also
+# there under 112358 (SAME_GAME).
 TWO_IDS = {"6446": dict(id="112358", abbr="LIU", name="Long Island University Sharks", loc="Long Island University", color="50c9f7", alt="ffbf00", conf="19")}
 # 2018-19 is left as published: ESPN has no box for LIU in the six, and with them counted 97.91% of that season's games
 # have a box that adds up, under the 98% it needs to be on the site (config.BOX_GATE; 98.02% without them).
-TWO_IDS_SEASONS = {f"{y}-{str(y + 1)[2:]}" for y in range(2013, 2018)}
+TWO_IDS_SEASONS = {f"{y}-{str(y + 1)[2:]}" for y in range(2011, 2018)}
+# One game ESPN lists twice, under two event ids: {the copy left out: the one kept}. All of 2011-12 and 2012-13 (Jan 1
+# 2027): the same two teams on the same day, and the NCAA has one game. Kept: the one with the full record, or the lower id.
+SAME_GAME = {
+    # 2011-12
+    "400207381": "313150043", "400191303": "313230238", "400194836": "313232341", "400208221": "313272539",
+    "313292572": "313282572", "400210981": "313290201", "313570062": "313560062", "400244536": "320612341",
+    "400246323": "320642341", "400246922": "320672341", "400248320": "320692540", "400249179": "320700166",
+    # 2012-13
+    "400415451": "323142415", "400410588": "323142341", "400419037": "323142277", "400407374": "323140062",
+    "400415453": "323160107", "400415426": "323172029", "400407101": "323210087", "400417376": "323210233",
+    "400418739": "323220292", "400407900": "323220202", "400408151": "323232350", "400409227": "323232653",
+    "400410622": "323242634", "400409230": "323250098", "400411653": "323253084", "400433038": "323260221",
+    "400422764": "323262649", "400407414": "323260027", "400410635": "323260001", "400422923": "323272460",
+    "400408525": "323270135", "400409458": "323270326", "400413338": "323280156", "400406444": "323282908",
+    "400421642": "323280009", "400434594": "323280025", "400434699": "323292429", "400411142": "323500084",
+    "400413111": "323500277", "400421236": "323562567", "400407214": "323570183", "400426560": "323570290",
+    "400411408": "323572244", "400407992": "323572655", "400422055": "323572363", "400417339": "323572934",
+    "400407221": "323572550", "400408397": "323572501", "400419108": "323580068", "400419060": "330402443",
+    "400448735": "330652341", "400449922": "330712341", "400450082": "330720021",
+}
+
+
+def own_ids(season, e):
+    """A schedule row with a school's second id (TWO_IDS) read as its own."""
+    if season not in TWO_IDS_SEASONS or not any(t["id"] in TWO_IDS for t in e["teams"]):
+        return e
+    return dict(e, teams=[dict(t, **{k: TWO_IDS[t["id"]][k] for k in ("id", "abbr", "name", "conf")}) if t["id"] in TWO_IDS else t for t in e["teams"]])
+
+
+# Each team's conference as it was, for the seasons where ESPN's own list is short (304 and 332 teams of 345 and 347)
+# and its scoreboard gives some teams the conference they joined later (Eastern Kentucky in the WAC, the Great West's six schools elsewhere).
+AS_PLAYED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed", "conferences_as_played.json")
+
+
+def as_played(season):
+    with open(AS_PLAYED) as fh:
+        return json.load(fh)["seasons"].get(season) or {}
 
 
 def one_id(season, summary):
@@ -180,6 +217,8 @@ def conferences(season, seen=None, log=print, max_age_hours=20):
     it as team.conferenceId and stopped in Nov 2026; without it every game reads as two non-D1 teams
     and falls out of the stats. If ESPN can't be reached: the last copy, else what earlier rows recorded."""
     import re
+    if as_played(season):
+        return as_played(season)
     path = os.path.join(ROOT, season, "conferences.json")
     have = json.load(open(path)) if os.path.exists(path) else None
     if have and time.time() - have.get("fetched", 0) < max_age_hours * 3600:
@@ -206,16 +245,18 @@ def conferences(season, seen=None, log=print, max_age_hours=20):
     return teams
 
 
-def repair(seen, conf):
+def repair(seen, conf, sure=False):
     """Rows already on disk that were swept while the scoreboard left out conferenceId: fill each D1
     team's conference from the map and work the conference-game flag out again. Rows that have their
-    conference keep it. Returns how many rows changed."""
+    conference keep it, unless the map is that season's own list (sure: as_played()). Returns how many rows changed."""
     n = 0
     for evs in seen.values():
         for e in evs:
             before = ([t.get("conf") for t in e["teams"]], e.get("confgame"))
             for t in e["teams"]:
-                if not t.get("conf") and conf.get(t.get("id")):
+                if sure:
+                    t["conf"] = conf.get(t.get("id"))
+                elif not t.get("conf") and conf.get(t.get("id")):
                     t["conf"] = conf[t["id"]]
             e.setdefault("cflag", bool(e.get("confgame")))
             e["confgame"] = conf_game(e["cflag"], e["teams"])
@@ -307,7 +348,7 @@ def sweep(season, through=None, refetch_days=3, log=print):
         for key, evs in ex.map(one, todo):
             seen[key] = evs
     add_missed(season, seen, log)
-    fixed = repair(seen, conf)
+    fixed = repair(seen, conf, sure=bool(as_played(season)))
     if fixed:
         log(f"{season}: {fixed} stored rows given their conference back")
     tmp = path + ".tmp"
@@ -328,7 +369,7 @@ def read_raw(season, gid):
 
 
 def finals(seen):
-    return [e for d in sorted(seen) for e in seen[d] if e["status"] == FINAL]
+    return [e for d in sorted(seen) for e in seen[d] if e["status"] == FINAL and e["id"] not in SAME_GAME]
 
 
 def season_dir(season):

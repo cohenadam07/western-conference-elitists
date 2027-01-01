@@ -45,9 +45,8 @@ const SEASON_FORMAT = { nba: /^\d{4}-\d{2}$/, cbb: /^\d{4}-\d{2}$/, nfl: /^\d{4}
 const SEASON_EXAMPLE = { nba: '2024-25', cbb: '2025-26', nfl: '2025', cfb: '2025', ufc: '2025 (a calendar year)' }
 const SPORT_NAME = { nba: 'NBA Savant', nfl: 'NFL Savant', cfb: 'CFB Savant', cbb: 'CBB Savant', ufc: 'UFC Savant' }
 
-// Seasons missing between a table's first and last, said out loud: college basketball has no 2011-12
-// or 2012-13 (ESPN never recorded enough of their box scores), and "2009-10 to 2026-27" alone reads
-// as if it did. Works for '2024-25' and '2024' seasons alike; '' when nothing is missing.
+// Seasons missing between a table's first and last, said out loud: college football has no 2013, and "2009 to
+// 2026" alone reads as if it did. Works for '2024-25' and '2024' seasons alike; '' when nothing is missing.
 export function missingSeasons(ss) {
   const out = missingList(ss)
   return out.length ? ` (not ${out.join(', ')})` : ''

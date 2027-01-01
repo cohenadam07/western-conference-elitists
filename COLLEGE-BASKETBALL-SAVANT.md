@@ -733,11 +733,28 @@ Built Nov 2-3, 2026 on branch `college-savant-1.2`: the history back to 2002-03 
 seasons pass. The 1.1.0 and 1.0.0 notes follow below; value, the weight test, the AP check and every season's
 teams are in `COLLEGE-ALL-SAVANT.md`.
 
+## 2011-12 and 2012-13
+
+ESPN has no player stats for about one D1 game in seven of these two seasons. Those games take the NCAA's own box scores,
+from the files SportsDataverse publishes under CC BY 4.0 (Adam's yes, Jan 1, 2027: "Yes", with credit on the page). The
+rules, the matching and the checks are at the top of `pipeline/college/ncaa_box.py`; tests in `test_ncaa_box.py`.
+
+- **Box gate:** 99.9% of 5,399 D1 games and 99.8% of 5,466, from 85.5% and 85.8% on ESPN alone.
+- **Schedule:** 55 games ESPN lists twice count once. 82 games only the NCAA lists (mostly the CBI and the CIT) are in.
+- **Conferences** are each season's own (`seed/conferences_as_played.json`), the Great West included.
+- **Checked against the NCAA's record book:** 35 of 37 national leaders agree on games and total. One is an assist
+  off, and one lacks a game whose lines miss the final in both sources.
+- **Two real turnover rates past 50%** (Justin Newton, 69 turnovers; Tom Maayan, 92) are on file in `sanity.COUNTED`, counted in two
+  sources. 2013-14's defense faced is a rule change there too: the NCAA had hand-checking called that season.
+- **The page credits SportsDataverse** at the foot of every view of these seasons (`box_from` in `index.json`).
+- **Not rebuilt yet,** and needs the Mac: recruiting ranks and birthdates for men who played only in these seasons,
+  CBB Coaching Savant's two seasons, and the later seasons' full rebuild (2013-14's ratings start from 2012-13's).
+
 ## What's new in 1.2.0
 
 - **2009-10 and 2010-11, box-score tier,** with All-Savant Teams. Gates 98.2% and 98.7% of 5,393 and 5,390 D1 games;
   ages for 79% and 82% of players. Players of the Year: Jon Scheyer (2009-10) and Kemba Walker (2010-11).
-- **2011-12 and 2012-13 are not on the site** (gates 87.2% and 86.6%). Adam chose to ship the two passing seasons
+- **2011-12 and 2012-13 were not on the site** (gates 87.2% and 86.6%) until Jan 2027 (see "2011-12 and 2012-13" above). Adam chose to ship the two passing seasons
   with the gap. Careers, the connector and the page skip them.
 - **Nothing from 2002-03 to 2008-09 passes.** 2002-03 to 2005-06 were pulled from ESPN on Nov 2 (20,237 final games, none
   missing, 6 requests at a time, raw kept on the Mac). Gates by season are in `COLLEGE-ALL-SAVANT.md`. ESPN lists the

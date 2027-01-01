@@ -131,6 +131,49 @@
         "That team's minutes add up to 204 in a game of 200: over by exactly the second copy",
         "The second copy is listed as Nick Checovich"
       ]
+    },
+    {
+      "keep": "46702",
+      "drop": "56570",
+      "name": "Niko Stojiljkovic",
+      "seasons": "North Texas 2011-12 (both)",
+      "evidence": [
+        "Seven 2011-12 boxes list him twice, under both ids, with one line every time",
+        "The NCAA's box scores have one man, Niko Stojiljkovic, in all of them",
+        "The dropped id misspells the name (Stojilkovic)"
+      ]
+    },
+    {
+      "keep": "57315",
+      "drop": "60378",
+      "name": "Abdulwali Kasim",
+      "seasons": "Delaware State 2011-12 (both)",
+      "evidence": [
+        "The one box that gives the second id a line gives both ids the same one",
+        "The dropped id is the same name turned around (Kasim Abdulwali), and the NCAA's box scores never have both in a game"
+      ]
+    },
+    {
+      "keep": "53118",
+      "drop": "65791",
+      "name": "Trevor Charles",
+      "seasons": "Fairleigh Dickinson 2012-13 (both)",
+      "evidence": [
+        "The Dec 9 2012 box lists him twice with one line, 8 minutes",
+        "The NCAA's box scores have one Trevor Charles all season",
+        "ESPN gives both ids jersey 15"
+      ]
+    },
+    {
+      "keep": "45900",
+      "drop": "61412",
+      "name": "DaShawn Gomez",
+      "seasons": "Mount St. Mary's 2012-13 (both)",
+      "evidence": [
+        "Every box of 2012-13 that gives the second id a line gives both ids the same one",
+        "ESPN has both as 6'2\" and from Inglewood, California",
+        "The NCAA's box scores have one DaShawn Gomez all season"
+      ]
     }
   ],
   "apart": [

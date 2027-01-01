@@ -82,7 +82,7 @@ def before(who):
     links.update(BY_HAND)
     at_school, called = defaultdict(dict), defaultdict(lambda: defaultdict(list))
     for f in sorted(os.listdir(os.path.join(PUB, "cbb", "s"))):
-        if not re.fullmatch(r"\d{4}-\d\d\.json\.gz", f):
+        if not re.fullmatch(r"\d{4}-\d\d\.json\.gz", f) or f[:7] in ("2011-12", "2012-13"):      # on file since Jan 1, 2027, after the 2026-27 scale was learned
             continue
         t, y = read(PUB, "cbb", "s", f), int(f[:4])
         for j, row in enumerate(t["players"]):

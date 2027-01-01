@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 
 import cbbd_client as CC  # noqa: E402
 import espn_cbb as E  # noqa: E402
+import ncaa_box as NB  # noqa: E402
 from namematch import words  # noqa: E402
 import same_player as SP  # noqa: E402
 
@@ -317,8 +318,9 @@ def named_shooters(players, plays):
     return n
 
 
-def normalize(summary, gid, ev, season):
-    """ev: the scoreboard row for this game (espn_cbb.event_row)."""
+def normalize(summary, gid, ev, season, ncaa=True):
+    """ev: the scoreboard row for this game (espn_cbb.event_row). ncaa=False: ESPN's box alone, without the NCAA's lines
+    in the two seasons that need them (ncaa_box.py, which reads ESPN's side of each game this way)."""
     second = E.one_id(season, summary)          # a school ESPN has under two ids (B331)
     comp = summary["header"]["competitions"][0]
     teams = {}
@@ -369,6 +371,7 @@ def normalize(summary, gid, ev, season):
     copied_lines(players, plays, teams)         # one man's line written under a second man (B421)
     filled = fill_missing(summary, players, plays, teams, season)
     named_shooters(players, plays)              # a deleted man's shots, by the name in the text (B530)
+    official = NB.fill(season, gid, teams, players) if ncaa else {}     # the NCAA's lines where ESPN's box is blank (2011-12, 2012-13)
     SP.apply(players, plays)   # one man under two ESPN ids is read as one (same_player.json, B60)
     gi = summary.get("gameInfo") or {}
     non_d1 = [k for k, v in teams.items() if not v["conf"]]
@@ -378,7 +381,7 @@ def normalize(summary, gid, ev, season):
                      "venue": (gi.get("venue") or {}).get("id"), "venue_name": (gi.get("venue") or {}).get("fullName"),
                      "attendance": gi.get("attendance"), "pbp_src": comp.get("playByPlaySource"), "box_src": comp.get("boxscoreSource"),
                      "officials": [o.get("displayName") for o in gi.get("officials") or [] if o.get("displayName")]},
-            "line": line_of(summary), "non_d1": non_d1, "players": players, "plays": plays, "source": "espn", "filled": filled}
+            "line": line_of(summary), "non_d1": non_d1, "players": players, "plays": plays, "source": "espn", "filled": filled, "official": sorted(official)}
 
 
 def load_game(season, ev):

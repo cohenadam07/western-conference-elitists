@@ -88,7 +88,7 @@ test('one Player of the Year, a close season goes to the better man per possessi
   assert.deepEqual([both([[10, 1000], [9.95, 1000], [20, 490]]), both([[1, 1000], [0.95, 1000]])], [[2], [0]])
   // every finished season: who won it, and who was close
   const WON = {
-    '2009-10': 'Jon Scheyer', '2010-11': 'Kemba Walker', '2013-14': 'Shabazz Napier', '2014-15': 'Frank Kaminsky', '2015-16': 'Kay Felder', '2016-17': 'Lonzo Ball', '2017-18': 'Trae Young',
+    '2009-10': 'Jon Scheyer', '2010-11': 'Kemba Walker', '2011-12': 'Anthony Davis', '2012-13': 'Trey Burke', '2013-14': 'Shabazz Napier', '2014-15': 'Frank Kaminsky', '2015-16': 'Kay Felder', '2016-17': 'Lonzo Ball', '2017-18': 'Trae Young',
     '2018-19': 'Zion Williamson: Cassius Winston, Zion Williamson', '2019-20': 'Luka Garza', '2020-21': 'Luka Garza: Luka Garza, Evan Mobley', '2021-22': 'Keegan Murray and Oscar Tshiebwe: Keegan Murray, Oscar Tshiebwe',
     '2022-23': 'Zach Edey: Zach Edey, Markquis Nowell, Trayce Jackson-Davis', '2023-24': 'Zach Edey', '2024-25': 'Johni Broome', '2025-26': 'Cameron Boozer',
   }

@@ -162,6 +162,18 @@ def returning_share(prev_pg, cur_pg):
     return (last[last.back].groupby("team")["min"].sum() / g["min"].sum()).fillna(0.0).to_dict()
 
 
+def left_d1(last, before):
+    """Teams with no D1 game last season nor the season before. A rating file carries every team of the one before it, so a
+    school that left D1, or was never in it, stayed for good: North Alabama's 2010-11 number came back for its one game of
+    2014-15 and moved Auburn 0.5 points. One season off is kept: the Ivy League did not play in 2020-21."""
+    try:
+        with open(os.path.join(OUT, f"{before}.json")) as fh:
+            old = json.load(fh)["teams"]
+    except (OSError, ValueError):
+        return set()
+    return {t for t, v in last.items() if not v.get("gp") and t in old and not old[t].get("gp")}
+
+
 def prior_for(season, seasons_built):
     """From last season's final ratings and returning minutes."""
     y = int(season[:4])
@@ -179,8 +191,11 @@ def prior_for(season, seasons_built):
         ret = returning_share(prev_pg, cur_pg)
     except OSError:
         pass
+    gone = left_d1(tb, f"{y - 2}-{str(y - 1)[2:]}")
     out = {}
     for t, v in tb.items():
+        if t in gone:
+            continue
         c = RET_BASE + RET_SLOPE * ret.get(t, 0.45)
         out[t] = (lg + (v["adjo"] - lg) * c, lg + (v["adjd"] - lg) * c, lt + (v["tempo"] - lt) * 0.7)
     return out

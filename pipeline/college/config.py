@@ -20,9 +20,9 @@ from collections import namedtuple
 
 FIRST_SEASON = "2009-10"
 FIRST_PBP = "2022-23"          # play-by-play stats need shot locations, which start here
-# 2011-12 and 2012-13 fail the 98% box gate (ESPN never recorded some box scores), as does everything
-# before 2009-10; they stay off the site. cbbd_box_plan.py plans filling them from CBBD.
-BOX_TIER = ["2009-10", "2010-11", "2013-14", "2014-15", "2015-16", "2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22"]
+# ESPN's own box scores fail the 98% gate in 2011-12 and 2012-13 (86%): there its blank games take the NCAA's box
+# score, from SportsDataverse's files (ncaa_box.py). Everything before 2009-10 fails it too and stays off the site.
+BOX_TIER = ["2009-10", "2010-11", "2011-12", "2012-13", "2013-14", "2014-15", "2015-16", "2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22"]
 LAUNCH = ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
 SEASONS = BOX_TIER + LAUNCH
 CURRENT = "2026-27"

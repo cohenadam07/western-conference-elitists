@@ -1,5 +1,5 @@
 {
- "note": "Players whose label is set by hand, for all their seasons: two or more published sources agree with each other and not with positions.py's rule. A board that prints two positions counts by the first. Checked December 24, 2026; look at the list again each fall.",
+ "note": "Players whose label is set by hand, for all their seasons: two or more published sources agree with each other and not with positions.py's rule. A board that prints two positions counts by the first. Checked December 24, 2026 (Caris LeVert, whom ESPN lists as a 6'7\" center, January 1, 2027); look at the list again each fall.",
  "sources": {
   "HOF": "Hall of Fame position award watch lists, 2026-27",
   "REC": "ESPN recruiting",
@@ -57,6 +57,14 @@
    "says": {
     "HOF": "SF",
     "NBD": "SF"
+   }
+  },
+  "61810": {
+   "name": "Caris LeVert",
+   "label": "Guard",
+   "says": {
+    "NBD": "SG",
+    "WIKI": "SG"
    }
   }
  },

@@ -27,6 +27,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, ".."))
+import ncaa_class as NCL  # noqa: E402
 
 OUT = os.environ.get("CBCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/cbcs")
 CURRENT = "2026-27"
@@ -93,7 +95,7 @@ def refresh_current_rosters(public):
         games[p[2]] = max(games.get(p[2], 0), p[8] or 0)
     teams = {}
     for i, p in enumerate(P):
-        eid, team = p[0], p[2]
+        eid, team, cls = p[0], p[2], NCL.counted(CURRENT, p[0], p[4])      # the grades were made on this count
         o = old.get(eid)
         if o and o.get("src"):
             src, prev, ps = o["src"], o.get("prev"), o.get("prev_season")
@@ -104,9 +106,9 @@ def refresh_current_rosters(public):
             elif hit:
                 src, prev, ps = "transfer", hit[0], hit[1]
             else:
-                src, prev, ps = ("hs" if p[4] == "Fr" and not RS.intl(p[15]) else "intl" if RS.intl(p[15]) else "juco"), None, None
+                src, prev, ps = ("hs" if cls == "Fr" and not RS.intl(p[15]) else "intl" if RS.intl(p[15]) else "juco"), None, None
         tg = games.get(team) or 0
-        teams.setdefault(team, []).append(dict(eid=eid, name=p[1], pos=p[3], cls=p[4], src=src, prev=prev, prev_season=ps, min=p[10] or 0, gp=p[8], role=round((p[10] or 0) / (40.0 * tg), 4) if tg else None,
+        teams.setdefault(team, []).append(dict(eid=eid, name=p[1], pos=p[3], cls=cls, src=src, prev=prev, prev_season=ps, min=p[10] or 0, gp=p[8], role=round((p[10] or 0) / (40.0 * tg), 4) if tg else None,
                                               value=val[i], rate=rate[i], poss=poss[i], qual=p[11], intl=RS.intl(p[15]), next=None,
                                               stars=p[16], rrank=p[17]))     # as College Savant's season file already publishes them
     R["seasons"][CURRENT] = teams

@@ -8,7 +8,7 @@ Mac or in the same cloud run; nothing downloaded is ever unpickled.
 
 Membership. Who played for whom each season comes from CBB Savant's own player-game
 tables (`rebuilt/<season>/pg.pkl`), which exist for every season from 2006-07 even where the box
-gate fails, so a 2013-14 player's 2012-13 team is known though 2012-13 is not on the site. CBBD's
+gate fails, so a 2009-10 player's 2008-09 team is known though 2008-09 is not on the site. CBBD's
 season rosters (cached under out/cbb/ref, ESPN ids in `sourceId`) add the men who were on a roster
 and did not play: redshirts, injured years, a transfer's sit-out year.
 
@@ -51,6 +51,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "basketball"))
 
 from namematch import words as _words  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 
 
 def words(x):
@@ -195,7 +196,7 @@ def build(log=print):
         for p in P:
             most_gp[p[2]] = max(most_gp[p[2]], p[8] or 0)
         for i, p in enumerate(P):
-            eid, name, team, pos, cls = p[0], p[1], p[2], p[3], p[4]
+            eid, name, team, pos, cls = p[0], p[1], p[2], p[3], NCL.counted(s, p[0], p[4])      # the grades were made on this count
             mins = p[10] or 0
             prev_team = prev_season = None
             for q in prior:

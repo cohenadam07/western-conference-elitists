@@ -223,14 +223,15 @@ function posNote(){return '<details class="posn"><summary>How positions work</su
 /* which groups a season's table holds, in order */
 function posIn(d){return ['Guard','Wing','Forward','Center','Big'].filter(function(k){return d.players.some(function(p){return p[C.pos]===k;});});}
 /* where he ranked out of high school. Adam, Dec 30, 2026: "Why do we have no rankings on file?" Most men were never ranked, so say that when it is true, and
-   say when it is our list that falls short. R: next/ranks.json (next_ranks.py). Our own lists start with the class of 2010; ESPN's is checked from 2021 */
+   say when it is our list that falls short. R: next/ranks.json (next_ranks.py). Our own lists start with the class of 2010; ESPN's is checked from 2021.
+   His class counts back to the year he enrolled, or a year later if he sat one out, so "never" starts a year after the list does */
 function rankLine(p,sn,R){
   var x=R&&R.men[p[C.id]],no=p[C.rrank]||x&&x[0],st=p[C.rrank]?p[C.stars]:x&&x[1],yr=+sn.slice(0,4)-{Fr:0,So:1,Jr:2,Sr:3,Gr:4}[p[C.cls]];
   if(no)return (st?st+'-star, ':'')+'No. '+no+' in class'+(!p[C.rrank]&&x[4]==='espn'?', by ESPN':'');
   if(x)return 'Not ranked. ESPN graded him '+x[2]+' of 100';
   if(yr<2010)return 'We don’t have rankings for his class';
   if(p[C.home]&&!/, (?!VIC$|NSW$|QLD$)[A-Z]{2}$/.test(p[C.home]))return 'Not ranked. The lists are mostly U.S. high school players';
-  return R&&yr>=R.first?'Never ranked out of high school':'Not ranked in the list we have';
+  return R&&yr>R.first?'Never ranked out of high school':'Not ranked in the list we have';
 }
 /* the positions he really plays, estimated (savant-cbb.js spots) */
 var SPOT=['PG','SG','SF','PF','C'];
@@ -623,6 +624,9 @@ function render(){
     navMark(r.cur);ahead(h,r);
     var si=IDX.seasons.filter(function(x){return x.season===S.season;})[0]||{};
     $('#scope').textContent='Men’s Division I · '+S.season+(si.through?' · through '+dateShort(si.through):'');
+    /* seasons whose blank box scores came from somewhere else: every page that shows one says so (pipeline/college/ncaa_box.py) */
+    var cr=$('#src'),at=($('#pseason')||$('#tseason')||{value:/^(player|team)-/.test(h)?h.split('/')[1]:S.season}).value,said=r.html.replace(/<select[\s\S]*?<\/select>/g,''),from=IDX.seasons.filter(function(x){return x.box_from&&(x.season===at||said.indexOf(x.season)>=0);});
+    cr.hidden=!from.length;cr.innerHTML=from.length?'<span>ESPN has no player stats for about one game in seven of '+from.map(function(x){return esc(x.season);}).join(' and ')+'. Those box scores are the NCAA’s, from <a href="https://sportsdataverse.org" target="_blank" rel="noopener">'+esc(from[0].box_from)+'</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), matched to ESPN’s games by WCE.</span>':'';
     /* A new page starts at the top, and one the reader is back on where he left it. A redraw of the same page (a toggle, a with/without pick,
        a sort) keeps the reader exactly where they were, on every browser. */
     /* From one of a player's or a team's tabs to the next, the tabs stay where they are on the screen. */

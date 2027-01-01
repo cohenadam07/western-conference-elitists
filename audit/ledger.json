@@ -3197,7 +3197,7 @@
   {
    "id": "cbb.pos (CBB Savant): Guard, Wing, Forward or Center, and every position pool built on it",
    "definition": "ESPN's listing split by height, with three tie-breaks. A listed guard is a Guard to 6'6\", and taller if his career assist rate is 18% or more, else a Wing. A listed forward is a Guard to 6'4\", a Wing to 6'7\" (a Forward at 6'7\" and 230 lb or more), a Forward at 6'8\" and 6'9\" (a Wing at 6'8\" under 215 lb), at 6'10\" and 6'11\" a Forward if 20% or more of his career shots are threes or he has the assist rate, else a Center. A listed center is a Center unless 6'5\" or shorter (Guard) or 6'6\" to 6'7\" with the assist rate (Wing). Career rates are possession-weighted, garbage time in, and pulled toward 12% and 17.3% by 300 possessions. position_fixes.json sets a few players by hand. The card's lineup spots (savant-cbb.js spots, from 2024-25) are a separate estimate and do not touch the label.",
-   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
+   "covers": "every D1 player-season on the site, 2009-10 on. Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
    "inputs": "ESPN's listed position, height and weight (identity.py, asked for again once a week in the season in progress); assist rate, three-point share and possessions of every season so far (aggregate.rates); position_fixes.json, each with its published sources. Where ESPN has dropped a finished season's player (no listing, no height: 398 player-seasons, 2017-18 to 2023-24), the same rule on the position, height and weight in CollegeBasketballData's roster row under the same id and name, that season's or the nearest; those rows stay on the Mac and only the label is published. Lineup spots: the five men of each lineup on file, their position, height, weight and assist rate",
    "second_calc": "positions.py gate works every published label out again from ESPN's listing and the published height, weight and rates of all his seasons with its own copy of the rule, and test_positions.py holds the two copies to each other at every height, weight and side of each line. research/cbb-positions/final_rule.py is a third copy, held to it by compare.py on every player-season. Lineup spots: counted a second way in Python for 8,231 player-seasons, none different (research/cbb-positions/README.md)",
    "totals": "no qualified player may lack a position or a Savant value (positions.py gate and sanity.py), labels with nothing of ESPN's behind them may not outnumber the count on file for the season (positions.KEPT; the Mac works each out again from its roster row), at least 90% of a season's players must have a listing and a height, and each group must stay inside its usual share of the table (Guard 45 to 65%, Wing 12 to 27, Forward 11 to 24, Center 6 to 17), or the gate fails",
@@ -3217,7 +3217,7 @@
   {
    "id": "cbb.prtg, prtg_o, prtg_d (CBB Savant): player rating, offensive and defensive rating, the Player ratings page, Leaders, the card and the connector",
    "definition": "Points per 100 possessions better than an average D1 player, at any position; offense and defense add up to it. Savant value's ten opponent-adjusted box features, his team's net rating, his teammates' box, share of minutes, sample size, recruiting stars and position, weighted by a ridge fit of each season's line against every game of the next season by who played (64,926 games, 2013-14 to 2025-26); this season only, with one average game of doubt in his team's rating until game 13 instead of last season (ratings.own); then, from 2024-25, a ridge on clean stints for what the ten ratings miss (6,000 possessions of doubt); scaled so the men by minutes add up to the team's net rating, with zero for the average D1 possession. The percentile is among qualified players (30% of team minutes); the national rank is among those on at least half their team's minutes. Unsettled, and marked so, under 10 games: over nine seasons 77% of regulars were within 2 points of their final rating after 10.",
-   "covers": "every D1 player-season with a possession on the site, 2009-10 on (not 2011-12 or 2012-13): 76,226. Box score only before 2024-25. A man with no possessions has none, never zero",
+   "covers": "every D1 player-season with a possession on the site, 2009-10 on: 76,226. Box score only before 2024-25. A man with no possessions has none, never zero",
    "inputs": "the season tables (college_value.features), WCE team ratings (ratings.py), recruiting stars, position (positions.py), clean stints (rapm.load_stints); weights in pipeline/college/seed/player_rating.json, refit once a summer on finished seasons only",
    "second_calc": "tools/savant-cbb/rating.mjs works every rating out again in JavaScript from the published tables (furthest apart 0.11, from published rounding); the lineup step was solved a second time exactly, by dense normal equations, for 2024-25 to 2026-27 (furthest apart 0.005)",
    "totals": "the halves add to the rating, the parts add to the rating, and the possession-weighted average is zero every season (rating.mjs)",
@@ -3667,7 +3667,7 @@
   {
    "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: its own list (once the Top 20, then Best seasons), the player tile and the roster",
    "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: a D1 game decided by 15 or more counts at his share of the floor in his closer games, pulled toward his whole-season share by five games, unless he played under 40% of that (hurt, fouled out, benched); the same rule in every season. Through 2021-22 a game left out of the season table because the other team's box score does not add up is back in, with its possessions and what it does to his rating (Dec 30, 2026). The list ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
-   "covers": "every rated player of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
+   "covers": "every rated player of every season on the site, 2009-10 on, from every qualified D1 player (30% of team minutes)",
    "inputs": "the published season tables: values.prtg, rparts.recruiting, samples.poss_g and full, which pipeline/college/full_games.py writes from minutes, overtimes and final scores and from pipeline/college/seed/lost_games.json.gz (ESPN's box scores of the 625 lost D1 games, 2009-10 to 2021-22; 564 have a side that adds up). Worked out where it is read (public/savant-cbb.js, seasonValue and withSeasonValue): CBB Savant's pages, the site's home page tile, the Lab and, through pipeline/college/season_value.py, CBB Coaching Savant's list of men who transferred out. Never stored in the season tables",
    "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart, works out what each season counts for again game by game from the teams' logs, and finds the best 20 of every season a second way; lists.mjs holds the Python twin to the page's code, every man of every season, and fails if a new reader skips the conversion",
    "totals": "every list has 20 names, ranked with ties shared",
@@ -3686,7 +3686,7 @@
   {
    "id": "cbb.value_pos (CBB Savant): Savant value at his position, and the All-Savant teams",
    "definition": "The player rating less its recruiting part, less what the average D1 man at his position rates that season (weighted by possessions, everyone at the position, qualified or not), times his full-game possessions, divided by 100. No votes go in. The All-Savant teams: two guards, two wings or forwards and a center, best first, three national teams with a man on one only; one team for each conference and one of freshmen. A conference with nobody ranked at a position gives the seat to its next best man and says so; a freshman seat stays empty",
-   "covers": "every qualified D1 player (30% of team minutes) of every season on the site, 2009-10 on (not 2011-12 or 2012-13)",
+   "covers": "every qualified D1 player (30% of team minutes) of every season on the site, 2009-10 on",
    "inputs": "the same as cbb.top20, and the site's four positions. Worked out on the page (public/savant-cbb.js, positionAverages, positionSeasons and allAmericans), never stored",
    "second_calc": "tools/savant-cbb/lists.mjs works out each position's average again from the published columns, checks each man's number against his Savant value less the average man's in the same possessions, and fills the three teams a second way, all 16 seasons; tools/tiles/check.mjs works the home page tile's five out again from the season's table",
    "totals": "15 different men on the national teams every season; the same men are ranked as on Savant value; the four averages together come out within 0.35 of the average D1 player",
@@ -3807,7 +3807,7 @@
   {
     "id": "cbb.next.game-score (CBB Savant: Best games)",
     "definition": "A box score in points above an average Division I player that night: fixed weights for each count, less possessions used at 1.03, adjusted for the opponent and the site",
-    "covers": "2009-10 on, not 2011-12 or 2012-13; D1 games",
+    "covers": "2009-10 on; D1 games",
     "inputs": "Data Room player games and team ratings",
     "second_calc": "summed by team against the adjusted margin on 60,824 team games, r .822 (game score .788)",
     "totals": "in order on every list; a man never outscores his team; both teams' lines, men with no minutes on file included, add up to the score, or the game is left out (956 of 83,927, 1.1%)",
@@ -4062,7 +4062,7 @@
   {
    "id": "cbb.accolades (CBB Savant): what a player has won",
    "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, shown with the awards he won (cbb.awards), never under the same heading as ours. The season in progress says so far. NBA player pages and NBA Draft Savant show the same All-Savant honours for finished seasons, without the AP's",
-   "covers": "15 finished seasons, 2009-10 on (not 2011-12 or 2012-13), and the season in progress, worked out on the page",
+   "covers": "17 finished seasons, 2009-10 on, and the season in progress, worked out on the page",
    "inputs": "public/cbb/s/<season>.json through public/savant-cbb.js; tools/savant-cbb/ap-all-americans.json",
    "second_calc": "tools/savant-cbb/notes.mjs works the teams and the award out by other code; accolades.mjs --check rebuilds the file from the season files",
    "totals": "every AP name matched to one man; three pairs of men with one name are told apart by school",
@@ -4228,7 +4228,7 @@
   {
    "id": "cbb.next.game_years (CBB Savant: Best games by year)",
    "definition": "The 100 best game scores of one finished season, and the 40 best from its postseason games",
-   "covers": "2009-10 to 2025-26 (2011-12 and 2012-13 are not tracked; 2019-20 has no postseason games on file)",
+   "covers": "2009-10 to 2025-26 (2019-20 has no postseason games on file)",
    "inputs": "next_refresh.best_of: the same scores as cbb.next.game",
    "second_calc": "tools/savant-cbb/next.mjs: every game that is also on the list of all seasons, made by other code, is the same row in the same order",
    "totals": "100 a season, sorted, a man and game once",
@@ -4301,7 +4301,7 @@
   {
    "id": "cbb.role (CBB Savant): starters or bench on the player lists",
    "definition": "The same rule and count as lab.role. Bench: came off the bench in more D1 games than he started; starter: started half or more; neither when the missing lineups could change his answer. It only cuts a list: ranks, percentiles and pools stay as they are without it. Best games goes by that night: did he start that game.",
-   "covers": "2013-14 on. 2009-10 and 2010-11 read 'Starters not on file'. Every player list: Player ratings, Savant value, All-Savant, every stat leaderboard, Best games, NBA chances and Risers",
+   "covers": "2011-12 on. 2009-10 and 2010-11 read 'Starters not on file'. Every player list: Player ratings, Savant value, All-Savant, every stat leaderboard, Best games, NBA chances and Risers",
    "inputs": "the starter mark in every game log, public/cbb/t/<season>/; games and games started in public/cbb/s/<season>.json.gz",
    "second_calc": "tools/savant-cbb/roles.mjs counts every log of 2017-18 and the season in progress by separate code: zero differences; Best games' marks are counted again from the logs",
    "totals": "every ranked man is a starter, a bench player or left out, never two of them; about five starters a team",
@@ -4316,6 +4316,24 @@
    ],
    "bugs": [
     "none"
+   ]
+  },
+  {
+   "id": "cbb.box_ncaa (CBB Savant): 2011-12 and 2012-13, every number from a box score",
+   "definition": "ESPN's box score wherever it adds up to ESPN's own final; otherwise the NCAA's lines for that team, where they add up to the NCAA's final and to a whole game's minutes and are that team's men, and the game takes that final. Minutes are scaled to the game's length, in whole minutes as ESPN's are. Everything after the box score is worked out as in every other box-score season",
+   "covers": "2011-12 (345 teams, 4,596 players) and 2012-13 (347 teams, 4,623 players). About 750 and 790 D1 games take the NCAA's lines for at least one team. 55 games ESPN lists twice count once; 82 only the NCAA lists are in. Recruiting ranks and ages of men who played only in these seasons are not on file yet, and read as not known",
+   "inputs": "ESPN's schedule, box scores and standings; SportsDataverse's ncaa_mbb files for 2012 and 2013, pinned by SHA-256 (pipeline/college/seed/ncaa_box.json), CC BY 4.0; the NBA's 2012 early entry list for 34 men ESPN has no class for (seed/classes_listed.json); classes in every season from the NCAA's rosters (seed/classes_ncaa.json.gz, test_ncaa_class.py)",
+   "second_calc": "pipeline/college/test_ncaa_box.py adds the site's own game logs up by game and by man, apart from the pipeline, against the games table and the record book",
+   "totals": "player lines add up to the final in 99.89% and 99.82% of D1 games (85.5% and 85.8% on ESPN alone); conference records are ESPN's standings for every team",
+   "cases": "LEADERS in test_ncaa_box.py: 37 national leaders' games and totals, fixed; and a made-up game for every rule, the failures included",
+   "outside": "the NCAA's Division I record book: 35 of 37 leaders agree on games and total. Jason Brickman's 2012-13 assists are 290 here and 289 there; Dexter Strickland has one game fewer here, as its lines miss the final in both sources. Against ESPN's good boxes the NCAA's lines are equal for 99.8% of players",
+   "gate": "config.BOX_GATE: under 98% of D1 games adding up, build.py leaves the season off the site. A file that changed upstream stops the pull; over 4% of teams off ESPN's standings stops the build; the index without the credit fails the test",
+   "checks": [
+    "pipeline/college/test_ncaa_box.py"
+   ],
+   "bugs": [
+    "Jan 1, 2027, before it was shown: the NCAA's final stood wherever the two sources differed, and one NCAA page stops early (Colorado 70, Colorado State 61 read 42-22). Fixed: ESPN's box stands wherever it adds up to ESPN's own final; test_espns_final_stands_where_its_box_adds_up_to_it",
+  "Jan 1, 2027, before it was shown: minutes kept in tenths while the game logs show whole ones, so a third of full-season possession counts were one or more off what the logs give. Fixed: whole minutes that add to the game's; test_whole_minutes, and top20.mjs works every total out again from the logs"
    ]
   }
   ]

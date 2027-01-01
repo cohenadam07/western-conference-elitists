@@ -15,6 +15,8 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `cbbd_source.py` | CBBD plays per game: lineups and locations for old seasons, and rung 3 |
 | `torvik.py` | Birthdates only, one URL, weekly |
 | `normalize.py` | A summary to the normalized game |
+| `ncaa_box.py` | 2011-12 and 2012-13 only: fills the box scores ESPN left blank from SportsDataverse's free files ("data courtesy of SportsDataverse", credited on the page), only where they match ESPN's game and final. `npm run check:cbb-ncaa-box` |
+| `ncaa_class.py` | Every player's class as the NCAA's rosters list it, 2009-10 on (SportsDataverse, CC BY 4.0), in `seed/classes_ncaa.json.gz`. Run each December with `class_years.py`. The game forecast, CBB Coaching and the rating's proof keep reading the old count (`counted`) until they are fitted again. `npm run check:cbb-ncaa-class` |
 | `join.py` | Adds CBBD's fives and locations to an ESPN game |
 | `rebuild.py` | One game: lineups, stints, possessions, garbage time, zones |
 | `season.py` | Every game of a season, the game-level gates, the season gates |
@@ -41,7 +43,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `fallback.py` | Rungs 3 and 4, and their diff reports |
 | `archive.py`, `mac_pull.sh` | Rung 0 (private, on the Mac), rung 2, Monday's ages |
 | `cloud_cbb.py`, `cloud_run.sh` | The nightly refresh; nothing publishes unless `audit_onoff.py gate` passes. The publish order is `pipeline/dataroom/push.sh` (Dec 4 2026): the site's files are committed on the latest main, the Parquet copies go up under new names, and the manifest naming them joins the same commit; a failed push leaves the site and the Data Room as main has them. `mode=once` with `test_push_fail` is the forced-failure test |
-| `full_build.sh`, `backfill.sh` | The Mac's full build (audited after `season.py` and at the end); the seasons before 2022-23 (box tier: 2009-10, 2010-11 and 2013-14 on) |
+| `full_build.sh`, `backfill.sh` | The Mac's full build (audited after `season.py` and at the end); the seasons before 2022-23 (box tier, 2009-10 on) |
 
 ## Things that are not obvious
 

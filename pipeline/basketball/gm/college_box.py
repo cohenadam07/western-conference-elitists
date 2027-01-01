@@ -5,7 +5,8 @@ after that. On the same college play the second reads about a point and a half l
 side by side and the class values took a change of source for a change in players. This puts CBB Savant's own box impact (public/cbb/s,
 per 70 possessions, every season rated the same way) on each man in prospects.json as `box`, from his last college season before the draft, with its minutes as `box_min`.
 
-CBB Savant has no 2011-12 or 2012-13 season. Those two drafts, and P.J. Hairston (2014, by way of the G League), get it from their Barttorvik BPM by the
+CBB Savant had no 2011-12 or 2012-13 season until Jan 1, 2027, and the grades were made without them, so they are left out here (LATER) until
+somebody takes them in and runs this, classes.py and the grades again. Those two drafts, and P.J. Hairston (2014, by way of the G League), get it from their Barttorvik BPM by the
 straight line through the drafts of 2010 to 2020 that have both, and carry `box_est`. A man of a later draft it does not have stays without.
 
     python3 college_box.py          # adds box to prospects.json, run it once a year after the draft's men are added
@@ -17,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, 'prospects.json')
 CBB = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'public', 'cbb', 's'))
 ALSO = {'omarispellman': 'omarirasulalaspellman'}        # listed there under his full name
+LATER = {2012, 2013}                   # the years those two college seasons ended
 ONE_SOURCE = 2020                      # last draft whose BPM is Barttorvik's
 
 
@@ -26,10 +28,10 @@ def key(name):
 
 
 def season(year):
-    """{name: (minutes, box impact, age)} of the season that ended in a year, or None where CBB Savant has none. Of two men with
+    """{name: (minutes, box impact, age)} of the season that ended in a year, or None where there is none to use. Of two men with
     one name the one who played more is kept."""
     f = os.path.join(CBB, f'{year - 1}-{year % 100:02d}.json.gz')
-    if not os.path.exists(f):
+    if year in LATER or not os.path.exists(f):
         return None
     d, out = json.load(gzip.open(f)), {}
     c = {n: i for i, n in enumerate(d['cols'])}

@@ -51,6 +51,8 @@ import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
 import full_games as FG  # noqa: E402
+import ncaa_box as NB  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 from placed import placed  # noqa: E402
 import positions as PS  # noqa: E402
 import ratings as RT  # noqa: E402
@@ -574,7 +576,10 @@ def player_season(season, gen, public, teams_cache, log):
     sys.path.insert(0, os.path.join(HERE, ".."))
     import accents
     known = accents.college_known(public, "cbb")
+    listed = NCL.now(season)                    # the NCAA's class over ours, whoever built the identity table (B674, B675)
     for e, rec in ident.items():
+        if isinstance(rec, dict) and listed.get(str(e)):
+            rec["cls"] = listed[str(e)]
         if isinstance(rec, dict) and rec.get("name"):
             rec["name"] = accents.keep_accents(rec["name"], known.get(str(e), ()))
     for e, nm in list((ids.get("names") or {}).items()):
@@ -1017,7 +1022,8 @@ def careers(contexts, public, log):
 def tracked(season):
     g = load_json(os.path.join(SZ.OUT, season, "gates.json")) or {}
     if season in C.BOX_TIER:
-        return dict(shots=False, court=False, tier="box", box_gate=g.get("box_gate"), box_gate_raw=g.get("box_gate_raw"), coord_rate=None, lineup_rate=None, games=g.get("d1_games"))
+        return dict(shots=False, court=False, tier="box", box_gate=g.get("box_gate"), box_gate_raw=g.get("box_gate_raw"), coord_rate=None, lineup_rate=None, games=g.get("d1_games"),
+                    **({"box_from": NB.SOURCE} if season in NB.SEASONS else {}))       # the page credits it on every view of the season
     # §3: a season keeps a section only if its gate passed
     shots = (g.get("coord_rate") or 0) >= 0.85
     court = (g.get("lineup_ok_rate_of_d1") or 0) >= COURT_MIN

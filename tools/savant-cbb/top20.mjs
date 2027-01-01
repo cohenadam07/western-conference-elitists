@@ -132,7 +132,7 @@ test('the top five of 2025-26, to the man', { skip: skip || (docs.some((d) => d.
 })
 
 // The national player of the year (Wooden Award) of each finished season on the site, from the award's own list
-const WOODEN = { '2009-10': 'Evan Turner', '2010-11': 'Jimmer Fredette', '2013-14': 'Doug McDermott', '2014-15': 'Frank Kaminsky', '2015-16': 'Buddy Hield', '2016-17': 'Frank Mason III', '2017-18': 'Jalen Brunson', '2018-19': 'Zion Williamson', '2019-20': 'Obi Toppin', '2020-21': 'Luka Garza', '2021-22': 'Oscar Tshiebwe', '2022-23': 'Zach Edey', '2023-24': 'Zach Edey', '2024-25': 'Cooper Flagg' }
+const WOODEN = { '2009-10': 'Evan Turner', '2010-11': 'Jimmer Fredette', '2011-12': 'Anthony Davis', '2012-13': 'Trey Burke', '2013-14': 'Doug McDermott', '2014-15': 'Frank Kaminsky', '2015-16': 'Buddy Hield', '2016-17': 'Frank Mason III', '2017-18': 'Jalen Brunson', '2018-19': 'Zion Williamson', '2019-20': 'Obi Toppin', '2020-21': 'Luka Garza', '2021-22': 'Oscar Tshiebwe', '2022-23': 'Zach Edey', '2023-24': 'Zach Edey', '2024-25': 'Cooper Flagg' }
 test('outside check: where the Wooden Award winner stands', { skip }, () => {
   const out = []
   for (const d of docs.filter((x) => WOODEN[x.season])) {

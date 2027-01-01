@@ -139,7 +139,7 @@ test('recruiting: a man our list left out is looked up in ESPN’s, and nobody i
   assert.equal(say('x', 3, 5, 'Fr', 'Miami, FL'), '5-star, No. 3 in class'); assert.equal(say('a', null, null, 'Fr', 'Miami, FL'), 'No. 64 in class, by ESPN'); assert.equal(say('c', null, null, 'Sr', 'Miami, FL'), '5-star, No. 20 in class')
   assert.equal(say('b', null, null, 'So', 'Miami, FL'), 'Not ranked. ESPN graded him 79 of 100'); assert.equal(say('x', null, null, 'Jr', 'Miami, FL'), 'Never ranked out of high school')
   for (const h of ['Kaunas, Lithuania', 'Melbourne, VIC', 'Finland']) assert.match(say('x', null, null, 'Jr', h), /^Not ranked\. The lists are mostly U\.S\./, h)
-  assert.equal(say('x', null, null, 'Sr', 'Miami, FL', '2009-10'), 'We don’t have rankings for his class'); assert.equal(say('x', null, null, 'So', 'Miami, FL', '2015-16'), 'Not ranked in the list we have'); assert.equal(say('x', null, null, null, 'Miami, FL', '2026-27', null), 'Not ranked in the list we have')
+  assert.equal(say('x', null, null, 'Sr', 'Miami, FL', '2009-10'), 'We don’t have rankings for his class'); assert.equal(say('x', null, null, 'So', 'Miami, FL', '2015-16'), 'Not ranked in the list we have'); assert.equal(say('x', null, null, 'Fr', 'Miami, FL', '2021-22'), 'Not ranked in the list we have', 'he may have sat out a year, and ESPN’s class of 2020 was not checked'); assert.equal(say('x', null, null, null, 'Miami, FL', '2026-27', null), 'Not ranked in the list we have')
 })
 
 test('NBA chances: sticking is never likelier than playing, and next season sits inside its band', () => {
@@ -175,7 +175,7 @@ test('another league: the page’s own sums give what the study’s do, for ever
 
 test('what a team is made of: its men add up to its rating, every season', () => {
   const files = readdirSync(path.join(CBB, 'next')).filter((f) => f.startsWith('made-'))
-  assert.equal(files.length, readdirSync(path.join(CBB, 's')).length, 'every season on the page has one')
+  assert.deepEqual(readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).filter((s) => !files.some((f) => f.slice(5, 12) === s)), [], 'every season on the page has one')
   for (const f of files) {
     const sn = f.slice(5, 12), D = read('next/made-' + sn), K = cols(D), gaps = []
     for (const t of read('teams/' + sn).teams) {
@@ -274,6 +274,11 @@ test('risers: places run in order, Savant value is the page’s own, and past cl
   assert.deepEqual(P.cols, R.fresh.cols, 'one page reads both')
   for (const c of [R.fresh, ...Object.values(P.classes)]) c.players.forEach((r, i) => i && r[F.class_rank] && c.players[i - 1][F.class_rank] && assert.ok(r[F.class_rank] >= c.players[i - 1][F.class_rank] && r[F.savant_value] <= c.players[i - 1][F.savant_value]))
   R.improved.players.forEach((r, i) => { if (i) assert.ok(r[I.gain_over_expected] <= R.improved.players[i - 1][I.gain_over_expected]); near(r[I.rating_pace] - r[I.rating_expected], r[I.gain_over_expected], .11, r[0]) })
+  /* the NCAA's classes: five men the old count had no class for, and no top 10 recruit passed off as one the rankings missed */
+  for (const [s, n, recruit] of [['2010-11', 'Kyrie Irving', 2], ['2010-11', 'Jared Sullinger', 3], ['2013-14', 'Julius Randle', 2], ['2015-16', 'Jaylen Brown', 4], ['2015-16', 'Ivan Rabb', 8]]) {
+    const d = read('s/' + s), i = d.players.find((p) => p[cols(d).name] === n)[0]
+    assert.equal(P.classes[s].players.find((r) => r[0] === i)?.[F.recruit_rank], recruit, n)
+  }
   /* Keaton Wagler, Illinois: recruited 263rd, second in last season's class */
   const S = read('s/2025-26'), k = cols(S), wag = S.players.find((p) => p[k.name] === 'Keaton Wagler')[0], w = P.classes['2025-26'].players.find((r) => r[0] === wag)
   assert.deepEqual([w[F.recruit_rank], w[F.class_rank]], [263, 2])

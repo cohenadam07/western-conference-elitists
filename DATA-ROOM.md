@@ -278,7 +278,7 @@ by one point (one 2010-11 game by 79). Rebuilt plus-minus equals the box score's
 within 2 points in 93%. Four 2025-26 playoff games and eight 2026-27 games have no stints.
 
 **Said out loud now** (`api/_dataroom.js`): a table's seasons name what is missing between the first and the last
-("2009-10 to 2026-27 (not 2011-12, 2012-13)"); `cbb.games` says where the closing line exists (none in 2023-24 and
+("2009 to 2026 (not 2013)", college football); `cbb.games` says where the closing line exists (none in 2023-24 and
 2024-25: those lines came from CollegeBasketballData, which may not be served) and how far lineups go;
 `cbb.player_games` says it has no rebound split or plus-minus; `cbb.possessions` says what `opp_five` is; the college
 rotation table is labeled player-season, which is what it holds.

@@ -75,8 +75,11 @@ class TransferValues(unittest.TestCase):
             B.transfer_gate([B.transfer_values(bundle(man), tempfile.mkdtemp())], "nowhere")
         pub = self.public(season([("10", "1", 6.0, 1.0, 1000)]))
         B.transfer_gate([B.transfer_values(bundle(man), pub)], pub)
-        early = dict(bundle(man), season="2012-13")
-        B.transfer_gate([B.transfer_values(early, tempfile.mkdtemp())], "nowhere")   # the site has no 2011-12
+        early = dict(bundle(man), season="2009-10")
+        B.transfer_gate([B.transfer_values(early, tempfile.mkdtemp())], "nowhere")   # the site has no 2008-09
+        for s in ("2012-13", "2013-14"):       # their last seasons are on the site since January 2027, so a list without numbers stops it
+            with self.assertRaises(SystemExit):
+                B.transfer_gate([B.transfer_values(dict(bundle(man), season=s), tempfile.mkdtemp())], "nowhere")
 
     def test_a_half_rounds_as_the_page_rounds_it(self):
         self.assertEqual([SV._round(x) for x in (2.5, -2.5, 0.5, -0.5, 1.49)], [3, -2, 1, 0, 1])

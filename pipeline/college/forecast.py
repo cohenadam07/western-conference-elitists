@@ -49,6 +49,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import college_value as V  # noqa: E402
 import config as C  # noqa: E402
+import ncaa_box as NB  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 import ratings as RT  # noqa: E402
 import team_fit as TF  # noqa: E402
 
@@ -165,7 +167,9 @@ class Forecast:
     """Every season loaded once. of(T) -> (T's players, a function: which of them have been seen -> {team: expected net})."""
 
     def __init__(self, upto):
-        self.S = [s for s in C.SEASONS if s <= upto]
+        # 2011-12 and 2012-13 joined the site in January 2027, after this season's weights were fitted and its games graded
+        # on the seasons without them: they come in at the summer's refit, with everything else that moves the forecast
+        self.S = [s for s in C.SEASONS if s <= upto and s not in NB.SEASONS]
         st = _settle()
         self.pl, self.net, self.conf, self.pace = {}, {}, {}, {}
         for s in self.S:
@@ -177,7 +181,7 @@ class Forecast:
             f["min"], f["stars"] = V.nums([p[10] for p in ps], n), np.nan_to_num(V.nums([p[16] for p in ps], n))
             f["share"] = np.nan_to_num(V.nums(d["values"]["min_share"]["r"], n)) / 100
             col = {k: i for i, k in enumerate(d["cols"])}
-            f["cls"] = [CLASS.get(p[col["cls"]], 3) for p in ps]
+            f["cls"] = [CLASS.get(NCL.counted(s, p[0], p[col["cls"]]), 3) for p in ps]      # the class it was fitted on, until the refit
             f["ht"], f["rank"] = (V.nums([p[col[k]] for p in ps], n) for k in ("ht", "recruit_rank"))
             f["age"], f["wt"], f["gp"] = (V.nums([p[col[k]] for p in ps], n) for k in ("age", "wt", "gp"))
             f["abroad"] = [float(bool(p[col["hometown"]]) and p[col["hometown"]].split(",")[-1].strip() not in STATES) for p in ps]
