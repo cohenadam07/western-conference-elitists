@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 import identity as ID  # noqa: E402
 import netrank as NR  # noqa: E402
+import ratings as RT  # noqa: E402
 
 DAY = json.load(open(os.path.join(HERE, "test_net_2026-12-20.json")))
 NET = [{"School": s, "Rank": str(r), "Record": rec, "Conf": c} for s, r, rec, c in DAY["net"]]
@@ -181,6 +182,20 @@ class ClassOf2012(unittest.TestCase):
         for s in ("2011-12", "2012-13", "2013-14"):
             self.assertEqual(self.near(s, link=5), {})
             self.assertEqual(self.near(s, final="2011-12"), {})
+
+
+class LeftD1(unittest.TestCase):
+    def test_a_team_two_seasons_gone_has_no_last_season(self):
+        """North Alabama: rated in 2010-11, its next Division I game on file in 2014-15."""
+        d = tempfile.mkdtemp()
+        row = lambda gp: dict(adjo=90.0, adjd=110.0, net=-20.0, tempo=66.0, gp=gp)  # noqa: E731
+        rated = {"2017-18": {"duke": row(30.0), "ivy": row(25.0), "una": row(0.0)}, "2018-19": {"duke": row(31.0), "ivy": row(0.0), "una": row(0.0), "new": row(0.0)}}
+        for s, teams in rated.items():
+            json.dump({"lg": 100.0, "lt": 68.0, "teams": teams}, open(os.path.join(d, f"{s}.json"), "w"))
+        with mock.patch.object(RT, "OUT", d), mock.patch.object(RT.SZ, "OUT", d):
+            self.assertEqual(set(RT.prior_for("2019-20", None)), {"duke", "ivy", "new"})      # one season off is kept
+            os.remove(os.path.join(d, "2017-18.json"))
+            self.assertEqual(set(RT.prior_for("2019-20", None)), {"duke", "ivy", "una", "new"})  # nothing known: as before
 
 
 if __name__ == "__main__":
