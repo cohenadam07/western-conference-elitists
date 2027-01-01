@@ -16,6 +16,12 @@ Players Era (Kansas read 1-1 before a conference game had been played).
                        Games against a team the standings leave out (left_out) stay as flagged and judge nobody.
   disagree(G, k, rec)  the gate: teams whose games marked 1 do not add up to ESPN's record.
 
+  leagues(season, ids) the league each team was in that season, put right in {team id: {conf: ...}}. ESPN's team table
+                       for 2009-10 and 2010-11 has no Ohio Valley, Southland, Big South or Great West, so 40 team-seasons
+                       read as a league the school joined later, or as one it never was in (Murray State, MEAC). ESPN's
+                       own standings for the same seasons have all four (B675, Jan 1 2027): seed/conference_leagues.json.
+
+    python3 confrec.py leagues                      ask ESPN's standings for those two seasons' leagues again
     python3 confrec.py seed 2009-10 2010-11 ...     write those finished seasons' records into the repo's file
 """
 import json
@@ -30,6 +36,7 @@ sys.path.insert(0, HERE)
 import espn_cbb as E  # noqa: E402
 
 SEED = os.path.join(HERE, "seed", "conference_records.json")
+LEAGUES = os.path.join(HERE, "seed", "conference_leagues.json")
 URL = "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={}&group=50"
 MAX_AGE_H = 36
 MIN_TEAMS = 300              # D1 has had 346 to 365 teams since 2009-10: a shorter answer is a broken one
@@ -57,6 +64,41 @@ def parse(doc):
             walk(c)
     walk(doc or {})
     return out
+
+
+def parse_leagues(doc):
+    """ESPN's standings answer -> {team id: conference id}. Six leagues list their teams under divisions, which have ids of
+    their own: the league is the one right under Division I."""
+    out = {}
+
+    def walk(node, league):
+        for e in (node.get("standings") or {}).get("entries") or []:
+            out[str(e["team"]["id"])] = league
+        for c in node.get("children") or []:
+            walk(c, league or str(c["id"]))
+    walk(doc or {}, None)
+    return out
+
+
+def leagues(season, teams):
+    """Put each team's league right in ids.json's {team id: {"conf": ...}}, for the seasons ESPN's team table gets wrong."""
+    with open(LEAGUES) as fh:
+        was = json.load(fh)["seasons"].get(season) or {}
+    for t, c in was.items():
+        if t in teams:
+            teams[t]["conf"] = c
+    return teams
+
+
+def seed_leagues(seasons=("2009-10", "2010-11")):
+    doc = {"source": "ESPN's standings by conference, a team's league that season (confrec.py leagues)", "seasons": {}}
+    for s in seasons:
+        m = parse_leagues(E.get(URL.format(E.season_year(s))))
+        if len(m) < MIN_TEAMS or None in m.values():
+            raise SystemExit(f"{s}: ESPN's standings hold {len(m)} teams; nothing written")
+        doc["seasons"][s] = dict(sorted(m.items(), key=lambda x: int(x[0])))
+    with open(LEAGUES, "w") as fh:
+        fh.write(json.dumps(doc, indent=0, separators=(",", ":")).replace(",\n\"", ",\"") + "\n")
 
 
 def ask(season):
@@ -177,5 +219,7 @@ def seed(seasons):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "seed":
+    if sys.argv[1] == "leagues":
+        seed_leagues()
+    elif sys.argv[1] == "seed":
         seed(sys.argv[2:])

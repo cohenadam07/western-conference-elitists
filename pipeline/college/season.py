@@ -47,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import cbbd_client as CC  # noqa: E402
+import confrec as CR  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import join as J  # noqa: E402
 import normalize as N  # noqa: E402
@@ -287,6 +288,7 @@ def run(season, log=print, workers=8):
     # the Rotation Map's: every game with at least one side whose lineups pass, and which sides (context.py)
     with gzip.open(os.path.join(d, "side-stints.json.gz"), "wt") as fh:
         json.dump(side_stints, fh, separators=(",", ":"))
+    CR.leagues(season, teams)                   # the league each team was in then (B675)
     json.dump({"names": names, "pos": poss, "teams": teams}, open(os.path.join(d, "ids.json"), "w"))
     g_ = gates(season, G, PG, TG)
     json.dump(g_, open(os.path.join(d, "gates.json"), "w"), indent=1)

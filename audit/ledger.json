@@ -4078,6 +4078,42 @@
    ]
   },
   {
+   "id": "cbb.leagues (CBB Savant): the league each team was in",
+   "definition": "A team's conference in that season, which sets conference awards, same-conference and high-major comparisons, and how connected a league was (adjconf)",
+   "covers": "2009-10 and 2010-11, all 347 and 346 D1 teams; every other season is ESPN's own team table",
+   "inputs": "pipeline/college/seed/conference_leagues.json (ESPN's standings by conference)",
+   "second_calc": "The league most of a team's league opponents are in, from our own games (finishes.leagues): the same for every team",
+   "totals": "Every D1 team in one league; the sums with the old leagues give back every number served before",
+   "cases": "Murray State (OVC), UTSA (Southland), Coastal Carolina (Big South) and South Dakota (Great West) in pipeline/college/test_leagues.py",
+   "outside": "ESPN's standings against our games",
+   "gate": "pipeline/college/test_leagues.py, in npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_leagues.py",
+    "pipeline/college/put_leagues_right.py"
+   ],
+   "bugs": [
+    "B675: 40 team-seasons read as a league joined later, or never (fixed Jan 1 2027)"
+   ]
+  },
+  {
+   "id": "cbcs.events (CBB Coaching Savant): conference tournaments, NIT, CBI and the others",
+   "definition": "Wins, losses and whether the team won the event. A third-place game never decides it, and an event called off has no champion",
+   "covers": "2009-10 to 2025-26, every team with a coach file",
+   "inputs": "pipeline/college/seed/postseason.json.gz (ESPN), public/cbb/teams",
+   "second_calc": "finishes.py walks each bracket back from its final; tools/savant-cbb/finishes_check.py finds no team-season that differs",
+   "totals": "At most one champion an event",
+   "cases": "Memphis in the 2021 NIT, the tournaments of March 2020, a best-of-three CBI final in pipeline/college/test_leagues.py",
+   "outside": "Conference champions and the NIT's, from ESPN's page of each final",
+   "gate": "the same checks; build.py works finished seasons out from the repo, not the bundle",
+   "checks": [
+    "pipeline/college/test_leagues.py",
+    "tools/savant-cbb/finishes_check.py"
+   ],
+   "bugs": [
+    "B676: 27 wrong champions or finals, and LIU's conference tournament games missing in five seasons (fixed Jan 1 2027)"
+   ]
+  },
+  {
    "id": "cbb.rounds (CBB Savant): what each tournament game was",
    "definition": "The event and the round of every conference tournament and postseason game (Sweet 16, Big Ten final, NIT semifinal). NCAA tournament games by their place in the bracket, the others by ESPN's own note, or by the bracket where ESPN names only the event",
    "covers": "2009-10 to 2025-26, every such game between D1 teams; the season in progress from its first conference tournament. 2011-12 and 2012-13 are on file and show once those seasons are on the page. The CIT and CBI games ESPN left out of those two are named from their full 32 and 16 team brackets",
@@ -4117,17 +4153,18 @@
   },
   {
    "id": "cbb.awards (CBB Savant): the real awards a player won",
-   "definition": "National awards given by others: Player of the Year (AP, Naismith, Wooden, NABC, USBWA, each voter named), consensus All-America first and second team, NABC Defensive Player of the Year, USBWA Freshman of the Year, the five Hall of Fame position awards, the Newell big man award, the Henson mid-major award and the Final Four's Most Outstanding Player. Each league's own Player of the Year too, named with the league he was in; where the coaches and the press chose different men, both. All-conference teams and a league's other awards are not covered",
-   "covers": "2009-10 to 2025-26; the position awards from the year each began",
-   "inputs": "tools/savant-cbb/awards-src.json and conference-poy.json",
-   "second_calc": "awards.mjs checks the names typed from the NCAA's book against ESPN's award lists, by player id, and that each league's winner was on a team in that league that season. The league winners were also compared with 76 of Wikipedia's season pages, which are written separately: all agree",
-   "totals": "one AP Player of the Year and one Most Outstanding Player a season (none in 2020), at least five men on each consensus team; every name finds one player at the school named",
-   "cases": "four players in tools/savant-cbb/finishes.mjs",
+   "definition": "National awards given by others: Player of the Year (AP, Naismith, Wooden, NABC, USBWA, each voter named), consensus All-America first and second team, NABC Defensive Player of the Year, USBWA Freshman of the Year, the five Hall of Fame position awards, the Newell big man award, the Henson mid-major award and the Final Four's Most Outstanding Player. Each league's own Player of the Year too, named with the league he was in; where the coaches and the press chose different men, both. And each league's all-conference teams (first to third), all-defensive, all-freshman and all-newcomer teams, and its Defensive Player, Freshman, Newcomer, Sixth Man and Most Improved Player of the Year. Where the coaches and the press each name a team, a man has the better of his two places. Honorable mention is not shown",
+   "covers": "2009-10 to 2025-26; the position awards from the year each began. All-conference teams: every season of the ACC, American, Atlantic 10, Big 12, Big East, Big Ten, Mountain West, Pac-12, SEC and West Coast, and about half of the other leagues' seasons; the rest had no source we may use, and a past team's page says so",
+   "inputs": "tools/savant-cbb/awards-src.json, conference-poy.json and conference-awards.json (made by pipeline/college/conference_awards.py from the leagues' own record books and announcements, seed/conference_award_books.txt, and Wikipedia's season articles)",
+   "second_calc": "awards.mjs checks the names typed from the NCAA's book against ESPN's award lists, by player id, and that each league's winner was on a team in that league that season. The league winners were also compared with 76 of Wikipedia's season pages, which are written separately: all agree. All-conference lists: where a league's book and Wikipedia both have one they were compared and every difference settled from the announcement; finishes.mjs reads the leagues' lists again by other code and finds the same men",
+   "totals": "one AP Player of the Year and one Most Outstanding Player a season (none in 2020), at least five men on each consensus team; every name finds one player at the school named. A conference list needs its own winner on it (the Defensive Player of the Year on the all-defensive team, the Player of the Year on the first team) and four men or more, or it is left out",
+   "cases": "eight players and two teams in tools/savant-cbb/finishes.mjs; the rules on made-up lists in pipeline/college/test_conference_awards.py",
    "outside": "NCAA Men's Basketball Award Winners book (July 2026) and ESPN; the book's 2016 position awards are one row out, settled by ESPN's press release",
    "gate": "awards.mjs writes nothing when a name or a source disagrees; finishes.mjs fails when a finished season has no awards",
    "checks": [
     "tools/savant-cbb/awards.mjs",
-    "tools/savant-cbb/finishes.mjs"
+    "tools/savant-cbb/finishes.mjs",
+    "pipeline/college/test_conference_awards.py"
    ],
    "bugs": [
     "None found so far"

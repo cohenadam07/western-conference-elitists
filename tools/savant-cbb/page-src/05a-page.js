@@ -33,7 +33,7 @@ var SC={};function readScale(){SC={lo:cssv('--lo'),mid:cssv('--mid'),hi:cssv('--
 function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
 function col(p){var a=hex(SC.lo),m=hex(SC.mid),b=hex(SC.hi),x,y,t;if(p<=50){x=a;y=m;t=p/50;}else{x=m;y=b;t=(p-50)/50;}return 'rgb('+x.map(function(c,i){return Math.round(c+(y[i]-c)*t);}).join(',')+')';}
 function inkOn(c){var v=c.match(/\d+/g).map(Number),L=(0.2126*v[0]+0.7152*v[1]+0.0722*v[2])/255;return L>0.55?'#111214':'#FFFFFF';}
-var CONF={1:'America East',2:'ACC',3:'A-10',4:'Big East',5:'Big Sky',6:'Big South',7:'Big Ten',8:'Big 12',9:'Big West',10:'CAA',11:'CUSA',12:'Ivy',13:'MAAC',14:'MAC',16:'MEAC',18:'MVC',19:'NEC',20:'OVC',21:'Pac-12',22:'Patriot',23:'SEC',24:'SoCon',25:'Southland',26:'SWAC',27:'Sun Belt',29:'WCC',30:'WAC',44:'Mountain West',45:'Horizon',46:'ASUN',49:'Summit',62:'American'};
+var CONF={1:'America East',2:'ACC',3:'A-10',4:'Big East',5:'Big Sky',6:'Big South',7:'Big Ten',8:'Big 12',9:'Big West',10:'CAA',11:'CUSA',12:'Ivy',13:'MAAC',14:'MAC',16:'MEAC',18:'MVC',19:'NEC',20:'OVC',21:'Pac-12',22:'Patriot',23:'SEC',24:'SoCon',25:'Southland',26:'SWAC',27:'Sun Belt',29:'WCC',30:'WAC',44:'Mountain West',45:'Horizon',46:'ASUN',49:'Summit',57:'Great West',62:'American'};
 /* two leagues took new names on July 1, 2026: the Metro (MAAC) and the United Athletic (WAC) */
 var CONF27={13:'Metro',30:'UAC'};
 function confName(id,sn){return ((sn||S.season)>='2026-27'&&CONF27[id])||CONF[id]||'Independent';}
