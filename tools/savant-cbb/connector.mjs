@@ -25,8 +25,8 @@ const idx = read('index'), seasons = idx.seasons.map((x) => x.season).sort(), no
 const season = (s) => M.withSeasonValue(noGhosts(read(`s/${s}`)))
 // one of the page's functions or lists, from its first line to the first line that ends it
 const cut = (start, end = '\n') => { const i = html.indexOf(start); assert.ok(i > 0, `the page no longer has ${start}`); return html.slice(i, html.indexOf(end, i)) }
-const page = new Function('M', 'C', 'IDX', 'S', 'AAS', 'ord', `${cut('var CONF27=')}\n${cut('var CONF={')}\n${cut('function confName(')}\n${cut('function markYears(')}\n${cut('function clsOf(')}\n${cut('function clsKey(')}\n${cut('function ageLine(', '\n}') + '\n}'}\n${cut('function aaOf(')}\n${cut('function aaTeam(')}\n${cut('var WON=')}\n${cut('function wonNow(', '\n}') + '\n}'}
-return { confName, markYears, clsOf, clsKey, ageLine, wonNow, WON }`)(M, C, idx, { season: now }, {}, (n) => `${n}th`)
+const page = new Function('M', 'C', 'IDX', 'S', 'AAS', 'ord', `${cut('var CONF27=')}\n${cut('var CONF={')}\n${cut('function confName(')}\n${cut('function markYears(')}\n${cut('function clsOf(')}\n${cut('function clsKey(')}\n${cut('function ageLine(', '\n}') + '\n}'}\n${cut('function aaOf(')}\n${cut('function aaTeam(')}\n${cut('var WON=')}\n${cut('var REAL=')}\n${cut('function wonNow(', '\n}') + '\n}'}
+return { confName, markYears, clsOf, clsKey, ageLine, wonNow, WON: { ...WON, a1: REAL.a1, a2: REAL.a2, a3: REAL.a3 } }`)(M, C, idx, { season: now }, {}, (n) => `${n}th`)
 
 // roles/<season>.json is made in the build and never stored: the build's own code makes it here for both sides
 const ROLES = {}, roles = (s) => (ROLES[s] ||= seasonRoles(CBB, s))
@@ -89,8 +89,7 @@ test('ages: the real one where there is a birthday, "about" and how it was guess
 })
 
 test('honours: what the page\'s Accolades card says, for finished seasons and the one in progress, the AP\'s named as the AP\'s', async () => {
-  // the same words, but a conference's award says All-Savant: away from the page it would read as the league's own
-  for (const [k, w] of Object.entries(page.WON)) assert.equal(api.WON[k], /^cps?$/.test(k) ? `All-Savant ${w}` : w, k)
+  for (const [k, w] of Object.entries(page.WON)) assert.equal(api.WON[k], w, k)
   assert.deepEqual(Object.keys(api.WON).sort(), Object.keys(page.WON).sort())
   const A = read('accolades'), d = season(now), over = idx.seasons.find((x) => x.season === now).final
   assert.ok(!A.seasons.includes(now))
@@ -102,7 +101,7 @@ test('honours: what the page\'s Accolades card says, for finished seasons and th
   const ap = Object.entries(A.men).filter(([, l]) => l.some((x) => x[1][0] === 'a')).map(([id]) => id)
   for (const id of [...ap.filter((_, k) => k % 25 === 0), M.allAmericans(d).national[0].map((r) => d.players[r.i][C.id])[0]]) {
     const r = (await call('cbb_get_player_profile', { player: id, group: 'impact' })), i = d.players.findIndex((p) => p[C.id] === id), onNow = r.structured.season === now
-    const want = [...(A.men[id] || []), ...(onNow ? page.wonNow(d, i).map((x) => [now, ...x]) : [])].map((x) => `${x[0]} ${/^cps?$/.test(x[1]) ? 'All-Savant ' : ''}${page.WON[x[1]].replace('%', x[2] != null ? page.confName(x[2], x[0]) : '')}`)
+    const want = [...(A.men[id] || []), ...(onNow ? page.wonNow(d, i).map((x) => [now, ...x]) : [])].map((x) => `${x[0]} ${page.WON[x[1]].replace('%', x[2] != null ? page.confName(x[2], x[0]) : '')}`)
     assert.deepEqual(r.structured.honours.map((h) => `${h.season} ${h.label}`).sort(), want.sort(), id)
     for (const h of r.structured.honours) { assert.equal(h.voted_by, /^AP/.test(h.label) ? 'AP' : undefined); assert.equal(!!h.so_far, h.season === now && !over) }
   }

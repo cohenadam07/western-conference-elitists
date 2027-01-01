@@ -140,9 +140,10 @@ function upAgainst(tb,g,D,pos){
   return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Red is a harder night.</p><div class="kv2 one">'+R+'</div>'+slowLine(D,g,pos)+'</section>';
 }
 /* ---------- what he has won ---------- */
-/* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the
-   same sums as the All-Savant tab); the season in progress is worked out here. The AP's teams are the voters' and are named as theirs. */
-var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'% Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
+/* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Two lists that are never mixed: awards other people gave him (REAL in
+   05v-past.js, from awards.json, and the AP's teams in accolades.json) and ours, each of which starts with All-Savant. Ours for finished seasons
+   come from accolades.json (tools/savant-cbb/accolades.mjs, the same sums as the All-Savant tab); the season in progress is worked out here. */
+var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'All-Savant % Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'All-Savant % Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team'};
 function wonNow(d,i){
   var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},won=function(k,w,c){if(w&&w.shared.some(is))o.push([k+(w.shared.length>1?'s':'')].concat(c||[]));},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
   won('p',M.playerOfYear(d));if(n)o.push(['n'+n]);
@@ -150,10 +151,14 @@ function wonNow(d,i){
   if(c){won('cp',M.playerOfYear(d,c),c);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
   return o;
 }
-function wonCard(d,i,sn,A){
-  var id=d.players[i][C.id],by={},add=function(s,x){(by[s]=by[s]||[]).push(x);};if(!A)return '';
-  (A.men[id]||[]).forEach(function(x){add(x[0],x.slice(1));});
-  if(sn===IDX.current&&A.seasons.indexOf(sn)<0)wonNow(d,i).forEach(function(x){add(sn,x);});
-  var ss=Object.keys(by).sort().reverse();if(!ss.length)return '';
-  return '<section class="card" id="won"><div class="hd"><h2>Accolades</h2><span class="meta">All-Savant teams go by Savant value, with no votes. AP All-Americans are picked by the AP’s voters.</span></div>'+ss.map(function(s){return '<div class="won"><small>'+esc(s)+(s===IDX.current&&!seasonOver(s)?' so far':'')+'</small><ul>'+by[s].map(function(x){return '<li'+(/^(p|n)/.test(x[0])?' class="big"':/^a/.test(x[0])?' class="ap2"':'')+'>'+esc(WON[x[0]].replace('%',x[1]!=null?confName(x[1],s):''))+'</li>';}).join('')+'</ul></div>';}).join('')+'</section>';
+function wonCard(d,i,sn,A,W){
+  var id=d.players[i][C.id],real={},ours={},add=function(by,s,x){(by[s]=by[s]||[]).push(x);};
+  ((W&&W.men[id])||[]).forEach(function(x){add(real,x[0],x.slice(1));});
+  ((A&&A.men[id])||[]).forEach(function(x){add(REAL[x[1]]?real:ours,x[0],x.slice(1));});
+  if(A&&sn===IDX.current&&A.seasons.indexOf(sn)<0)wonNow(d,i).forEach(function(x){add(ours,sn,x);});
+  var order=Object.keys(REAL),list=function(by,name){return Object.keys(by).sort().reverse().map(function(s){return '<div class="won"><small>'+esc(s)+(s===IDX.current&&!seasonOver(s)?' so far':'')+'</small><ul>'+by[s].map(name(s)).join('')+'</ul></div>';}).join('');};
+  Object.keys(real).forEach(function(s){real[s].sort(function(x,y){return order.indexOf(x[0])-order.indexOf(y[0]);});});
+  var R=list(real,function(){return function(x){return '<li'+(/^(poy|mop|con1|a1)$/.test(x[0])?' class="big"':'')+'>'+esc(realName(x))+'</li>';};}),O=list(ours,function(s){return function(x){return '<li'+(/^(p|n)/.test(x[0])?' class="big"':'')+'>'+esc(WON[x[0]].replace('%',x[1]!=null?confName(x[1],s):''))+'</li>';};});
+  if(!R&&!O)return '';
+  return '<section class="card" id="won"><div class="hd"><h2>Accolades</h2></div>'+(R?'<div class="wong"><h3>Awards he won</h3><p>National awards, picked by voters.</p>'+R+'</div>':'')+(O?'<div class="wong"><h3>Our All-Savant picks</h3><p>Ours alone, by Savant value, with no votes.</p>'+O+'</div>':'')+'</section>';
 }

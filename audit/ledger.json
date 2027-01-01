@@ -4060,7 +4060,7 @@
   },
   {
    "id": "cbb.accolades (CBB Savant): what a player has won",
-   "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, labelled as the voters' pick. The season in progress says so far. NBA player pages and NBA Draft Savant show the same All-Savant honours for finished seasons, without the AP's",
+   "definition": "The All-Savant teams (national first to third, conference, freshmen) and Player of the Year (national, conference, freshmen) he made, by the rules of cbb.value_pos and cbb.poy, and the AP's All-American teams, shown with the awards he won (cbb.awards), never under the same heading as ours. The season in progress says so far. NBA player pages and NBA Draft Savant show the same All-Savant honours for finished seasons, without the AP's",
    "covers": "15 finished seasons, 2009-10 on (not 2011-12 or 2012-13), and the season in progress, worked out on the page",
    "inputs": "public/cbb/s/<season>.json through public/savant-cbb.js; tools/savant-cbb/ap-all-americans.json",
    "second_calc": "tools/savant-cbb/notes.mjs works the teams and the award out by other code; accolades.mjs --check rebuilds the file from the season files",
@@ -4072,6 +4072,43 @@
     "tools/savant-cbb/nights.mjs",
     "tools/savant-cbb/value.mjs",
     "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
+   "id": "cbb.finish (CBB Savant): how a finished season ended for a team",
+   "definition": "Overall record with every game counted, non-D1 too; place in the league by conference winning percentage, ties named; how far it went in its league's tournament, the NCAA tournament (with its seed) and any other postseason event, and the last game it played there; titles won; wins the NCAA vacated later. A round is counted back from the final of the bracket",
+   "covers": "2009-10 to 2025-26, every D1 team. 2011-12 and 2012-13 are on file and show once those seasons are on the page. 2019-20: the NCAA tournament and the league tournaments with no champion read called off",
+   "inputs": "pipeline/college/seed/postseason.json.gz and standings_total.json (ESPN), seed/vacated.json (NCAA Division I records book), public/cbb/games and teams",
+   "second_calc": "tools/savant-cbb/finishes_check.py: CBB Coaching Savant's results, read from Wikipedia's brackets by other code. NCAA seeds and rounds 948 of 948; 27 league tournament and NIT champions differ, all Coaching Savant's mistakes, listed in KNOWN",
+   "totals": "NCAA games a season (67; 64 in 2009-10, 66 in 2020-21), teams out in each round, four of each seed, first-round seeds that add to 17, 31 NIT games, records equal to ESPN's standings",
+   "cases": "six seasons word for word in tools/savant-cbb/finishes.mjs",
+   "outside": "ESPN's standings and round notes; the NCAA's table of vacated games",
+   "gate": "finishes.py writes nothing when a check fails; finishes.mjs fails when a finished season has no file",
+   "checks": [
+    "tools/savant-cbb/finishes.mjs",
+    "tools/savant-cbb/finishes_check.py",
+    "pipeline/college/finishes.py"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
+   "id": "cbb.awards (CBB Savant): the real awards a player won",
+   "definition": "National awards given by others: Player of the Year (AP, Naismith, Wooden, NABC, USBWA, each voter named), consensus All-America first and second team, NABC Defensive Player of the Year, USBWA Freshman of the Year, the five Hall of Fame position awards, the Newell big man award, the Henson mid-major award and the Final Four's Most Outstanding Player. Conference awards are not covered",
+   "covers": "2009-10 to 2025-26; the position awards from the year each began",
+   "inputs": "tools/savant-cbb/awards-src.json",
+   "second_calc": "awards.mjs checks the names typed from the NCAA's book against ESPN's award lists, by player id",
+   "totals": "one AP Player of the Year and one Most Outstanding Player a season (none in 2020), at least five men on each consensus team; every name finds one player at the school named",
+   "cases": "four players in tools/savant-cbb/finishes.mjs",
+   "outside": "NCAA Men's Basketball Award Winners book (July 2026) and ESPN; the book's 2016 position awards are one row out, settled by ESPN's press release",
+   "gate": "awards.mjs writes nothing when a name or a source disagrees; finishes.mjs fails when a finished season has no awards",
+   "checks": [
+    "tools/savant-cbb/awards.mjs",
+    "tools/savant-cbb/finishes.mjs"
    ],
    "bugs": [
     "None found so far"
