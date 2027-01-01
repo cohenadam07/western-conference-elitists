@@ -1,24 +1,10 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-30",
+ "as_of": "2027-01-01",
  "moves_through": "2026-12-28",
  "red_after_days": 3,
- "status": "warning",
- "teams": {
-  "WAS": [
-   {
-    "short": "waived Jun 30, what he is still owed not yet reported",
-    "player": "Kristaps Porzingis",
-    "nba_id": 204001,
-    "br_id": null,
-    "team": "WAS",
-    "kind": "left",
-    "reason": "now with GSW 2026-06-30, and no source says what WAS still owes him",
-    "since": "2026-12-30",
-    "days": 0
-   }
-  ]
- },
+ "status": "success",
+ "teams": {},
  "filled": [],
  "carried": []
 }

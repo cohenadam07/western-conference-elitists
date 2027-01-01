@@ -1,16 +1,16 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-30",
+ "as_of": "2027-01-01",
  "teams": {
   "ATL": {
    "complete": true,
-   "team_salary": 198868800,
-   "contracts": 193710720,
+   "team_salary": 198473250,
+   "contracts": 193315170,
    "dead_money": 5158080,
    "players": 15,
    "unverified": 3,
    "missing_cap_hit": [],
-   "team_salary_team_level": 198868800,
+   "team_salary_team_level": 198503800,
    "line": "over the cap",
    "rules": [
     "team_salary",
@@ -18,10 +18,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 33907800,
-    "tax_level": -1559200,
-    "first_apron": -10146200,
-    "second_apron": -22817200
+    "salary_cap": 33512250,
+    "tax_level": -1954750,
+    "first_apron": -10541750,
+    "second_apron": -23212750
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -32,7 +32,7 @@
    "contracts": 164794849,
    "dead_money": 0,
    "players": 15,
-   "unverified": 2,
+   "unverified": 3,
    "missing_cap_hit": [],
    "team_salary_team_level": 164794849,
    "line": "under the cap",
@@ -56,7 +56,7 @@
    "contracts": 198722433,
    "dead_money": 0,
    "players": 14,
-   "unverified": 1,
+   "unverified": 0,
    "missing_cap_hit": [],
    "team_salary_team_level": 198722433,
    "line": "over the cap",
@@ -100,13 +100,13 @@
   },
   "CHI": {
    "complete": true,
-   "team_salary": 166012499,
-   "contracts": 164521614,
+   "team_salary": 166185510,
+   "contracts": 164694625,
    "dead_money": 1490885,
    "players": 14,
    "unverified": 5,
    "missing_cap_hit": [],
-   "team_salary_team_level": 166012499,
+   "team_salary_team_level": 165805182,
    "line": "over the cap",
    "rules": [
     "team_salary",
@@ -114,10 +114,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 1051499,
-    "tax_level": -34415501,
-    "first_apron": -43002501,
-    "second_apron": -55673501
+    "salary_cap": 1224510,
+    "tax_level": -34242490,
+    "first_apron": -42829490,
+    "second_apron": -55500490
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -128,7 +128,7 @@
    "contracts": 206725845,
    "dead_money": 2244109,
    "players": 14,
-   "unverified": 3,
+   "unverified": 2,
    "missing_cap_hit": [],
    "team_salary_team_level": 208969954,
    "line": "taxpayer",
@@ -152,7 +152,7 @@
    "contracts": 177194561,
    "dead_money": 11871533,
    "players": 15,
-   "unverified": 5,
+   "unverified": 4,
    "missing_cap_hit": [],
    "team_salary_team_level": 189066094,
    "line": "over the cap",
@@ -173,10 +173,10 @@
   "DEN": {
    "complete": true,
    "team_salary": 209192719,
-   "contracts": 208526052,
-   "dead_money": 666667,
-   "players": 15,
-   "unverified": 4,
+   "contracts": 206076631,
+   "dead_money": 3116088,
+   "players": 14,
+   "unverified": 2,
    "missing_cap_hit": [],
    "team_salary_team_level": 209192719,
    "line": "first apron",
@@ -200,7 +200,7 @@
    "contracts": 190682317,
    "dead_money": 3815861,
    "players": 15,
-   "unverified": 4,
+   "unverified": 2,
    "missing_cap_hit": [],
    "team_salary_team_level": 194498178,
    "line": "over the cap",
@@ -220,13 +220,13 @@
   },
   "GSW": {
    "complete": true,
-   "team_salary": 220838431,
-   "contracts": 220838431,
+   "team_salary": 219116526,
+   "contracts": 219116526,
    "dead_money": 0,
-   "players": 15,
-   "unverified": 4,
+   "players": 13,
+   "unverified": 1,
    "missing_cap_hit": [],
-   "team_salary_team_level": 220838431,
+   "team_salary_team_level": 219116526,
    "line": "first apron",
    "rules": [
     "team_salary",
@@ -234,10 +234,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 55877431,
-    "tax_level": 20410431,
-    "first_apron": 11823431,
-    "second_apron": -847569
+    "salary_cap": 54155526,
+    "tax_level": 18688526,
+    "first_apron": 10101526,
+    "second_apron": -2569474
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -248,7 +248,7 @@
    "contracts": 200412291,
    "dead_money": 0,
    "players": 14,
-   "unverified": 1,
+   "unverified": 0,
    "missing_cap_hit": [],
    "team_salary_team_level": 200412291,
    "line": "over the cap",
@@ -272,7 +272,7 @@
    "contracts": 207904725,
    "dead_money": 0,
    "players": 15,
-   "unverified": 2,
+   "unverified": 1,
    "missing_cap_hit": [],
    "team_salary_team_level": 207904725,
    "line": "taxpayer",
@@ -296,7 +296,7 @@
    "contracts": 191177945,
    "dead_money": 2150917,
    "players": 15,
-   "unverified": 2,
+   "unverified": 1,
    "missing_cap_hit": [],
    "team_salary_team_level": 193328862,
    "line": "over the cap",
@@ -316,13 +316,13 @@
   },
   "LAL": {
    "complete": true,
-   "team_salary": 201021062,
-   "contracts": 196819982,
+   "team_salary": 201021061,
+   "contracts": 196819981,
    "dead_money": 4201080,
    "players": 15,
-   "unverified": 4,
+   "unverified": 1,
    "missing_cap_hit": [],
-   "team_salary_team_level": 201021062,
+   "team_salary_team_level": 201021061,
    "line": "taxpayer",
    "rules": [
     "team_salary",
@@ -330,10 +330,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 36060062,
-    "tax_level": 593062,
-    "first_apron": -7993938,
-    "second_apron": -20664938
+    "salary_cap": 36060061,
+    "tax_level": 593061,
+    "first_apron": -7993939,
+    "second_apron": -20664939
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -389,10 +389,10 @@
   "MIL": {
    "complete": true,
    "team_salary": 187770637,
-   "contracts": 160402217,
-   "dead_money": 27368420,
-   "players": 15,
-   "unverified": 6,
+   "contracts": 145202217,
+   "dead_money": 42568420,
+   "players": 14,
+   "unverified": 5,
    "missing_cap_hit": [],
    "team_salary_team_level": 187770637,
    "line": "over the cap",
@@ -416,7 +416,7 @@
    "contracts": 212875955,
    "dead_money": 2055000,
    "players": 14,
-   "unverified": 5,
+   "unverified": 1,
    "missing_cap_hit": [],
    "team_salary_team_level": 214930955,
    "line": "first apron",
@@ -466,7 +466,7 @@
    "players": 14,
    "unverified": 3,
    "missing_cap_hit": [],
-   "team_salary_team_level": 220861651,
+   "team_salary_team_level": 220921995,
    "line": "first apron",
    "rules": [
     "team_salary",
@@ -536,9 +536,9 @@
    "contracts": 207186472,
    "dead_money": 0,
    "players": 14,
-   "unverified": 3,
+   "unverified": 1,
    "missing_cap_hit": [],
-   "team_salary_team_level": 207186472,
+   "team_salary_team_level": 207300720,
    "line": "taxpayer",
    "rules": [
     "team_salary",
@@ -560,7 +560,7 @@
    "contracts": 187112939,
    "dead_money": 23197051,
    "players": 14,
-   "unverified": 7,
+   "unverified": 4,
    "missing_cap_hit": [],
    "team_salary_team_level": 210309990,
    "line": "first apron",
@@ -580,13 +580,13 @@
   },
   "POR": {
    "complete": true,
-   "team_salary": 193422525,
-   "contracts": 193154493,
+   "team_salary": 193613001,
+   "contracts": 193344969,
    "dead_money": 268032,
    "players": 15,
    "unverified": 3,
    "missing_cap_hit": [],
-   "team_salary_team_level": 193422525,
+   "team_salary_team_level": 193581255,
    "line": "over the cap",
    "rules": [
     "team_salary",
@@ -594,10 +594,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 28461525,
-    "tax_level": -7005475,
-    "first_apron": -15592475,
-    "second_apron": -28263475
+    "salary_cap": 28652001,
+    "tax_level": -6814999,
+    "first_apron": -15401999,
+    "second_apron": -28072999
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -632,7 +632,7 @@
    "contracts": 198279966,
    "dead_money": 0,
    "players": 14,
-   "unverified": 4,
+   "unverified": 3,
    "missing_cap_hit": [],
    "team_salary_team_level": 198279966,
    "line": "over the cap",
@@ -680,7 +680,7 @@
    "contracts": 182690981,
    "dead_money": 619394,
    "players": 15,
-   "unverified": 5,
+   "unverified": 3,
    "missing_cap_hit": [],
    "team_salary_team_level": 183310375,
    "line": "over the cap",
@@ -699,37 +699,28 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "WAS": {
-   "complete": false,
-   "team_salary": null,
-   "known_salary": 194462525,
-   "contracts": 194462525,
+   "complete": true,
+   "team_salary": 196184530,
+   "contracts": 196184530,
    "dead_money": 0,
-   "players": 15,
-   "unverified": 3,
-   "missing_cap_hit": [
-    "Kristaps Porzingis"
-   ],
-   "team_salary_team_level": null,
-   "line": "incomplete",
-   "floor_line": "over the cap",
-   "missing": [
-    {
-     "short": "waived Jun 30, what he is still owed not yet reported",
-     "player": "Kristaps Porzingis",
-     "nba_id": 204001,
-     "br_id": null,
-     "team": "WAS",
-     "kind": "left",
-     "reason": "now with GSW 2026-06-30, and no source says what WAS still owes him",
-     "since": "2026-12-30",
-     "days": 0
-    }
-   ],
+   "players": 17,
+   "unverified": 2,
+   "missing_cap_hit": [],
+   "team_salary_team_level": 196184530,
+   "line": "over the cap",
    "rules": [
-    "team_salary"
+    "team_salary",
+    "apron_team_salary",
+    "cap_tax_levels"
    ],
-   "vs": null,
-   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
+   "vs": {
+    "salary_cap": 31223530,
+    "tax_level": -4243470,
+    "first_apron": -12830470,
+    "second_apron": -25501470
+   },
+   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
+   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   }
  }
 }
