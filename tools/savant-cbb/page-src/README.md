@@ -38,7 +38,7 @@
 | `05r-games.js` | one game against his usual, the splits, and the on and off the floor card |
 | `05s-teampick.js` | a team menu you can type in (Is my lead safe?) |
 | `05t-night.js` | one player's one game on its own page, and his accolades card |
-| `05v-past.js` | a finished season: a team's How they finished card (`public/cbb/finish/`), and the names of the real awards (`public/cbb/awards.json.gz`) |
+| `05v-past.js` | a finished season: a team's How they finished card (`public/cbb/finish/`), and the Accolades lists: real awards (`awards.json.gz`), stat titles (`titles.json.gz`), ours (`accolades.json.gz`) |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
 

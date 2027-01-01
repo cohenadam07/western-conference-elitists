@@ -4115,6 +4115,24 @@
    ]
   },
   {
+   "id": "cbb.titles (CBB Savant): stat titles",
+   "definition": "Who led the country, and who led each conference, in points, rebounds, assists, steals, blocks and threes made a game, and in field-goal, 3-point and free-throw percentage. National titles are the NCAA's own champions. Conference titles are worked out on every game played, by the NCAA's rules: three quarters of his team's games, and 5 field goals, 2.5 threes or 2.5 free throws made a game for the percentages. A national leader isn't named again for his conference. First place in our net, offensive and defensive ratings, for the country or the league, is shown on a past team's page under Our team ratings",
+   "covers": "2009-10 to 2025-26, finished seasons only. 242 conference races are left open: a contender is missing a box score and the race was within 3%",
+   "inputs": "public/cbb/t/<season>/<team>.json game logs; public/cbb/finish for the league a team was in; tools/savant-cbb/ncaa-leaders.json",
+   "second_calc": "titles.mjs works out the NCAA champions' own numbers from our logs: all 153 within 2%, or 2% plus the share of his games with no box. finishes.mjs works the conference leaders out again from the totals",
+   "totals": "nine national titles a season; no conference title to a man somebody in his league beats",
+   "cases": "Trae Young 2017-18, Duke 2014-15 and Gonzaga 2016-17 in tools/savant-cbb/finishes.mjs",
+   "outside": "NCAA Men's Basketball Records book, Division I, Annual Individual Champions",
+   "gate": "titles.mjs writes nothing when a champion can't be matched; finishes.mjs fails when a finished season has no titles",
+   "checks": [
+    "tools/savant-cbb/titles.mjs",
+    "tools/savant-cbb/finishes.mjs"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
    "id": "cbb.next.slow (CBB Savant: Who do they slow down?)",
    "definition": "Points and shots by each position against a defense, against each man's own usual. Expected = his usual a minute, times what the defense does to everybody, times what it does to his position beyond that, times home or away, all fitted together. So far: as it happened. To expect: the two defense parts pulled toward no difference by how little they carried over in finished seasons. True shooting is one number for every position. The line about pace (shown when a team is 5% or more from D1's pace and the shots we expect lean the same way): the team's opponent-adjusted possessions per 40 minutes over D1's average, less 1; the numbers over it keep pace in",
    "covers": "the season in progress: nights of 10+ minutes against D1 teams by men with 8 of them, and defenses with 5 games",

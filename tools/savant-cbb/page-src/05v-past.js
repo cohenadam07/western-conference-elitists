@@ -42,6 +42,8 @@ function titlesOf(x,sn){
   (x.p||[]).forEach(function(p){if(p[1]===0)o.push([p[0]+' champions']);});
   return o;
 }
+var PASTF=['accolades.json','awards.json','titles.json'];
+function pastFiles(sn){return Promise.all(['finish/'+sn+'.json'].concat(PASTF).map(function(f){return load(f).catch(function(){return null;});})).then(function(a){return {fin:a[0],A:a[1],W:a[2],L:a[3]};});}
 function finishCard(F,id,sn){
   var x=F&&F.teams[id];if(!x)return '';
   var T=titlesOf(x,sn);
@@ -52,3 +54,34 @@ function finishCard(F,id,sn){
 var REAL={poy:'National Player of the Year',mop:'Final Four Most Outstanding Player',con1:'Consensus All-American, 1st team',con2:'Consensus All-American, 2nd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team',dpoy:'NABC Defensive Player of the Year',frosh:'USBWA Freshman of the Year',cousy:'Bob Cousy Award, top point guard',west:'Jerry West Award, top shooting guard',erving:'Julius Erving Award, top small forward',malone:'Karl Malone Award, top power forward',kareem:'Kareem Abdul-Jabbar Award, top center',newell:'Pete Newell Big Man of the Year',henson:'Lou Henson Award, top mid-major player'};
 var VOTERS={ap:'AP',naismith:'Naismith',wooden:'Wooden',nabc:'NABC',usbwa:'USBWA'};
 function realName(x){return REAL[x[0]]+(x[0]==='poy'?' ('+x[1].map(function(k){return VOTERS[k];}).join(', ')+')':'');}
+/* Stat titles (Adam, Jan 1, 2027: "I also mean all savant and wce awards. Scoring title, etc."): titles.json, tools/savant-cbb/titles.mjs */
+var TITLE={pts:['scoring',' a game',1],reb:['rebounding',' a game',1],ast:['assists',' a game',2],stl:['steals',' a game',2],blk:['blocks',' a game',2],m3:['made threes',' a game',2],fg:['field-goal %','%',1],p3:['3-point %','%',1],ft:['free-throw %','%',1]};
+var HGROUPS=[['real','Awards won','National awards, picked by voters.'],['titles','Stat titles','Led the country or the conference, every game counted. The national ones are the NCAA’s official leaders.'],['ours','Our All-Savant picks','Ours alone, by Savant value, with no votes.']];
+/* everything he has won, [season, what, more], in the list it belongs to */
+function honorsOf(id,A,W,L){
+  var H={real:[],titles:[],ours:[]},at=function(k,l){return l.indexOf(k);},R=Object.keys(REAL),T=Object.keys(TITLE);
+  ((W&&W.men[id])||[]).forEach(function(x){H.real.push(x);});
+  ((A&&A.men[id])||[]).forEach(function(x){H[REAL[x[1]]?'real':'ours'].push(x);});
+  ((L&&L.men[id])||[]).forEach(function(x){H.titles.push(x);});
+  H.real.sort(function(x,y){return at(x[1],R)-at(y[1],R);});
+  H.titles.sort(function(x,y){return (x[2]?1:0)-(y[2]?1:0)||at(x[1],T)-at(y[1],T);});
+  return H;
+}
+function honorChip(x){
+  var s=x[0],k=x[1],t=REAL[k]?null:TITLE[k],big=REAL[k]?/^(poy|mop|con1|a1)$/.test(k):t?!x[2]:/^(p|n)/.test(k);
+  return '<li'+(big?' class="big"':'')+'>'+esc(REAL[k]?realName(x.slice(1)):t?(x[2]?leagueThen(x[2],s):'National')+' '+t[0]+' title, '+x[3].toFixed(t[2])+t[1]:WON[k].replace('%',x[2]!=null?confName(x[2],s):''))+'</li>';
+}
+/* rows: [what is over the chips, its honors] */
+function honorGroup(name,say,rows){return rows.length?'<div class="wong"><h3>'+name+'</h3><p>'+say+'</p>'+rows.map(function(r){return '<div class="won"><small>'+r[0]+'</small><ul>'+r[1].map(honorChip).join('')+'</ul></div>';}).join('')+'</div>':'';}
+/* A team's: what its men won that season, and where our ratings had it first. F: {fin, A, W, L}, the four files */
+function teamHonors(F,r,tb,names,sn){
+  if(!F||!F.fin)return '';
+  var lg=function(t){var x=F.fin.teams[t.id];return x&&x.c?x.c[0]:null;},mine=lg(r),H=names.map(function(n){return [n,honorsOf(n[0],F.A,F.W,F.L)];});
+  var best=[['net','Best team',1],['adjo','Best offense',1],['adjd','Best defense',-1]].map(function(q){
+    var first=function(L){return r[q[0]]!=null&&L.every(function(t){return t[q[0]]==null||q[2]*(r[q[0]]-t[q[0]])>=0;});};
+    return first(tb.teams)?'<li class="big">'+q[1]+' in the country</li>':mine&&first(tb.teams.filter(function(t){return lg(t)===mine;}))?'<li>'+q[1]+' in the '+esc(leagueThen(mine,sn))+'</li>':'';
+  }).join('');
+  var h=HGROUPS.map(function(g){return honorGroup(g[1],g[2],H.map(function(m){return [playerLink(m[0][0],m[0][1]),m[1][g[0]].filter(function(x){return x[0]===sn;})];}).filter(function(x){return x[1].length;}).sort(function(x,y){return y[1].length-x[1].length;}));}).join('')
+    +(best?'<div class="wong"><h3>Our team ratings</h3><p>First by our opponent adjusted ratings.</p><div class="won"><ul>'+best+'</ul></div></div>':'');
+  return h?'<section class="card full" id="honors"><div class="hd"><h2>Accolades</h2><span class="meta keep">'+esc(sn)+'</span></div><div class="wongs">'+h+'</div></section>':'';
+}

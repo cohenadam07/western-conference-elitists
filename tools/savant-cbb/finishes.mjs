@@ -1,10 +1,12 @@
-// Check for how a finished season ended (a team's "How they finished" card) and the awards on a player's Accolades card.
+// Check for how a finished season ended (a team's "How they finished" card), and the awards, stat titles and All-Savant picks on a player's
+// and a past team's Accolades card.
 // The page's own functions run here on the files it reads (page-src/05v-past.js, and wonCard in 05t-night.js).
 //
 //   node --test tools/savant-cbb/finishes.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { race, shown, totals } from './titles.mjs'
 import { promisify } from 'node:util'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -20,7 +22,7 @@ const TEAMS = Object.fromEntries(read('search').teams.map((t) => [t[0], { name: 
 const line = (start) => { const i = html.indexOf('\n' + start); assert.ok(i > 0, start); return html.slice(i + 1, html.indexOf('\n', i + 1)) }
 const fn = (name) => { const i = html.indexOf(`\nfunction ${name}(`), one = line(`function ${name}(`); assert.ok(i > 0, name); return one.endsWith('}') ? one : html.slice(i + 1, html.indexOf('\n}', i) + 2) }
 const P = { TEAMS, IDX, C, S: { season: IDX.current } }
-vm.runInNewContext([...['var CONF=', 'var CONF27=', 'var NROUND=', 'var LROUND=', 'var REAL=', 'var VOTERS=', 'var WON=', 'var GAMES_FROM='].map(line), ...['esc', 'ord', 'confName', 'seasonOver', 'gameLink', 'leagueThen', 'pastOpp', 'pastGame', 'finishRows', 'titlesOf', 'finishCard', 'realName', 'wonCard'].map(fn), 'function wonNow(){return NOW;}var NOW=[];'].join('\n'), P)
+vm.runInNewContext([...['var CONF=', 'var CONF27=', 'var NROUND=', 'var LROUND=', 'var REAL=', 'var VOTERS=', 'var WON=', 'var TITLE=', 'var HGROUPS=', 'var GAMES_FROM='].map(line), ...['esc', 'ord', 'confName', 'seasonOver', 'gameLink', 'leagueThen', 'pastOpp', 'pastGame', 'finishRows', 'titlesOf', 'finishCard', 'realName', 'playerLink', 'honorsOf', 'honorChip', 'honorGroup', 'teamHonors', 'wonCard'].map(fn), 'function wonNow(){return NOW;}var NOW=[];'].join('\n'), P)
 const text = (h) => h.replace(/<\/(dt|dd|div|li|h\d|p|b|small)>/g, '|').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\|+/g, '|').replace(/\|$/, '')
 const card = (id, s, F = read('finish/' + s)) => text(P.finishCard(F, id, s))
 
@@ -58,34 +60,64 @@ test('every finished season has its file, and every team on the site has a card 
 test('a season in progress, a missing file or a team with no row shows no card, never an empty one', () => {
   assert.equal(P.finishCard(null, '150', '2014-15'), ''); assert.equal(P.finishCard({ teams: {} }, '150', '2014-15'), '')
   if (!IDX.seasons.find((s) => s.season === IDX.current).final) assert.ok(!existsSync(path.join(CBB, 'finish', IDX.current + '.json.gz')))
-  assert.match(html, /!tab&&seasonOver\(sn\)\?load\('finish\/'\+sn\+'\.json'\)/)
+  assert.match(html, /!tab&&seasonOver\(sn\)\?pastFiles\(sn\):null/)
 })
 
-const A = read('accolades'), W = read('awards'), won = (id, s, a = A, w = W) => { const p = []; p[C.id] = id; return P.wonCard({ players: [p] }, 0, s, a, w) }
-test('real awards and our own picks never share a heading, and every one of ours says All-Savant', () => {
-  const vote = Object.keys(P.REAL), ours = Object.keys(P.WON)
-  assert.deepEqual(vote.filter((k) => ours.includes(k)), [])
+const A = read('accolades'), W = read('awards'), L = read('titles'), won = (id, s, a = A, w = W, l = L) => { const p = []; p[C.id] = id; return P.wonCard({ players: [p] }, 0, s, a, w, l) }
+const HEADS = ['Awards won', 'Stat titles', 'Our All-Savant picks', 'Our team ratings'], part = (h, k) => { const i = h.indexOf(`<h3>${HEADS[k]}</h3>`); if (i < 0) return ''; const e = HEADS.map((x) => h.indexOf(`<h3>${x}</h3>`)).filter((x) => x > i); return h.slice(i, e.length ? Math.min(...e) : undefined) }
+const chips = (h) => [...h.matchAll(/<li[^>]*>([^<]*)/g)].map((m) => m[1])
+test('real awards, stat titles and our own picks never share a heading, and every one of ours says All-Savant', () => {
+  const vote = Object.keys(P.REAL), ours = Object.keys(P.WON), stat = Object.keys(P.TITLE)
+  assert.equal(new Set([...vote, ...ours, ...stat]).size, vote.length + ours.length + stat.length, 'no key means two things')
   for (const k of ours) assert.match(P.WON[k], /^All-Savant /, k)
   for (const k of vote) assert.doesNotMatch(P.REAL[k], /Savant/, k)
-  let both = 0
-  for (const id of new Set([...Object.keys(A.men), ...Object.keys(W.men)])) {
-    const h = won(id, over.at(-1)), [voted, mine = ''] = h.includes('<h3>Awards he won') ? h.split('<h3>Our All-Savant picks') : ['', h]
-    assert.doesNotMatch(h, /undefined|null/, id)
-    assert.doesNotMatch(voted, /Savant/, id)
-    for (const m of mine.matchAll(/<li[^>]*>([^<]*)/g)) assert.match(m[1], /^All-Savant /, id)
-    if (voted && mine) both++
+  let all = 0
+  for (const id of new Set([...Object.keys(A.men), ...Object.keys(W.men), ...Object.keys(L.men)])) {
+    const h = won(id, over.at(-1)), [voted, titles, mine] = [0, 1, 2].map((k) => chips(part(h, k)))
+    assert.doesNotMatch(h, /undefined|null|NaN/, id)
+    assert.ok(voted.every((x) => !/Savant| title,/.test(x)) && titles.every((x) => / title, \d/.test(x) && !/Savant/.test(x)) && mine.every((x) => /^All-Savant /.test(x)), id)
+    assert.equal(voted.length + titles.length + mine.length, (A.men[id] || []).length + (W.men[id] || []).length + (L.men[id] || []).length, `${id}: nothing left off`)
+    if (voted.length && titles.length && mine.length) all++
   }
-  assert.ok(both > 100, String(both))
+  assert.ok(all > 50, String(all))
 })
 
-test('four players read by hand', () => {
-  assert.equal(text(won('4600663', '2023-24', { men: {}, seasons: [] })), 'Accolades|Awards he won|National awards, picked by voters.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year')
-  const who = (name, s) => String(read('s/' + s).players.find((p) => p[C.name] === name)[C.id]), has = (name, s, ...L) => { const t = text(won(who(name, s), s)); for (const x of L) assert.ok(t.includes(x), `${name}: ${x}`) }
+test('four players and two teams read by hand', () => {
+  const none = { men: {}, seasons: [] }
+  assert.equal(text(won('4600663', '2023-24', none, W, none)), 'Accolades|Awards won|National awards, picked by voters.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year')
+  const who = (name, s) => String(read('s/' + s).players.find((p) => p[C.name] === name)[C.id]), has = (name, s, ...want) => { const t = text(won(who(name, s), s)); for (const x of want) assert.ok(t.includes(x), `${name}: ${x}`) }
   has('Zion Williamson', '2018-19', 'National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)', 'USBWA Freshman of the Year', 'Karl Malone Award, top power forward', 'AP All-American, 1st team')
-  has('Tyus Jones', '2014-15', 'Final Four Most Outstanding Player')
+  has('Trae Young', '2017-18', 'National scoring title, 27.4 a game', 'National assists title, 8.72 a game')
   has('Jared Butler', '2020-21', 'Final Four Most Outstanding Player', 'Consensus All-American, 1st team')
   assert.equal(won('0', '2023-24'), '', 'nothing won, no card')
   assert.ok(!won('4600663', '2023-24', A, null).includes('Player of the Year ('), 'the awards file missing: the rest of the card still shows')
+  const team = (id, s, F = { fin: read('finish/' + s), A, W, L }) => { const tb = read('teams/' + s); return P.teamHonors(F, tb.teams.find((t) => t.id === id), tb, read(`t/${s}/${id}`).roster, s) }
+  const duke = team('150', '2014-15'), zags = team('2250', '2016-17')
+  assert.deepEqual([chips(part(duke, 0)), chips(part(duke, 1)), chips(part(duke, 3))], [['Consensus All-American, 1st team', 'AP All-American, 1st team', 'USBWA Freshman of the Year', 'Pete Newell Big Man of the Year', 'Final Four Most Outstanding Player'], ['ACC made threes title, 2.62 a game', 'ACC 3-point % title, 39.5%', 'ACC field-goal % title, 66.4%'], ['Best team in the ACC', 'Best offense in the ACC']])
+  assert.ok(chips(part(duke, 2)).length > 5 && chips(part(duke, 2)).every((x) => /^All-Savant /.test(x)))
+  assert.deepEqual(chips(part(zags, 3)), ['Best team in the WCC', 'Best defense in the country'])
+  assert.equal(team('150', '2014-15', { fin: null }), '', 'no finish file, no card')
+})
+
+test('stat titles: the NCAA\'s champions every season, and a conference\'s worked out again from the men themselves', () => {
+  const N = JSON.parse(readFileSync(path.join(ROOT, 'tools/savant-cbb/ncaa-leaders.json'))).seasons, all = Object.entries(L.men).flatMap(([id, x]) => x.map((y) => [id, ...y]))
+  for (const s of over) {
+    assert.ok(N[s] && L.seasons.includes(s), `${s} is over and has no stat titles: add the NCAA's champions to ncaa-leaders.json and run titles.mjs`)
+    for (const k of Object.keys(P.TITLE)) { const c = all.filter((x) => x[1] === s && x[2] === k && !x[3]); assert.deepEqual(c.map((x) => x[4]), [N[s][k][2]], `${s} ${k}`) }
+  }
+  // a second way: nobody in the league who played three quarters of the games beats the man with the title, and no title is his twice
+  const s = '2023-24', F = read('finish/' + s).teams, men = totals(s), at = { pts: 'pts', reb: 'reb', ast: 'ast', stl: 'stl', blk: 'blk', m3: 'm3' }
+  let n = 0
+  for (const [id, , k, c, v] of all.filter((x) => x[1] === s && x[3] && at[x[2]])) {
+    for (const m of men) if (F[m.team]?.c?.[0] === c && m.gp >= 0.75 * m.games && m.id !== id && !all.some((x) => x[0] === m.id && x[1] === s && x[2] === k && !x[3])) assert.ok(m.n[at[k]] / m.gp <= v + 0.051, `${s} ${c} ${k}: ${m.name}`)
+    n++
+  }
+  assert.ok(n > 120, String(n))
+  // the rules, on made-up men: too few games, too few makes, a tie
+  const m = (id, gp, n) => ({ id, gp, games: 32, missing: 0, n })
+  assert.deepEqual(race([m('a', 23, { pts: 690 }), m('b', 24, { pts: 480 }), m('c', 32, { pts: 640 })], 'pts').map((x) => x.m.id), ['b', 'c'])
+  assert.deepEqual(race([m('a', 30, { fgm: 149, fga: 150 }), m('b', 30, { fgm: 150, fga: 300 })], 'fg').map((x) => x.m.id), ['b'])
+  assert.deepEqual([shown('pts', 25.54), shown('ast', 8.718), shown('ft', 0.9461)], [25.5, 8.72, 94.6])
 })
 
 test('every finished season has its awards: one Player of the Year at least, ten consensus All-Americans, one Most Outstanding Player', () => {
@@ -98,6 +130,6 @@ test('every finished season has its awards: one Player of the Year at least, ten
 })
 
 const run = promisify(execFile)
-test('both files are what their sources say, and every season ended the way CBB Coaching Savant has it', { timeout: 120000 }, async () => {
-  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
+test('all three files are what their sources say, and every season ended the way CBB Coaching Savant has it', { timeout: 120000 }, async () => {
+  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
 })

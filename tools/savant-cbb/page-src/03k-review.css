@@ -48,6 +48,9 @@
 .won li{padding:5px 11px;border-radius:99px;background:rgba(34,57,90,.08);font-size:13.5px;line-height:1.35;font-weight:500}
 .won li.big{background:var(--hue);color:#fff;font-weight:600}.wong+.wong{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .wong h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}.wong>p{margin:2px 0 10px;font-size:13px;color:var(--muted)}
+/* a team's: side by side where there is room */
+@media (min-width:900px){.wongs{columns:2;column-gap:40px}.wongs .won{break-inside:avoid}.wongs .wong+.wong{margin-top:20px}.wongs .wong>h3,.wongs .wong>p{break-after:avoid}}
+.wongs .won>small{font-family:var(--font);font-size:14px;color:var(--text)}.wongs .won>small a{color:var(--sel);font-weight:600}
 /* how they finished */
 .ap .fin{margin-top:12px}.fin .won{border:0;padding:0 0 14px}
 .finr{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px 24px;margin:0}
