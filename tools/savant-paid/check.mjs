@@ -1634,6 +1634,10 @@ test('tonight\'s Data Room files are read where they are written', () => {
   const nba = text('pipeline', 'dataroom', 'nba.py'), run = text('pipeline', 'basketball', 'cloud_run.sh'), py = (f) => text('pipeline', 'basketball', 'contract_value', f)
   for (const t of ['player_games', 'shots']) assert.ok(nba.includes(`os.path.join(out or OUT_HOSTED, 'nba', '${t}', f'{season}.json.gz')`), t)
   assert.ok(py('injuries.py').includes('os.path.join(folder, "nba", table, "????-??.json.gz")') && py('injuries.py').includes('hosted(folder, "player_games")') && py('twos.py').includes('J.hosted(folder, "shots")'))
+  // B667: the ratings read the coaching pass's lineups, so they are worked out after it has written them (or main's are back), and committed after that
+  const order = ['coaching/refresh_live.py', 'git clean -fdq public/bcs 2>', 'contract_value/gate.py || true', 'public/contract-value/court', 'dr_begin "$MSG"'].map((x) => run.indexOf(x))
+  assert.ok(order.every((x, i) => x > (order[i - 1] ?? 0)), `the Value tab is built on the lineups before tonight's: ${order}`)
+  assert.equal(run.split('contract_value/gate.py || true').length, 2)
   assert.ok(/export DATAROOM_HOSTED=/.test(run) && run.indexOf('cloud_refresh.py') < run.indexOf('contract_value/gate.py'))
   assert.ok(/git add [^\n]*(\\\n[^\n]*)*contract_value\/twos\.json[^\n]*contract_value\/twos_now\.json/.test(run)); assert.match(py('gate.py'), /twos\.tonight\(\)/)
 })
@@ -1894,7 +1898,7 @@ print([gate.run_own(ok, lambda: 'far apart'), json.load(open(f))['hold'], gate.O
   assert.equal(text('tools', 'savant-paid', 'check.mjs').match(/^test\('new deal gate: /gm).length, +text('pipeline', 'basketball', 'contract_value', 'gate.py').match(/^DEAL_GATES = (\d+)/m)[1])
   assert.ok(/MODEL\.hold\.season === s/.test(text('public', 'savant-paid-tab.js')), 'the page reads the hold')
   const sh = text('pipeline', 'basketball', 'cloud_run.sh')
-  assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/savant-current.json'), 'the gate runs between the build and the commit')
+  assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/contract-value/model.json') && sh.indexOf('contract_value/gate.py') < sh.indexOf('dr_begin "$MSG"'), 'the gate runs between the build and the commit')
   const gates = text('tools', 'savant-paid', 'check.mjs').match(/^test\(.gate: |test\(`\$\{s === NOW \? 'gate: '/gm).length
   assert.equal(gates, +text('pipeline', 'basketball', 'contract_value', 'gate.py').match(/^GATES = (\d+)/m)[1], 'every gate test must run')
 })
