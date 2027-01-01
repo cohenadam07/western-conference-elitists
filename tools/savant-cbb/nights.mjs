@@ -21,6 +21,7 @@ const read = (p) => JSON.parse(gunzipSync(readFileSync(path.join(CBB, p + '.json
 const current = read('index').current
 const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a} against ${b}`)
 const fn = (name) => { const i = html.indexOf(`\nfunction ${name}(`); assert.ok(i > 0, name); const e = html.indexOf('\n', i + 1), one = html.slice(i + 1, e); return /\}\s*(\/\/.*)?$/.test(one) && one.split('{').length === one.split('}').length ? one : html.slice(i + 1, html.indexOf('\n}', i) + 2) }
+const onDay = (md) => `${+current.slice(0, 4) + (md < '07' ? 1 : 0)}-${md}`      // a game log's '12-30' as 2026-12-30
 const COLS = ['gid', 'date', 'opp', 'home', 'neutral', 'pf', 'pa', 'min', 'pts', 'fgm', 'fga', 'm3', 'a3', 'ftm', 'fta', 'reb', 'ast', 'tov', 'stl', 'blk', 'pfl', 'start', 'nd', 'post']
 const logOf = (T, ix) => (T.log[ix] || []).map((g) => { const o = Object.fromEntries(COLS.map((k, i) => [k, g[i]])); return { ...o, counts: !o.nd && o.min > 0 } })
 /* his team's shots, trips and turnovers, and its minutes, in each game */
@@ -97,11 +98,12 @@ test('the page opens a night, links to it, and never calls a missing number zero
 })
 
 /* ---------- who a defense slows down ---------- */
+/* The file is rebuilt once a day and says through when; tonight's box scores go up before it, so they are left out here (B673). */
 test('points and shots against each position, worked out again here from every team’s box scores', () => {
   const D = read('next/matchups'), d = read('s/' + current), pos = new Map(d.players.map((p) => [String(p[C.id]), p[C.pos]])), men = new Map()
   for (const t of read('teams/' + current).teams) {
     const T = read(`t/${current}/${t.id}`)
-    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]), L = logOf(T, ix).filter((g) => !g.nd && g.min >= 10 && D.teams[g.opp] !== undefined && g.date); if (D.pos.includes(pos.get(id))) men.set(id + '/' + t.id, L.map((g) => ({ ...g, id, opp: String(g.opp), pos: pos.get(id), site: g.neutral ? 0 : g.home ? 1 : -1 }))) }
+    for (const ix of Object.keys(T.log)) { const id = String(T.roster[ix][0]), L = logOf(T, ix).filter((g) => !g.nd && g.min >= 10 && D.teams[g.opp] !== undefined && g.date && onDay(g.date) <= D.through); if (D.pos.includes(pos.get(id))) men.set(id + '/' + t.id, L.map((g) => ({ ...g, id, opp: String(g.opp), pos: pos.get(id), site: g.neutral ? 0 : g.home ? 1 : -1 }))) }
   }
   const by = new Map(); for (const L of men.values()) for (const g of L) by.set(g.id, (by.get(g.id) || []).concat(g))
   const N = [...by.values()].filter((L) => L.length >= 8).flat(); near(N.length, D.nights, 0.01 * D.nights, 'nights')
