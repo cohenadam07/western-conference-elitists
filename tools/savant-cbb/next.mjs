@@ -175,9 +175,7 @@ test('another league: the page’s own sums give what the study’s do, for ever
 
 test('what a team is made of: its men add up to its rating, every season', () => {
   const files = readdirSync(path.join(CBB, 'next')).filter((f) => f.startsWith('made-'))
-  // made from CBB Coaching's list of how each man arrived, which these two seasons don't have until its next rebuild: their team pages leave the card out
-  const waiting = ['2011-12', '2012-13'], moves = new Set(readdirSync(path.join(CBB, '../cbcs/data/roster_moves')).map((f) => f.slice(0, 7)))
-  assert.deepEqual(readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).filter((s) => !files.some((f) => f.slice(5, 12) === s)), waiting.filter((s) => !moves.has(s)), 'every season on the page has one')
+  assert.deepEqual(readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).filter((s) => !files.some((f) => f.slice(5, 12) === s)), [], 'every season on the page has one')
   for (const f of files) {
     const sn = f.slice(5, 12), D = read('next/made-' + sn), K = cols(D), gaps = []
     for (const t of read('teams/' + sn).teams) {

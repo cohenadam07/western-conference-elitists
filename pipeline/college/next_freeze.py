@@ -47,9 +47,14 @@ LAST = D.year(PAST[-1])                    # the last finished season, college a
 RELEASE = "https://github.com/cohenadam07/western-conference-elitists/releases/download/"
 # men the site's college-to-NBA matcher has no link for: checked by hand, same name, school and years
 HAND = {"46245": "202962", "51842": "203479", "37517": "202814", "4278502": "1630189", "46953": "204065", "4898237": "1643016", "3149059": "1629745"}
-# freshmen of 2010-11 to 2020-21 our own lists of recruits left out, by ESPN's rank (its public API, each matched by id or by name and school, Jan 1 2027):
-# every man without a rank in a class's top 50 was looked up there. next_ranks.py does this for the classes of 2021 on
-RANKED = {"51161": 149, "51797": 138, "51456": 34, "67147": 74, "66222": 189, "3917378": 8, "3928275": 278, "3917376": 4, "3914282": 87, "4278738": 254, "4397246": 162, "4412211": 209, "4585610": 229, "4701551": 242}
+# freshmen of 2010-11 to 2020-21 our own lists of recruits left out, by ESPN's rank (its public API, classes of 2010 to 2020 read whole on Jan 1 2027):
+# every man on a finished class's list without a rank, whose name and school are a ranked recruit's. One man changed schools before
+# he played (Matt Carlino, ESPN's same id). next_ranks.py does this for the classes of 2021 on
+RANKED = {"51161": 149, "51309": 109, "51456": 34, "51797": 138, "56173": 12, "56293": 50, "56567": 24, "56652": 49, "56798": 108, "57804": 141, "61365": 249,
+          "61784": 119, "61800": 126, "62074": 136, "66222": 189, "66321": 21, "67147": 74, "67236": 236, "67250": 297, "3138158": 32, "3143566": 265,
+          "3148992": 251, "3906665": 294, "3914282": 87, "3914283": 40, "3917376": 4, "3917378": 8, "3928275": 278, "3934695": 203, "3947125": 45, "4066657":
+          51, "4080105": 190, "4278738": 254, "4295180": 48, "4397227": 155, "4397246": 162, "4411057": 194, "4412211": 209, "4433225": 277, "4572452": 135,
+          "4585610": 229, "4592435": 176, "4701551": 242}
 
 
 def save(name, **doc):
@@ -435,14 +440,12 @@ def classes(work):
 
 def freshmen(work):
     """public/cbb/next/freshmen-past.json.gz, the Risers page's finished classes: every man in his first season on file whom the NCAA lists as a freshman, by
-    Savant value. 2009-10 has no season before it, and two classes wait for their recruiting ranks: without them Anthony Davis would pass for a steal."""
+    Savant value. 2009-10 has no season before it."""
     end = pd.concat([K.season_lines(s) for s in D.SEASONS], ignore_index=True)
     end["value"], end["recruit_rank"] = end.value.fillna(0), end.recruit_rank.astype(float).fillna(end.id.map(RANKED))
     top = end.sort_values(["value", "y"], kind="stable").groupby("id").last()[["season", "value"]]
     first, pro, out = end.groupby("id").y.min(), set(outcomes(work, D.NOW).query("t1 == t1").player_id), {}
     for s in PAST[1:]:
-        if s in ("2011-12", "2012-13"):
-            continue
         v = end[(end.season == s) & (end.cls == "Fr") & (end.id.map(first) == end.y)].sort_values("id")
         v = v.assign(k=v.value.rank(ascending=False, method="first").astype(int), best=v.id.map(top.value), when=v.id.map(top.season))
         v["bk"] = v.best.rank(ascending=False, method="first").astype(int)
