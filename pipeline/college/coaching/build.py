@@ -532,6 +532,20 @@ def tfile_entry(r, u, rates, names, c, I):
     return e
 
 
+SAT_OUT = ("2011-12", "2012-13")
+
+
+def stayed(r, s, t, R):
+    """Was last season's man r still with team t in season s? In the two SAT_OUT seasons, put on the site in Jan 2027, a man no
+    roster list has, but who played for the same team the season after, sat the season out (Kelly Olynyk, 2011-12): he stayed. Every
+    other season keeps the roster list's word, as it was published."""
+    to = (r.get("next") or {}).get("to")
+    if to != "left" or s not in SAT_OUT:
+        return to == "stayed"
+    after = R["seasons"].get(RS.season_label(RS.year_of(s) + 1), {}).get(t, [])
+    return any(str(x["eid"]) == str(r["eid"]) and x["min"] for x in after)
+
+
 def roster_block(s, t, I, v):
     R = I["R"]
     rows = R["seasons"].get(s, {}).get(t, [])
@@ -546,7 +560,7 @@ def roster_block(s, t, I, v):
     prev = RS.season_label(RS.year_of(s) - 1)
     last = R["seasons"].get(prev, {}).get(t, [])
     elig = [r for r in last if r["cls"] not in ("Sr", "Gr") and r["value"] is not None]
-    back = [r for r in elig if (r.get("next") or {}).get("to") == "stayed"]
+    back = [r for r in elig if stayed(r, s, t, R)]
     den = sum(max(0.0, r["value"]) for r in elig)
     if last and den > 0:
         put(v, "retention", 100.0 * sum(max(0.0, r["value"]) for r in back) / den, 1)
@@ -686,6 +700,8 @@ def data_roster(s, I):
     for t, rs in I["R"]["seasons"].get(s, {}).items():
         for r in rs:
             nx = r.get("next") or {}
+            if s in SAT_OUT and nx.get("to") == "left" and stayed(r, RS.season_label(RS.year_of(s) + 1), t, I["R"]):
+                nx = {"to": "stayed"}
             rows.append([s, t, r["eid"], r["name"], r["cls"], r["src"], r["prev"] if r["src"] == "transfer" else None, r["prev_season"] if r["src"] == "transfer" else None,
                          r["min"], r["role"], r["value"], r["rate"], nx.get("to"), nx.get("team")])
     return dict(cols=MOVE_COLS, rows=rows)
