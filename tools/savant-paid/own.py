@@ -70,7 +70,9 @@ def main():
         done = {str(g["gid"]) for g in games}
         left = [g for g in json.load(h)["games"] if g[0] not in done]
     end = (date.fromisoformat(max(g[1] for g in left)) + timedelta(14)).isoformat()
-    now, before = rated(season), rated(f"{int(season[:4]) - 1}-{season[2:4]}")
+    year = int(season[:4])
+    now, before = rated(season), rated(f"{year - 1}-{year % 100:02d}")
+    older = rated(f"{year - 2}-{(year - 1) % 100:02d}")          # a man who missed all of last season is known for the one before it
     his = defaultdict(lambda: defaultdict(list))
     for r in table("rotation", season):
         if r["kind"] == "RS" and r["date"] <= last:
@@ -102,7 +104,8 @@ def main():
                 seen -= cost * played
                 continue
             if i in H["back"] and H["back"][i] and H["back"][i] <= end or i not in H["back"]:
-                stars[t].append((cost, i))
+                # the playoffs' extra credit goes by what he was known for before this season (B685); what he brings now is kept beside it
+                stars[t].append(((H["game"] * before.get(i, older.get(i, NEW)) + H["minutes"]) * night / 48, i, cost))
             if i in H["back"]:                    # out now: the games he played carried him
                 seen -= cost * played
                 if H["back"][i]:
@@ -123,7 +126,7 @@ def main():
     row = np.arange(RUNS)
 
     for t in teams:
-        stars[t] = (sorted(stars[t], reverse=True) + [(0.0, None)] * 2)[:2]
+        stars[t] = (sorted(stars[t], reverse=True) + [(0.0, None, 0.0)] * 2)[:2]
 
     def play(team=None, less=0.0, his=False):
         cut = np.zeros(30)
@@ -135,7 +138,10 @@ def main():
             took = luck[:, n] < win((0 if neutral else HOME[0], HOME[1]), true[:, k[h]] + back[h] - true[:, k[a]] - back[a])
             wins[:, k[h]] += took
             wins[:, k[a]] += ~took
-        lead = [stars[t][0][0] - (min(less, stars[t][0][0] - stars[t][1][0]) if his and t == team else 0) for t in teams]
+        lead = [stars[t][0][0] for t in teams]
+        if his:                                   # his lead over the next man goes as he does: all of it, by the time all he brings now is gone
+            gap = stars[team][0][0] - stars[team][1][0]
+            lead[k[team]] -= min(gap, less) if stars[team][0][2] >= gap else gap * min(1, less / max(stars[team][0][2], 0.5))
         there = np.array([good[t] - mean + sum(p for d, p in due[t] if d <= end) for t in teams]) - cut
         s = KEEP * there + STAR * np.array(lead) + true - np.array([good[t] - mean for t in teams])      # the playoffs: less of depth, more of the best man
         rank = wins + tie
