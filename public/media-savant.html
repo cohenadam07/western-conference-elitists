@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media Savant: NBA takes, graded | Western Conference Elitists</title>
+<meta name="description" content="What the biggest voices in basketball said, word for word, the chance our model gave it that day, and how it came out. Bill Simmons first.">
+<meta name="theme-color" content="#1B0709">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="canonical" href="https://wcehoops.com/media-savant">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Media Savant: a live talk show studio. Oxblood curtain, one warm spotlight, a microphone, and glass
+   laid over it (Adam, Jan 1 2027: "a unique theme ... microphones and live talk show vibes").
+   Gold is right, blue is wrong, red is live, and each always has its word or icon beside it. */
+:root{
+  --pit:#1B0709;--ink:#FFF4E4;--mut:#E6CDBB;--dim:#CDAE9C;--line:rgba(255,232,210,.17);--well:rgba(12,2,3,.38);
+  --ok:#C98F22;--no:#5A93DE;--live:#E8483F;--okt:#F7CE7C;--not:#B4D2FA;--livet:#FFB3AB;
+  --disp:'Newsreader',Georgia,serif;--body:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --surface:#3A1214;--muted:#E6CDBB;--track:#1B0709;--why-mark:#F7CE7C;--why-main:#F7CE7C; /* the light bulb's card */
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--pit);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased;min-width:320px;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--okt);outline-offset:3px;border-radius:10px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+.air[hidden]{display:inline-flex!important;visibility:hidden}
+
+/* the curtain: two sets of folds that never line up, a dark pelmet, and the light */
+.stage{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+  repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 26px,rgba(0,0,0,.34) 44px,rgba(255,150,130,.09) 58px,rgba(0,0,0,0) 74px),
+  repeating-linear-gradient(90deg,#4A1115 0,#701C20 17px,#8E2A2B 27px,#5B1519 43px,#2C090C 61px,#4A1115 71px)}
+.stage::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(58% 42% at 72% 20%,rgba(255,214,150,.42),rgba(255,190,120,.12) 52%,transparent 76%),
+  linear-gradient(180deg,rgba(20,3,5,.58) 0,rgba(20,3,5,.1) 16%,rgba(20,3,5,.28) 52%,rgba(20,3,5,.82) 100%)}
+.stage i{position:absolute;top:-14%;left:58%;width:54vmin;height:128vh;transform-origin:50% 0;transform:rotate(-7deg);
+  background:linear-gradient(180deg,rgba(255,232,190,.34),rgba(255,222,170,.05) 62%,transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);filter:blur(7px);mix-blend-mode:screen}
+.stage i+i{left:8%;transform:rotate(13deg);opacity:.5}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 132px}
+
+/* glass: see the curtain through it, bright where the light catches the edge */
+.glass{position:relative;border-radius:28px;background:
+  linear-gradient(155deg,rgba(255,236,214,.20),rgba(255,236,214,.045) 34%,rgba(255,236,214,.03) 66%,rgba(255,236,214,.12));
+  -webkit-backdrop-filter:blur(18px) saturate(165%) brightness(.52);backdrop-filter:blur(18px) saturate(165%) brightness(.52);
+  box-shadow:inset 0 1.5px .5px rgba(255,255,255,.46),inset 0 -1px .5px rgba(255,255,255,.17),inset 1px 0 .5px rgba(255,255,255,.15),inset -1px 0 .5px rgba(255,255,255,.15),inset 0 22px 34px -28px rgba(255,255,255,.55),0 26px 54px -20px rgba(0,0,0,.66)}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.glass{background:rgba(52,15,17,.94)}}
+
+/* opening */
+.hero{position:relative;min-height:268px;padding-top:26px}
+.hero h1{font:600 clamp(46px,13.4vw,92px)/.9 var(--disp);letter-spacing:-.025em;max-width:5.2em;margin-top:18px;text-shadow:0 2px 22px rgba(20,2,4,.55)}
+.hero p{font-size:17px;line-height:1.4;max-width:12.5em;margin-top:12px;color:var(--ink);text-shadow:0 1px 10px rgba(20,2,4,.8)}
+.mic{position:absolute;right:-6px;top:14px;width:min(47vw,300px);height:auto;transform-origin:54% 100%;filter:drop-shadow(0 22px 26px rgba(10,0,2,.55))}
+@media (prefers-reduced-motion:no-preference){.mic{animation:sway 9s ease-in-out infinite}@keyframes sway{50%{transform:rotate(1.1deg)}}}
+.air{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px 0 14px;border-radius:13px;background:rgba(38,3,5,.72);font-weight:600;font-size:15px;color:#FFE9E4;
+  box-shadow:inset 0 0 0 1.5px rgba(255,132,120,.85),inset 0 0 20px rgba(255,70,58,.5),0 0 26px rgba(255,62,50,.42);text-shadow:0 0 12px rgba(255,110,96,.95)}
+.air::before{content:"";width:10px;height:10px;border-radius:50%;background:#FF6256;box-shadow:0 0 12px 3px rgba(255,80,68,.85)}
+@media (prefers-reduced-motion:no-preference){.air::before{animation:blink 2.4s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}}
+
+/* the episode: his career, played like a show */
+.show{margin-top:-6px;padding:20px 18px 16px}
+.guest{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.guest small,.cap{font-size:13.5px;color:var(--mut);line-height:1.4}
+.guest h2{font:600 31px/1.02 var(--disp);letter-spacing:-.015em;margin:1px 0 5px}
+.score{display:grid;grid-template-columns:1fr 1fr 1fr;margin:15px 0 0;border-radius:20px;background:var(--well);box-shadow:inset 0 1px 5px rgba(0,0,0,.5)}
+.score{align-items:center}
+.score>*{padding:11px 6px 11px;text-align:center;display:block;min-height:44px}
+.score>*+*{box-shadow:-1px 0 0 var(--line)}
+.score b{display:block;font:600 35px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+.score span{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--ink);margin-top:4px}
+.says{margin:13px 2px 0;font-size:15.5px;line-height:1.45}
+.says b{font-weight:700}
+.key2{margin:12px 2px 0}
+.wave{position:relative;margin:8px -4px 0;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;border-radius:16px}
+.wave svg{display:block;width:100%;height:158px;overflow:visible}
+.wave text{font:500 12px var(--body);fill:var(--mut)}
+.now{display:grid;grid-template-columns:72px 1fr;gap:13px;align-items:center;width:100%;min-height:112px;padding:12px;border-radius:20px;background:var(--well);box-shadow:inset 0 1px 5px rgba(0,0,0,.5)}
+.now q,.row q{font:500 18px/1.24 var(--disp);quotes:"\201C" "\201D";display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.now .cap{display:block;margin-top:5px}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:13px}
+.keys{display:flex;align-items:center;gap:2px}
+.keys button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+.keys svg{width:24px;height:24px;fill:var(--ink)}
+.keys .play{width:60px;height:60px;background:linear-gradient(180deg,rgba(255,244,228,.34),rgba(255,244,228,.14));box-shadow:inset 0 1.5px .5px rgba(255,255,255,.6),inset 0 -1px .5px rgba(255,255,255,.2),0 8px 20px -6px rgba(0,0,0,.6)}
+.vu{display:block;width:100%;max-width:156px;height:auto;border-radius:12px;box-shadow:0 0 22px rgba(255,205,130,.28),inset 0 0 0 1px rgba(0,0,0,.3)}
+.vu .n{transform-origin:80px 92px;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-reduced-motion:reduce){.vu .n{transition:none}}
+
+/* faces: a photo in the light, a logo on cream, or a plain silhouette; never initials */
+.face{position:relative;width:72px;height:72px;border-radius:20px;overflow:hidden;background:radial-gradient(80% 70% at 50% 24%,#B9614B,#5A171A 78%);flex:none;display:block}
+.face img{position:absolute;left:50%;bottom:0;height:100%;width:auto;transform:translateX(-50%);max-width:none}
+.face.logo{background:#F6EBDB}.face.logo img{height:76%;bottom:12%}
+.face svg{position:absolute;inset:0;width:100%;height:100%}
+
+.v{font-weight:600;white-space:nowrap}
+.v svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+
+/* sections */
+.sec{margin-top:46px}
+.sec>h2{font:600 clamp(29px,7.6vw,42px)/1.06 var(--disp);letter-spacing:-.02em;text-shadow:0 2px 16px rgba(20,2,4,.6)}
+.sec>h2+p{margin:8px 0 0;max-width:38em;color:var(--mut);font-size:16px;text-shadow:0 1px 8px rgba(20,2,4,.8)}
+.seg{display:inline-flex;gap:3px;padding:4px;border-radius:99px;margin:15px 0 13px;max-width:100%}
+.seg button{min-height:44px;padding:0 17px;border-radius:99px;font-weight:600;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,rgba(255,244,228,.94),rgba(255,232,206,.86));color:#3A0D10;box-shadow:0 5px 14px -5px rgba(0,0,0,.6),inset 0 1px 0 #fff}
+.list{overflow:hidden;padding:4px 0}
+.row{display:grid;grid-template-columns:60px 1fr 50px;gap:12px;align-items:center;width:100%;padding:13px 15px}
+.row+.row{box-shadow:0 -1px 0 var(--line)}
+.row .face{width:60px;height:60px;border-radius:17px}
+.row q{font-size:17px;-webkit-line-clamp:3}
+.row .cap{display:block;margin-top:4px}
+.row .cap .v{color:var(--ink);margin-right:3px}
+.heat{display:block;text-align:center;font-size:12.5px;color:var(--mut);line-height:1.15}
+.heat b{display:block;white-space:nowrap;font:600 25px/1.05 var(--disp);color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
+.led{display:flex;flex-direction:column-reverse;gap:2px;width:20px;margin:0 auto 5px}
+.led i{height:3px;border-radius:2px;background:rgba(255,236,214,.2)}
+@media (hover:hover){.row:hover,.now:hover{background:rgba(255,236,214,.07)}}
+
+.grp{padding:8px 18px 16px}
+.g{padding:13px 0 12px}
+.g+.g{box-shadow:0 -1px 0 var(--line)}
+.g div{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.g div span{font-weight:400;color:var(--mut);font-size:15px;white-space:nowrap}
+.bar{position:relative;display:block;height:16px;margin-top:8px;border-radius:5px;background:rgba(12,2,3,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ok)}
+.bar>u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px rgba(40,8,10,.85)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:18px;height:10px;border-radius:3px;background:var(--ok)}.key u{width:3px;height:16px;border-radius:2px;background:var(--ink)}
+.key .o{background:none;box-shadow:inset 0 0 0 1.5px var(--mut)}
+
+.two{display:grid;gap:12px;margin-top:15px}
+.two button{padding:17px 18px;display:block;width:100%}
+.two q{font:500 21px/1.22 var(--disp);display:block;margin:7px 0 9px;quotes:"\201C" "\201D"}
+
+/* every take */
+.find{display:grid;gap:10px;margin:15px 0 12px}
+.find input,.find select{width:100%;min-height:48px;border:0;border-radius:16px;padding:0 15px;font-size:16px;background:rgba(18,3,5,.58);box-shadow:inset 0 0 0 1px var(--line),inset 0 2px 6px rgba(0,0,0,.35);color:var(--ink);-webkit-appearance:none;appearance:none}
+.find input::placeholder{color:var(--dim)}
+.find select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23FFF4E4' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px;padding-right:34px}
+.find select option{background:#3A1113}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg.wide{display:flex;margin:0}.seg.wide button{flex:1;text-align:center;padding:0 6px}
+
+/* how it works */
+.how{display:grid;gap:14px;margin-top:16px}
+.how>*{padding:20px 19px}
+.how h3{font:600 23px/1.15 var(--disp);margin-bottom:6px}
+.how p+p{margin-top:9px}
+.how p{color:var(--ink)}
+.plot{display:block;width:100%;margin-top:12px;overflow:visible}
+.plot text{font:500 13px var(--body);fill:var(--mut)}
+.plot .big{font:600 15px var(--body);fill:var(--ink)}
+
+/* the dock */
+.dock{position:fixed;z-index:40;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 28px));display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:34px;
+  -webkit-backdrop-filter:blur(22px) saturate(180%) brightness(.44);backdrop-filter:blur(22px) saturate(180%) brightness(.44)}
+.dock button{min-height:54px;border-radius:28px;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);line-height:1.1}
+.dock svg{display:block;width:23px;height:23px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dock button[aria-current=page]{color:#fff;background:rgba(255,236,214,.2);box-shadow:inset 0 1px .5px rgba(255,255,255,.5),inset 0 -1px .5px rgba(255,255,255,.14)}
+
+/* one take */
+dialog{border:0;padding:0;color:var(--ink);background:none;max-width:none;max-height:none}
+.take{position:fixed;inset:auto 0 0;margin:0 auto;width:min(680px,100%);height:min(94dvh,1000px);overflow:hidden;border-radius:34px 34px 0 0;background:
+  radial-gradient(90% 320px at 74% 90px,rgba(255,206,140,.34),transparent 72%),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.0) 0 24px,rgba(0,0,0,.3) 42px,rgba(255,160,140,.05) 54px,rgba(0,0,0,0) 72px),linear-gradient(180deg,#5A181B,#32090D 420px,#260609);
+  box-shadow:inset 0 1.5px .5px rgba(255,255,255,.5),0 -20px 60px rgba(0,0,0,.6)}
+.take::backdrop{background:rgba(14,2,4,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (min-width:760px){.take{inset:0;margin:auto;border-radius:34px;height:min(90dvh,900px)}}
+@media (prefers-reduced-motion:no-preference){.take[open]{animation:up .38s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}}
+.in{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 116px}
+.x{position:absolute;z-index:3;right:14px;top:14px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+.x svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;fill:none}
+.top{position:relative;height:208px;margin:0 -18px;overflow:hidden}
+.top>img{position:absolute;right:6px;bottom:0;height:192px;width:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.top>img.lg{height:120px;bottom:30px;right:72px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
+.top>svg{position:absolute;right:14px;bottom:0;height:180px}
+.top>div{position:absolute;left:18px;top:24px;width:min(47%,260px)}
+.stamp{font:600 46px/.95 var(--disp);letter-spacing:-.02em;margin-bottom:8px;text-shadow:0 2px 14px rgba(20,2,4,.7)}
+.stamp svg{display:block;width:34px;height:34px;margin-bottom:8px}
+.q{position:relative;padding:20px 19px 18px;margin-top:-22px}
+.q q{display:block;font:500 clamp(25px,6.9vw,33px)/1.16 var(--disp);letter-spacing:-.01em;quotes:"\201C" "\201D"}
+.q .cap{margin-top:12px;font-size:14.5px}
+.q a,.saw{display:inline-flex;align-items:center;min-height:44px;margin:4px 0 -10px;font-weight:600;font-size:15px}
+.card{padding:18px 18px 17px;margin-top:13px;border-radius:24px;background:rgba(255,236,214,.075);box-shadow:inset 0 1px .5px rgba(255,255,255,.28),inset 0 -1px .5px rgba(255,255,255,.08)}
+.card h3{font:600 21px/1.18 var(--disp);margin-bottom:3px}
+.meter{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
+.meter h3{font-size:24px}
+.lv{display:flex;gap:4px;margin:11px 0 5px}
+.lv i{flex:1;height:13px;border-radius:3px;background:rgba(255,236,214,.16)}.lv i.on{background:var(--okt);box-shadow:0 0 9px rgba(247,206,124,.4)}
+.hb{display:grid;grid-template-columns:minmax(88px,34%) 1fr 48px;gap:10px;align-items:center;font-size:15px;padding:5px 0}
+.hb .bar{margin:0;height:18px}.hb .bar>i{background:#A98672}.hb.me{font-weight:700}.hb.me .bar>i{background:var(--okt)}
+.hb b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.yrs{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.yrs span{flex:1 0 27%;text-align:center;padding:8px 4px;border-radius:13px;background:rgba(12,2,3,.4);font-size:13.5px;color:var(--mut)}
+.yrs b{display:block;font-size:18px;color:var(--ink)}.yrs .hit{background:rgba(247,206,124,.94);color:#4A2604}.yrs .hit b{color:#2B0D05}
+.step{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:24px 18px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#260609 62%);pointer-events:none}
+.step button{pointer-events:auto;min-height:50px;padding:0 20px;border-radius:99px;font-weight:600}
+
+footer{margin-top:54px;font-size:14px;color:var(--mut);line-height:1.55;text-shadow:0 1px 8px rgba(20,2,4,.9)}
+footer p+p{margin-top:8px}
+footer a{color:var(--ink);display:inline-block;padding:5px 0}
+
+@media (min-width:640px){.find{grid-template-columns:1.3fr 1fr}.two{grid-template-columns:1fr 1fr}.hero{min-height:330px}.hero p{max-width:20em;font-size:19px}.wrap{padding-inline:24px}}
+@media (min-width:900px){
+  .hero{min-height:370px;padding-top:42px}.hero h1{margin-top:26px}.mic{right:60px;top:6px;width:330px}
+  .show{padding:30px 32px 26px;display:grid;grid-template-columns:330px 1fr;gap:6px 36px}.show .guest,.show .score,.show .says{grid-column:1}.show .key2{grid-column:2;grid-row:1;align-self:end;margin:0}.show .wave{grid-column:2;grid-row:2/4;margin:0;align-self:stretch}.wave svg{height:238px}
+  .show .now{grid-column:2}.show .deck{grid-column:1;grid-row:4;margin:0;align-self:center}
+  .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start}.how{grid-template-columns:1fr 1fr}.list.half{display:grid;grid-template-columns:1fr 1fr}.list.half .row+.row{box-shadow:none}
+}
+</style>
+<script src="/wce-load.js"></script>
+<script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
+</head>
+<body>
+<wce-nav style="display:block;min-height:60px"></wce-nav>
+<div class="stage" aria-hidden="true"><i></i><i></i></div>
+
+<main class="wrap">
+  <div data-view="show">
+    <header class="hero">
+      <!-- the studio microphone -->
+      <svg class="mic" viewBox="0 0 230 360" aria-hidden="true">
+        <defs>
+          <linearGradient id="chr" x1="0" x2="1"><stop offset="0" stop-color="#4E4643"/><stop offset=".13" stop-color="#F7F0E8"/><stop offset=".3" stop-color="#9A8E87"/><stop offset=".52" stop-color="#FFFDF8"/><stop offset=".7" stop-color="#A79A92"/><stop offset=".88" stop-color="#E9DED4"/><stop offset="1" stop-color="#3E3532"/></linearGradient>
+          <linearGradient id="rib" x1="0" x2="1"><stop offset="0" stop-color="#3B312E"/><stop offset=".42" stop-color="#FFF9F0"/><stop offset="1" stop-color="#6B5E58"/></linearGradient>
+          <linearGradient id="brs" x1="0" x2="1"><stop offset="0" stop-color="#6A430D"/><stop offset=".2" stop-color="#F8D78C"/><stop offset=".5" stop-color="#C68E2C"/><stop offset=".74" stop-color="#FFE9B4"/><stop offset="1" stop-color="#6A430D"/></linearGradient>
+          <linearGradient id="shd" x1="0" x2="1"><stop offset="0" stop-color="#120305" stop-opacity=".78"/><stop offset=".24" stop-color="#120305" stop-opacity="0"/><stop offset=".76" stop-color="#120305" stop-opacity="0"/><stop offset="1" stop-color="#120305" stop-opacity=".82"/></linearGradient>
+          <clipPath id="cap"><path d="M37 92C37 42 70 18 115 18s78 24 78 74v92c0 42-32 62-78 62s-78-20-78-62z"/></clipPath>
+        </defs>
+        <rect x="105" y="268" width="20" height="96" fill="url(#chr)"/>
+        <path d="M84 244h62l-8 30c-2 7-6 10-12 10h-22c-6 0-10-3-12-10z" fill="url(#chr)"/><rect x="92" y="282" width="46" height="13" rx="4" fill="url(#brs)"/>
+        <g clip-path="url(#cap)">
+          <rect x="30" y="10" width="170" height="245" fill="#2A0507"/>
+          <g id="ribs"></g>
+          <rect x="106" y="10" width="18" height="245" fill="url(#chr)"/>
+          <rect x="30" y="118" width="170" height="40" fill="url(#brs)"/><path d="M30 118.8h170M30 157.2h170" stroke="#FFF2CF" stroke-width="1.6"/>
+          <rect x="30" y="10" width="170" height="245" fill="url(#shd)"/>
+          <path d="M58 60c8-22 24-33 44-36-22 14-32 34-34 66l-1 118c-9-12-13-22-13-40V92c0-12 1-22 4-32z" fill="#fff" opacity=".2"/>
+        </g>
+        <text x="115" y="145" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-weight="700" font-size="20" letter-spacing="2" fill="#3C1E04">WCE</text>
+        <path d="M37 92C37 42 70 18 115 18s78 24 78 74v92c0 42-32 62-78 62s-78-20-78-62z" fill="none" stroke="url(#chr)" stroke-width="9"/>
+        <path d="M33 90C34 40 68 14 115 14" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>
+      </svg>
+      <button class="air" id="air" hidden></button>
+      <h1>Media Savant</h1>
+      <p>What they said on the air, and what happened next.</p>
+    </header>
+
+    <section class="glass show" id="episode" aria-label="His career, take by take"><wce-loading boot kind="chart rows" label="Loading every take">Loading every take…</wce-loading></section>
+
+    <section class="sec" id="bw" hidden></section>
+    <div class="cols">
+      <section class="sec" id="where" hidden></section>
+      <section class="sec" id="mind" hidden></section>
+    </div>
+  </div>
+
+  <div data-view="best" hidden></div>
+  <div data-view="all" hidden></div>
+  <div data-view="how" hidden></div>
+
+  <footer>
+    <p>Media Savant 1.0.0. <span id="asof"></span></p>
+    <p>What's new: <span id="new">the first guest is in the chair</span>.</p>
+    <p>Chances come from GM Savant's player forecasts and every season's real results. They are the model's view, not a verdict. Player photos and logos: NBA.com. Every quote names the page it was read on.</p>
+    <p><a href="/nba-gm-savant">GM Savant</a> &nbsp; <a href="/#ai">WCE AI connector</a></p>
+  </footer>
+</main>
+
+<nav class="dock glass" aria-label="Media Savant" id="dock">
+  <button data-go="show" aria-current="page"><svg viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg>The show</button>
+  <button data-go="best"><svg viewBox="0 0 24 24"><path d="M12 21.5c4 0 6.5-2.7 6.5-6.300 0-4.700-4.200-6-4.200-11.700-3.300 1.500-4.800 4.200-4.600 7C8.300 9.800 7.800 8.800 7.800 7.500 6 9.700 5.500 12.300 5.500 15.200c0 3.600 2.500 6.300 6.500 6.300z"/></svg>Hot takes</button>
+  <button data-go="all"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Every take</button>
+  <button data-go="how"><svg viewBox="0 0 24 24"><path d="M3 18a9 9 0 0 1 18 0M12 18l4.500-6.500"/><path d="M3 18h18"/></svg>The grading</button>
+</nav>
+
+<dialog class="take" id="take" aria-label="One take"></dialog>
+
+<script>
+{
+const BASE = '/media/', FACE = (id) => `https://cdn.nba.com/headshots/nba/latest/1040x760/${id}.png`, LOGO = (t) => `https://cdn.nba.com/logos/nba/${NBA_ID[t]}/primary/L/logo.svg`;
+const NBA_ID = Object.fromEntries('ATL BOS CLE NOP CHI DAL DEN GSW HOU LAC LAL MIA MIL MIN BKN NYK ORL IND PHI PHX POR SAC SAS OKC TOR UTA MEM WAS DET CHA'.split(' ').map((t, i) => [t, 1610612737 + i]));
+// men whose NBA.com address answers with an empty figure
+const NO_PHOTO = new Set([201141, 201151, 201944]);
+const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+const MON = 'January February March April May June July August September October November December'.split(' ');
+const day = (s, short) => { const [y, m, d] = s.split('-').map(Number); return `${short ? MON[m - 1].slice(0, 3) : MON[m - 1]} ${d}, ${y}`; };
+const ssn = (y) => `${y - 1}-${String(y).slice(2)}`;
+const th = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const pct = (p) => p > 0 && p < .01 ? 'under 1%' : p < 1 && p > .99 ? 'over 99%' : `${Math.round(p * 100)}%`;
+const w1 = (v) => v == null ? '' : Math.abs(v) >= 9.95 ? v.toFixed(0) : v.toFixed(1);
+const COL = { right: 'var(--ok)', wrong: 'var(--no)', open: 'var(--live)' }, WORD = { right: 'Right', wrong: 'Wrong', open: 'Live' };
+const ICON = {
+  right: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#F7CE7C"/><path d="M4.300 8.300 7 11l4.800-5.600" fill="none" stroke="#3A1204" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  wrong: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#9CC4F8"/><path d="m5.200 5.200 5.600 5.600m0-5.600-5.600 5.600" fill="none" stroke="#0B2547" stroke-width="2" stroke-linecap="round"/></svg>',
+  open: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="#FF7A6E" stroke-width="2"/><circle cx="8" cy="8" r="3.400" fill="#FF7A6E"/></svg>' };
+const verdict = (r) => `<span class="v">${ICON[r]}${WORD[r]}</span>`;
+const MAN = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="19" fill="#E9CDB8" opacity=".55"/><path d="M14 100c2-25 15-36 36-36s34 11 36 36z" fill="#E9CDB8" opacity=".55"/></svg>';
+const SET = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#FFE7CC" stroke-width="5" stroke-linecap="round" opacity=".8"><rect x="38" y="18" width="24" height="42" rx="12"/><path d="M26 50a24 24 0 0 0 48 0M50 74v12M38 86h24"/></g></svg>';
+const face = (t) => t.face && !NO_PHOTO.has(t.face) ? `<span class="face"><img src="${FACE(t.face)}" alt="" loading="lazy" decoding="async"></span>` : t.team ? `<span class="face logo"><img src="${LOGO(t.team)}" alt="" loading="lazy"></span>` : `<span class="face">${t.face ? MAN : SET}</span>`;
+addEventListener('error', (e) => { const i = e.target; if (i.tagName === 'IMG' && i.parentElement?.matches('.face,.top')) i.outerHTML = MAN; }, true);
+const hot = (h) => h == null ? 'No odds on this one' : h >= 85 ? 'Scorching' : h >= 65 ? 'Hot' : h >= 35 ? 'Warm' : 'Mild';
+
+// the meter on the desk: heat is how unlikely our model thought it was
+const vu = (h) => {
+  const at = (v, r) => { const a = (-52 + v * 1.04) * Math.PI / 180; return [80 + r * Math.sin(a), 92 - r * Math.cos(a)]; };
+  let tk = '';
+  for (let v = 0; v <= 100; v += 10) { const [a, b] = at(v, 64), [c, d] = at(v, v % 50 ? 69 : 73); tk += `<path d="M${a} ${b}L${c} ${d}" stroke="${v > 80 ? '#C22A20' : '#2B1410'}" stroke-width="${v % 50 ? 1.4 : 2.2}"/>`; }
+  const [a, b] = at(80, 64), [c, d] = at(100, 64), [e, f] = at(0, 64);
+  return `<svg class="vu" viewBox="0 0 160 96" role="img" aria-label="${h == null ? 'Heat: our model has no odds for this one' : `Heat ${h} out of 100`}"><defs><radialGradient id="vf" cx=".5" cy=".9" r=".95"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".6" stop-color="#FBE3AE"/><stop offset="1" stop-color="#DDB068"/></radialGradient></defs>
+    <rect width="160" height="96" rx="12" fill="url(#vf)"/><path d="M${e} ${f}A64 64 0 0 1 ${a} ${b}" fill="none" stroke="#2B1410" stroke-width="2"/><path d="M${a} ${b}A64 64 0 0 1 ${c} ${d}" fill="none" stroke="#C22A20" stroke-width="6"/>${tk}
+    <text x="80" y="60" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-weight="600" font-size="13" fill="#5B2A1C">Heat</text>
+    <g class="n" style="transform:rotate(${-52 + (h ?? 0) * 1.04}deg)"><path d="M79.100 92 79.700 24h.6L80.900 92z" fill="#1D0B08"/></g><path d="M62 96a18 18 0 0 1 36 0z" fill="#2B1410"/></svg>`;
+};
+const led = (h) => { let s = ''; for (let i = 0; i < 8; i++) s += `<i${h != null && h > i * 12.5 ? ` style="background:${i > 5 ? '#FF6A5C' : i > 3 ? '#F7CE7C' : '#E9C9A6'}"` : ''}></i>`; return `<span class="led" aria-hidden="true">${s}</span>`; };
+const row = (t) => `<button class="row" data-t="${t.id}">${face(t)}<span><q>${esc(t.words)}</q><span class="cap">${verdict(t.result)} ${esc(t.about)}, ${day(t.day, 1)}</span></span><span class="heat">${t.now != null ? `<b>${pct(t.now)}</b>odds now` : led(t.heat) + (t.heat == null ? 'no odds' : `<b>${t.heat}</b>heat`)}</span></button>`;
+
+let D, T, BY, at = 0, timer = 0, back = null, from = [];
+
+const GROUP = { draft: 'Draft night', players: 'How good a player is', teams: 'Team records', playoffs: 'Playoff series', moves: 'Who goes where', business: 'The business' };
+const settled = () => T.filter((t) => t.result !== 'open' && t.heat != null);
+const best = (n) => settled().filter((t) => t.result === 'right').sort((a, b) => b.heat - a.heat).slice(0, n);
+const worst = (n) => settled().filter((t) => t.result === 'wrong').sort((a, b) => b.heat - a.heat).slice(0, n);
+const live = () => T.filter((t) => t.result === 'open').sort((a, b) => b.day.localeCompare(a.day));
+
+// ── the show ──
+function episode() {
+  const r = D.record, more = r.priced_right - r.expected, far = Math.abs(more) > 2 * r.spread;
+  $('#episode').innerHTML = `<div class="guest"><div><small>Tonight's guest</small><h2>${esc(D.name)}</h2><small>${esc(D.jobs)}</small></div></div>
+  <div class="score"><div><b>${r.right}</b><span>${ICON.right.replace('<svg', '<svg width="14"')}right</span></div><div><b>${r.settled - r.right}</b><span>${ICON.wrong.replace('<svg', '<svg width="14"')}wrong</span></div><button data-go="live"><b>${r.open}</b><span>${ICON.open.replace('<svg', '<svg width="14"')}still live</span></button></div>
+  <p class="says">Our model could put odds on ${r.priced} of the settled ones. It expected <b>${Math.round(r.expected)} right</b>. He got <b>${r.priced_right}</b>${far ? '' : `, ${more >= 0 ? 'a little better' : 'a little worse'}, but close enough to be luck`}. <wce-why k="media.expected"></wce-why></p>
+  <p class="cap key2">Every take since ${T[0].day.slice(0, 4)}. Up is right, down is wrong, taller is hotter.</p>
+  <div class="wave" id="wave" role="slider" tabindex="0" aria-label="His takes in order" aria-valuemin="1" aria-valuemax="${T.length}"></div>
+  <button class="now" id="now"></button>
+  <div class="deck"><div id="vu"></div><div class="keys"><button id="prev" aria-label="The take before"><svg viewBox="0 0 24 24"><path d="M19 5.500v13L9 12zM5 5.500h2.600v13H5z"/></svg></button><button class="play" id="play" aria-label="Play his career"></button><button id="next" aria-label="The next take"><svg viewBox="0 0 24 24"><path d="M5 5.500v13L15 12zM16.400 5.500H19v13h-2.600z"/></svg></button></div></div>`;
+  $('#air').hidden = !r.open; $('#air').textContent = `On air: ${r.open} live takes`; $('#air').dataset.go = 'live';
+  at = T.indexOf(best(1)[0]); wave(); play(false);
+  $('#vu').innerHTML = vu(T[at].heat); tune(at);
+  const el = $('#wave'); let down = null;
+  const to = (e) => { const b = el.getBoundingClientRect(); tune(Math.max(0, Math.min(T.length - 1, Math.floor((e.clientX - b.left) / b.width * T.length)))); };
+  el.onpointerdown = (e) => { down = 1; el.setPointerCapture(e.pointerId); play(false); to(e); };
+  el.onpointermove = (e) => { if (down) to(e); };
+  el.onpointerup = el.onpointercancel = () => { down = null; };
+  el.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); play(false); tune(at + d); } };
+  $('#prev').onclick = () => { play(false); tune(at - 1); }; $('#next').onclick = () => { play(false); tune(at + 1); };
+  $('#play').onclick = () => play(!timer); $('#now').onclick = () => { play(false); open(T[at].id, T); };
+}
+function play(on) {
+  clearInterval(timer); timer = 0;
+  if (on) timer = setInterval(() => (at >= T.length - 1 ? play(false) : tune(at + 1)), 2200), tune(at >= T.length - 1 ? 0 : at + 1);
+  const b = $('#play'); if (!b) return;
+  b.setAttribute('aria-label', on ? 'Pause' : 'Play his career');
+  b.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M6.500 5h4v14h-4zM13.500 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7.500 4.500v15L20 12z"/></svg>';
+}
+function wave() {
+  const el = $('#wave'); if (!el) return;
+  const W = el.clientWidth, H = innerWidth >= 900 ? 238 : 158; if (!W) return;
+  const mid = (H - 20) / 2 + 2, half = mid - 7, step = W / T.length, bw = Math.max(1.5, Math.min(6, step * .64));
+  let s = `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="rgba(255,236,214,.3)"/>`, last = -99, yr = 0;
+  T.forEach((t, i) => {
+    const x = i * step + (step - bw) / 2, h = t.heat == null ? 5 : Math.max(5, t.heat / 100 * half), y = +t.day.slice(0, 4);
+    s += t.result === 'open' ? `<rect x="${x}" y="${mid - h / 2}" width="${bw}" height="${h}" rx="${bw / 2}" fill="${COL.open}"/>` : `<rect x="${x}" y="${t.result === 'right' ? mid - h - 1 : mid + 1}" width="${bw}" height="${h}" rx="${bw / 2}" fill="${t.result === 'right' ? '#E2A83A' : '#6FA6EE'}"${t.heat == null ? ' opacity=".6"' : ''}/>`;
+    if (y !== yr) { const X = i * step; if (X - last > 41 && X < W - 30) { s += `<text x="${X}" y="${H - 2}">${y}</text>`; last = X; } yr = y; }
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}<g id="head"><rect x="-1" y="0" width="2" height="${H - 18}" rx="1" fill="#FFF4E4"/><circle cy="1" r="5" fill="#FFF4E4"/></g></svg>`;
+  el._step = step; head();
+}
+const head = () => { const g = $('#head'); if (g) g.setAttribute('transform', `translate(${(at + .5) * $('#wave')._step} 4)`); };
+function tune(i) {
+  at = Math.max(0, Math.min(T.length - 1, i)); const t = T[at]; head();
+  $('#now').innerHTML = `${face(t)}<span><q>${esc(t.words)}</q><span class="cap">${verdict(t.result)} ${esc(t.about)}, ${day(t.day, 1)}</span></span>`;
+  const n = $('#vu .n'); if (n) n.style.transform = `rotate(${-52 + (t.heat ?? 0) * 1.04}deg)`;
+  $('#vu .vu')?.setAttribute('aria-label', t.heat == null ? 'Heat: no odds for this one' : `Heat ${t.heat} out of 100`);
+  const w = $('#wave'); w.setAttribute('aria-valuenow', at + 1); w.setAttribute('aria-valuetext', `${day(t.day)}: ${t.about}, ${WORD[t.result]}`);
+}
+
+let side = 'right';
+function bw() {
+  const el = $('#bw'); el.hidden = false; const l = side === 'right' ? best(5) : worst(5);
+  el.innerHTML = `<h2>His best and worst of all time</h2><p>Ranked by heat: how unlikely our model thought it was on the day he said it.</p>
+  <div class="seg glass"><button data-side="right" aria-pressed="${side === 'right'}">Best calls</button><button data-side="wrong" aria-pressed="${side === 'wrong'}">Worst calls</button></div><div class="glass list">${l.map(row).join('')}</div>`;
+  from.bw = l;
+}
+function groups() {
+  const g = Object.entries(D.by).filter(([, r]) => r.priced >= 8).sort((a, b) => (b[1].priced_right - b[1].expected) / b[1].priced - (a[1].priced_right - a[1].expected) / a[1].priced), up = g[0][0], dn = g[g.length - 1][0];
+  const SAY = { draft: 'the draft', players: 'players', teams: 'team records', playoffs: 'playoff series', moves: 'moves' };
+  $('#where').hidden = false;
+  $('#where').innerHTML = `<h2>Better on ${SAY[up]} than ${SAY[dn]}</h2><p>How often he was right, against what our model expected from the same takes.</p>
+  <div class="glass grp" style="margin-top:15px">${g.map(([k, r]) => `<div class="g"><div>${GROUP[k]}<span>${r.priced_right} of ${r.priced}</span></div><span class="bar" role="img" aria-label="Right ${pct(r.priced_right / r.priced)}, expected ${pct(r.expected / r.priced)}"><i style="width:${r.priced_right / r.priced * 100}%"></i><u style="left:${r.expected / r.priced * 100}%"></u></span></div>`).join('')}
+  <div class="key"><span><i></i>share he got right</span><span><u></u>what the odds said</span></div></div>`;
+}
+function mind() {
+  const f = T.filter((t) => t.flip).sort((a, b) => a.day.localeCompare(b.day)); if (f.length < 2) return;
+  const [a, b] = f, d = Math.round((new Date(b.day) - new Date(a.day)) / 864e5);
+  $('#mind').hidden = false; from.mind = f;
+  $('#mind').innerHTML = `<h2>He changed his mind in ${Math.round(d / 7)} weeks</h2><p>Oden or Durant, 2007. Both takes count: one wrong, one right.</p><div class="two">${f.map((t) => `<button class="glass" data-t="${t.id}"><span class="cap">${day(t.day)}</span><q>${esc(t.words)}</q><span class="cap">${verdict(t.result)} ${esc(t.about)}</span></button>`).join('')}</div>`;
+}
+
+// ── hot takes, every take, the grading ──
+function hotList(tab) {
+  const el = $('[data-view=best]'), l = tab === 'live' ? live() : tab === 'wrong' ? worst(20) : best(20); from.best = l;
+  const H = { right: ['His best calls', 'He said it, hardly anyone would have, and it happened.'], wrong: ['His worst calls', 'The hottest takes that did not come true.'], live: ['Still live', 'Not settled yet. Each one shows its odds today.'] }[tab];
+  el.innerHTML = `<section class="sec"><h2>${H[0]}</h2><p>${H[1]}</p><div class="seg glass">${[['right', 'Best'], ['wrong', 'Worst'], ['live', 'Live']].map(([k, n]) => `<button data-hot="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div><div class="glass list">${l.map(row).join('')}</div></section>`;
+}
+const F = { q: '', r: '', g: '', s: 'new' };
+function every() {
+  const el = $('[data-view=all]');
+  if (!$('.find', el)) {
+    el.innerHTML = `<section class="sec"><h2>Every take on file</h2><p id="cnt" aria-live="polite"></p><div class="find"><input id="fq" type="search" placeholder="Search a player, a team or his words" aria-label="Search his takes"><div class="pair"><select id="fg" aria-label="Kind of take"><option value="">Every kind</option>${Object.entries(GROUP).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><select id="fs" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="hot">Hottest first</option></select></div><div class="seg glass wide" id="fr">${[['', 'All'], ['right', 'Right'], ['wrong', 'Wrong'], ['open', 'Live']].map(([k, n]) => `<button data-r="${k}">${n}</button>`).join('')}</div></div><div class="glass list" id="all"></div></section>`;
+    $('#fq').oninput = (e) => { F.q = e.target.value; every(); }; $('#fg').onchange = (e) => { F.g = e.target.value; every(); }; $('#fs').onchange = (e) => { F.s = e.target.value; every(); };
+    $('#fr').onclick = (e) => { const b = e.target.closest('button'); if (b) { F.r = b.dataset.r; every(); } };
+  }
+  $$('#fr button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.r === F.r));
+  const flat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = flat(F.q).split(/\s+/).filter(Boolean);
+  const l = T.filter((t) => (!F.r || t.result === F.r) && (!F.g || t.group === F.g) && q.every((w) => flat(`${t.words} ${t.about} ${t.read} ${t.out} ${t.day}`).includes(w)));
+  l.sort((a, b) => F.s === 'hot' ? (b.heat ?? -1) - (a.heat ?? -1) : F.s === 'old' ? a.day.localeCompare(b.day) : b.day.localeCompare(a.day)); from.all = l;
+  $('#cnt').textContent = l.length === T.length ? `${l.length} takes, ${T[0].day.slice(0, 4)} to ${T[T.length - 1].day.slice(0, 4)}.` : `${l.length} of ${T.length} takes.`;
+  $('#all').innerHTML = l.map(row).join('') || '<p style="padding:22px 18px">Nothing on file matches that. Try a last name or a team.</p>';
+}
+function how() {
+  const own = T.filter((t) => t.own).length, fact = T.filter((t) => t.heat == null).length;
+  $('[data-view=how]').innerHTML = `<section class="sec"><h2>How a take gets its grade</h2><div class="how">
+  <div class="glass"><h3>His exact words, and the day</h3><p>Every take is a short quote with its date and a link to the page we read it on. ${own} are from his own posts and columns. The other ${T.length - own} are quoted word for word by another site, and say so.</p></div>
+  <div class="glass"><h3>One claim that can be checked</h3><p>Loose takes get the same reading every time, set before we look at what happened. "I'm out on him" means he falls short of our forecast over the next three seasons. "He's a star" means a top 30 season within five.</p></div>
+  <div class="glass"><h3>The odds that day</h3><p>GM Savant's forecast, using only what was known then, gives the chance it comes true. Heat is the other side of that: a 10% chance is 90 heat.</p><p>${fact} takes, such as who signs where, have no odds. They count as right or wrong but never as hot.</p></div>
+  <div class="glass"><h3>Can you trust our odds?</h3><p>We ran them on ${D.odds.claims.toLocaleString('en-US')} test claims from every summer since 1990. When our model said about 35%, it happened ${Math.round(D.odds.bins[3][1] * 100)}% of the time.</p><svg class="plot" id="cal"></svg></div>
+  <div class="glass"><h3>What this can't tell you</h3><p>This is not everything he ever said. It is what we could find in his own words or quoted in full, and loud takes get quoted more. Nothing before November 2006 is in yet.</p></div></div></section>`;
+  cal();
+}
+function cal() {
+  const el = $('#cal'); if (!el || !el.clientWidth) return; const W = el.clientWidth, H = Math.min(280, W * .8), L = 40, B = 40, X = (v) => L + v * (W - L - 12), Y = (v) => H - B - v * (H - B - 14);
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H + 'px'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'What our model said against how often it happened: ' + D.odds.bins.map((b) => `said ${pct(b[0])}, happened ${pct(b[1])}`).join('; '));
+  el.innerHTML = [0, .5, 1].map((v) => `<line x1="${L}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,236,214,.16)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text><text x="${X(v)}" y="${H - 20}" text-anchor="middle">${v * 100}%</text>`).join('') + `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#E6CDBB" stroke-dasharray="3 5"/>` + D.odds.bins.map((b) => `<circle cx="${X(b[0])}" cy="${Y(b[1])}" r="6.500" fill="#F7CE7C" stroke="#3A1113" stroke-width="2"><title>Said ${pct(b[0])}, happened ${pct(b[1])} (${b[2].toLocaleString('en-US')} claims)</title></circle>`).join('') + `<text x="${X(.5)}" y="${H - 3}" text-anchor="middle">what our model said</text><text x="${L + 6}" y="18">how often it happened</text><text x="${W - 14}" y="${Y(.3)}" text-anchor="end">dotted line: perfect</text>`;
+}
+
+// ── one take ──
+const HB = (l, v, top, me) => `<div class="hb${me ? ' me' : ''}"><span>${esc(l)}</span><span class="bar"><i style="width:${Math.max(0, v) / top * 100}%"></i></span><b>${typeof v === 'number' && !Number.isInteger(v) ? w1(v) : v}</b></div>`;
+function proof(t) {
+  const i = t.info, k = t.kind, y0 = i.seasons?.[0];
+  const bars = (title, sub, l, me) => { const top = Math.max(...l.map((x) => x[1]), .1); return `<div class="card"><h3>${title}</h3><p class="cap" style="margin-bottom:9px">${sub}</p>${l.map(([a, b]) => HB(a, b, top, me(a))).join('')}</div>`; };
+  const WINS = 'Wins above a replacement player';
+  if (k === 'beats' && i.got.some((v) => v)) return `<div class="card"><h3>What we expected, and what he gave</h3><p class="cap">${WINS}, season by season</p><svg class="plot" id="cols"></svg><div class="key"><span><i class="o"></i>our forecast that day</span><span><i style="background:var(--okt)"></i>what he gave</span></div></div>`;
+  if (k === 'top' && i.ranks.some((v) => v)) return `<div class="card"><h3>He needed a top ${i.rank} season</h3><p class="cap">Where he ranked in the league by value, each season</p><div class="yrs">${i.ranks.map((v, j) => `<span class="${v && v <= i.rank ? 'hit' : ''}"><b>${v ? th(v) : 'to come'}</b>${ssn(y0 + j)}</span>`).join('')}</div></div>`;
+  if (k === 'more' && Object.values(i.totals).some((v) => v)) return bars('Who gave more', `${WINS}, ${ssn(y0)} to ${ssn(i.seasons[1])}`, Object.entries(i.totals).sort((a, b) => b[1] - a[1]), (a) => false);
+  if (k === 'best') return bars('Against the men he was put above', `${WINS}, ${ssn(y0)} to ${ssn(i.seasons[1])}`, [[t.who || 'Him', i.got_sum], ...i.class_top.map(([v, n]) => [n, v])].filter((x, j, a) => a.findIndex((z) => Math.abs(z[1] - x[1]) < .02) === j).sort((a, b) => b[1] - a[1]), (a) => a === (t.who || 'Him'));
+  if (k === 'duo') return bars('The five most valuable men', `${WINS}, ${ssn(y0)} to ${ssn(i.seasons[1])}`, i.order.map(([v, n]) => [n, v]), (a) => ['LeBron James', 'Kevin Durant'].includes(a));
+  if (k === 'worst_class') return bars('Nine draft classes, five seasons in', WINS + ', whole class', Object.entries(i.classes), (a) => a === '2009');
+  if (k === 'ppg') return bars('Points a game', `In ${ssn(i.seasons[1])}`, [['He needed', i.bar], ['He averaged', i.got[0]]], (a) => a === 'He averaged');
+  if (k === 'trade') return `<div class="card"><h3>How the trade aged</h3><p class="cap">GM Savant's grade for ${esc(t.side || 'that team')}, in wins</p><div class="yrs"><span><b>${i.at_time > 0 ? '+' : ''}${w1(i.at_time)}</b>graded that day</span><span><b>${i.turned_out > 0 ? '+' : ''}${w1(i.turned_out)}</b>${i.done ? 'in the end' : 'so far'}</span></div></div>`;
+  return '';
+}
+function cols(t) {
+  const el = $('#cols'); if (!el) return; const i = t.info, n = i.got.length, W = el.clientWidth, H = 190, all = [...i.forecast, ...i.got.map((v) => v ?? 0), 0], hi = Math.max(...all, .5), lo = Math.min(...all, 0), B = 24, Y = (v) => 18 + (hi - v) / (hi - lo) * (H - B - 34), w = W / n, b = Math.min(26, w * .36);
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H + 'px'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', i.got.map((v, j) => `${ssn(i.seasons[0] + j)}: forecast ${w1(i.forecast[j])}, ${v == null ? 'to come' : 'gave ' + w1(v)}`).join('; '));
+  let s = `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,236,214,.4)"/>`;
+  i.got.forEach((v, j) => { const c = w * (j + .5), bar = (x, v, a) => `<rect x="${x}" y="${Math.min(Y(v), Y(0))}" width="${b}" height="${Math.max(1.5, Math.abs(Y(v) - Y(0)))}" rx="3" ${a}/>`;
+    s += bar(c - b - 1, i.forecast[j], 'fill="none" stroke="#E6CDBB" stroke-width="1.500"') + (v == null ? '' : bar(c + 1, v, 'fill="#F7CE7C"') + (n <= 6 ? `<text class="big" x="${c + 1 + b / 2}" y="${v >= 0 ? Y(v) - 5 : Y(v) + 15}" text-anchor="middle">${w1(v)}</text>` : '')) + (n <= 6 || j % 2 === 0 ? `<text x="${c}" y="${H - 3}" text-anchor="middle">${ssn(i.seasons[0] + j)}</text>` : ''); });
+  el.innerHTML = s;
+}
+function odds(t) {
+  const el = $('#odds'); if (!el) return; const W = el.clientWidth, H = 176, L = 42, R = 14, B = 26, t0 = +new Date(t.line[0][0]), pts = t.line.map(([d, p]) => [+new Date(d), p]), open = t.result === 'open', t1 = Math.max(pts[pts.length - 1][0], t0 + 864e5);
+  const X = (v) => L + (v - t0) / (t1 - t0) * (W - L - R - 6), Y = (p) => 12 + (1 - p) * (H - B - 20);
+  let d = `M${X(pts[0][0])} ${Y(pts[0][1])}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i][0])} V${Y(pts[i][1])}`;
+  const z = pts[pts.length - 1], c = { right: '#F7CE7C', wrong: '#9CC4F8', open: '#FF7A6E' }[t.result], a = t.line[0][0], e = t.line[t.line.length - 1][0], lab = (s) => `${MON[+s.slice(5, 7) - 1].slice(0, 3)} ${s.slice(0, 4)}`;
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H + 'px'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', t.line.map(([d, p]) => `${day(d)}: ${pct(p)}`).join('; '));
+  el.innerHTML = [0, .5, 1].map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,236,214,.16)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join('')
+    + `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(t0)}" cy="${Y(pts[0][1])}" r="6" fill="#FFF4E4" stroke="#3A1113" stroke-width="2"/><circle cx="${X(z[0])}" cy="${Y(z[1])}" r="7" fill="${c}" stroke="#3A1113" stroke-width="2"/><text class="big" x="${X(t0) + 11}" y="${pts[0][1] > .85 ? Y(pts[0][1]) + 20 : Math.min(...pts.filter(([v]) => X(v) < X(t0) + 52).map(([, p]) => Y(p))) - 9}">${pct(pts[0][1])}</text><text x="${L}" y="${H - 4}">${lab(a)}</text>${lab(a) === lab(e) ? '' : `<text x="${W - R}" y="${H - 4}" text-anchor="end">${open ? 'now' : lab(e)}</text>`}`;
+}
+function open(id, l) {
+  const t = BY[id]; if (!t) return; if (l) back = l; const list = back && back.includes(t) ? back : T, j = list.indexOf(t), dl = $('#take');
+  const like = t.info.like || [], f = t.flip && BY[t.flip], big = t.face && !NO_PHOTO.has(t.face) ? `<img src="${FACE(t.face)}" alt="">` : t.team ? `<img class="lg" src="${LOGO(t.team)}" alt="">` : t.face ? MAN : SET;
+  const moved = t.line.length > 1 ? `<div class="card"><h3>${t.result === 'open' ? `${pct(t.now)} now, ${pct(t.chance)} the day he said it` : `From ${pct(t.chance)} to ${t.result}`}</h3><p class="cap">Our model's chance he would be right, as the ${new Date(t.line[t.line.length - 1][0]) - new Date(t.line[0][0]) < 9e9 ? 'games' : 'seasons'} went by</p><svg class="plot" id="odds"></svg></div>` : '';
+  dl.innerHTML = `<button class="x glass" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m4 4 12 12M16 4 4 16"/></svg></button><div class="in">
+  <div class="top">${big}<div><div class="stamp">${ICON[t.result]}${WORD[t.result]}</div><span>${esc(t.about)}</span></div></div>
+  <div class="glass q"><q>${esc(t.words)}</q><p class="cap">${esc(D.name)}, ${day(t.day)}${t.near ? ' (the date of the article)' : ''}</p><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.where)}</a></div>
+  <div class="card"><h3>What happened</h3><p>${esc(t.out)}.</p>${t.close ? `<p class="cap" style="margin-top:7px">${esc(t.close)}.</p>` : ''}${/^http/.test(t.saw) ? `<a class="saw" href="${esc(t.saw)}" target="_blank" rel="noopener">Where we checked it</a>` : t.kind === 'fact' ? `<p class="cap" style="margin-top:7px">Checked against ${esc(t.saw || "GM Savant's list of picks, trades and signings")}.</p>` : ''}</div>
+  <div class="card meter"><div>${vu(t.heat)}</div><div><h3>${t.heat == null ? 'No odds' : `${hot(t.heat)}: ${t.heat} <wce-why k="media.heat"></wce-why>`}</h3><p class="cap">${t.heat == null ? 'Our model does not price this kind of take. It counts as right or wrong, never as hot.' : `Our model gave it ${pct(t.chance).replace(/^(\d)/, (m) => (/^8|^11%|^18%/.test(pct(t.chance)) ? 'an ' : 'a ') + m)} chance that day.`}</p></div></div>
+  ${moved}${proof(t)}
+  <div class="card"><h3>How we read it</h3><p>${esc(t.read)}.</p><div class="lv" role="img" aria-label="How sure he sounded: ${t.volume} of 5">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= t.volume ? 'on' : ''}"></i>`).join('')}</div><p class="cap">How sure he sounded: ${t.volume} of 5</p></div>
+  ${like.length ? `<div class="card"><h3>Men like him that day</h3><p>Our odds come from what the ${t.info.n_like} closest players in age, pick and production did next, such as ${like.slice(0, 5).map(([n, y]) => `${esc(n)} (${ssn(y)})`).join(', ')}.</p></div>` : ''}
+  ${f ? `<button class="card" data-t="${f.id}" style="display:block;width:100%"><h3>He also said the opposite</h3><span class="cap">${day(f.day)}</span><p style="font:500 19px/1.25 var(--disp);margin-top:4px">“${esc(f.words)}”</p></button>` : ''}
+  </div><div class="step"><button class="glass" data-j="${j - 1}"${j ? '' : ' disabled style="opacity:.4"'}>Previous</button><button class="glass" data-j="${j + 1}"${j < list.length - 1 ? '' : ' disabled style="opacity:.4"'}>Next take</button></div>`;
+  if (!dl.open) dl.showModal();
+  odds(t); cols(t); hash(id);
+  $('.x', dl).onclick = () => dl.close(); $$('[data-j]', dl).forEach((b) => b.onclick = () => open(list[+b.dataset.j].id));
+}
+
+let view = 'show';
+function hash(h) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { /* a framed preview may refuse */ } }
+function go(v, keep) {
+  if (!T) return;
+  let tab = null; if (v === 'live') { v = 'best'; tab = 'live'; }
+  view = v; play(false); $$('[data-view]').forEach((e) => { e.hidden = e.dataset.view !== v; }); $$('#dock button').forEach((b) => b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (v === 'best') hotList(tab || 'right'); if (v === 'all') every(); if (v === 'how') how(); if (v === 'show') wave();
+  if (!keep) scrollTo(0, 0); hash(v === 'show' ? '' : tab || v);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go],[data-t],[data-side],[data-hot]'); if (!b) return; const d = b.dataset;
+  if (d.go) go(d.go); else if (d.side) { side = d.side; bw(); } else if (d.hot) hotList(d.hot);
+  else open(d.t, b.closest('#take') ? null : b.closest('#bw') ? from.bw : b.closest('#mind') ? from.mind : from[view]);
+});
+$('#take').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#take').addEventListener('close', () => hash(view === 'show' ? '' : view));
+let was = innerWidth; addEventListener('resize', () => { if (innerWidth === was) return; was = innerWidth; wave(); cal(); });
+$('#ribs').innerHTML = [40, 53, 66, 79, 92, 127, 140, 153, 166, 179].map((x) => `<rect x="${x}" y="10" width="9" height="245" fill="url(#rib)"/>`).join('');
+
+(window.wceLoad ? wceLoad.fetch : fetch)(BASE + 'bill-simmons.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d; T = d.takes; BY = Object.fromEntries(T.map((t) => [t.id, t]));
+  $('#new').textContent = `${D.name} is the first guest, with ${T.length} takes from ${T[0].day.slice(0, 4)} to ${T[T.length - 1].day.slice(0, 4)}`;
+  $('#asof').textContent = `Graded ${day(D.graded)}, results through ${D.through}.`;
+  episode(); bw(); groups(); mind();
+  const h = location.hash.slice(1); if (BY[h]) open(h, T); else if (['best', 'all', 'how', 'live'].includes(h)) go(h, 1);
+  if (window.wceLoad) wceLoad.ready();
+}).catch((e) => { console.error(e); if (window.wceLoad) wceLoad.fail('His takes could not be loaded. Try again in a minute.'); else $('#episode').textContent = 'His takes could not be loaded. Try again in a minute.'; });
+}
+</script>
+</body>
+</html>

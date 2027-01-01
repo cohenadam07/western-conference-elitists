@@ -34,6 +34,7 @@ const nbaK = (key) => key === 'tp3' ? +read(K).match(/\btp3=(\d+)/)[1] : +settle
 const cbbK = (key) => json('public/cbb/registry.json.gz').stats.find((s) => s.key === key).k
 const CFB = 'research/cfb/BACKTEST.md', CFBX = 'COLLEGE-FOOTBALL-SAVANT.md', INTL = 'INTERNATIONAL-SAVANT.md', COACH = 'pipeline/basketball/coaching/BUILD-NOTES.md'
 const LEDGER = 'audit/ledger.json', FORE = 'public/contract-value/forecast.json', MODEL = 'public/contract-value/model.json'
+const ODDS = 'pipeline/media/calibration.json'
 const GMX = 'pipeline/basketball/gm/page/explainers.json'
 /* how well a coach's season matches his next one, same team or new; .1511 below zero is shown as -.15 */
 const again = (sport, key, where = 'same') => near(() => Math.abs(json('research/why-care/coach-repeat.json')[sport][key][where].r))
@@ -270,6 +271,11 @@ export const SOURCES = {
   'nflc.waa': { say: ['+10'], 617: pairsOf('nfl', 'waa') },
   'nflc.fourth': { say: ['1', '4'], '.40': again('nfl', 'go_oe'), '.11': again('nfl', 'go_oe', 'moved') },
   'nflc.tells': {},
+  'media.heat': {
+    say: ['90', '10', '0', '50', '85'], 49740: calc(() => String(json(ODDS).claims)), 1990: from(ODDS, 'every summer from 1990 to 2023'),
+    35: near(() => 100 * json(ODDS).bins[3][0]), 36: near(() => 100 * json(ODDS).bins[3][1])
+  },
+  'media.expected': {},
   'gm.gva': { 126: from(GMX, 'We tested every weight on how 126 people\'s later moves went and none was better than another', 126) },
   'gm.blended': { say: ['50'] },
   'gm.titles': {

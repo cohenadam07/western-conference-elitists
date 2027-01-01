@@ -44,13 +44,13 @@ const STATS = {
 /* icons that sit on a title or a legend, not on a stat */
 const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nba.worth', 'nba.addpg', 'nba.titleodds', 'nba.homeodds', 'nba.deal', 'nba.dealedge', 'nba.per1m', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions', 'cbb.value_pos',
   'cbb.march', 'cbb.beat', 'cbb.game', 'cbb.nba', 'cbb.nextseason', 'cbb.translate', 'cbb.form', 'cbb.madeof', 'cbb.homecourt', 'cbb.wins', 'cbb.stakes', 'cbb.winchance', 'cbb.freshmen', 'cbb.improved', 'cbb.portal', 'cbb.real3', 'cbb.roster', 'cbb.slow',
-  'cfb.value', 'cfb.allsavant', 'cfb.heisman', 'cfb.power', 'cfb.playoff', 'cfb.resume', 'cfb.adjust', 'cfb.faced', 'cfb.settle', 'intl.team', 'intl.settle', 'draft.signals']
+  'cfb.value', 'cfb.allsavant', 'cfb.heisman', 'cfb.power', 'cfb.playoff', 'cfb.resume', 'cfb.adjust', 'cfb.faced', 'cfb.settle', 'intl.team', 'intl.settle', 'draft.signals', 'media.heat', 'media.expected']
 const PAGES = { nba: ['public/basketball-savant.html', 'public/savant-fantasy.js', 'public/savant-paid-tab.js'], nfl: ['public/football-savant.html'], cbb: ['public/college-basketball-savant.html'],
   cfb: ['public/college-football-savant.html'], intl: ['public/international-savant.html'], bcs: ['public/basketball-coaching-savant.html'], cbcs: ['public/college-basketball-coaching-savant.html'],
-  nflc: ['public/coaching-savant.html'], gm: ['public/gm-savant.html'], draft: ['public/draft-savant.html'], ufc: ['public/ufc-savant.html'] }
+  nflc: ['public/coaching-savant.html'], gm: ['public/gm-savant.html'], draft: ['public/draft-savant.html'], ufc: ['public/ufc-savant.html'], media: ['public/media-savant.html'] }
 /* how each page puts the icon on a row; one that is missing here fails */
 const ROWS = { nba: /k="nba\.'\+m\.key/, nfl: /k="nfl\.'\+m\.key/, cbb: /k="cbb\.'\+r\.key/, cfb: /k="cfb\.'\+stat\.key/, intl: /k="intl\.'\+s\.key/, bcs: /k="bcs\.\$\{s\.key\}/, cbcs: /k="cbcs\.\$\{s\.key\}/,
-  nflc: /k="nflc\.'\+m\.key/, gm: /k="gm\.\$\{k\}/, draft: /k="draft\.'\+m\.key/, ufc: /k="ufc\.'\+m\.key/ }
+  nflc: /k="nflc\.'\+m\.key/, gm: /k="gm\.\$\{k\}/, draft: /k="draft\.'\+m\.key/, ufc: /k="ufc\.'\+m\.key/, media: /k="media\.heat"/ }
 
 for (const [page, keys] of Object.entries(STATS)) {
   test(`${page}: every stat on the card is either explained or marked as not ours`, () => {

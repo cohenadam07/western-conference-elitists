@@ -52,6 +52,11 @@
       "permanent": true
     },
     {
+      "source": "/media-savant.html",
+      "destination": "/media-savant",
+      "permanent": true
+    },
+    {
       "source": "/gm-savant.html",
       "destination": "/nba-gm-savant",
       "permanent": true
@@ -379,6 +384,10 @@
     {
       "source": "/nba-gm-savant",
       "destination": "/gm-savant.html"
+    },
+    {
+      "source": "/media-savant",
+      "destination": "/media-savant.html"
     },
     {
       "source": "/cbb-coaching-savant",

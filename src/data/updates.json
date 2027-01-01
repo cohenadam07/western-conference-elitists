@@ -1,5 +1,12 @@
 [
   {
+    "date": "2027-01-01",
+    "product": "Media Savant",
+    "version": "1.0.0",
+    "text": "A new page that grades what the biggest voices in basketball say. Every take is a dated quote with a link, the chance our model gave it that day, and how it came out. Bill Simmons is the first guest, with 133 takes from 2006 to 2026",
+    "href": "/media-savant"
+  },
+  {
     "date": "2026-12-31",
     "product": "CBB Savant",
     "version": "2.0.0",
