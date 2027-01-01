@@ -48,6 +48,7 @@ sys.path.append(os.path.join(HERE, ".."))
 import config as CF  # noqa: E402
 import cts as CT  # noqa: E402
 import develop as DV  # noqa: E402
+import events as EV  # noqa: E402
 import expect as X  # noqa: E402
 import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
@@ -195,7 +196,7 @@ def inputs():
     I["dev"], I["dev_lines"], I["dev_check"] = d["teams"], d["lines"], d["check"]
     I["ncaa"] = json.load(open(os.path.join(OUT, "tourney", "ncaa.json")))
     I["seed_base"] = json.load(open(os.path.join(OUT, "tourney", "seed_baseline.json")))
-    I["other"] = json.load(open(os.path.join(OUT, "tourney", "other.json")))
+    I["other"] = {**json.load(open(os.path.join(OUT, "tourney", "other.json"))), **EV.finished()}      # finished seasons: the repo's own games (B676)
     I["ap"] = json.load(open(os.path.join(OUT, "ap", "ap.json")))
     I["eada"] = json.load(open(os.path.join(OUT, "eada", "eada.json")))
     I["fit_test"] = json.load(open(os.path.join(OUT, "fit-test.json")))

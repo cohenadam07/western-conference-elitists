@@ -4078,6 +4078,42 @@
    ]
   },
   {
+   "id": "cbb.leagues (CBB Savant): the league each team was in",
+   "definition": "A team's conference in that season, which sets conference awards, same-conference and high-major comparisons, and how connected a league was (adjconf)",
+   "covers": "2009-10 and 2010-11, all 347 and 346 D1 teams; every other season is ESPN's own team table",
+   "inputs": "pipeline/college/seed/conference_leagues.json (ESPN's standings by conference)",
+   "second_calc": "The league most of a team's league opponents are in, from our own games (finishes.leagues): the same for every team",
+   "totals": "Every D1 team in one league; the sums with the old leagues give back every number served before",
+   "cases": "Murray State (OVC), UTSA (Southland), Coastal Carolina (Big South) and South Dakota (Great West) in pipeline/college/test_leagues.py",
+   "outside": "ESPN's standings against our games",
+   "gate": "pipeline/college/test_leagues.py, in npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_leagues.py",
+    "pipeline/college/put_leagues_right.py"
+   ],
+   "bugs": [
+    "B675: 40 team-seasons read as a league joined later, or never (fixed Jan 1 2027)"
+   ]
+  },
+  {
+   "id": "cbcs.events (CBB Coaching Savant): conference tournaments, NIT, CBI and the others",
+   "definition": "Wins, losses and whether the team won the event. A third-place game never decides it, and an event called off has no champion",
+   "covers": "2009-10 to 2025-26, every team with a coach file",
+   "inputs": "pipeline/college/seed/postseason.json.gz (ESPN), public/cbb/teams",
+   "second_calc": "finishes.py walks each bracket back from its final; tools/savant-cbb/finishes_check.py finds no team-season that differs",
+   "totals": "At most one champion an event",
+   "cases": "Memphis in the 2021 NIT, the tournaments of March 2020, a best-of-three CBI final in pipeline/college/test_leagues.py",
+   "outside": "Conference champions and the NIT's, from ESPN's page of each final",
+   "gate": "the same checks; build.py works finished seasons out from the repo, not the bundle",
+   "checks": [
+    "pipeline/college/test_leagues.py",
+    "tools/savant-cbb/finishes_check.py"
+   ],
+   "bugs": [
+    "B676: 27 wrong champions or finals, and LIU's conference tournament games missing in five seasons (fixed Jan 1 2027)"
+   ]
+  },
+  {
    "id": "cbb.rounds (CBB Savant): what each tournament game was",
    "definition": "The event and the round of every conference tournament and postseason game (Sweet 16, Big Ten final, NIT semifinal). NCAA tournament games by their place in the bracket, the others by ESPN's own note, or by the bracket where ESPN names only the event",
    "covers": "2009-10 to 2025-26, every such game between D1 teams; the season in progress from its first conference tournament. 2011-12 and 2012-13 are on file and show once those seasons are on the page. The CIT and CBI games ESPN left out of those two are named from their full 32 and 16 team brackets",

@@ -1198,3 +1198,11 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
 8. CBBD portal rows were not used: transfers come from team changes in our own game tables.
 9. Non-D1 games are in the game log and in no rate.
 10. Trademark check on "Savant" before heavy promotion.
+
+## Leagues of 2009-10 and 2010-11, and who won each tournament (B675, B676)
+
+ESPN's team table for 2009-10 and 2010-11 leaves out four leagues (Ohio Valley, Southland, Big South, Great West), so 20 teams
+a season read as a league they joined later. Their real leagues are in `pipeline/college/seed/conference_leagues.json`, from
+ESPN's standings; every build reads them (`confrec.leagues`), and `put_leagues_right.py` put the published files right.
+CBB Coaching's conference tournament, NIT and CBI results come from `pipeline/college/coaching/events.py`: a third-place game
+never decides an event, and one called off has no champion. `pipeline/college/test_leagues.py` holds both.

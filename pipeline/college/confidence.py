@@ -25,6 +25,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import confrec as CR  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -43,7 +44,7 @@ def bin_of(v, bins):
 
 def confs(season):
     ids = json.load(open(os.path.join(SZ.OUT, season, "ids.json")))
-    return {k: v.get("conf") for k, v in ids["teams"].items()}
+    return {k: v.get("conf") for k, v in CR.leagues(season, ids["teams"]).items()}
 
 
 def links(gm, conf):

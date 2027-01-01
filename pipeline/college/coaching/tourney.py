@@ -42,7 +42,9 @@ from collections import Counter, defaultdict
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import confrec as CR  # noqa: E402
 import espn_cbb as E  # noqa: E402
+import events as V  # noqa: E402
 
 HOME = os.path.expanduser("~/Basketball-Savant")
 OUT = os.path.join(os.environ.get("CBCS_OUT") or os.path.join(HOME, "out", "cbcs"), "tourney")
@@ -53,8 +55,6 @@ LOG = os.path.join(HOME, "logs", "cbcs-tourney.log")
 UA = {"User-Agent": "wcehoops.com CBB Coaching Savant (research bot; https://wcehoops.com)"}
 ROUNDS = ["FF", "R64", "R32", "S16", "E8", "F4", "NC"]
 RESULT = {"FF": "First Four", "R64": "Round of 64", "R32": "Round of 32", "S16": "Sweet 16", "E8": "Elite Eight", "F4": "Final Four", "NC": "Runner-up", "CH": "Champion", "NOGAME": "Did not play (no contest)"}
-OTHER = re.compile(r"\bNIT\b|CBI|\bCIT\b|CROWN|BASKETBALL CLASSIC|VEGAS 16|COLLEGEINSIDER", re.I)
-CONF_TOURNEY = re.compile(r"TOURNAMENT|CHAMPIONSHIP|\bCHAMP\b|\bTR\b|PLAYOFFS", re.I)
 
 
 def label(y):
@@ -296,7 +296,7 @@ def season_table(y):
     # Mac; nothing downloaded is ever unpickled.
     G = pd.read_pickle(os.path.join(REBUILT, s, "games.pkl"))
     G["note"] = G.note.fillna("").astype(str)
-    post = G[(G.stype == 3) & ~G.note.str.contains(OTHER)]
+    post = G[(G.stype == 3) & ~G.note.str.contains(V.OTHER)]
     wgames, wtext = bracket(y)
     # One key per school. The first mention links the season article, later ones the program
     # article or nothing at all ("Duke" as plain text): a plain name takes the key of the linked
@@ -411,54 +411,12 @@ def season_table(y):
     return dict(teams=teams, games=sorted(games, key=lambda x: (x["date"] or "", x["gid"] or "", x["team"])), source_url=page_url(y)), rep
 
 
-# ---------------------------------------------------------------- NIT, CBI, CIT, Crown, conference tournaments
-def EVENT(note):
-    n = note.upper()
-    for k, v in (("CROWN", "College Basketball Crown"), ("CBI", "CBI"), ("CIT", "CIT"), ("COLLEGEINSIDER", "CIT"),
-                 ("BASKETBALL CLASSIC", "The Basketball Classic"), ("VEGAS 16", "Vegas 16"), ("NIT", "NIT")):
-        if re.search(r"\b" + k + r"\b", n):
-            return v
-    return None
-
-
-def other_table(s, ncaa_teams):
+# ---------------------------------------------------------------- NIT, CBI, CIT, Crown, conference tournaments (events.py)
+def other_table(s):
     G = pd.read_pickle(os.path.join(REBUILT, s, "games.pkl"))
-    G["note"] = G.note.fillna("").astype(str)
-    ids = json.load(open(os.path.join(REBUILT, s, "ids.json")))
-    conf = {k: (v or {}).get("conf") for k, v in ids.get("teams", {}).items()}
-    rows = defaultdict(lambda: dict(event=None, w=0, l=0, champion=False, last=None))
-    events = []
-    post = G[(G.stype == 3) & G.note.str.contains(OTHER)]
-    for r in post.itertuples():
-        ev = EVENT(r.note)
-        if not ev or "PRESEASON" in r.note.upper():
-            continue
-        events.append((ev, r))
-    end = G.date.max()[:4]
-    ct = G[(G.stype == 2) & (G.confgame == True) & (G.date >= f"{end}-02-20") & G.note.str.contains(CONF_TOURNEY) & ~G.note.str.upper().str.contains("PRESEASON")]  # noqa: E712
-    for r in ct.itertuples():
-        c = conf.get(r.home) or conf.get(r.away)
-        events.append((f"conf:{c}", r))
-    last_game = {}
-    for ev, r in events:
-        for t, o, pt, po in ((r.home, r.away, r.hs, r.as_), (r.away, r.home, r.as_, r.hs)):
-            if not t:
-                continue
-            k = (t, ev)
-            e = rows[k]
-            e["event"] = ev
-            e["w" if pt > po else "l"] += 1
-        if (ev not in last_game) or (r.date, r.gid) > (last_game[ev].date, last_game[ev].gid):
-            last_game[ev] = r
-    for ev, r in last_game.items():
-        win = r.home if r.hs > r.as_ else r.away
-        if (win, ev) in rows:
-            rows[(win, ev)]["champion"] = True
-    out = defaultdict(list)
-    for (t, ev), e in rows.items():
-        out[t].append(dict(event="Conference tournament" if ev.startswith("conf:") else ev, conf=ev[5:] if ev.startswith("conf:") else None,
-                           w=e["w"], l=e["l"], champion=e["champion"]))
-    return dict(out)
+    ids = json.load(open(os.path.join(REBUILT, s, "ids.json"))).get("teams", {})
+    conf = {k: (v or {}).get("conf") for k, v in CR.leagues(s, ids).items()}
+    return V.others([[r.gid, r.date, r.home, r.away, r.hs, r.as_, r.stype, None, r.note if isinstance(r.note, str) else ""] for r in G.itertuples()], conf)
 
 
 def baseline(ncaa):
@@ -486,7 +444,7 @@ def build():
             t, rep = season_table(y)
             ncaa[s] = t
             reps.append(rep)
-        other[s] = other_table(s, set(ncaa.get(s, {}).get("teams", {})))
+        other[s] = other_table(s)
     json.dump(ncaa, open(os.path.join(OUT, "ncaa.json"), "w"), separators=(",", ":"))
     json.dump(other, open(os.path.join(OUT, "other.json"), "w"), separators=(",", ":"))
     json.dump(baseline(ncaa), open(os.path.join(OUT, "seed_baseline.json"), "w"), indent=1)

@@ -165,5 +165,5 @@ test('every finished season has its awards: one Player of the Year at least, ten
 
 const run = promisify(execFile)
 test('all three files are what their sources say, and every season ended the way CBB Coaching Savant has it', { timeout: 120000 }, async () => {
-  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_finishes.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
+  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_finishes.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_leagues.py')])])
 })
