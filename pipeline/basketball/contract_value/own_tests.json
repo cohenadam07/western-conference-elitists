@@ -6,11 +6,11 @@
   "to": "2025-26",
   "off": {
    "0.0": {
-    "log_score": 1.493,
+    "log_score": 1.487,
     "favorites_won": 10,
     "favorites_expected": 9.5,
-    "wins_miss": 5.24,
-    "wins_in_80_range": 0.638,
+    "wins_miss": 5.23,
+    "wins_in_80_range": 0.64,
     "conferences": {
      "n": 40,
      "log_score": 1.518,
@@ -19,55 +19,55 @@
     }
    },
    "1.5": {
-    "log_score": 1.543,
+    "log_score": 1.533,
     "favorites_won": 10,
     "favorites_expected": 8.5,
-    "wins_miss": 5.23,
-    "wins_in_80_range": 0.733,
+    "wins_miss": 5.22,
+    "wins_in_80_range": 0.73,
     "conferences": {
      "n": 40,
-     "log_score": 1.492,
+     "log_score": 1.486,
      "favorites_won": 24,
      "favorites_expected": 18.6
     }
    },
    "2.5": {
-    "log_score": 1.621,
+    "log_score": 1.614,
     "favorites_won": 10,
     "favorites_expected": 7.3,
     "wins_miss": 5.22,
-    "wins_in_80_range": 0.835,
+    "wins_in_80_range": 0.837,
     "conferences": {
      "n": 40,
-     "log_score": 1.498,
+     "log_score": 1.492,
      "favorites_won": 24,
      "favorites_expected": 16.5
     }
    },
    "3.5": {
-    "log_score": 1.732,
-    "favorites_won": 10,
+    "log_score": 1.724,
+    "favorites_won": 9,
     "favorites_expected": 6.1,
     "wins_miss": 5.22,
-    "wins_in_80_range": 0.917,
+    "wins_in_80_range": 0.92,
     "conferences": {
      "n": 40,
-     "log_score": 1.538,
+     "log_score": 1.534,
      "favorites_won": 24,
      "favorites_expected": 14.4
     }
    },
    "plain": {
-    "log_score": 1.628,
+    "log_score": 1.624,
     "favorites_won": 9,
     "favorites_expected": 7.3,
     "wins_miss": 5.27,
-    "wins_in_80_range": 0.827,
+    "wins_in_80_range": 0.832,
     "conferences": {
      "n": 40,
-     "log_score": 1.588,
+     "log_score": 1.581,
      "favorites_won": 22,
-     "favorites_expected": 16.6
+     "favorites_expected": 16.7
     }
    }
   },
@@ -78,11 +78,11 @@
   "series": {
    "n": 300,
    "log_loss": {
-    "0.0": 0.5541,
-    "1.5": 0.5514,
-    "2.5": 0.5503,
-    "3.5": 0.5527,
-    "plain": 0.5621
+    "0.0": 0.5525,
+    "1.5": 0.5498,
+    "2.5": 0.5489,
+    "3.5": 0.5514,
+    "plain": 0.5612
    },
    "favorites_said": 0.716,
    "favorites_won": 0.717
@@ -94,67 +94,67 @@
   "to": "2025-26",
   "off": {
    "0.0": {
-    "log_score": 1.602,
-    "favorites_won": 6,
+    "log_score": 1.597,
+    "favorites_won": 7,
     "favorites_expected": 8.5,
-    "wins_miss": 2.94,
-    "wins_in_80_range": 0.754,
+    "wins_miss": 2.93,
+    "wins_in_80_range": 0.76,
     "conferences": {
      "n": 38,
-     "log_score": 1.364,
-     "favorites_won": 20,
-     "favorites_expected": 19.6
+     "log_score": 1.356,
+     "favorites_won": 21,
+     "favorites_expected": 19.7
     }
    },
    "1.5": {
-    "log_score": 1.628,
-    "favorites_won": 6,
+    "log_score": 1.616,
+    "favorites_won": 7,
     "favorites_expected": 7.6,
     "wins_miss": 2.94,
-    "wins_in_80_range": 0.804,
+    "wins_in_80_range": 0.8,
     "conferences": {
      "n": 38,
-     "log_score": 1.362,
+     "log_score": 1.355,
      "favorites_won": 21,
      "favorites_expected": 18.2
     }
    },
    "2.5": {
-    "log_score": 1.685,
-    "favorites_won": 6,
+    "log_score": 1.677,
+    "favorites_won": 7,
     "favorites_expected": 6.6,
     "wins_miss": 2.94,
-    "wins_in_80_range": 0.863,
+    "wins_in_80_range": 0.867,
     "conferences": {
      "n": 38,
-     "log_score": 1.384,
+     "log_score": 1.379,
      "favorites_won": 21,
-     "favorites_expected": 16.2
+     "favorites_expected": 16.3
     }
    },
    "3.5": {
-    "log_score": 1.774,
-    "favorites_won": 6,
+    "log_score": 1.766,
+    "favorites_won": 7,
     "favorites_expected": 5.6,
-    "wins_miss": 2.96,
-    "wins_in_80_range": 0.923,
+    "wins_miss": 2.95,
+    "wins_in_80_range": 0.921,
     "conferences": {
      "n": 38,
-     "log_score": 1.431,
+     "log_score": 1.426,
      "favorites_won": 21,
-     "favorites_expected": 14.3
+     "favorites_expected": 14.4
     }
    },
    "plain": {
-    "log_score": 1.652,
+    "log_score": 1.647,
     "favorites_won": 7,
-    "favorites_expected": 6.9,
+    "favorites_expected": 7.0,
     "wins_miss": 2.94,
     "wins_in_80_range": 0.861,
     "conferences": {
      "n": 38,
-     "log_score": 1.449,
-     "favorites_won": 20,
+     "log_score": 1.445,
+     "favorites_won": 21,
      "favorites_expected": 16.6
     }
    }
@@ -166,21 +166,21 @@
   "series": {
    "n": 285,
    "log_loss": {
-    "0.0": 0.5362,
-    "1.5": 0.5353,
-    "2.5": 0.5365,
-    "3.5": 0.5411,
-    "plain": 0.5446
+    "0.0": 0.5347,
+    "1.5": 0.5338,
+    "2.5": 0.5352,
+    "3.5": 0.5399,
+    "plain": 0.5436
    },
    "favorites_said": 0.714,
-   "favorites_won": 0.723
+   "favorites_won": 0.726
   }
  },
  "champions": [
   [
    "2006-07",
    "SAS",
-   0.215
+   0.214
   ],
   [
    "2007-08",
@@ -190,52 +190,52 @@
   [
    "2008-09",
    "LAL",
-   0.123
+   0.126
   ],
   [
    "2009-10",
    "LAL",
-   0.107
+   0.113
   ],
   [
    "2010-11",
    "DAL",
-   0.042
+   0.043
   ],
   [
    "2011-12",
    "MIA",
-   0.352
+   0.353
   ],
   [
    "2012-13",
    "MIA",
-   0.406
+   0.415
   ],
   [
    "2013-14",
    "SAS",
-   0.13
+   0.128
   ],
   [
    "2014-15",
    "GSW",
-   0.191
+   0.197
   ],
   [
    "2015-16",
    "CLE",
-   0.151
+   0.143
   ],
   [
    "2016-17",
    "GSW",
-   0.421
+   0.431
   ],
   [
    "2017-18",
    "GSW",
-   0.262
+   0.266
   ],
   [
    "2018-19",
@@ -245,32 +245,32 @@
   [
    "2019-20",
    "LAL",
-   0.211
+   0.207
   ],
   [
    "2020-21",
    "MIL",
-   0.241
+   0.225
   ],
   [
    "2021-22",
    "GSW",
-   0.244
+   0.258
   ],
   [
    "2022-23",
    "DEN",
-   0.084
+   0.081
   ],
   [
    "2023-24",
    "BOS",
-   0.293
+   0.301
   ],
   [
    "2024-25",
    "OKC",
-   0.325
+   0.337
   ],
   [
    "2025-26",
