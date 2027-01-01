@@ -1823,3 +1823,22 @@ test('what is written to disk is what was built, every file carries the schema, 
     rmSync(dist, { recursive: true, force: true })
   }
 })
+
+// NBA Savant's Liquid Glass (Jan 1, 2027) is laid over the page's own styles. Two things must hold whatever is restyled later:
+// the images people share keep their colours, and the whole look comes off with one class.
+test('NBA Savant: the glass hangs on one class, and the shared images keep the page\'s own colours', () => {
+  const html = readFileSync(path.join(ROOT, 'public/basketball-savant.html'), 'utf8')
+  assert.match(html, /^<!DOCTYPE html>\n<html lang="en" class="glass">/)
+  const at = html.indexOf('<style id="glass-css">'), css = html.slice(at, html.indexOf('</style>', at))
+  assert.ok(at > 0, 'no glass styles')
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^<style[^>]*>\s*/, '')
+  assert.match(rules, /^\.gbg,\.lens\{display:none\}\s*@supports selector\(&\)\{\s*html\.glass\{/, 'a rule sits outside html.glass')
+  let depth = 0, tops = 0
+  for (const c of rules.slice(rules.indexOf('@supports'))) { if (c === '{' && depth++ === 1) tops++; if (c === '}') depth-- }
+  assert.equal(depth, 0, 'a brace is missing')
+  assert.equal(tops, 1, 'every glass rule belongs inside the one html.glass block')
+  const root = html.match(/:root\{([^}]*)\}/)[1], shell = rules.match(/:is\(\.export-shell,\.lb-export-shell\)\{([^&]*)/)[1]
+  const v = (s, k) => (s.match(new RegExp(`--${k}:([^;]+);`)) || [])[1]
+  const glassVars = [...rules.slice(rules.indexOf('html.glass{') + 11, rules.indexOf('&', rules.indexOf('html.glass{'))).matchAll(/--([\w-]+):/g)].map((m) => m[1])
+  for (const k of glassVars) if (v(root, k)) assert.equal(v(shell, k), v(root, k), `the shared image's --${k} is not the page's own`)
+})
