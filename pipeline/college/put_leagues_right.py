@@ -23,9 +23,11 @@ import confidence as CF  # noqa: E402
 import confrec as CR  # noqa: E402
 
 CBB = os.path.join(os.environ.get("CBB_PUBLIC") or os.path.join(HERE, "..", "..", "public", "cbb"))
-# D1 games the ratings' game table leaves out (ESPN has no team box for them): found by asking which fewest games, taken
-# out, give back every league's served number. One answer in each season.
-NO_BOX = {"2009-10": {"293440179", "293442492"}, "2010-11": {"303162439", "303190253", "303250183"}}
+# D1 games the ratings' game table leaves out (ESPN has no usable team box for them), read from that table on the Mac. Until the
+# full build of Jan 1 2027 these were worked out backwards, and 2010-11 had UNLV - UC Riverside in place of Hawai'i - Utah: the
+# sums came out the same with the old leagues, and with the right ones the WAC was a game high (12.7 for 12.6).
+NO_BOX = {"2009-10": {"293440179", "293442492", "300370301", "300372029", "300590016"},
+          "2010-11": {"303190253", "303250183", "303552540", "303580062", "310622504"}}
 Row = namedtuple("Row", "home away")
 
 
@@ -46,7 +48,7 @@ def dump(doc):
 def links(season, conf):
     g = rd(os.path.join(CBB, "games", f"{season}.json.gz"))
     c = {k: i for i, k in enumerate(g["cols"])}
-    rows = Games(Row(r[c["home"]], r[c["away"]]) for r in g["rows"] if not r[c["non_d1"]] and str(r[c["gid"]]) not in NO_BOX[season])
+    rows = Games(Row(r[c["home"]], r[c["away"]]) for r in sorted(g["rows"], key=lambda r: (r[c["date"]], str(r[c["gid"]]))) if not r[c["non_d1"]] and str(r[c["gid"]]) not in NO_BOX[season])
     return CF.links(rows, conf)
 
 
