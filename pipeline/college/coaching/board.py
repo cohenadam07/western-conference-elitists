@@ -58,6 +58,13 @@ def pools_of(pages, current):
     return career, now
 
 
+def ranked_rows(pages, current):
+    """Every ranked season, also one with no percentile of its own. Western Kentucky 2011-12 is why: Ken McDonald's 16
+    games there carry none, and leaving him out made the bench look like Ray Harper's alone, a man who "stayed"."""
+    return [(s["season"], s["team"], p["id"], s.get("pct") or {}) for p in pages for s in p["seasons"]
+            if s.get("ranked") and s["season"] != current]
+
+
 def make(index, pages, teams):
     current, keys = index["meta"]["current"], [s["key"] for s in index["stats"]]
     entries = sorted((p["id"], NB.coach_entry(p, current)) for p in pages)
@@ -74,7 +81,7 @@ def make(index, pages, teams):
         t = by_team.get(e["team"], {})
         rows.append(dict(id=cid, name=e["name"], team=e["team"], w=e["w"], l=e["l"], seasons=e["seasons"],
                          conf=CONF.get(int(t["conf"])) if t.get("conf") else None, rank=t.get("rank")))
-    return dict(season=current, through=index["meta"]["through"], min_pairs=NB.MIN_PAIRS, travels=NB.travels(NB.ranked_rows(pages, current), keys),
+    return dict(season=current, through=index["meta"]["through"], min_pairs=NB.MIN_PAIRS, travels=NB.travels(ranked_rows(pages, current), keys),
                 pools=career, live_pools=now, coaches=rows, stats=stats)
 
 
