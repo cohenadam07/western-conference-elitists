@@ -10,7 +10,6 @@ else: it never asks the NCAA's site for anything. Adam's yes: Jan 1 2027, with c
 
     python3 espn_cbb.py pull 2011-12       first: the schedule and ESPN's box scores
     python3 ncaa_box.py pull 2011-12       then: the NCAA's, matched to ESPN's games, teams and players
-    python3 ncaa_box.py classes 2011-12    after the season is built: Fr, So, Jr or Sr from the NCAA's rosters for men ESPN has none for
 
 Written to <ESPN cache>/<season>/ncaa/: the two files as downloaded, and box.json.gz, the only one normalize.py reads.
 The downloads are pinned by SHA-256 (FILES): a file that changed upstream stops the pull.
@@ -59,7 +58,6 @@ with open(SEED) as _fh:
     _SEED = json.load(_fh)
 FILES = _SEED["files"]         # {season: {release: [file, sha256]}}
 SEASONS = tuple(FILES)
-ROSTERS = _SEED["rosters"]     # {season: [file, sha256]}
 NAMES = _SEED["names"]         # {season: {"<ESPN team>|<NCAA name>": ESPN id or ""}}: the matches made by hand, each with a reason in "why"
 STAT = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "tov", "stl", "blk", "pf")
 THEIRS = ("pts", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "orb", "drb", "ast", "tov", "stl", "blk", "pf")
@@ -489,45 +487,9 @@ def _fill(d, rec, teams, players):
     return done
 
 
-def classes(season, log=print):
-    """Adds to seed/classes_listed.json (identity.listed_class) each man of the built season who has no class, where the NCAA's roster of his own team
-    lists one. A class ESPN gives is never touched: its count is the same in every season, the NCAA's holds back a man who sat out a year."""
-    name, sha = ROSTERS[season]
-    p = os.path.join(folder(season), name)
-    if not os.path.exists(p):
-        with open(p + ".tmp", "wb") as fh:
-            fh.write(E.fetch(f"{RELEASE}/ncaa_mbb_team_rosters/{name}", timeout=300))
-        os.replace(p + ".tmp", p)
-    with open(p, "rb") as fh:
-        if hashlib.sha256(fh.read()).hexdigest() != sha:
-            raise SystemExit(f"{season}: {name} is not the file this was checked on; nothing written")
-    import pandas as pd
-    cbb = os.path.join(HERE, "..", "..", "public", "cbb")
-    load = lambda *q: json.loads(gzip.decompress(open(os.path.join(*q), "rb").read()))  # noqa: E731
-    box = pd.read_parquet(os.path.join(folder(season), FILES[season]["ncaa_mbb_player_box"][0]), columns=["team", "team_espn_team_id"]).dropna()
-    tid = {t: str(int(v.mode()[0])) for t, v in box.groupby("team").team_espn_team_id}
-    who, got = load(folder(season), "box.json.gz")["names"], {}
-    r = pd.read_parquet(p)
-    for t, man, cl in zip(r.team, r.player, r["class"]):
-        e = who.get(f"{tid.get(t)}|{man}")
-        if e and cl in ("Fr.", "So.", "Jr.", "Sr."):
-            got[e, tid[t]] = cl[:2]
-    d, full = load(cbb, "s", f"{season}.json.gz"), {str(t["id"]): t.get("full") or t["name"] for t in load(cbb, "teams", f"{season}.json.gz")["teams"]}
-    i, n, t, c = (d["cols"].index(k) for k in ("id", "name", "team", "cls"))
-    out = os.path.join(HERE, "seed", "classes_listed.json")
-    with open(out, encoding="utf8") as fh:
-        doc = json.load(fh)
-    blank = [m for m in d["players"] if not m[c]]
-    add = {str(m[i]): [got[str(m[i]), str(m[t])], m[n], full[str(m[t])]] for m in blank if (str(m[i]), str(m[t])) in got}
-    doc["seasons"][season] = dict(sorted({**doc["seasons"].get(season, {}), **add}.items()))
-    with open(out, "w", encoding="utf8") as fh:
-        fh.write(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
-    log(f"{season}: {len(blank)} men without a class, {len(add)} of them on the NCAA's rosters")
-
-
 if __name__ == "__main__":
     import time
-    if len(sys.argv) < 3 or sys.argv[1] not in ("pull", "classes"):
+    if len(sys.argv) < 3 or sys.argv[1] != "pull":
         raise SystemExit(__doc__)
     for s in sys.argv[2:]:
-        {"pull": pull, "classes": classes}[sys.argv[1]](s, log=lambda m: print(time.strftime("%H:%M:%S"), m, flush=True))
+        pull(s, log=lambda m: print(time.strftime("%H:%M:%S"), m, flush=True))

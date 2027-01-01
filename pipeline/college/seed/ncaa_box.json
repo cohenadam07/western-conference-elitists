@@ -1,9 +1,5 @@
 {
  "about": "ncaa_box.py: SportsDataverse's release files (CC BY 4.0) for the two seasons ESPN's box scores are short, pinned by SHA-256, and the player matches made by hand.",
- "rosters": {
-  "2011-12": ["ncaa_mbb_team_rosters_2012.parquet", "fbad6ec2d789f40ce47fcadeb7306de9deb6a495d14b762e0bec26c730a078fd"],
-  "2012-13": ["ncaa_mbb_team_rosters_2013.parquet", "01d6477959c77c36943fb5d2d8fc08c5742b0a0294983e7f6ed9bfc91bb415df"]
- },
  "files": {
   "2011-12": {
    "ncaa_mbb_schedule": [

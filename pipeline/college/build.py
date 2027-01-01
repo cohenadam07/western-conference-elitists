@@ -51,6 +51,7 @@ import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
 import full_games as FG  # noqa: E402
 import ncaa_box as NB  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 from placed import placed  # noqa: E402
 import positions as PS  # noqa: E402
 import ratings as RT  # noqa: E402
@@ -573,7 +574,10 @@ def player_season(season, gen, public, teams_cache, log):
     sys.path.insert(0, os.path.join(HERE, ".."))
     import accents
     known = accents.college_known(public, "cbb")
+    listed = NCL.now(season)                    # the NCAA's class over ours, whoever built the identity table (B674, B675)
     for e, rec in ident.items():
+        if isinstance(rec, dict) and listed.get(str(e)):
+            rec["cls"] = listed[str(e)]
         if isinstance(rec, dict) and rec.get("name"):
             rec["name"] = accents.keep_accents(rec["name"], known.get(str(e), ()))
     for e, nm in list((ids.get("names") or {}).items()):

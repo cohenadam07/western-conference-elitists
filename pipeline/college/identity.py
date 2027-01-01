@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 import cbbd_client as CC  # noqa: E402
 import config as CF  # noqa: E402
 import espn_cbb as E  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 import season as SZ  # noqa: E402
 from namematch import words  # noqa: E402
 import same_player as SP  # noqa: E402
@@ -290,7 +291,8 @@ def published_class(season, public=None):
         return {}
     d = json.loads(gzip.decompress(open(p, "rb").read()))
     i, c = d["cols"].index("id"), d["cols"].index("cls")
-    return {str(r[i]): r[c] for r in d["players"] if r[c] and str(r[i]) not in OTHER_MAN}
+    ours = {str(r[i]): NCL.counted(season, r[i], r[c]) for r in d["players"]}          # the count is ours; build.py lays the NCAA's over it
+    return {e: k for e, k in ours.items() if k and e not in OTHER_MAN}
 
 
 def listed_class(season):

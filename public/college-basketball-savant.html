@@ -1654,14 +1654,15 @@ function posNote(){return '<details class="posn"><summary>How positions work</su
 /* which groups a season's table holds, in order */
 function posIn(d){return ['Guard','Wing','Forward','Center','Big'].filter(function(k){return d.players.some(function(p){return p[C.pos]===k;});});}
 /* where he ranked out of high school. Adam, Dec 30, 2026: "Why do we have no rankings on file?" Most men were never ranked, so say that when it is true, and
-   say when it is our list that falls short. R: next/ranks.json (next_ranks.py). Our own lists start with the class of 2010; ESPN's is checked from 2021 */
+   say when it is our list that falls short. R: next/ranks.json (next_ranks.py). Our own lists start with the class of 2010; ESPN's is checked from 2021.
+   His class counts back to the year he enrolled, or a year later if he sat one out, so "never" starts a year after the list does */
 function rankLine(p,sn,R){
   var x=R&&R.men[p[C.id]],no=p[C.rrank]||x&&x[0],st=p[C.rrank]?p[C.stars]:x&&x[1],yr=+sn.slice(0,4)-{Fr:0,So:1,Jr:2,Sr:3,Gr:4}[p[C.cls]];
   if(no)return (st?st+'-star, ':'')+'No. '+no+' in class'+(!p[C.rrank]&&x[4]==='espn'?', by ESPN':'');
   if(x)return 'Not ranked. ESPN graded him '+x[2]+' of 100';
   if(yr<2010)return 'We don’t have rankings for his class';
   if(p[C.home]&&!/, (?!VIC$|NSW$|QLD$)[A-Z]{2}$/.test(p[C.home]))return 'Not ranked. The lists are mostly U.S. high school players';
-  return R&&yr>=R.first?'Never ranked out of high school':'Not ranked in the list we have';
+  return R&&yr>R.first?'Never ranked out of high school':'Not ranked in the list we have';
 }
 /* the positions he really plays, estimated (savant-cbb.js spots) */
 var SPOT=['PG','SG','SF','PF','C'];

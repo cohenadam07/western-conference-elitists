@@ -74,6 +74,7 @@
     "check:cbb-positions": "python3 -W ignore pipeline/college/test_positions.py",
     "check:cbb-copies": "python3 -W ignore pipeline/college/test_copies.py",
     "check:cbb-ncaa-box": "python3 -W ignore pipeline/college/test_ncaa_box.py",
+    "check:cbb-ncaa-class": "python3 -W ignore pipeline/college/test_ncaa_class.py",
     "check:exam": "node tools/savant-mcp/exam/exam.mjs check"
   },
   "dependencies": {

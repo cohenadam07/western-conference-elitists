@@ -51,6 +51,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "basketball"))
 
 from namematch import words as _words  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 
 
 def words(x):
@@ -195,7 +196,7 @@ def build(log=print):
         for p in P:
             most_gp[p[2]] = max(most_gp[p[2]], p[8] or 0)
         for i, p in enumerate(P):
-            eid, name, team, pos, cls = p[0], p[1], p[2], p[3], p[4]
+            eid, name, team, pos, cls = p[0], p[1], p[2], p[3], NCL.counted(s, p[0], p[4])      # the grades were made on this count
             mins = p[10] or 0
             prev_team = prev_season = None
             for q in prior:

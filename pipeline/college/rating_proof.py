@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import college_value as CV  # noqa: E402
 import config as C  # noqa: E402
+import ncaa_class as NCL  # noqa: E402
 import player_rating as R  # noqa: E402
 
 LEARN = 3                    # pairs of seasons the weights need before a rating counts as fair
@@ -56,7 +57,7 @@ def men(doc):
     """One row a player: his team, his possessions, and points a game."""
     P, n = doc["players"], len(doc["players"])
     c = {k: i for i, k in enumerate(doc["cols"])}
-    f = pd.DataFrame({"id": [str(p[0]) for p in P], "team": [str(p[c["team"]]) for p in P], "pos": [p[c["pos"]] for p in P], "cls": [str(p[c["cls"]] or "") for p in P], "gp": [p[c["gp"]] for p in P]})
+    f = pd.DataFrame({"id": [str(p[0]) for p in P], "team": [str(p[c["team"]]) for p in P], "pos": [p[c["pos"]] for p in P], "cls": [str(NCL.counted(doc["season"], p[c["id"]], p[c["cls"]]) or "") for p in P], "gp": [p[c["gp"]] for p in P]})
     f["poss"] = np.nan_to_num(CV.nums(doc["samples"]["poss"], n))
     v = doc["values"]["pts"]
     pts = CV.nums(v.get("rg") or v["r"], n) * CV.nums(doc["samples"].get("poss_g") or doc["samples"]["poss"], n)
