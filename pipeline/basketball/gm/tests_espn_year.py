@@ -54,9 +54,56 @@ class Year(unittest.TestCase):
         for day, want in (('2026-12-30', [2026]), ('2027-01-02', [2026, 2027])):
             asked = []
             with mock.patch.object(pagefacts, 'ONLY', True), mock.patch.object(gm_update, 'scoreboard', lambda t: None), \
-                    mock.patch.object(gm_update, 'get', lambda u, **k: asked.append(u) or (200, b'{}')), mock.patch.object(gm_update.subprocess, 'run', lambda *a, **k: None):
+                    mock.patch.object(gm_update, 'get', lambda u, **k: asked.append(u) or (200, b'{}')), mock.patch.object(gm_update.subprocess, 'run', lambda *a, **k: mock.Mock(stdout='', stderr='', returncode=0)):
                 gm_update.refresh_sources(day, False)
             self.assertEqual(asked, [espn_tx.url(y) for y in want])
+
+
+
+class Missing(unittest.TestCase):
+    """B671: a year ESPN does not give keeps what the last good run read, and says so."""
+    def run_on(self, pages, before):
+        line = lambda y, i: {'date': f'{y}-07-26', 'team': 'GS', 'team_name': 'Golden State Warriors', 'text': f'{y} line {i}', 'source': espn_tx.url(y)}  # noqa: E731
+        asked = []
+
+        def get(url, **_):
+            asked.append(int(url.split('season=')[1][:4]))
+            c, n = pages[asked[-1]]
+            rows = [{'date': f'{asked[-1]}-07-26T07:00Z', 'team': {'abbreviation': 'GS', 'displayName': 'Golden State Warriors'}, 'description': f'{asked[-1]} line {i}'} for i in range(n)]
+            return c, json.dumps({'transactions': rows}).encode()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('fetch.get', get), mock.patch('time.sleep'), mock.patch.object(sys, 'argv', ['espn_tx.py', '2001', '2003']), \
+                mock.patch('builtins.print') as said:
+            os.makedirs(os.path.join(tmp, 'out'))
+            f = os.path.join(tmp, 'out', 'espn_tx.json')
+            if before:
+                json.dump([line(y, i) for y, n in before.items() for i in range(n)], open(f, 'w'))
+            exec(compile(open(os.path.join(HERE, 'espn_tx.py')).read(), 'espn_tx.py', 'exec'), {'__name__': '__main__', '__file__': os.path.join(tmp, 'espn_tx.py')})
+            got = [r['source'][-15:-11] for r in json.load(open(f))]
+        return {y: got.count(str(y)) for y in (2001, 2002, 2003)}, asked, [c.args[0] for c in said.call_args_list if str(c.args[0]).startswith('::warning::')]
+
+    def test_a_page_that_fails_keeps_its_lines(self):
+        for code, asks in ((500, 3), (-1, 3), (403, 1)):          # down or slow: asked three times; refused: once
+            got, asked, warned = self.run_on({2001: (200, 10), 2002: (code, 0), 2003: (200, 12)}, {2001: 10, 2002: 10, 2003: 10})
+            self.assertEqual((got, asked.count(2002), len(warned)), ({2001: 10, 2002: 10, 2003: 12}, asks, 1), code)
+
+    def test_a_page_cut_short_keeps_its_lines(self):
+        self.assertEqual(self.run_on({2001: (200, 10), 2002: (200, 0), 2003: (200, 10)}, {2001: 10, 2002: 10, 2003: 10})[0][2002], 10)
+
+    def test_an_older_year_with_nothing_on_file_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            self.run_on({2001: (200, 10), 2002: (500, 0), 2003: (200, 10)}, None)
+
+    def test_new_years_day_before_the_page_is_up(self):
+        got, _, warned = self.run_on({2001: (200, 10), 2002: (200, 10), 2003: (404, 0)}, {2001: 10, 2002: 10})
+        self.assertEqual((got[2003], len(warned)), (0, 1))
+
+    def test_new_years_day_with_the_page_up_and_empty(self):
+        """B672: what ESPN really sent on Jan 1, 2027, 03:40 UTC. Every refresh stopped on it."""
+        empty = b'{"status":"success","requestedYear":{"year":2027,"displayName":"2027"},"count":0,"pageIndex":0,"pageSize":25,"pageCount":0}'
+        with mock.patch.object(espn_tx, 'get', lambda u, **k: (200, empty)):
+            self.assertEqual(espn_tx.year(2027), [])
+        with mock.patch.object(espn_tx, 'get', lambda u, **k: (200, b'{"status":"success","pageCount":1}')), self.assertRaises(KeyError):
+            espn_tx.year(2027)                                 # anything else without a list is still a failure
 
 
 if __name__ == '__main__':

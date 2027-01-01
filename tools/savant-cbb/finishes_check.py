@@ -13,14 +13,9 @@ from collections import Counter
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ROUND = {0: "CH", 1: "NC", 2: "F4", 3: "E8", 4: "S16", 5: "R32", 6: "R64", 7: "FF", None: "NOGAME"}
-# Where CBB Coaching Savant is the one that is wrong (found Jan 1 2027, on the bug list). A tournament called off over
-# COVID in March 2020 has no champion; the rest mark the wrong finalist, or a third-place game's winner. Each final was
-# read from ESPN's page of the game: the score is in the row.
-CT = "Conference tournament"
-KNOWN = {("2019-20", t, CT) for t in "183 290 195 2504 261 304 8 305 2320 2448 2230 265 2306 276 84 2612".split()} | {
-    ("2009-10", "2737", CT), ("2009-10", "2413", CT), ("2009-10", "2473", CT), ("2009-10", "93", CT), ("2009-10", "2277", CT),
-    ("2010-11", "2473", CT), ("2010-11", "2427", CT), ("2010-11", "2636", CT), ("2017-18", "2681", CT),
-    ("2020-21", "2348", "NIT"), ("2020-21", "235", "NIT")}
+# Where CBB Coaching Savant is known to be the one that is wrong: {(season, team, event)}. The 27 found Jan 1 2027 are put
+# right (pipeline/college/coaching/events.py).
+KNOWN = set()
 
 
 def rd(p):

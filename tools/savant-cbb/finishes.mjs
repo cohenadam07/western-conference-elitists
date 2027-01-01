@@ -6,6 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { CKEY } from './awards.mjs'
 import { race, shown, totals } from './titles.mjs'
 import { promisify } from 'node:util'
 import { existsSync, readFileSync } from 'node:fs'
@@ -116,7 +117,7 @@ test('real awards, stat titles and our own picks never share a heading, and ever
 
 test('four players and two teams read by hand', () => {
   const none = { men: {}, seasons: [] }
-  assert.equal(text(won('4600663', '2023-24', none, W, none)), 'Accolades|Awards won|Real awards, national and the conference’s own Player of the Year, picked by voters.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year')
+  assert.equal(text(won('4600663', '2023-24', none, W, none)), 'Accolades|Awards won|Real awards, picked by voters: the national ones, and the conference’s own wherever we have its list.|2023-24|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|All-Big Ten, 1st team|Big Ten All-Defensive team|2022-23|National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)|Big Ten Player of the Year|Consensus All-American, 1st team|Kareem Abdul-Jabbar Award, top center|Pete Newell Big Man of the Year|All-Big Ten, 1st team|Big Ten All-Defensive team|2021-22|All-Big Ten, 2nd team|2020-21|Big Ten All-Freshman team')
   const who = (name, s) => String(read('s/' + s).players.find((p) => p[C.name] === name)[C.id]), has = (name, s, ...want) => { const t = text(won(who(name, s), s)); for (const x of want) assert.ok(t.includes(x), `${name}: ${x}`) }
   has('Zion Williamson', '2018-19', 'National Player of the Year (AP, Naismith, Wooden, NABC, USBWA)', 'USBWA Freshman of the Year', 'Karl Malone Award, top power forward', 'AP All-American, 1st team')
   has('Trae Young', '2017-18', 'National scoring title, 27.4 a game', 'National assists title, 8.72 a game')
@@ -125,10 +126,45 @@ test('four players and two teams read by hand', () => {
   assert.ok(!won('4600663', '2023-24', A, null).includes('Player of the Year ('), 'the awards file missing: the rest of the card still shows')
   const team = (id, s, F = { fin: read('finish/' + s), A, W, L }) => { const tb = read('teams/' + s); return P.teamHonors(F, tb.teams.find((t) => t.id === id), tb, read(`t/${s}/${id}`).roster, s) }
   const duke = team('150', '2014-15'), zags = team('2250', '2016-17')
-  assert.deepEqual([chips(part(duke, 0)), chips(part(duke, 1)), chips(part(duke, 3))], [['ACC Player of the Year', 'Consensus All-American, 1st team', 'AP All-American, 1st team', 'USBWA Freshman of the Year', 'Pete Newell Big Man of the Year', 'Final Four Most Outstanding Player'], ['ACC made threes title, 2.62 a game', 'ACC 3-point % title, 39.5%', 'ACC field-goal % title, 66.4%'], ['Best team in the ACC', 'Best offense in the ACC']])
+  assert.deepEqual([chips(part(duke, 0)), chips(part(duke, 1)), chips(part(duke, 3))], [['ACC Player of the Year', 'Consensus All-American, 1st team', 'AP All-American, 1st team', 'USBWA Freshman of the Year', 'Pete Newell Big Man of the Year', 'All-ACC, 1st team', 'ACC Freshman of the Year', 'ACC All-Freshman team', 'Final Four Most Outstanding Player', 'All-ACC, 3rd team', 'ACC All-Freshman team', 'All-ACC, 2nd team', 'ACC All-Freshman team'], ['ACC made threes title, 2.62 a game', 'ACC 3-point % title, 39.5%', 'ACC field-goal % title, 66.4%'], ['Best team in the ACC', 'Best offense in the ACC']])
   assert.ok(chips(part(duke, 2)).length > 5 && chips(part(duke, 2)).every((x) => /^All-Savant /.test(x)))
   assert.deepEqual(chips(part(zags, 3)), ['Best team in the WCC', 'Best defense in the country'])
   assert.equal(team('150', '2014-15', { fin: null }), '', 'no finish file, no card')
+})
+
+test('all-conference teams: the league lists say what the leagues themselves announced, and a season without a list says so', () => {
+  const J = JSON.parse(readFileSync(path.join(ROOT, 'tools/savant-cbb/conference-awards.json'))).seasons, K = Object.keys(CKEY)
+  // a second reading, by other code: every list copied from a league's own book or announcement has each of its men, by last name, and nobody else.
+  // Twelve are spelled another way in our files than in the league's own, each looked up
+  const SAME = { elliot: 'elliott', haynes: 'bellhaynes', caroll: 'carroll', guardarrama: 'guadarrama', cerrutti: 'cerruti', caraban: 'karaban', edward: 'edwards', berry: 'barry', vanderwal: 'wal', ewosho: 'ewuosho', rouzan: 'perezrouzan', '2023-24 62 jones': 'garcia' }
+  const last = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/,? (Jr\.?|Sr\.?|I{2,3}|IV|V)$/, '').toLowerCase().replace(/[^a-z ]/g, '').trim().split(' ').at(-1)
+  let n = 0, odd = []
+  for (const l of readFileSync(path.join(ROOT, 'pipeline/college/seed/conference_award_books.txt'), 'utf8').split('\n')) {
+    const m = l.match(/^(\d+) (\d{4}-\d\d) (\w+): (.+)$/); if (!m) { assert.match(l, /^(#|$)/); continue }
+    const [, c, s, k, men] = m; assert.ok(K.includes(k), l); if (!J[s]?.[c]) { odd.push(`${s} ${c} ${k}`); continue }
+    const above = { t2: ['t1'], t3: ['t1', 't2'] }[k] || [], got = (J[s][c][k] || []).map((x) => last(x.slice(x.indexOf(' ') + 1))), up = above.flatMap((a) => J[s][c][a] || []).map((x) => last(x.slice(x.indexOf(' ') + 1)))
+    const want = [...new Set(men.split('; ').map((x) => last(x.replace(/ \([^()]*(\([^()]*\))?[^()]*\)$/, ''))))]
+    const ok = (w) => [w, SAME[w], SAME[`${s} ${c} ${w}`]]
+    for (const w of want) if (!ok(w).some((x) => got.includes(x) || up.includes(x))) odd.push(`${s} ${c} ${k} ${w}`)
+    for (const g of got) if (!want.some((w) => ok(w).includes(g))) odd.push(`${s} ${c} ${k} has ${g}`)
+    n++
+  }
+  assert.deepEqual(odd, [])
+  assert.ok(n > 1000, String(n))
+  for (const s of Object.keys(J)) for (const c of Object.keys(J[s])) for (const k of ['t1', 't2', 't3', 'def', 'fr', 'new']) if (J[s][c][k]) assert.ok(J[s][c][k].length <= 15, `${s} ${c} ${k}: ${J[s][c][k].length} men`)
+  // the big leagues have a first team every season
+  for (const s of over) for (const c of ['2', '3', '4', '7', '8', '21', '23', '29', '44']) if (Object.values(read('finish/' + s).teams).some((t) => t.c?.[0] === c)) assert.ok(W.lists[s].includes(c), `${s}: no all-conference team for league ${c}`)
+  // read by hand from the announcements: the ACC's 2024-25, the SEC's 2019-20, the Big East's 2014-15, and a season of the American, whose team is never "All-American"
+  const has = (name, s, x, yes = true) => { const p = read('s/' + s).players.find((q) => q[C.name] === name), h = chips(part(won(p[C.id], s), 0)); assert.equal(h.includes(x), yes, `${name} ${s}: ${x}: ${h}`) }
+  has('Cooper Flagg', '2024-25', 'All-ACC, 1st team'); has('Cooper Flagg', '2024-25', 'ACC Freshman of the Year'); has('Jermaine Couisnard', '2019-20', 'SEC All-Freshman team'); has('Ryan Arcidiacono', '2014-15', 'All-Big East, 1st team')
+  has('Tre Jones', '2018-19', 'ACC All-Defensive team'); has('Tre Jones', '2018-19', 'ACC All-Freshman team'); has('John Henson', '2010-11', 'ACC Defensive Player of the Year'); has('Chris Singleton', '2010-11', 'ACC Defensive Player of the Year', false)
+  has('Yaxel Lendeborg', '2023-24', 'All-AAC, 1st team'); has('Yaxel Lendeborg', '2023-24', 'American Defensive Player of the Year')
+  for (const [id, L] of Object.entries(W.men)) for (const x of L) if (x[2] === '62') assert.doesNotMatch(P.realName(x.slice(1), x[0]), /All-American,/, id)
+  // a team's page: a league without lists is told, a league with one is not
+  const honors = (id, s) => { const tb = read('teams/' + s); return text(P.teamHonors({ fin: read('finish/' + s), A, W, L }, tb.teams.find((t) => t.id === id), tb, read(`t/${s}/${id}`).roster, s)) }
+  let told = 0, quiet = 0
+  for (const s of ['2016-17', '2023-24']) { const F = read('finish/' + s).teams; for (const t of read('teams/' + s).teams) { const c = F[t.id]?.c?.[0], h = honors(t.id, s); if (!c || !h) continue; const no = /We don’t have the .+’s all-conference teams for /.test(h); assert.equal(no, !W.lists[s].includes(c), `${s} ${t.name}`); no ? told++ : quiet++ } }
+  assert.ok(told > 50 && quiet > 100, `${told} ${quiet}`)
 })
 
 test('stat titles: the NCAA\'s champions every season, and a conference\'s worked out again from the men themselves', () => {
@@ -165,5 +201,5 @@ test('every finished season has its awards: one Player of the Year at least, ten
 
 const run = promisify(execFile)
 test('all three files are what their sources say, and every season ended the way CBB Coaching Savant has it', { timeout: 120000 }, async () => {
-  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_finishes.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
+  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_finishes.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_conference_awards.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_leagues.py')])])
 })

@@ -569,6 +569,7 @@ def player_season(season, gen, public, teams_cache, log):
     pg = every[every.timed]
     d = pg[pg.non_d1 == 0]
     ids = load_json(os.path.join(SZ.OUT, season, "ids.json"))
+    CR.leagues(season, ids["teams"])
     ident = load_json(os.path.join(HOME, "identity", f"{season}.json")) or {}
     # A name already published with accents stays accented (pipeline/accents.py); fixed here, on
     # the identity table, so the season file, the team rosters and the comps all agree.
@@ -1129,6 +1130,7 @@ def main():
         G = pd.read_pickle(os.path.join(SZ.OUT, s, "games.pkl"))
         T = pd.read_pickle(os.path.join(SZ.OUT, s, "tg.pkl"))
         ids = load_json(os.path.join(SZ.OUT, s, "ids.json"))
+        CR.leagues(s, ids["teams"])
         rat = team_ratings(s)
         mk = load_json(os.path.join(HOME, "ratings", f"market-{s}.json"))
         bpi = load_json(os.path.join(HOME, "bpi", f"table-{s}.json")) or {}
