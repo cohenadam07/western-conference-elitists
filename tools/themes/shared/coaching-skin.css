@@ -29,6 +29,7 @@ button{cursor:pointer}
 
 /* search: the frame's box, the coaching results list under it */
 .search .results{left:0;right:0;width:auto;top:40px;border-radius:var(--r-card);border-color:var(--border)}
+@media (max-width:640px){.search .results{left:auto;width:min(340px,calc(100vw - 32px))}}   /* the search box is half a phone wide: the list is not */
 .search input.adding{border-color:var(--cmp);box-shadow:0 0 0 3px color-mix(in srgb,var(--cmp) 30%,transparent)}
 .res{border-radius:var(--r-ctl)}
 .res:hover,.res.on{background:var(--active)}

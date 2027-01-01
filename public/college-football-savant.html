@@ -105,8 +105,8 @@ table.t th[aria-sort] button::after{content:" ↓"}table.t th[aria-sort=ascendin
 .srch input{min-height:var(--tap);width:300px;max-width:100%;padding:0 14px;border:2px solid var(--panel-b);background:var(--panel);color:var(--white);font-size:15px}
 .srch input::placeholder{color:#93A1BD}
 .res{position:absolute;top:100%;left:0;right:0;z-index:30;margin:4px 0 0;padding:0;list-style:none;background:var(--white);color:var(--ink);border:2px solid var(--field);box-shadow:6px 6px 0 var(--shadow);max-height:60vh;overflow:auto}
-.res a{display:flex;justify-content:space-between;gap:10px;min-height:var(--tap);align-items:center;padding:6px 12px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
-.res a:hover,.res a.on{background:#E7F1FC}.res small{color:var(--muted);font-family:var(--fig);font-size:11px;white-space:nowrap}
+.res a{display:flex;flex-wrap:wrap;justify-content:space-between;align-content:center;gap:1px 10px;min-height:var(--tap);align-items:center;padding:6px 12px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.res a:hover,.res a.on{background:#E7F1FC}.res small{color:var(--muted);font-family:var(--fig);font-size:11px}
 .seas{display:flex;align-items:center;gap:8px}.seas select{min-height:var(--tap);padding:0 10px;border:2px solid var(--panel-b);background:var(--panel);color:var(--white)}
 main{max-width:var(--wrap);margin:0 auto;padding:26px var(--gut) 56px;display:flex;flex-direction:column;gap:36px;min-height:50vh}
 .two{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}

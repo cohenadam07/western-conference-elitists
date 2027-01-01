@@ -87,6 +87,7 @@ h1,h2,h3,.disp{font-family:var(--disp);text-transform:uppercase;letter-spacing:.
 .results{position:absolute;top:calc(100% + 6px);right:0;width:320px;max-height:300px;overflow:auto;
   background:var(--raise);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow);
   padding:6px;z-index:30}
+@media(max-width:380px){.search .results{left:0;width:auto}}   /* as wide as the box: 320px ran off a small phone */
 .results[hidden]{display:none}
 .res{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:6px;cursor:pointer}
 .res:hover,.res.sel{background:var(--track)}
