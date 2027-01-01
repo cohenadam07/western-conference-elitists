@@ -160,6 +160,19 @@ class Published(unittest.TestCase):
             for stat, name, games, total in want:
                 self.assertIn((games, total), [(men[e]["g"], men[e][stat]) for e, n in who.items() if n == name], (s, stat, name))
 
+    def test_everybody_who_played_has_a_class(self):
+        """Jan 1, 2027: Darius Miller, a Kentucky senior, showed only "Guard". ESPN has no class for most men who went pro; the NCAA's rosters do."""
+        known = {}
+        for s in NB.SEASONS:
+            d = rd("s", s)
+            i, n, c, m = (d["cols"].index(k) for k in ("id", "name", "cls", "min"))
+            self.assertEqual([p[n] for p in d["players"] if not p[c] and p[m] > 30], [], s)
+            known[s] = {str(p[i]): (p[n], p[c]) for p in d["players"]}
+        for s, e, want in (("2011-12", "41760", ("Draymond Green", "Sr")), ("2011-12", "51394", ("Jae Crowder", "Sr")), ("2011-12", "56933", ("Branden Dawson", "Fr")),
+                           ("2011-12", "51064", ("Joe Harris", "So")), ("2012-13", "51064", ("Joe Harris", "Jr")), ("2012-13", "62208", ("Tyrone Wallace", "Fr"))):
+            self.assertEqual(known[s][e], want)
+        self.assertIn(("Darius Miller", "Sr"), known["2011-12"].values())
+
     def test_conference_records_are_espns_standings(self):
         for s in NB.SEASONS:
             rec, T = CR.records(s, lambda *a: None), {t["id"]: [t["cw"], t["cl"]] for t in rd("teams", s)["teams"]}

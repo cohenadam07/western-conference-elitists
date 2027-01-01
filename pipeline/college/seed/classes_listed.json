@@ -1,36 +1,411 @@
 {
- "about": "Classes ESPN's athlete record lacks, mostly men who went to the NBA. 2011-12: the NBA's early entry list for the 2012 draft as Hoops Rumors printed it, May 2012 (https://www.hoopsrumors.com/2012/05/2012-nba-draft-early-entrants.html), matched by name and school. Used only where ESPN gives no class (identity.build). {season: {ESPN id: [class, name, school]}}",
+ "about": "Classes ESPN's athlete record lacks, mostly men who went to the NBA. Two sources. Thirty-four men of 2011-12: the NBA's early entry list for the 2012 draft as Hoops Rumors printed it, May 2012 (https://www.hoopsrumors.com/2012/05/2012-nba-draft-early-entrants.html), matched by name and school. The other men of 2011-12 and 2012-13: the NCAA rosters SportsDataverse publishes under CC BY 4.0 (python3 ncaa_box.py classes), which also have 32 of those 34 and the same class for every one. Used only where ESPN gives no class (identity.build). {season: {ESPN id: [class, name, school]}}",
  "seasons": {
   "2011-12": {
+   "3020370": [
+    "Sr",
+    "Micheal Eric",
+    "Temple Owls"
+   ],
+   "34247": [
+    "Jr",
+    "Kyle Perkins",
+    "Utah Utes"
+   ],
+   "36112": [
+    "Sr",
+    "Rakim Sanders",
+    "Fairfield Stags"
+   ],
+   "36117": [
+    "Sr",
+    "Mike Scott",
+    "Virginia Cavaliers"
+   ],
+   "36136": [
+    "Sr",
+    "Eric Wallace",
+    "Seattle U Redhawks"
+   ],
+   "36149": [
+    "Sr",
+    "Robbie John Hummel",
+    "Purdue Boilermakers"
+   ],
+   "36224": [
+    "Sr",
+    "Trevor Gaskins",
+    "Louisiana Tech Bulldogs"
+   ],
+   "36236": [
+    "Sr",
+    "Orane Chin",
+    "Cal State Fullerton Titans"
+   ],
+   "36392": [
+    "Sr",
+    "Robert Sacre",
+    "Gonzaga Bulldogs"
+   ],
+   "36432": [
+    "Sr",
+    "Carlon Brown",
+    "Colorado Buffaloes"
+   ],
+   "36434": [
+    "Sr",
+    "Morgan Grim",
+    "Utah State Aggies"
+   ],
+   "36458": [
+    "Sr",
+    "Sam Maniscalco",
+    "Illinois Fighting Illini"
+   ],
+   "36575": [
+    "Sr",
+    "Alexis Wangmene",
+    "Texas Longhorns"
+   ],
+   "37105": [
+    "Sr",
+    "Kent Bazemore",
+    "Old Dominion Monarchs"
+   ],
+   "37240": [
+    "Sr",
+    "Jordan Lewis",
+    "Cal Poly Mustangs"
+   ],
+   "37470": [
+    "Sr",
+    "Orlando Johnson",
+    "UC Santa Barbara Gauchos"
+   ],
+   "38487": [
+    "Sr",
+    "Ramone Moore",
+    "Temple Owls"
+   ],
+   "38505": [
+    "Sr",
+    "Festus Ezeli",
+    "Vanderbilt Commodores"
+   ],
+   "40970": [
+    "Sr",
+    "Deividas Dulkys",
+    "Florida State Seminoles"
+   ],
+   "40973": [
+    "Sr",
+    "Luke Loucks",
+    "Florida State Seminoles"
+   ],
+   "40977": [
+    "Sr",
+    "DeQuan Jones",
+    "Miami Hurricanes"
+   ],
+   "40978": [
+    "Sr",
+    "C.J. Williams",
+    "NC State Wolfpack"
+   ],
+   "40992": [
+    "Sr",
+    "Kyle Fogg",
+    "Arizona Wildcats"
+   ],
+   "40997": [
+    "Sr",
+    "Jorge Gutierrez",
+    "California Golden Bears"
+   ],
+   "41009": [
+    "Sr",
+    "Drew Gordon",
+    "New Mexico Lobos"
+   ],
+   "41023": [
+    "Jr",
+    "Elston Turner Jr.",
+    "Texas A&M Aggies"
+   ],
    "41070": [
     "Jr",
     "Justin Hamilton",
     "LSU Tigers"
+   ],
+   "41075": [
+    "Sr",
+    "Kim English",
+    "Missouri Tigers"
+   ],
+   "41081": [
+    "Sr",
+    "Liam McMorrow",
+    "Tennessee Tech Golden Eagles"
+   ],
+   "41105": [
+    "Sr",
+    "Amir Celestin",
+    "Campbell Fighting Camels"
+   ],
+   "41161": [
+    "Sr",
+    "Casper Ware",
+    "Long Beach State Beach"
    ],
    "41183": [
     "Jr",
     "Arnett Moultrie",
     "Mississippi State Bulldogs"
    ],
+   "41226": [
+    "Sr",
+    "Jarrod Jones",
+    "Ball State Cardinals"
+   ],
+   "41276": [
+    "Sr",
+    "Charles Abouo",
+    "BYU Cougars"
+   ],
+   "41315": [
+    "Sr",
+    "JaMychal Green",
+    "Alabama Crimson Tide"
+   ],
    "41316": [
     "Jr",
     "Tony Mitchell",
     "Alabama Crimson Tide"
+   ],
+   "41327": [
+    "Sr",
+    "Eloy Vargas",
+    "Kentucky Wildcats"
+   ],
+   "41361": [
+    "Sr",
+    "Kevin Giltner",
+    "Wofford Terriers"
+   ],
+   "41465": [
+    "Sr",
+    "Tyler Zeller",
+    "North Carolina Tar Heels"
+   ],
+   "41493": [
+    "Sr",
+    "Chris Johnson",
+    "Dayton Flyers"
+   ],
+   "41510": [
+    "Sr",
+    "Andrew Nicholson",
+    "St. Bonaventure Bonnies"
+   ],
+   "41523": [
+    "Sr",
+    "Kris Joseph",
+    "Syracuse Orange"
    ],
    "41544": [
     "Jr",
     "Damian Lillard",
     "Weber State Wildcats"
    ],
+   "41555": [
+    "Sr",
+    "Kory Barnett",
+    "Indiana Hoosiers"
+   ],
+   "41692": [
+    "Jr",
+    "Jason Washburn",
+    "Utah Utes"
+   ],
+   "41695": [
+    "Sr",
+    "Kenny Gabriel",
+    "Auburn Tigers"
+   ],
+   "41709": [
+    "Sr",
+    "Jeffery Taylor",
+    "Vanderbilt Commodores"
+   ],
+   "41717": [
+    "Sr",
+    "Tanner Smith",
+    "Clemson Tigers"
+   ],
+   "41720": [
+    "Sr",
+    "Miles Plumlee",
+    "Duke Blue Devils"
+   ],
+   "41734": [
+    "Sr",
+    "Henry Sims",
+    "Georgetown Hoyas"
+   ],
+   "41739": [
+    "Sr",
+    "Davide Curletti",
+    "Northwestern Wildcats"
+   ],
+   "41740": [
+    "Sr",
+    "Nick Fruendt",
+    "Northwestern Wildcats"
+   ],
+   "41760": [
+    "Sr",
+    "Draymond Green",
+    "Michigan State Spartans"
+   ],
+   "41788": [
+    "Sr",
+    "Quincy Acy",
+    "Baylor Bears"
+   ],
+   "41799": [
+    "Sr",
+    "Tony Taylor",
+    "George Washington Revolutionaries"
+   ],
+   "41816": [
+    "Sr",
+    "Tu Holloway",
+    "Xavier Musketeers"
+   ],
+   "41820": [
+    "Sr",
+    "Mitchell Watt",
+    "Buffalo Bulls"
+   ],
+   "41832": [
+    "Sr",
+    "Dee Bost",
+    "Mississippi State Bulldogs"
+   ],
+   "41836": [
+    "Sr",
+    "Darius Miller",
+    "Kentucky Wildcats"
+   ],
+   "41841": [
+    "Sr",
+    "Kevin Jones",
+    "West Virginia Mountaineers"
+   ],
+   "41909": [
+    "Sr",
+    "Toure' Murry",
+    "Wichita State Shockers"
+   ],
+   "41984": [
+    "Sr",
+    "Samuel Givens",
+    "Drexel Dragons"
+   ],
+   "42027": [
+    "Sr",
+    "Scott Machado",
+    "Iona Gaels"
+   ],
+   "42116": [
+    "Sr",
+    "Clint Steindl",
+    "Saint Mary's Gaels"
+   ],
+   "42155": [
+    "Sr",
+    "Kevin Murphy",
+    "Tennessee Tech Golden Eagles"
+   ],
+   "42250": [
+    "Sr",
+    "Ronald Nored",
+    "Butler Bulldogs"
+   ],
+   "42280": [
+    "Sr",
+    "Patrick Richard",
+    "McNeese Cowboys"
+   ],
+   "42301": [
+    "Sr",
+    "James Nunnally",
+    "UC Santa Barbara Gauchos"
+   ],
+   "42532": [
+    "Jr",
+    "Jarred DuBois",
+    "Loyola Marymount Lions"
+   ],
+   "43058": [
+    "Sr",
+    "Kyle O'Quinn",
+    "Norfolk State Spartans"
+   ],
+   "43061": [
+    "Sr",
+    "Taylor Brown",
+    "Bradley Braves"
+   ],
+   "45525": [
+    "Jr",
+    "Glen Rice Jr.",
+    "Georgia Tech Yellow Jackets"
+   ],
    "45531": [
     "Jr",
     "John Henson",
     "North Carolina Tar Heels"
    ],
+   "45571": [
+    "Sr",
+    "Darius Johnson-Odom",
+    "Marquette Golden Eagles"
+   ],
+   "45654": [
+    "Jr",
+    "Jorge Brian Diaz",
+    "Nebraska Cornhuskers"
+   ],
+   "45851": [
+    "Jr",
+    "Kyryl Natyazhko",
+    "Arizona Wildcats"
+   ],
+   "45869": [
+    "So",
+    "CJ Wilcox",
+    "Washington Huskies"
+   ],
+   "45886": [
+    "Jr",
+    "Aaron Dotson",
+    "Utah Utes"
+   ],
    "45892": [
     "Jr",
     "John Jenkins",
     "Vanderbilt Commodores"
+   ],
+   "45898": [
+    "Sr",
+    "Landon Tatum",
+    "Idaho Vandals"
+   ],
+   "45942": [
+    "So",
+    "Sean Kilpatrick",
+    "Cincinnati Bearcats"
    ],
    "45982": [
     "So",
@@ -62,15 +437,60 @@
     "Maalik Wayns",
     "Villanova Wildcats"
    ],
+   "46346": [
+    "Jr",
+    "Joe Efese",
+    "Central Connecticut Blue Devils"
+   ],
+   "46581": [
+    "Jr",
+    "DeWayne Jackson",
+    "Morgan State Bears"
+   ],
+   "46995": [
+    "Jr",
+    "Will Barrett",
+    "Princeton Tigers"
+   ],
+   "51027": [
+    "So",
+    "Luka Voncina",
+    "Charlotte 49ers"
+   ],
+   "51064": [
+    "So",
+    "Joe Harris",
+    "Virginia Cavaliers"
+   ],
    "51075": [
     "So",
     "Terrence Ross",
     "Washington Huskies"
    ],
+   "51083": [
+    "So",
+    "Chanse Creekmur",
+    "Arizona State Sun Devils"
+   ],
    "51088": [
     "So",
     "Meyers Leonard",
     "Illinois Fighting Illini"
+   ],
+   "51135": [
+    "So",
+    "Alec Brown",
+    "Green Bay Phoenix"
+   ],
+   "51226": [
+    "So",
+    "Langston Galloway",
+    "Saint Joseph's Hawks"
+   ],
+   "51228": [
+    "So",
+    "Ronald Roberts Jr.",
+    "Saint Joseph's Hawks"
    ],
    "51237": [
     "So",
@@ -82,10 +502,30 @@
     "Will Barton",
     "Memphis Tigers"
    ],
+   "51308": [
+    "Sr",
+    "Lazeric Jones",
+    "UCLA Bruins"
+   ],
+   "51340": [
+    "So",
+    "Gilvydas Biruta",
+    "Rutgers Scarlet Knights"
+   ],
    "51344": [
     "So",
     "Dion Waiters",
     "Syracuse Orange"
+   ],
+   "51348": [
+    "Fr",
+    "Kadeem Green",
+    "Missouri Tigers"
+   ],
+   "51353": [
+    "Sr",
+    "Bernard James",
+    "Florida State Seminoles"
    ],
    "51383": [
     "So",
@@ -97,10 +537,20 @@
     "Harrison Barnes",
     "North Carolina Tar Heels"
    ],
+   "51394": [
+    "Sr",
+    "Jae Crowder",
+    "Marquette Golden Eagles"
+   ],
    "51405": [
     "So",
     "Jared Sullinger",
     "Ohio State Buckeyes"
+   ],
+   "51419": [
+    "So",
+    "Tyler Summitt",
+    "Tennessee Volunteers"
    ],
    "51453": [
     "So",
@@ -122,10 +572,70 @@
     "Doron Lamb",
     "Kentucky Wildcats"
    ],
+   "51581": [
+    "So",
+    "Aaron Geramipoor",
+    "Seton Hall Pirates"
+   ],
+   "51645": [
+    "Sr",
+    "Pako Cruz",
+    "Wyoming Cowboys"
+   ],
+   "51865": [
+    "Sr",
+    "Charlie Westbrook",
+    "South Dakota Coyotes"
+   ],
+   "52009": [
+    "Sr",
+    "Eric Griffin",
+    "Campbell Fighting Camels"
+   ],
+   "52020": [
+    "So",
+    "Chris Manhertz",
+    "Canisius Golden Griffins"
+   ],
+   "52133": [
+    "Sr",
+    "Dwan McMillan",
+    "Hofstra Pride"
+   ],
+   "52150": [
+    "Sr",
+    "Mike James",
+    "Lamar Cardinals"
+   ],
+   "52719": [
+    "So",
+    "Ben Hazel",
+    "Princeton Tigers"
+   ],
+   "52957": [
+    "Sr",
+    "John Cahill Jr.",
+    "Boston College Eagles"
+   ],
+   "53131": [
+    "So",
+    "Bryce Cotton",
+    "Providence Friars"
+   ],
+   "55922": [
+    "So",
+    "Kevin Perry",
+    "UTEP Miners"
+   ],
    "56112": [
     "Fr",
     "Austin Rivers",
     "Duke Blue Devils"
+   ],
+   "56181": [
+    "Fr",
+    "Darrun Hilliard",
+    "Villanova Wildcats"
    ],
    "56324": [
     "Jr",
@@ -147,6 +657,41 @@
     "Marquis Teague",
     "Kentucky Wildcats"
    ],
+   "56399": [
+    "Fr",
+    "Devon Hodges",
+    "Bradley Braves"
+   ],
+   "56468": [
+    "Jr",
+    "Dijon Farr",
+    "Utah Utes"
+   ],
+   "56469": [
+    "So",
+    "Corbin Green",
+    "Utah Utes"
+   ],
+   "56470": [
+    "Jr",
+    "Cedric Martin",
+    "Utah Utes"
+   ],
+   "56532": [
+    "So",
+    "Kevin  Lynch",
+    "Texas A&M-Corpus Christi Islanders"
+   ],
+   "56595": [
+    "Fr",
+    "Nick Kerr",
+    "San Diego Toreros"
+   ],
+   "56613": [
+    "Jr",
+    "Pierre Deshawn Jackson",
+    "Baylor Bears"
+   ],
    "56614": [
     "Fr",
     "Quincy Miller",
@@ -162,15 +707,267 @@
     "Tony Wroten",
     "Washington Huskies"
    ],
+   "56839": [
+    "Fr",
+    "Ben Altit",
+    "Bryant Bulldogs"
+   ],
+   "56933": [
+    "Fr",
+    "Branden Dawson",
+    "Michigan State Spartans"
+   ],
+   "56934": [
+    "Fr",
+    "Travis Trice II",
+    "Michigan State Spartans"
+   ],
+   "56965": [
+    "Fr",
+    "P.J. Hairston",
+    "North Carolina Tar Heels"
+   ],
+   "56991": [
+    "Jr",
+    "Jonathan King",
+    "Stephen F. Austin Lumberjacks"
+   ],
    "57023": [
     "Fr",
     "Maurice Harkless",
     "St. John's Red Storm"
    ],
+   "57106": [
+    "Jr",
+    "Ra'Shad James",
+    "Iona Gaels"
+   ],
    "57279": [
     "Fr",
     "Andre Drummond",
     "UConn Huskies"
+   ],
+   "57344": [
+    "Fr",
+    "Marcus Bradley",
+    "UC Irvine Anteaters"
+   ],
+   "57964": [
+    "Fr",
+    "Alex Mortensen",
+    "Utah Utes"
+   ],
+   "58427": [
+    "Fr",
+    "Jvonte Brooks",
+    "Dartmouth Big Green"
+   ],
+   "58435": [
+    "Jr",
+    "Kevin Hartley",
+    "Gardner-Webb Runnin' Bulldogs"
+   ]
+  },
+  "2012-13": {
+   "41023": [
+    "Sr",
+    "Elston Turner Jr.",
+    "Texas A&M Aggies"
+   ],
+   "41692": [
+    "Sr",
+    "Jason Washburn",
+    "Utah Utes"
+   ],
+   "42532": [
+    "Sr",
+    "Jarred DuBois",
+    "Utah Utes"
+   ],
+   "45869": [
+    "Jr",
+    "CJ Wilcox",
+    "Washington Huskies"
+   ],
+   "45886": [
+    "Jr",
+    "Aaron Dotson",
+    "Utah Utes"
+   ],
+   "45942": [
+    "Jr",
+    "Sean Kilpatrick",
+    "Cincinnati Bearcats"
+   ],
+   "46346": [
+    "Sr",
+    "Joe Efese",
+    "Central Connecticut Blue Devils"
+   ],
+   "46581": [
+    "Sr",
+    "DeWayne Jackson",
+    "Morgan State Bears"
+   ],
+   "46995": [
+    "Jr",
+    "Will Barrett",
+    "Princeton Tigers"
+   ],
+   "51064": [
+    "Jr",
+    "Joe Harris",
+    "Virginia Cavaliers"
+   ],
+   "51135": [
+    "Jr",
+    "Alec Brown",
+    "Green Bay Phoenix"
+   ],
+   "51226": [
+    "Jr",
+    "Langston Galloway",
+    "Saint Joseph's Hawks"
+   ],
+   "51228": [
+    "Jr",
+    "Ronald Roberts Jr.",
+    "Saint Joseph's Hawks"
+   ],
+   "51348": [
+    "So",
+    "Kadeem Green",
+    "Ohio Bobcats"
+   ],
+   "51581": [
+    "Jr",
+    "Aaron Geramipoor",
+    "Seton Hall Pirates"
+   ],
+   "52020": [
+    "Jr",
+    "Chris Manhertz",
+    "Canisius Golden Griffins"
+   ],
+   "53131": [
+    "Jr",
+    "Bryce Cotton",
+    "Providence Friars"
+   ],
+   "56181": [
+    "So",
+    "Darrun Hilliard",
+    "Villanova Wildcats"
+   ],
+   "56470": [
+    "Sr",
+    "Cedric Martin",
+    "Utah Utes"
+   ],
+   "56613": [
+    "Sr",
+    "Pierre Deshawn Jackson",
+    "Baylor Bears"
+   ],
+   "56933": [
+    "So",
+    "Branden Dawson",
+    "Michigan State Spartans"
+   ],
+   "56934": [
+    "So",
+    "Travis Trice II",
+    "Michigan State Spartans"
+   ],
+   "56965": [
+    "So",
+    "P.J. Hairston",
+    "North Carolina Tar Heels"
+   ],
+   "57964": [
+    "So",
+    "Alex Mortensen",
+    "Utah Utes"
+   ],
+   "58427": [
+    "So",
+    "Jvonte Brooks",
+    "Dartmouth Big Green"
+   ],
+   "58435": [
+    "Sr",
+    "Kevin Hartley",
+    "Gardner-Webb Runnin' Bulldogs"
+   ],
+   "60212": [
+    "Sr",
+    "Bryan Blackstone",
+    "Towson Tigers"
+   ],
+   "60997": [
+    "So",
+    "Ryan Staten",
+    "San Diego State Aztecs"
+   ],
+   "61417": [
+    "Fr",
+    "Tahjere McCall",
+    "Niagara Purple Eagles"
+   ],
+   "61681": [
+    "Jr",
+    "Xavier Munford",
+    "Rhode Island Rams"
+   ],
+   "61738": [
+    "Sr",
+    "Ryan Osterloh",
+    "Utah Utes"
+   ],
+   "61810": [
+    "Fr",
+    "Caris LeVert",
+    "Michigan Wolverines"
+   ],
+   "61832": [
+    "Fr",
+    "Tyler Bergantino",
+    "Massachusetts Minutemen"
+   ],
+   "61833": [
+    "Fr",
+    "Trey Davis",
+    "Massachusetts Minutemen"
+   ],
+   "61837": [
+    "Fr",
+    "Landry Nnoko",
+    "Clemson Tigers"
+   ],
+   "62208": [
+    "Fr",
+    "Tyrone Wallace",
+    "California Golden Bears"
+   ],
+   "63103": [
+    "Fr",
+    "Quenton DeCosey",
+    "Temple Owls"
+   ],
+   "64515": [
+    "Jr",
+    "Kris Drees",
+    "Kennesaw State Owls"
+   ],
+   "65475": [
+    "Fr",
+    "Eric Youncofski",
+    "Rhode Island Rams"
+   ],
+   "65872": [
+    "Sr",
+    "Jamie Mauch",
+    "North Dakota State Bison"
    ]
   }
  }
