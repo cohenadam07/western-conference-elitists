@@ -69,7 +69,7 @@ function madeIn(q){
 }
 function vGame(sn,gid){
   if(!sn||sn<GAMES_FROM||!IDX.seasons.some(function(s){return s.season===sn;}))return Promise.resolve({html:empty('Games are on file possession by possession from '+GAMES_FROM+'.'),cur:'predictions'});
-  return Promise.all([load('games/'+sn+'.json'),load('teams/'+sn+'.json'),load('next/wild-'+sn+'.json'),madeFor(sn),load('next/lead.json')]).then(function(a){
+  return Promise.all([load('games/'+sn+'.json'),load('teams/'+sn+'.json'),load('next/wild-'+sn+'.json'),madeFor(sn),load('next/lead.json'),roundsOf(sn)]).then(function(a){
     var k=nxOf(a[0]),r=a[0].rows.filter(function(x){return String(x[k.gid])===gid;})[0];
     if(!r||r[k.non_d1])return {html:empty('We don’t have that game. Games against teams outside Division I are left out.'),cur:'predictions'};
     var g={gid:gid,date:r[k.date],home:String(r[k.home]),away:String(r[k.away]),hp:r[k.home_pts],ap:r[k.away_pts],neutral:r[k.neutral],ot:r[k.ot],post:r[k.postseason]},mu=a[3](r[k.date],String(r[k.home]),String(r[k.away])),lost=false;
@@ -77,8 +77,8 @@ function vGame(sn,gid){
     return Promise.all([load('pos/'+sn+'/'+g.home+'.json').catch(none),load('pos/'+sn+'/'+g.away+'.json').catch(none),load('t/'+sn+'/'+g.home+'.json').catch(none),load('t/'+sn+'/'+g.away+'.json').catch(none)]).then(function(b){
       var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(a[4],g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],US=N.length?usualOf(W.rate,a[1].teams,[b[2],b[3]],gid):{},won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
       document.body.dataset.list=2;
-      var tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
-      var h='<div class="ap">'+backPill('#predictions/big-games','Big games')+'<header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
+      var what=gameWas(a[5],gid,sn,g.post),tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
+      var h='<div class="ap">'+backPill('#predictions/big-games','Big games')+'<header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(what?' · '+esc(what):'')+'</p></header>';
       h+='<section class="card full"><div class="hd"><h2>How it was won<wce-why k="cbb.winchance"></wce-why></h2></div>';
       if(!F&&lost)h+='<p class="ctxnote keep">This part didn’t load. Refresh to try again.</p>';
       else if(!F&&mu==null)h+='<p class="ctxnote keep">Not tracked: we have no prediction from before this game, and the chance to win starts from one.</p>';

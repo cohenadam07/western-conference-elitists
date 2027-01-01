@@ -140,9 +140,10 @@ function upAgainst(tb,g,D,pos){
   return '<section class="card"><div class="hd"><h2>What he was up against</h2></div><p class="flw">Where '+esc(own(tname(g.opp)))+' defense ranks among '+tb.teams.length+' D1 teams. Red is a harder night.</p><div class="kv2 one">'+R+'</div>'+slowLine(D,g,pos)+'</section>';
 }
 /* ---------- what he has won ---------- */
-/* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Finished seasons come from accolades.json (tools/savant-cbb/accolades.mjs, the
-   same sums as the All-Savant tab); the season in progress is worked out here. The AP's teams are the voters' and are named as theirs. */
-var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'% Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'% Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team',a1:'AP All-American, 1st team',a2:'AP All-American, 2nd team',a3:'AP All-American, 3rd team'};
+/* Adam, Dec 30, 2026: "Maybe accolades in general. Should be on there." Three lists that are never mixed: awards other people gave him (REAL in
+   05v-past.js, from awards.json, and the AP's teams in accolades.json), stat titles (titles.json) and ours, each of which starts with All-Savant. Ours for finished seasons
+   come from accolades.json (tools/savant-cbb/accolades.mjs, the same sums as the All-Savant tab); the season in progress is worked out here. */
+var WON={p:'All-Savant Player of the Year',n1:'All-Savant 1st team',n2:'All-Savant 2nd team',n3:'All-Savant 3rd team',fp:'All-Savant Freshman of the Year',f:'All-Savant Freshman team',cp:'All-Savant % Player of the Year',ps:'All-Savant Co-Player of the Year',fps:'All-Savant Co-Freshman of the Year',cps:'All-Savant % Co-Player of the Year',c1:'All-Savant % 1st team',c2:'All-Savant % 2nd team',c3:'All-Savant % 3rd team'};
 function wonNow(d,i){
   var t=aaOf(d),o=[],is=function(r){return r&&r.i===i;},won=function(k,w,c){if(w&&w.shared.some(is))o.push([k+(w.shared.length>1?'s':'')].concat(c||[]));},p=d.players[i],c=p[C.conf],n=aaTeam(d,i);if(!t)return o;
   won('p',M.playerOfYear(d));if(n)o.push(['n'+n]);
@@ -150,10 +151,12 @@ function wonNow(d,i){
   if(c){won('cp',M.playerOfYear(d,c),c);t.cut(c,null).forEach(function(five,k){if(five.some(is))o.push(['c'+(k+1),c]);});}
   return o;
 }
-function wonCard(d,i,sn,A){
-  var id=d.players[i][C.id],by={},add=function(s,x){(by[s]=by[s]||[]).push(x);};if(!A)return '';
-  (A.men[id]||[]).forEach(function(x){add(x[0],x.slice(1));});
-  if(sn===IDX.current&&A.seasons.indexOf(sn)<0)wonNow(d,i).forEach(function(x){add(sn,x);});
-  var ss=Object.keys(by).sort().reverse();if(!ss.length)return '';
-  return '<section class="card" id="won"><div class="hd"><h2>Accolades</h2><span class="meta">All-Savant teams go by Savant value, with no votes. AP All-Americans are picked by the AP’s voters.</span></div>'+ss.map(function(s){return '<div class="won"><small>'+esc(s)+(s===IDX.current&&!seasonOver(s)?' so far':'')+'</small><ul>'+by[s].map(function(x){return '<li'+(/^(p|n)/.test(x[0])?' class="big"':/^a/.test(x[0])?' class="ap2"':'')+'>'+esc(WON[x[0]].replace('%',x[1]!=null?confName(x[1],s):''))+'</li>';}).join('')+'</ul></div>';}).join('')+'</section>';
+function wonCard(d,i,sn,A,W,L){
+  var id=d.players[i][C.id],H=honorsOf(id,A,W,L);
+  if(A&&sn===IDX.current&&A.seasons.indexOf(sn)<0)wonNow(d,i).forEach(function(x){H.ours.push([sn].concat(x));});
+  var h=HGROUPS.map(function(g){
+    var by={};H[g[0]].forEach(function(x){(by[x[0]]=by[x[0]]||[]).push(x);});
+    return honorGroup(g[1],g[2],Object.keys(by).sort().reverse().map(function(s){return [esc(s)+(s===IDX.current&&!seasonOver(s)?' so far':''),by[s]];}));
+  }).join('');
+  return h?'<section class="card" id="won"><div class="hd"><h2>Accolades</h2></div>'+h+'</section>':'';
 }

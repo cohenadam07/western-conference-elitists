@@ -156,7 +156,7 @@ jobs:
         if: always()
         run: >-
           node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/connector.mjs tools/savant-cbb/season-ahead.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/lists.mjs tools/savant-cbb/notes.mjs tools/savant-cbb/nights.mjs
-          tools/savant-cbb/questions.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/roles.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
+          tools/savant-cbb/questions.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/roles.mjs tools/savant-cbb/context.mjs tools/savant-cbb/finishes.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
       - name: The site's API and the connector
         if: always()
         run: >-

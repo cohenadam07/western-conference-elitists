@@ -8,6 +8,10 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { createServer } from 'node:http'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-cbb.js'
 
@@ -345,4 +349,79 @@ test('a roster’s bars are the page’s own red and blue ones, on the percentil
       assert.equal(M.row(d, R, s, i, o).pct, want, `${k}: ${d.players[i][C.name]}`)
     }
   }
+})
+
+/* ---------- a team's page on a phone (Adam, Jan 1, 2027: "I don't like that I have to scroll sideways") ---------- */
+/* Measured in a real Chrome, which GitHub's machines have: the page itself, in frames as wide as phones, for the teams with the longest names. */
+const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && existsSync(f))
+test('no table on a team page and no search result runs off a phone, however long a name is', { skip: !CHROME && !process.env.CI ? 'no Chrome on this machine' : false, timeout: 120000 }, async () => {
+  assert.ok(CHROME, 'this test needs Chrome')
+  const longest = docs.get(current).players.filter((p) => p[C.team]).sort((a, b) => b[1].length - a[1].length)[0]
+  const teams = [['96', '2017-18'], ['2711', '2023-24'], ['16', '2019-20'], [String(longest[C.team]), current]]   // Gilgeous-Alexander, De La Cruz Monegro, Mauriohooho-Le'afa
+  const cases = teams.flatMap(([t, sn]) => [320, 390].map((w) => ({ t, sn, w })))
+  /* and the search box over it (Adam, Jan 1, 2027: "the name goes off the tile"): the longest names, schools and single words on the site */
+  const { players, teams: schools } = read('search'), school = new Map(schools.map((t) => [t[0], t[1]]))
+  const top = (list, size) => [...list].sort((a, b) => size(b) - size(a)).slice(0, 12), word = (x) => Math.max(...x.split(/[\s-]/).map((y) => y.length))
+  const asks = [...new Set(['Jaren Jackson', ...[(p) => p[1].length, (p) => word(p[1]), (p) => p[1].length + (school.get(p[2]) || '').length].flatMap((f) => top(players, f).map((p) => p[1])), ...[(t) => t[1].length, (t) => word(t[1])].flatMap((f) => top(schools, f).map((t) => t[1]))])]
+  const harness = `<!doctype html><body><script>
+var cases=${JSON.stringify(cases)},asks=${JSON.stringify(asks)};
+function search(d){var q=d.getElementById('q'),res=d.getElementById('res'),n=0,off=[];
+  asks.forEach(function(t){q.value=t;q.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}));var R=res.getBoundingClientRect().right,a=res.querySelectorAll('a');if(!a.length)off.push(t+': not found');
+    [].forEach.call(a,function(x){var g=d.createRange();g.selectNodeContents(x);n++;var o=g.getBoundingClientRect().right-R;if(o>0)off.push(x.textContent+' +'+Math.round(o));});});
+  q.value='';res.hidden=true;return {n:n,off:off};}
+Promise.all(cases.map(function(c){return new Promise(function(done){
+  var f=document.createElement('iframe');f.style.cssText='border:0;height:900px;width:'+c.w+'px';f.src='/cbb-savant#team-'+c.t+'/'+c.sn;document.body.appendChild(f);
+  var t0=Date.now(),iv=setInterval(function(){var d=f.contentDocument,late=Date.now()-t0>60000;if(!d||!d.querySelector('.rob')&&!late)return;clearInterval(iv);setTimeout(function(){
+    d.querySelector('wce-nav').style.display='none';   // the site's own menu is not this page's, and it needs its real font, which this test does not load, to fit 320
+    done({w:c.w,t:c.t,search:search(d),bars:d.querySelectorAll('.rob').length,names:d.querySelectorAll('tr:has(.rob) .who a').length,page:d.documentElement.scrollWidth-d.documentElement.clientWidth,screen:d.documentElement.clientWidth,
+      wide:[].slice.call(d.querySelectorAll('.twrap')).filter(function(x){return x.clientWidth&&x.scrollWidth>x.clientWidth+1;}).map(function(x){return x.textContent.slice(0,40)+' +'+(x.scrollWidth-x.clientWidth);})});},800);},200);
+});})).then(function(r){return fetch('/done',{method:'POST',body:JSON.stringify(r)});});
+</script>`
+  let got; const result = new Promise((ok) => { got = ok })
+  const srv = createServer((q, r) => {
+    let p = decodeURIComponent(q.url.split('?')[0])
+    if (p === '/harness') { r.setHeader('content-type', 'text/html'); return r.end(harness) }
+    if (p === '/done') { let b = ''; q.on('data', (x) => { b += x }); return q.on('end', () => { r.end(); got(JSON.parse(b)) }) }
+    if (p === '/cbb-savant') p = '/college-basketball-savant.html'
+    const f = path.join(ROOT, 'public', p), gz = !existsSync(f) && existsSync(f + '.gz')
+    if (!path.extname(p) || (!gz && !existsSync(f))) { r.statusCode = 404; return r.end() }
+    if (gz) r.setHeader('content-encoding', 'gzip')
+    r.setHeader('content-type', { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }[path.extname(p)] || 'application/octet-stream')
+    r.end(readFileSync(gz ? f + '.gz' : f))
+  })
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok))
+  const dir = mkdtempSync(path.join(tmpdir(), 'cbb-layout-'))
+  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-sandbox', '--disable-gpu', '--no-first-run', '--window-size=1600,1200', '--user-data-dir=' + dir,
+    '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', `http://127.0.0.1:${srv.address().port}/harness`], { stdio: 'ignore' })
+  try {
+    const gone = new Promise((_, no) => { chrome.on('error', no); chrome.on('exit', (c) => no(new Error('Chrome stopped: ' + c))); setTimeout(() => no(new Error('no answer from the page in 90 seconds')), 90000).unref() })
+    const r = await Promise.race([result, gone])
+    assert.equal(r.length, cases.length)
+    for (const x of r) {
+      assert.equal(x.screen, x.w, 'as wide as the phone: a desktop scrollbar takes no room')
+      assert.ok(x.bars > 10 && x.names > 7, `team ${x.t} at ${x.w}: the roster is there (${x.bars} bars, ${x.names} names)`)
+      assert.deepEqual(x.wide, [], `team ${x.t} at ${x.w} wide: these run off the screen`)
+      assert.ok(x.page <= 0, `team ${x.t} at ${x.w}: the page itself is ${x.page} too wide`)
+      assert.ok(x.search.n >= asks.length, `the search box answers (${x.search.n} results for ${asks.length} names)`)
+      assert.deepEqual(x.search.off, [], `at ${x.w} wide: these search results run off their tile`)
+    }
+  } finally {
+    chrome.removeAllListeners('exit'); const over = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await over; srv.closeAllConnections(); srv.close()
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) } catch { /* Chrome's last writes: the machine's temporary folder is cleared anyway */ }
+  }
+})
+
+test('a player with no college photo gets his team\'s logo, never initials, and never a photo from a later job', () => {
+  const line = (name) => { const i = html.indexOf(`\nfunction ${name}(`); assert.ok(i > 0, name); return html.slice(i + 1, html.indexOf('\n', i + 1)) }
+  const staff = html.match(/\nvar STAFF=(\{[^}]*\});/)[1]
+  const { head, noStaff } = new Function('C', 'esc', `var STAFF=${staff};${line('teamMark')}${line('head')}${line('noStaff')}return {head:head,noStaff:noStaff};`)(C, String)
+  const d = structuredClone(docs.get('2010-11')), P = d.players
+  assert.ok(P.some((p) => p[C.head]), 'the season file still flags the coaches\' photos')
+  noStaff(d)
+  assert.ok(html.includes('if(sn)noStaff(d);return sn?M.withSeasonValue('), 'done to every season the page opens')
+  assert.equal(P.filter((p) => p[C.head]).length, 0, 'ESPN has no college photo of anyone who left by 2011')
+  for (const p of P) { const h = head(p); assert.ok(h.includes(`/teamlogos/ncaa/500/${p[C.team]}.png`) && !/headshots|class="hs ib"/.test(h), p[1]) }
+  const now = docs.get(current).players.find((p) => p[C.head])
+  assert.match(head(now), new RegExp(`headshots/mens-college-basketball/players/full/${now[C.id]}\\.png" data-t="${now[C.team]}"`))   // the logo takes over if it fails to load
+  assert.ok(!/class="hs ib"/.test(html), 'no initials badge left in the page')
 })

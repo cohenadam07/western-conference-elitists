@@ -61,7 +61,7 @@ test('every address that was public still opens a page, and an address that move
 test('the Top 20 and the name Best seasons are gone from the page, and no team of ours is called All-American', () => {
   const shown = code.replace(/\/\*[\s\S]*?\*\//g, '')
   assert.equal(TABS.leaders[2][1], 'All-Savant', 'Adam, Dec 29, 2026: "instead of saying All American so far, can we just say All Savant so far"')
-  assert.deepEqual([...shown.matchAll(/All-Americans?/g)].map((m) => shown.slice(m.index - 24, m.index)).filter((x) => !/AP’s |AP |named |voters /.test(x)), [], 'All-American is only ever the AP’s')
+  assert.deepEqual([...shown.matchAll(/All-Americans?/g)].map((m) => shown.slice(m.index - 24, m.index)).filter((x) => !/AP’s |AP |Consensus |named |voters /.test(x)), [], 'All-American is only ever the AP’s, or the NCAA’s consensus of the voters’ teams')
   assert.ok(!/Top 20\b|Best seasons/.test(shown + html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body')))))
   assert.ok(!/allsavant\/|honours\.json/.test(shown), 'and the page no longer loads the picks')
 })
