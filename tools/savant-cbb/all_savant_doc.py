@@ -34,7 +34,7 @@ prof=profile()
 cmpd=json.load(open(H+'value-compare.json')); drv=json.load(open(H+'value-drivers.json')); test=json.load(open(H+'value-test.json')); apo=json.load(open(H+'ap-overlap.json')); ap=json.load(open(H+'ref/ap/ap.json')); m=json.load(open('pipeline/college/seed/value_model.json')); idr=json.load(open(H+'identity/report.json'))
 srch={t[0]:t[1] for t in R('search.json')['teams']}
 idx=R('index.json'); seasons=[x['season'] for x in idx['seasons']]
-CONF={1:'America East',2:'ACC',3:'A-10',4:'Big East',5:'Big Sky',6:'Big South',7:'Big Ten',8:'Big 12',9:'Big West',10:'CAA',11:'CUSA',12:'Ivy',13:'MAAC',14:'MAC',16:'MEAC',18:'MVC',19:'NEC',20:'OVC',21:'Pac-12',22:'Patriot',23:'SEC',24:'SoCon',25:'Southland',26:'SWAC',27:'Sun Belt',29:'WCC',30:'WAC',44:'Mountain West',45:'Horizon',46:'ASUN',49:'Summit',62:'American'}
+CONF={1:'America East',2:'ACC',3:'A-10',4:'Big East',5:'Big Sky',6:'Big South',7:'Big Ten',8:'Big 12',9:'Big West',10:'CAA',11:'CUSA',12:'Ivy',13:'MAAC',14:'MAC',16:'MEAC',18:'MVC',19:'NEC',20:'OVC',21:'Pac-12',22:'Patriot',23:'SEC',24:'SoCon',25:'Southland',26:'SWAC',27:'Sun Belt',29:'WCC',30:'WAC',44:'Mountain West',45:'Horizon',46:'ASUN',49:'Summit',57:'Great West',62:'American'}
 import importlib.util
 d=R('s/2025-26.json'); a=R('allsavant/2025-26.json'); P=d['players']; ix={p[0]:i for i,p in enumerate(P)}
 c=d['values']['def_faced']['r']
