@@ -13,6 +13,9 @@ const C = globalThis.SavantCBB.COL, HOME = new URL('../../public/cbb/', import.m
 const CBB = process.env.CBB_PUBLIC ? pathToFileURL(process.env.CBB_PUBLIC.replace(/\/?$/, '/')) : HOME, OUT = new URL('awards.json.gz', HOME)
 const unzip = (u) => JSON.parse(gunzipSync(readFileSync(u))), read = (p) => unzip(new URL(p + '.json.gz', CBB))
 const SRC = JSON.parse(readFileSync(new URL('./awards-src.json', import.meta.url)))
+// each league's all-conference teams and its other awards, by player id (pipeline/college/conference_awards.py says where each is from)
+const CONFS = JSON.parse(readFileSync(new URL('./conference-awards.json', import.meta.url))).seasons
+export const CKEY = { t1: 'l1', t2: 'l2', t3: 'l3', def: 'ldef', fr: 'lfr', new: 'lnew', dpoy: 'ldpoy', foy: 'lfoy', newc: 'lnewc', six: 'lsix', mip: 'lmip' }
 const LEAGUES = JSON.parse(readFileSync(new URL('./conference-poy.json', import.meta.url))).leagues
 export const plain = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '')
 const school = (s) => plain(String(s).replace(/\(.*?\)/g, '').replace(/\bSt\.$/, 'State').replace(/^St\. /, 'Saint '))
@@ -58,14 +61,28 @@ export function build() {
       if (!(by[s] || []).length && Object.values(lg).some((t) => t.c && t.c[0] === c)) bad.push(`${s} league ${c}: no Player of the Year on file`)
     }
   }
-  return { file: { seasons, men }, bad }
+  // the same league's all-conference teams and other awards, where we have them: he must have been on a team of that league that season
+  const lists = {}
+  for (const s of seasons) {
+    const P = new Map(read('s/' + s).players.map((p) => [String(p[C.id]), p])), lg = unzip(new URL(`finish/${s}.json.gz`, HOME)).teams
+    for (const [c, by] of Object.entries(CONFS[s] || {})) {
+      if (by.t1) (lists[s] ||= []).push(c)
+      for (const [k, L] of Object.entries(by)) for (const w of L) {
+        const [id, ...n] = w.split(' '), p = P.get(id)
+        if (!CKEY[k]) bad.push(`${s} league ${c}: no such list as ${k}`)
+        else if (!p || plain(p[C.name]) !== plain(n.join(' ')) || lg[String(p[C.team])]?.c?.[0] !== c) bad.push(`${s} league ${c} ${k}: ${w} is not a man of that league by our files: run pipeline/college/conference_awards.py read`)
+        else (men[id] ||= []).push([s, CKEY[k], c])
+      }
+    }
+  }
+  return { file: { seasons, lists, men }, bad }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { file, bad } = build()
   if (process.argv.includes('--check')) {
-    const has = existsSync(OUT) ? unzip(OUT) : { men: {}, seasons: [] }, only = (m) => JSON.stringify(Object.entries(m).map(([id, L]) => [id, L.filter((x) => file.seasons.includes(x[0]))]).filter(([, L]) => L.length).sort())
-    if (only(has.men) !== only(file.men)) bad.push('awards.json.gz is not what the sources say: run node tools/savant-cbb/awards.mjs')
+    const has = existsSync(OUT) ? unzip(OUT) : { men: {}, seasons: [], lists: {} }, only = (m) => JSON.stringify(Object.entries(m).map(([id, L]) => [id, L.filter((x) => file.seasons.includes(x[0]))]).filter(([, L]) => L.length).sort())
+    if (only(has.men) !== only(file.men) || file.seasons.some((s) => JSON.stringify(has.lists?.[s]) !== JSON.stringify(file.lists[s]))) bad.push('awards.json.gz is not what the sources say: run node tools/savant-cbb/awards.mjs')
   }
   if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
   if (!process.argv.includes('--check')) { const z = gzipSync(JSON.stringify(file), { level: 9 }); z[9] = 255; writeFileSync(OUT, z) }
