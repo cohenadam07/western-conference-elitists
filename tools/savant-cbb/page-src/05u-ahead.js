@@ -13,8 +13,8 @@ function rowFiles(h,r){
   if(in_('predictions'))return ['predictions/now.json','predictions/accuracy.json'].concat(nx(['march','wins','big-games']),/big-games/.test(h)?nx(['wild-'+cur,'lead']):[]);
   return [];
 }
-function teamFiles(id,sn){return ['teams/'+sn+'.json'].concat(nx(['made-'+sn,'home']),sn===IDX.current?nx(['twins','wins','big-games','portal','matchups','roster','roster-past']):[]);}
-function playerFiles(id,sn,rows){return ['teams/'+sn+'.json','accolades.json'].concat(nx(['ranks']),sn===IDX.current?nx(['players','translate','shooters']):[],careerFiles(id,rows,sn));}
+function teamFiles(id,sn){return ['teams/'+sn+'.json'].concat(seasonOver(sn)?['finish/'+sn+'.json'].concat(PASTF):[]).concat(nx(['made-'+sn,'home']),sn===IDX.current?nx(['twins','wins','big-games','portal','matchups','roster','roster-past']):[]);}
+function playerFiles(id,sn,rows){return ['teams/'+sn+'.json','accolades.json','awards.json','titles.json'].concat(nx(['ranks']),sn===IDX.current?nx(['players','translate','shooters']):[],careerFiles(id,rows,sn));}
 /* A reader who asked his phone to save data gets only what he opens. */
 function ahead(h,r){
   var my=rid,c=navigator.connection;if(c&&c.saveData)return;
