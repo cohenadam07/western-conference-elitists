@@ -372,7 +372,8 @@ function search(d){var q=d.getElementById('q'),res=d.getElementById('res'),n=0,o
 Promise.all(cases.map(function(c){return new Promise(function(done){
   var f=document.createElement('iframe');f.style.cssText='border:0;height:900px;width:'+c.w+'px';f.src='/cbb-savant#team-'+c.t+'/'+c.sn;document.body.appendChild(f);
   var t0=Date.now(),iv=setInterval(function(){var d=f.contentDocument,late=Date.now()-t0>60000;if(!d||!d.querySelector('.rob')&&!late)return;clearInterval(iv);setTimeout(function(){
-    done({w:c.w,t:c.t,search:search(d),bars:d.querySelectorAll('.rob').length,names:d.querySelectorAll('tr:has(.rob) .who a').length,page:d.documentElement.scrollWidth-c.w,
+    d.querySelector('wce-nav').style.display='none';   // the site's own menu is not this page's, and it needs its real font, which this test does not load, to fit 320
+    done({w:c.w,t:c.t,search:search(d),bars:d.querySelectorAll('.rob').length,names:d.querySelectorAll('tr:has(.rob) .who a').length,page:d.documentElement.scrollWidth-d.documentElement.clientWidth,screen:d.documentElement.clientWidth,
       wide:[].slice.call(d.querySelectorAll('.twrap')).filter(function(x){return x.clientWidth&&x.scrollWidth>x.clientWidth+1;}).map(function(x){return x.textContent.slice(0,40)+' +'+(x.scrollWidth-x.clientWidth);})});},800);},200);
 });})).then(function(r){return fetch('/done',{method:'POST',body:JSON.stringify(r)});});
 </script>`
@@ -390,13 +391,14 @@ Promise.all(cases.map(function(c){return new Promise(function(done){
   })
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok))
   const dir = mkdtempSync(path.join(tmpdir(), 'cbb-layout-'))
-  const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--window-size=1600,1200', '--user-data-dir=' + dir,
+  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-sandbox', '--disable-gpu', '--no-first-run', '--window-size=1600,1200', '--user-data-dir=' + dir,
     '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', `http://127.0.0.1:${srv.address().port}/harness`], { stdio: 'ignore' })
   try {
     const gone = new Promise((_, no) => { chrome.on('error', no); chrome.on('exit', (c) => no(new Error('Chrome stopped: ' + c))); setTimeout(() => no(new Error('no answer from the page in 90 seconds')), 90000).unref() })
     const r = await Promise.race([result, gone])
     assert.equal(r.length, cases.length)
     for (const x of r) {
+      assert.equal(x.screen, x.w, 'as wide as the phone: a desktop scrollbar takes no room')
       assert.ok(x.bars > 10 && x.names > 7, `team ${x.t} at ${x.w}: the roster is there (${x.bars} bars, ${x.names} names)`)
       assert.deepEqual(x.wide, [], `team ${x.t} at ${x.w} wide: these run off the screen`)
       assert.ok(x.page <= 0, `team ${x.t} at ${x.w}: the page itself is ${x.page} too wide`)
