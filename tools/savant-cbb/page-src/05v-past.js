@@ -32,6 +32,24 @@ function finishRows(x,sn){
   }
   return R;
 }
+/* Adam, Jan 1, 2027: "Instead of just saying postseason in games can it be what exact round?" rounds/<season>.json holds {game id: [event, round,
+   game of a series]} for every conference tournament and postseason game (pipeline/college/finishes.py says what each is). A season in
+   progress has one from the first conference tournament on. */
+var NGAME=['','National championship','Final Four','Elite Eight','Sweet 16','Round of 32','Round of 64','First Four'];
+var LGAME={1:'final',2:'semifinal',3:'quarterfinal',9:'third-place game',11:'first round',12:'second round',13:'third round',14:'fourth round'};
+function roundsOf(sn){
+  var x=IDX.seasons.filter(function(s){return s.season===sn;})[0]||{};
+  return seasonOver(sn)||String(x.through||'')>='20'+sn.slice(5)+'-02-20'?load('rounds/'+sn+'.json').catch(function(){return null;}):Promise.resolve(null);
+}
+/* "Sweet 16", "Big Ten final", "NIT semifinal". post: the site's own flag, for a game with no name on file */
+function gameWas(R,gid,sn,post){
+  var x=R&&R.games[gid];if(!x)return post?'Postseason':'';
+  if(x[0]==='NCAA')return NGAME[x[1]]||'NCAA tournament';
+  var lg=/^\d+$/.test(x[0]),ev=lg?leagueThen(x[0],sn):x[0];
+  if(x[0]==='12'&&sn<'2016-17')return ev+' playoff';
+  return LGAME[x[1]]?ev+' '+LGAME[x[1]]+(x[2]?', game '+x[2]:''):ev+(lg?' tournament':'');
+}
+function roundTag(R,gid,sn,post){var t=gameWas(R,gid,sn,post);return t?'<span class="tag rd">'+esc(t)+'</span>':'';}
 /* What they won. Each is somebody else's trophy: none is ours. */
 function titlesOf(x,sn){
   var o=[],c=x.c,lg=c?leagueThen(c[0],sn):'',n=x.n;

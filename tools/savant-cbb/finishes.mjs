@@ -22,7 +22,7 @@ const TEAMS = Object.fromEntries(read('search').teams.map((t) => [t[0], { name: 
 const line = (start) => { const i = html.indexOf('\n' + start); assert.ok(i > 0, start); return html.slice(i + 1, html.indexOf('\n', i + 1)) }
 const fn = (name) => { const i = html.indexOf(`\nfunction ${name}(`), one = line(`function ${name}(`); assert.ok(i > 0, name); return one.endsWith('}') ? one : html.slice(i + 1, html.indexOf('\n}', i) + 2) }
 const P = { TEAMS, IDX, C, S: { season: IDX.current } }
-vm.runInNewContext([...['var CONF=', 'var CONF27=', 'var NROUND=', 'var LROUND=', 'var REAL=', 'var VOTERS=', 'var WON=', 'var TITLE=', 'var HGROUPS=', 'var GAMES_FROM='].map(line), ...['esc', 'ord', 'confName', 'seasonOver', 'gameLink', 'leagueThen', 'pastOpp', 'pastGame', 'finishRows', 'titlesOf', 'finishCard', 'realName', 'playerLink', 'honorsOf', 'honorChip', 'honorGroup', 'teamHonors', 'wonCard'].map(fn), 'function wonNow(){return NOW;}var NOW=[];'].join('\n'), P)
+vm.runInNewContext([...['var CONF=', 'var CONF27=', 'var NROUND=', 'var LROUND=', 'var NGAME=', 'var LGAME=', 'var REAL=', 'var VOTERS=', 'var WON=', 'var TITLE=', 'var HGROUPS=', 'var GAMES_FROM='].map(line), ...['esc', 'ord', 'confName', 'seasonOver', 'gameLink', 'leagueThen', 'gameWas', 'roundTag', 'roundsOf', 'pastOpp', 'pastGame', 'finishRows', 'titlesOf', 'finishCard', 'realName', 'playerLink', 'honorsOf', 'honorChip', 'honorGroup', 'teamHonors', 'wonCard'].map(fn), 'function wonNow(){return NOW;}var NOW=[];'].join('\n'), P)
 const text = (h) => h.replace(/<\/(dt|dd|div|li|h\d|p|b|small)>/g, '|').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\|+/g, '|').replace(/\|$/, '')
 const card = (id, s, F = read('finish/' + s)) => text(P.finishCard(F, id, s))
 
@@ -61,6 +61,38 @@ test('a season in progress, a missing file or a team with no row shows no card, 
   assert.equal(P.finishCard(null, '150', '2014-15'), ''); assert.equal(P.finishCard({ teams: {} }, '150', '2014-15'), '')
   if (!IDX.seasons.find((s) => s.season === IDX.current).final) assert.ok(!existsSync(path.join(CBB, 'finish', IDX.current + '.json.gz')))
   assert.match(html, /!tab&&seasonOver\(sn\)\?pastFiles\(sn\):null/)
+})
+
+test('every tournament game says which round it was, and only a game with no name on file says Postseason', async () => {
+  const say = (gid, s, post = 1) => P.gameWas(read('rounds/' + s), gid, s, post)
+  // read by hand: Edey's 2023-24 from the Big Ten semifinal to the title game, then one of each odd kind
+  const T = read('t/2023-24/2509'), his = T.results.filter((g) => g[1] >= '2024-03-15').map((g) => say(g[0], '2023-24', g[8]))
+  assert.deepEqual(his, ['Big Ten quarterfinal', 'Big Ten semifinal', 'Round of 64', 'Round of 32', 'Sweet 16', 'Elite Eight', 'Final Four', 'National championship'])
+  const odd = { '300882670 2009-10': 'CBI final, game 1', '310710163 2010-11': 'Ivy playoff', '836462 2011-12': 'CIT final', '836465 2011-12': 'CBI final, game 3', '752089 2012-13': 'CIT final', '401311788 2020-21': 'NIT third-place game',
+    '401423832 2021-22': 'The Basketball Classic second round', '401758636 2024-25': 'College Basketball Crown final', '320732400 2011-12': 'First Four' }
+  for (const [k, want] of Object.entries(odd)) { const [g, s] = k.split(' '); assert.equal(say(g, s), want, k) }
+  let n = 0
+  for (const s of over) {
+    const R = read('rounds/' + s), F = read('finish/' + s).teams, count = {}
+    for (const g of Object.keys(R.games)) { const w = P.gameWas(R, g, s, 1); n++; count[w] = (count[w] || 0) + 1; assert.doesNotMatch(w, /undefined|null|NaN|^\d|Postseason| tournament$/, `${s} ${g}`) }
+    const at = s === '2019-20' ? [0, 0, 0, 0] : [1, 2, 4, 8]
+    assert.deepEqual(['National championship', 'Final Four', 'Elite Eight', 'Sweet 16'].map((k) => count[k] || 0), at, s)
+    // the lists on the site: a flagged game always has its round, and a champion's last game there is the final
+    for (const id of new Set(Object.values(R.games).map((x) => x[0]))) if (/^\d+$/.test(id)) {
+      const champ = Object.entries(F).find(([, x]) => x.c?.[0] === id && x.t?.[0] === 0)
+      if (champ) assert.deepEqual(R.games[champ[1].t[4]], [id, 1], `${s} ${id}`)
+    }
+    if (!existsSync(path.join(CBB, 'games', s + '.json.gz'))) continue
+    const G = read('games/' + s), at2 = (k) => G.cols.indexOf(k)
+    for (const r of G.rows) if (r[at2('postseason')]) assert.ok(R.games[r[at2('gid')]], `${s} ${r[at2('gid')]} is a postseason game with no name`)
+  }
+  assert.ok(n > 6000, String(n))
+  assert.equal(P.gameWas(null, '1', '2023-24', 1), 'Postseason'); assert.equal(P.gameWas(null, '1', '2023-24', 0), ''); assert.equal(P.roundTag({ games: {} }, '1', '2023-24', 0), '')
+  // before the first conference tournament nobody asks for a season's file, and a file that will not load costs only the names
+  const asked = [], ix = P.IDX; P.load = (p) => { asked.push(p); return Promise.reject(new Error('404')) }; P.Promise = Promise
+  P.IDX = { current: '2026-27', seasons: [{ season: '2026-27', through: '2026-12-31', final: false }] }
+  assert.equal(await P.roundsOf('2026-27'), null); assert.deepEqual(asked, [])
+  P.IDX.seasons[0].through = '2027-03-01'; assert.equal(await P.roundsOf('2026-27'), null); assert.deepEqual(asked, ['rounds/2026-27.json']); P.IDX = ix
 })
 
 const A = read('accolades'), W = read('awards'), L = read('titles'), won = (id, s, a = A, w = W, l = L) => { const p = []; p[C.id] = id; return P.wonCard({ players: [p] }, 0, s, a, w, l) }
@@ -133,5 +165,5 @@ test('every finished season has its awards: one Player of the Year at least, ten
 
 const run = promisify(execFile)
 test('all three files are what their sources say, and every season ended the way CBB Coaching Savant has it', { timeout: 120000 }, async () => {
-  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
+  await Promise.all([run('node', [path.join(ROOT, 'tools/savant-cbb/awards.mjs'), '--check']), run('node', [path.join(ROOT, 'tools/savant-cbb/titles.mjs'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/finishes.py'), '--check']), run('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/test_finishes.py')]), run('python3', ['-W', 'ignore', path.join(ROOT, 'tools/savant-cbb/finishes_check.py')])])
 })

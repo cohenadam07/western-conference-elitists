@@ -4078,6 +4078,25 @@
    ]
   },
   {
+   "id": "cbb.rounds (CBB Savant): what each tournament game was",
+   "definition": "The event and the round of every conference tournament and postseason game (Sweet 16, Big Ten final, NIT semifinal). NCAA tournament games by their place in the bracket, the others by ESPN's own note, or by the bracket where ESPN names only the event",
+   "covers": "2009-10 to 2025-26, every such game between D1 teams; the season in progress from its first conference tournament. 2011-12 and 2012-13 are on file and show once those seasons are on the page. The CIT and CBI games ESPN left out of those two are named from their full 32 and 16 team brackets",
+   "inputs": "pipeline/college/seed/postseason.json.gz (ESPN), public/cbb/games",
+   "second_calc": "Every finished season is named twice, from the bracket and from ESPN's note (finishes.live_rounds, which the nightly build uses); both agree on every game both can name",
+   "totals": "NCAA games a round, one final, at most two semifinals and four quarterfinals an event, every game the site flags as postseason has a name",
+   "cases": "Zach Edey's 2023-24 from the Big Ten quarterfinal to the title game and nine odd ones in tools/savant-cbb/finishes.mjs; 13 notes in pipeline/college/test_finishes.py",
+   "outside": "ESPN's round notes against the bracket; cbb.finish's comparison with Wikipedia's brackets",
+   "gate": "finishes.py writes nothing when a check fails; a game with no name reads Postseason",
+   "checks": [
+    "tools/savant-cbb/finishes.mjs",
+    "pipeline/college/test_finishes.py",
+    "pipeline/college/finishes.py"
+   ],
+   "bugs": [
+    "None found so far"
+   ]
+  },
+  {
    "id": "cbb.finish (CBB Savant): how a finished season ended for a team",
    "definition": "Overall record with every game counted, non-D1 too; place in the league by conference winning percentage, ties named; how far it went in its league's tournament, the NCAA tournament (with its seed) and any other postseason event, and the last game it played there; titles won; wins the NCAA vacated later. A round is counted back from the final of the bracket",
    "covers": "2009-10 to 2025-26, every D1 team. 2011-12 and 2012-13 are on file and show once those seasons are on the page. 2019-20: the NCAA tournament and the league tournaments with no champion read called off",

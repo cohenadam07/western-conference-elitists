@@ -22,6 +22,13 @@ A team's row: {o:[wins, losses], every game counted, non-D1 too
                n:[seed, round, opponent, points, theirs, game id]    the NCAA tournament
                p:[[event, round, opponent, points, theirs, game id]] NIT, CBI, CIT and the rest
                v:{left, rs, tr, nit}}                                later vacated by the NCAA
+It also writes rounds/<season>.json.gz, what every one of those games was (Adam, Jan 1 2027: "Instead of just saying
+postseason in games can it be what exact round?"): {games: {game id: [event, round, game of a series]}}. Event: NCAA, NIT and
+the rest by name, or a conference id for a league's tournament. Round: 1 the final, 2 a semifinal and on out as below, 9 a
+third-place game, null where nobody says. A season in progress has no bracket to read back from, so the nightly build names
+its games by ESPN's note alone (live_rounds, called in build.py); audit() holds the two ways against each other on every
+finished season.
+
 Round: 0 won it, 1 lost the final, 2 a semifinal, 3 a quarterfinal, 4 and up further out. In the NCAA tournament 6 is the
 First Four. null: no game to go by (called off).
 """
@@ -36,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 CBB = os.environ.get("CBB_PUBLIC") or os.path.join(REPO, "public", "cbb")
 OUT = os.path.join(REPO, "public", "cbb", "finish")
+ROUNDS = os.path.join(REPO, "public", "cbb", "rounds")
 SEED = os.path.join(HERE, "seed")
 NCAA, NIT = 22, 21                      # ESPN's tournament ids
 # ESPN's team table for these two seasons lists about 20 teams in a league they joined later (Murray State in the MEAC),
@@ -58,6 +66,10 @@ NO_GAME = {"2020-21": {"2670": 10}}
 RECORDS = {("2010-11", "2413"): [25, 10], ("2010-11", "2046"): [20, 14], ("2014-15", "160"): [19, 13], ("2018-19", "112358"): [16, 16]}
 
 
+# ESPN calls five games of this event quarterfinals. Southern Utah won this one and then played another, against Portland:
+# this was the round between its first-round game and its quarterfinal.
+NOTES = {"401423832": "The Basketball Classic - 2nd Round"}
+CBI_CHAMPION = {"2011-12": "221", "2012-13": "2541"}              # Pittsburgh, Santa Clara (as in ncaa_box.py)
 # Won, then out without a score on file. "w": withdrew over COVID tests (March 2021). The others lost a game ESPN has no
 # score of: the 2011 OVC semifinal, and both semifinals of the 2013 CBI (the opponents are the two finalists).
 OUT_HOW = {("2020-21", "2305"): [2, None, "w"], ("2020-21", "258"): [2, None, "w"], ("2020-21", "150"): [3, None, "w"], ("2020-21", "2460"): [3, None, "w"],
@@ -103,9 +115,10 @@ def leagues(season, teams, games):
     return conf
 
 
-def bracket(rows):
+def bracket(rows, deep=None):
     """{team: [round, opponent, points, theirs, game id]} for one knockout event, from its games alone. A third-place
-    game is not on the way to the final and is left out. A best-of-three final counts as one game, its last."""
+    game is not on the way to the final and is left out. A best-of-three final counts as one game, its last. deep: a dict to
+    fill with {game id: round}."""
     once = {}                                             # ESPN lists some games of 2012-13 twice: one id each
     for r in sorted(rows, key=lambda r: (r[1], int(r[0]))):
         once.setdefault((r[1], frozenset(r[2:4])), r)
@@ -119,6 +132,8 @@ def bracket(rows):
     out, todo, done = {}, [(fin, 0)], {fin[0]}
     while todo:
         g, depth = todo.pop()
+        if deep is not None:
+            deep[g[0]] = depth + 1
         home = g[4] > g[5]
         win, lose = (g[2], g[3]) if home else (g[3], g[2])
         w, l_ = max(g[4], g[5]), min(g[4], g[5])
@@ -160,6 +175,76 @@ def said(note):
     return None
 
 
+def off_schedule(season, games, post):
+    """The CIT and CBI games of 2011-12 and 2012-13 that ESPN's schedule leaves out (ncaa_box.py adds them from the NCAA's),
+    as postseason rows. The CBI is the bracket its champion won. ESPN names no round, so the bracket does: both were played
+    by 16 or 32 teams with nobody let through a round."""
+    have = {r[0] for r in post}
+    new = [[g["gid"], g["date"], g["home"], g["away"], g["home_pts"], g["away_pts"], 3, None, "", 99, 99] for g in games if g["postseason"] and g["gid"] not in have]
+    if not new:
+        return []
+    boss = {}
+
+    def top(x):
+        while boss.setdefault(x, x) != x:
+            x = boss[x]
+        return x
+    small = [r for r in post if r[6] == 3 and event(r[8]) in ("CBI", "CIT")]
+    for r in new + small:
+        boss[top(r[2])] = top(r[3])
+    cbi = top(CBI_CHAMPION[season])
+    for name, side in (("CBI", True), ("CIT", False)):
+        L, deep = [r for r in new + small if (top(r[2]) == cbi) == side], {}
+        bracket(L, deep)
+        last = max(deep.values())
+        if len({t for r in L for t in r[2:4]}) != 2 ** last:
+            raise SystemExit(f"{season}: the {name} is no full bracket: {len(L)} games, {last} rounds")
+        final = sorted((r for r in L if {r[2], r[3]} == next({x[2], x[3]} for x in L if deep.get(x[0]) == 1)), key=lambda r: r[1])
+        for r in L:
+            if r in new:
+                d = 1 if r in final else deep[r[0]]
+                r[8] = f"{name} - " + (f"CHAMPIONSHIP SERIES - GAME {final.index(r) + 1}" if d == 1 and len(final) > 1 else
+                                       {1: "CHAMPIONSHIP GAME", 2: "SEMIFINAL", 3: "QUARTERFINAL"}.get(d) or ("1st ROUND" if d == last else "2nd ROUND"))
+    return new
+
+
+def note_round(season, ev, note):
+    """[round, game of a series] as ESPN's note has it, or [None]."""
+    n = re.sub(r" AT .*$", "", note.upper())
+    if ev == "NCAA":
+        early = "2010-11" <= season <= "2014-15"           # the NCAA called the First Four its first round in those years
+        for rx, d in ((r"NATIONAL CHAMPIONSHIP", 1), (r"FINAL FOUR|NATIONAL SEMI", 2), (r"ELITE", 3), (r"SWEET", 4), (r"FIRST FOUR|OPENING ROUND", 7),
+                      (r"1ST ROUND|FIRST ROUND", 7 if early else 6), (r"2ND ROUND|SECOND ROUND", 6 if early else 5), (r"3RD ROUND", 5)):
+            if re.search(rx, n):
+                return [d]
+        return [None]
+    if re.search(r"THIRD.PLACE|3RD.PLACE|CONSOLATION", n):
+        return [9]
+    d = said(n)
+    if d:
+        return [d]
+    game = re.search(r"SERIES.*GAME (\d)", n)
+    if game:
+        return [1, int(game[1])]
+    return [1] if re.search(r"\bFINALS?\b|CHAMPIONSHIP GAME$|- CHAMPIONSHIP$|\bCBI CHAMPIONSHIP$", n) else [None]
+
+
+def live_rounds(season, games, conf):
+    """Rounds for a season in progress. games: (game id, date, home, away, season type, ESPN's note); conf: {team: conference
+    id}. Conference tournaments start in the last days of February: two teams of one league in a November event are not in one."""
+    out = {}
+    for gid, date, home, away, stype, note in games:
+        note = note if isinstance(note, str) else ""
+        ev = None
+        if stype == 3:
+            ev = "NCAA" if re.search(r"MEN'S BASKETBALL CHAMPIONSHIP", note.upper()) else event(note)
+        elif "02-20" <= str(date)[5:10] < "05" and conf.get(home) and conf.get(home) == conf.get(away) and note_round(season, "", note) != [None]:
+            ev = str(conf[home])
+        if ev:
+            out[str(gid)] = [ev] + note_round(season, ev, note)
+    return out
+
+
 def event(note):
     return next((name for rx, name in EVENTS if re.search(rx, note.upper())), None)
 
@@ -171,6 +256,8 @@ def season_rows(season, post, vacated):
     conf, ids = leagues(season, teams, games), {t["id"] for t in teams}
     score = {g["gid"]: (g["home"], g["home_pts"], g["away_pts"]) for g in games}
     post = [r[:4] + list(score[r[0]][1:]) + r[6:] if r[0] in score and score[r[0]][0] == r[2] else r for r in post]      # the scoreboard has some finals of 2012 at 0-0
+    post = [r[:8] + [NOTES.get(r[0], r[8])] + r[9:] for r in post]
+    post += off_schedule(season, games, post)
     out = {t["id"]: {"o": [0, 0]} for t in teams}
     for g in games:
         h = g["home_pts"] > g["away_pts"]
@@ -231,7 +318,21 @@ def season_rows(season, post, vacated):
                 out[t]["t"] = list(x)
     for t, v in vacated.items():
         out[t]["v"] = v
-    return out, dict(ncaa=ncaa, league=league, other=other, conf=conf)
+    rounds, here = {}, {g["gid"] for g in games}
+    for ev, L in [("NCAA", ncaa)] + list(other.items()) + list(league.items()):
+        deep = {}
+        if L and (ev not in league or decided(season, L)):
+            bracket(L, deep)
+        for r in L:
+            x = note_round(season, ev, r[8])
+            if ev == "NCAA":
+                x = [deep.get(r[0])]
+            elif x == [None]:                                # ESPN names the event alone (CIT, 2024): the bracket, as in settle()
+                d = deep.get(r[0])
+                x = [11 if d == 4 and len(L) < 16 else d if d and d <= 3 else None]
+            if r[0] in here:
+                rounds[r[0]] = [ev] + x
+    return out, dict(ncaa=ncaa, league=league, other=other, conf=conf, rounds=rounds, post=post, flagged={g["gid"] for g in games if g["postseason"]})
 
 
 def decided(season, L):
@@ -279,6 +380,23 @@ def audit(season, out, raw, totals):
                 say = {"SWEET": 4, "ELITE": 3}.get(next((w for w in ("SWEET", "ELITE") if w in by[v[4]]), ""), say)
             if v[0] and say and say != v[0] and (season, t) not in WALKOVER:
                 bad.append(f"{where}: {t} out at {v[0]}, the note says {by[v[4]]}")
+    # what each game was: every game the site flags has a name, the two ways to name one agree, and a team's last game in an
+    # event is the round its row says it went out in
+    R, P = raw["rounds"], {r[0]: r for r in raw["post"]}
+    bad += [f"{g} is a postseason game with no event" for g in sorted(raw["flagged"] - set(R))]
+    live = live_rounds(season, [(r[0], r[1], r[2], r[3], r[6], r[8]) for r in P.values()], raw["conf"])
+    for g, x in sorted(R.items()):
+        if x[1] is None:
+            bad.append(f"{g}: {x[0]}, round unknown ({P[g][8]})")
+        elif live.get(g, x) != x and live[g][1] is not None:
+            bad.append(f"{g}: {x} from the bracket, {live[g]} from the note {P[g][8]}")
+    for t, r in out.items():
+        for ev, x in ([("NCAA", r["n"][1:])] if "n" in r else []) + ([(r["c"][0], r["t"])] if "t" in r else []) + [(p[0], p[1:]) for p in r.get("p", [])]:
+            if len(x) > 4 and x[4] in R and R[x[4]][:2] != [ev, x[0] or 1]:
+                bad.append(f"{t} went out of {ev} in round {x[0]}, and that game is down as {R[x[4]]}")
+    for (ev, k), c in Counter((x[0], x[1]) for x in R.values() if len(x) < 3).items():
+        if k in (1, 2, 3) and c > 2 ** (k - 1) and not (ev, k) == ("CBI", 1):
+            bad.append(f"{c} games of round {k} in {ev}")
     for t, r in out.items():
         for x in [r["t"]] if "t" in r else []:
             if x == [None] and season != "2019-20" or len(x) == 2 and (season, t) not in OUT_HOW:
@@ -301,7 +419,7 @@ def finished():
 
 def build():
     post, vac, tot = seed("postseason.json.gz"), seed("vacated.json")["seasons"], seed("standings_total.json")
-    docs, probs = {}, {}
+    docs, names, probs = {}, {}, {}
     for s in finished():
         if s not in post:
             probs[s] = ["no postseason games on file: python3 pipeline/college/finishes.py pull " + s]
@@ -309,7 +427,8 @@ def build():
         rows, raw = season_rows(s, post[s], vac.get(s, {}))
         probs[s] = audit(s, rows, raw, tot.get(s, {}))
         docs[s] = {"season": s, "teams": rows}
-    return docs, probs
+        names[s] = {"season": s, "games": raw["rounds"]}
+    return docs, names, probs
 
 
 def pull(season):
@@ -351,11 +470,11 @@ def pull(season):
 def main(argv):
     if argv[:1] == ["pull"]:
         pull(argv[1])
-    docs, probs = build()
+    docs, names, probs = build()
     bad = [f"{s}: {x}" for s, p in probs.items() for x in p]
     if "--check" in argv:
-        for s, d in docs.items():
-            p = os.path.join(OUT, s + ".json.gz")
+        for folder, s, d in [(OUT, s, d) for s, d in docs.items()] + [(ROUNDS, s, d) for s, d in names.items()]:
+            p = os.path.join(folder, s + ".json.gz")
             if not os.path.exists(p) or rd(p) != json.loads(json.dumps(d)):
                 bad.append(f"{s}: the published file is not what the sources say. Run python3 pipeline/college/finishes.py")
     if bad:
@@ -364,7 +483,8 @@ def main(argv):
     if "--check" not in argv:
         for s, d in docs.items():
             dump(os.path.join(OUT, s + ".json.gz"), d)
-    print(f"finishes: {len(docs)} seasons, {sum(len(d['teams']) for d in docs.values())} team-seasons")
+            dump(os.path.join(ROUNDS, s + ".json.gz"), names[s])
+    print(f"finishes: {len(docs)} seasons, {sum(len(d['teams']) for d in docs.values())} team-seasons, {sum(len(d['games']) for d in names.values())} games named")
     return 0
 
 

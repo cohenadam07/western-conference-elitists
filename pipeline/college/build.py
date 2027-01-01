@@ -16,6 +16,7 @@ public/cbb/ so it can move as one folder.
     t/<season>/<team>.json  one team-season: roster, results, lineups, pairs, units, game logs, splits
     p/<shard>.json          career rows and comps, by the last two digits of the ESPN id
     games/<season>.json     the Data Room's games table
+    rounds/<season>.json    what each tournament game was (finishes.py)
 
 Never here: a birthdate (age only), a Torvik field, a CBBD row.
 Deterministic: same inputs, same bytes (mtime=0, sorted keys, no timestamps but `generated`,
@@ -1150,6 +1151,12 @@ def main():
         for r in G.itertuples():
             games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(kind[r.gid] > 0), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
         jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
+        if s == C.CURRENT and not os.path.exists(os.path.join(public, "cbb", "finish", f"{s}.json.gz")):
+            # "Big Ten final", "Sweet 16" on the game lists. Once finishes.py has written the season, its names stand
+            import finishes as FN
+            named = FN.live_rounds(s, [(r.gid, r.date, r.home, r.away, r.stype, r.note) for r in G.itertuples()], {t["id"]: t["conf"] for t in rows})
+            if named:
+                jdump(os.path.join(public, "cbb", "rounds", f"{s}.json"), dict(season=s, games=named))
     docs = {}
     for s in a.seasons:
         p = os.path.join(public, "cbb", "s", f"{s}.json.gz")
