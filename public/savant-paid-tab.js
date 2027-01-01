@@ -254,7 +254,7 @@
       + '<div class="pv-key"><span><i class="k p"></i>With an average ' + pos + '</span>' + (b === a ? '' : '<span><i class="k' + (b < a ? ' c' : '') + '"></i>' + Math.abs(b - a) + (b > a ? ' more' : ' fewer') + ' with him</span>') + '</div>';
     if (!o) return h;
     var n = SP.titleNow(o.now, MARKET, o.team, S.season, Date.now()), T = esc(cap1(SP.CITY[o.team] || o.team)), mk = n.market; if (n.odds < 0.005) return h;
-    var max = Math.max(o.now, mk ? mk.odds : 0, 0.25), bar_ = function (lab, v, cls) { return '<div class="pv-m pv-two ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + share(100 * v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(1, 100 * v / max).toFixed(2) + '%"></i></div></div>'; };
+    var bar_ = function (lab, v, cls) { return '<div class="pv-m pv-two ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + share(100 * v) + '</b></div><div class="pv-t"><i style="width:' + (100 * v).toFixed(2) + '%"></i></div></div>'; };   // a full bar is 100%, never the bigger of the two
     return h + '<h4 class="pv-h4 pv-gap">' + hasS(T) + ' title chance this season<wce-why k="nba.homeodds"></wce-why></h4><div class="pv-n" id="pvOdds"><b>' + share(100 * n.odds) + '</b><span>' + (mk ? 'halfway between these two' : 'from our simulation of the season') + '</span></div>'
       + (mk ? bar_('Our simulation', o.now, 'pv-worth') + bar_('Betting markets, ' + dayOf(mk.day), mk.odds, 'pv-mkt') : '')
       + (o.gone || o.now < 0.005 ? '' : '<p class="pv-ln">Without him, our simulation gives ' + T + ' <b>' + share(100 * o.without) + '</b>.</p>');

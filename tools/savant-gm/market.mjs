@@ -39,7 +39,7 @@ test('by hand: the average first, then ours, theirs with the day, and where thei
   assert.equal(r.hidden, false); assert.deepEqual(r.asked, ['/contract-value/market.json'])
   assert.match(r.first, /From our simulation/); assert.doesNotMatch(r.first, /Betting|betting/)          // ours does not wait for theirs
   assert.match(r.words, /^\|San Antonio's title chance, 2026-27\|32%\|The average of our simulation and the betting markets\.\|Our simulation\|38%\|Betting markets, Dec 27\|26%\|About the betting number\|The middle of BetMGM and FanDuel on Dec 27, with the bookmakers' cut taken out, from\|The Odds API\|\. Our simulation does not use it, and no grade or rank here does\.\|$/)
-  assert.match(r.html, /class="us" style="width:100\.0%"/); assert.match(r.html, /class="mk" style="width:69\.4%"/)       // 26.3 of 37.89
+  assert.match(r.html, /class="us" style="width:37\.9%"/); assert.match(r.html, /class="mk" style="width:26\.3%"/)       // each bar fills to its own %, never to the bigger one (B683)
   assert.ok(r.html.indexOf('<details') < r.html.indexOf('BetMGM') && !/<details[^>]* open/.test(r.html))
   assert.equal(r.bars[2026], 0.12); assert.ok(Math.abs(r.bars[2027] - 0.32095) < 1e-12)       // (37.89 + 26.3) / 2; a finished season is as it was
   assert.equal(r.drawn, 1); assert.equal(r.sim, true)       // the chart is drawn again, and the what-if chart says it is ours alone
