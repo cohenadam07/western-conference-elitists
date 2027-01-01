@@ -12,6 +12,7 @@
     "publish-rich-article": "node scripts/publish-rich-article.mjs",
     "newsletter-draft": "node scripts/newsletter-draft.mjs",
     "check:loader": "node --test tools/loader/check.mjs",
+    "check:media": "python3 pipeline/media/test_takes.py",
     "check:tap-zoom": "node --test tools/tap-zoom/check.mjs",
     "check:why": "node --test tools/why/check.mjs",
     "check:forms": "node --test tools/forms/check.mjs",

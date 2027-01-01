@@ -71,6 +71,7 @@ Use the product name and clean address everywhere. The files keep their old name
 | NFL Coaching Savant | `/nfl-coaching-savant` | `coaching-savant.html` | the file itself |
 | NBA Draft Savant | `/nba-draft-savant` | `draft-savant.html` | the file itself |
 | NBA Coaching Savant | `/nba-coaching-savant` | `basketball-coaching-savant.html` | `tools/savant-bcoaching/page-src/` |
+| Media Savant | `/media-savant` | `media-savant.html` | the file itself; takes in `pipeline/media/takes/`, then `build.py` |
 | CBB Savant | `/cbb-savant` | `college-basketball-savant.html` | `tools/savant-cbb/page-src/` |
 | CBB Coaching Savant | `/cbb-coaching-savant` | `college-basketball-coaching-savant.html` | `tools/savant-cbcoaching/page-src/` |
 | CFB Savant | `/cfb-savant` | `college-football-savant.html` | `tools/savant-cfb/page-src/` |

@@ -49,6 +49,7 @@
           { label: 'NBA Savant', href: '/nba-savant', match: ['/player'] },
           { label: 'NBA Coaching Savant', href: '/nba-coaching-savant' },
           { label: 'NBA GM Savant', href: '/nba-gm-savant' },
+          { label: 'Media Savant', href: '/media-savant' },
           { label: 'CBB Savant', href: '/cbb-savant' },
           { label: 'CBB Coaching Savant', href: '/cbb-coaching-savant' },
           { label: 'International Savant', href: '/international-savant' },

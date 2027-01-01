@@ -4205,6 +4205,41 @@
    "bugs": [
     "none"
    ]
+  },
+  {
+   "id": "media.chance, media.heat (Media Savant)",
+   "definition": "The chance a take comes true on the day it was said, from what was known that day. Player takes: GM Savant's forecast for him, and what the 250 past player-seasons closest to his (age, years played, value; for points, the forecast; for a pick, the men taken near him) did next. Team takes: the betting line for wins where there is one, or last season pulled toward average, with a miss like past ones. Playoff series: the gap in the two teams' ratings and home court. Trades: GM Savant's grade that day against how trades graded alike turned out. Heat is 100 minus the chance. Takes no model prices (who signs where, awards, sales) have neither",
+   "covers": "Bill Simmons, 133 takes, November 2006 to October 2026; 105 of them priced",
+   "inputs": "GM Savant's player values, picks and moves (public/gms/data), NBA Savant's season lines, Coaching Savant's records and lines, and the takes typed in by hand in pipeline/media/takes",
+   "second_calc": "pipeline/media/test_price.py prices 49,740 test claims on every summer from 1990 to 2023 and looks up each one later by separate code: in every tenth of the scale the share that happened is within 3 points of the chance given",
+   "totals": "heat and chance add to 100; every take's line starts at its chance on the day and ends at 100% or 0%",
+   "cases": "pipeline/media/test_takes.py",
+   "outside": "forecasts compared with GM Savant's published averages for five signings (Wade 2010, Baron Davis 2008, Millsap 2013 and two more): within 1%",
+   "gate": "python3 pipeline/media/test_takes.py fails (check:media) and the page's file is not committed",
+   "checks": [
+    "pipeline/media/test_price.py",
+    "pipeline/media/test_takes.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "media.result, media.record (Media Savant)",
+   "definition": "Right or wrong once a take's claim is settled, by a reading fixed before the result was looked up. In or out on a player: his wins above a replacement over the next three full seasons (a pick's first five) against GM Savant's forecast. Star: a top 30 season within five years. The record counts settled takes; 'what the odds said' is the sum of the chances over the priced ones, and the page calls a gap luck unless it is over twice what chance alone gives",
+   "covers": "the same 133 takes; 125 settled, 8 still live",
+   "inputs": "as media.chance; plain facts from the page each one links to",
+   "second_calc": "pipeline/media/test_takes.py settles them again with Basketball-Reference's VORP in place of GM Savant's value, and Coaching Savant's coach pages for records, champions and playoff games: 44 of 46 player takes agree, and the other two say they are close calls on the page",
+   "totals": "right plus wrong plus live is every take; records match team by team",
+   "cases": "Durant 30.1 in 2009-10, Randolph 17.6 in 2007-08, Edwards 24.6 in 2022-23, Clippers 56-26, Thunder 64-18, Curry's titles, New York over Atlanta 4-2",
+   "outside": "Basketball-Reference's VORP; Wikipedia, NBA.com and Bleacher Report for awards, sales and single games",
+   "gate": "python3 pipeline/media/test_takes.py fails (check:media) and the page's file is not committed",
+   "checks": [
+    "pipeline/media/test_takes.py"
+   ],
+   "bugs": [
+    "none"
+   ]
   }
   ]
 }

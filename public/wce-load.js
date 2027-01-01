@@ -46,6 +46,7 @@
   var LADDER = {
     site: ['Bench', 'Rotation', 'Starter', 'All-Star', 'Elite'],
     nba: ['Two-way', 'Rotation', 'Starter', 'All-Star', 'Elite'],
+    media: ['Sound check', 'Opening act', 'Guest', 'Co-host', 'Elite'],
     gm: ['Intern', 'Scout', 'Assistant GM', 'GM', 'Elite'],
     coach: ['Film room', 'Assistant', 'Head coach', 'Coach of the Year', 'Elite'],
     college: ['Walk-on', 'Rotation', 'Starter', 'All-American', 'Elite'],
@@ -58,6 +59,7 @@
   var PAGES = {
     'nba-savant': ['paper', 'nba'], 'basketball-savant': ['paper', 'nba'],
     'nba-gm-savant': ['paper', 'gm'], 'gm-savant': ['paper', 'gm'],
+    'media-savant': ['studio', 'media'],
     'nba-coaching-savant': ['paper', 'coach'], 'basketball-coaching-savant': ['paper', 'coach'],
     'nba-draft-savant': ['paper', 'draft'], 'draft-savant': ['paper', 'draft'],
     'cbb-savant': ['college', 'college'], 'college-basketball-savant': ['college', 'college'],
@@ -81,6 +83,7 @@
     sticker: { g: '#0B1730', t: '#FFFFFF', s: '#B8C3D9', k: '#24365C', lo: '#4F8FD6', mid: '#C2C0B6', hi: '#E0503F', p: '#101F3E', l: '#33476E', r: 0, b: '#24365C', bg: '#1A2A4C', w: 'rgba(255,255,255,.07)', bb: '#2E8FE8', ring: '#FFFFFF', br: 4, sh: '6px 6px 0 #030914', d: 'Anton,Impact,"Arial Narrow",sans-serif', dw: 400, ds: 24, du: 1 },
     night: { g: '#070F17', t: '#F5F3EE', s: '#B4B9C0', k: '#1C2833', lo: '#4F86D6', mid: '#7D838C', hi: '#E8604A', p: '#0C1722', l: 'rgba(245,243,238,.16)', r: 0, b: '#1B2935', bg: '#14202C', w: 'rgba(255,255,255,.05)', bb: '#F4EEE2', bt: '#070F17', ring: '#070F17', br: 6, d: '"Inter Tight",' + SANS, dw: 800, ds: 24 },
     book: { g: '#0A0D12', t: '#E9EDF3', s: '#8D97A6', k: '#1F2733', lo: '#4F86D6', mid: '#8D97A6', hi: '#EA5A4B', p: '#11161F', l: '#1F2733', r: 10, b: '#1F2733', bg: '#1A212C', w: 'rgba(255,255,255,.05)', bb: '#C2A263', bt: '#0A0D12', ring: '#0A0D12', d: SANS, dw: 700, ds: 21 },
+    studio: { g: '#1B0709', t: '#FFF4E4', s: '#E6CDBB', k: '#4A1D1C', lo: '#5A93DE', mid: '#CDAE9C', hi: '#E8483F', p: '#32090D', l: 'rgba(255,232,210,.17)', r: 24, b: '#52211F', bg: '#3A1214', w: 'rgba(255,236,214,.08)', bb: '#7E2226', ring: '#1B0709', d: 'Newsreader,Georgia,serif', m: SANS },
     octagon: { g: '#0B0B0B', t: '#F5F3EC', s: '#A8A8A8', k: '#2B2B2B', lo: '#4C86C6', mid: '#A8A8A8', hi: '#E0262D', p: '#171717', l: '#262626', r: 4, b: '#2A2A2A', bg: '#1F1F1F', w: 'rgba(255,255,255,.05)', bb: '#D20A11', ring: '#0B0B0B', d: '"Barlow Condensed","Arial Narrow",system-ui,sans-serif', m: '"Roboto Mono",ui-monospace,monospace', dw: 700, ds: 27, du: 1 },
   }
   var LETTERS = 'M1567 0H1217L1026 815Q991 959 967 1116Q943 985 928.0 916.5Q913 848 715 0H365L2 1409H301L505 499L551 279Q579 418 605.5 544.5Q632 671 805 1409H1135L1313 659Q1334 575 1384 279L1409 395L1462 625L1632 1409H1931ZM2728 212Q2995 212 3099 480L3356 383Q3273 179 3112.5 79.5Q2952 -20 2728 -20Q2388 -20 2202.5 172.5Q2017 365 2017 711Q2017 1058 2196.0 1244.0Q2375 1430 2715 1430Q2963 1430 3119.0 1330.5Q3275 1231 3338 1038L3078 967Q3045 1073 2948.5 1135.5Q2852 1198 2721 1198Q2521 1198 2417.5 1074.0Q2314 950 2314 711Q2314 468 2420.5 340.0Q2527 212 2728 212ZM3549 0V1409H4657V1181H3844V827H4596V599H3844V228H4698V0Z'

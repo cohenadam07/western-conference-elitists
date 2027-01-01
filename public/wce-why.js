@@ -1075,6 +1075,25 @@
       proof: { text: 'Every guess is made without peeking at the play itself. We haven’t tested whether being easy to read costs points, so we don’t say it does.' },
       limit: 'Some great offenses are easy to read and just run it better than you can stop it.'
     },
+    /* ---------- Media Savant ---------- */
+    'media.heat': {
+      keys: ['media.heat'], name: 'Heat', kind: 'ahead',
+      ask: 'Was that take brave, or obvious?',
+      tldr: 'Heat is how unlikely our model thought it was. At 90 heat, it gave him a 10% chance that day.',
+      why: 'Saying LeBron will be good is free. Saying a skinny rookie will outplay a whole draft class is not. Heat tells the two apart, so being right means more when hardly anyone would have said it.',
+      read: 'Near 0, nearly everyone would have agreed. At 50 it was a coin flip. Above 85, our model thought he was dead wrong.',
+      proof: { text: 'We checked the odds behind it on 49,740 test claims from every summer since 1990. When our model said about 35%, it happened 36% of the time.' },
+      limit: 'It is our model’s view of a take, not the public’s. One that everybody hated can still run cool if the numbers liked it.'
+    },
+    'media.expected': {
+      keys: ['media.expected'], name: 'What the odds said', kind: 'back',
+      ask: 'Is he good at this, or just lucky?',
+      tldr: 'Add up the odds on all his takes. Beat that total by a lot and he sees things others miss.',
+      why: 'Being right half the time means nothing until you know how hard the takes were. Someone who only says safe things should be right a lot. This counts how many an average guesser would get from the very same takes.',
+      read: 'Right more often than the odds said is good. A gap of a few takes can be luck, and the page says so when it is.',
+      proof: { text: 'Over a hundred takes, luck alone moves the total by four or five either way. We only call it skill past twice that.' },
+      limit: 'It counts only takes our model can price. Who signs where, or who buys a team, is right or wrong with no odds on it.'
+    },
     /* ---------- NBA GM Savant ---------- */
     'gm.gva': {
       keys: ['gm.gva', 'gm.gva_at_time', 'gm.gva_turned_out'], name: 'Wins added', kind: 'back',

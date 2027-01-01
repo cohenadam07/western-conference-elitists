@@ -40,6 +40,7 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/contract-value/**'    # the Value tab's prices
       - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
+      - 'public/media/**'             # Media Savant's grades, built by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -67,6 +68,7 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/contract-value/**'    # the Value tab's prices
       - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
+      - 'public/media/**'             # Media Savant's grades, built by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -171,6 +173,7 @@ jobs:
           npm run check:positions || bad=1
           npm run check:cbb-positions || bad=1
           npm run check:cbb-copies || bad=1
+          npm run check:media || bad=1
           # The three long ones run side by side: one after another they took the job past its 35 minutes (Dec 29 2026, B598).
           # Each has its own log, printed whole, and its own say in whether the step fails.
           npm run check:cbb-forecast > "$RUNNER_TEMP/a.log" 2>&1 & a=$!

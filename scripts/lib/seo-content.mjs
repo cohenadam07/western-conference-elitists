@@ -32,6 +32,7 @@ export const PRODUCTS = [
   { name: 'CBB Coaching Savant', href: '/cbb-coaching-savant', blurb: 'Every men\'s Division I head coach: wins against the roster he was given, whether players get better under him, the portal, the Rotation Map, March against the seed, and who won without money.' },
   { name: 'NBA Coaching Savant', href: '/nba-coaching-savant', blurb: 'Every NBA head coach: the Rotation Map, lineups judged from their parts, timeouts and challenges, wins against two expectations, and a coaching tree suggested from the record, 1946-47 to today.' },
   { name: 'NBA GM Savant', href: '/nba-gm-savant', blurb: 'Every NBA front office since 1979-80, judged like a fund manager: what each GM\'s teams produced, what he left and inherited, expected titles added, and every move graded at the time and as it turned out.' },
+  { name: 'Media Savant', href: '/media-savant', blurb: 'What the biggest voices in basketball said, word for word, graded like a front office: the chance our model gave each take that day, and how it came out. Bill Simmons first, 2006 to today.' },
   { name: 'NFL Coaching Savant', href: '/nfl-coaching-savant', blurb: 'Every NFL head coach since 1999: records, playoff history, what they called, and a coaching tree drawn back to Paul Brown.' },
   { name: 'NBA Draft Savant', href: '/nba-draft-savant', blurb: 'NBA Draft prospect models and the full board, every class back to 2010.' },
   { name: 'WCE Lab', href: '/lab', blurb: 'Build any leaderboard and chart any stat from every Savant, against the pool you choose. Make your own stats and share the image.' },
@@ -208,6 +209,7 @@ export const CLEAN = {
   'international-savant.html': { path: '/international-savant' },
   'draft-savant.html': { path: '/nba-draft-savant', was: 'Draft Savant' },
   'gm-savant.html': { path: '/nba-gm-savant' },
+  'media-savant.html': { path: '/media-savant' },
 }
 export const toolUrl = (file) => SITE + (CLEAN[file]?.path || `/${file}`)
 
