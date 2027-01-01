@@ -354,17 +354,25 @@ test('a roster’s bars are the page’s own red and blue ones, on the percentil
 /* ---------- a team's page on a phone (Adam, Jan 1, 2027: "I don't like that I have to scroll sideways") ---------- */
 /* Measured in a real Chrome, which GitHub's machines have: the page itself, in frames as wide as phones, for the teams with the longest names. */
 const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && existsSync(f))
-test('no table on a team page runs off a phone, however long a name is', { skip: !CHROME && !process.env.CI ? 'no Chrome on this machine' : false, timeout: 120000 }, async () => {
+test('no table on a team page and no search result runs off a phone, however long a name is', { skip: !CHROME && !process.env.CI ? 'no Chrome on this machine' : false, timeout: 120000 }, async () => {
   assert.ok(CHROME, 'this test needs Chrome')
   const longest = docs.get(current).players.filter((p) => p[C.team]).sort((a, b) => b[1].length - a[1].length)[0]
   const teams = [['96', '2017-18'], ['2711', '2023-24'], ['16', '2019-20'], [String(longest[C.team]), current]]   // Gilgeous-Alexander, De La Cruz Monegro, Mauriohooho-Le'afa
   const cases = teams.flatMap(([t, sn]) => [320, 390].map((w) => ({ t, sn, w })))
+  /* and the search box over it (Adam, Jan 1, 2027: "the name goes off the tile"): the longest names, schools and single words on the site */
+  const { players, teams: schools } = read('search'), school = new Map(schools.map((t) => [t[0], t[1]]))
+  const top = (list, size) => [...list].sort((a, b) => size(b) - size(a)).slice(0, 12), word = (x) => Math.max(...x.split(/[\s-]/).map((y) => y.length))
+  const asks = [...new Set(['Jaren Jackson', ...[(p) => p[1].length, (p) => word(p[1]), (p) => p[1].length + (school.get(p[2]) || '').length].flatMap((f) => top(players, f).map((p) => p[1])), ...[(t) => t[1].length, (t) => word(t[1])].flatMap((f) => top(schools, f).map((t) => t[1]))])]
   const harness = `<!doctype html><body><script>
-var cases=${JSON.stringify(cases)};
+var cases=${JSON.stringify(cases)},asks=${JSON.stringify(asks)};
+function search(d){var q=d.getElementById('q'),res=d.getElementById('res'),n=0,off=[];
+  asks.forEach(function(t){q.value=t;q.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}));var R=res.getBoundingClientRect().right,a=res.querySelectorAll('a');if(!a.length)off.push(t+': not found');
+    [].forEach.call(a,function(x){var g=d.createRange();g.selectNodeContents(x);n++;var o=g.getBoundingClientRect().right-R;if(o>0)off.push(x.textContent+' +'+Math.round(o));});});
+  q.value='';res.hidden=true;return {n:n,off:off};}
 Promise.all(cases.map(function(c){return new Promise(function(done){
   var f=document.createElement('iframe');f.style.cssText='border:0;height:900px;width:'+c.w+'px';f.src='/cbb-savant#team-'+c.t+'/'+c.sn;document.body.appendChild(f);
   var t0=Date.now(),iv=setInterval(function(){var d=f.contentDocument,late=Date.now()-t0>60000;if(!d||!d.querySelector('.rob')&&!late)return;clearInterval(iv);setTimeout(function(){
-    done({w:c.w,t:c.t,bars:d.querySelectorAll('.rob').length,names:d.querySelectorAll('tr:has(.rob) .who a').length,page:d.documentElement.scrollWidth-c.w,
+    done({w:c.w,t:c.t,search:search(d),bars:d.querySelectorAll('.rob').length,names:d.querySelectorAll('tr:has(.rob) .who a').length,page:d.documentElement.scrollWidth-c.w,
       wide:[].slice.call(d.querySelectorAll('.twrap')).filter(function(x){return x.clientWidth&&x.scrollWidth>x.clientWidth+1;}).map(function(x){return x.textContent.slice(0,40)+' +'+(x.scrollWidth-x.clientWidth);})});},800);},200);
 });})).then(function(r){return fetch('/done',{method:'POST',body:JSON.stringify(r)});});
 </script>`
@@ -392,6 +400,8 @@ Promise.all(cases.map(function(c){return new Promise(function(done){
       assert.ok(x.bars > 10 && x.names > 7, `team ${x.t} at ${x.w}: the roster is there (${x.bars} bars, ${x.names} names)`)
       assert.deepEqual(x.wide, [], `team ${x.t} at ${x.w} wide: these run off the screen`)
       assert.ok(x.page <= 0, `team ${x.t} at ${x.w}: the page itself is ${x.page} too wide`)
+      assert.ok(x.search.n >= asks.length, `the search box answers (${x.search.n} results for ${asks.length} names)`)
+      assert.deepEqual(x.search.off, [], `at ${x.w} wide: these search results run off their tile`)
     }
   } finally {
     chrome.removeAllListeners('exit'); const over = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await over; srv.closeAllConnections(); srv.close()
