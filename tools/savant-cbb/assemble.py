@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # (Dec 29, 2026), so shared/sidebar.js is CBB Coaching Savant's alone.
 ORDER = ['00a-head.html', 'theme:college/fonts.html', '00b-head.html', '01a-prototype.css', 'theme:college/tokens.css', 'theme:shared/base.css', 'theme:shared/frame.css', '01c-blocks.css',
          '03-extra.css', '03b-predictions.css', '03c-ratings.css', '03d-accuracy.css', '03e-why.css', '03f-lists.css', '03g-next.css', '03h-stakes.css', '03i-profile.css', '03j-notes.css', '03k-review.css',
-         '04-body.html', '05a-page.js', '05c-predictions.js', '05d-ratings.js', '05e-accuracy.js', '05f-why.js', '05g-seasons.js', '05h-lists.js', '05i-teams.js', '05j-next.js', '05k-stakes.js', '05l-game.js', '05m-explain.js', '05n-career.js', '05o-compare.js', '05p-back.js', '05q-statpick.js', '05r-games.js', '05s-teampick.js', '05t-night.js', '05u-ahead.js', '05b-page.js', '06-tail.html']
+         '04-body.html', '05a-page.js', '05c-predictions.js', '05d-ratings.js', '05e-accuracy.js', '05f-why.js', '05g-seasons.js', '05h-lists.js', '05i-teams.js', '05j-next.js', '05k-stakes.js', '05l-game.js', '05m-explain.js', '05n-career.js', '05o-compare.js', '05p-back.js', '05q-statpick.js', '05r-games.js', '05s-teampick.js', '05t-night.js', '05v-past.js', '05u-ahead.js', '05b-page.js', '06-tail.html']
 THEMES = os.path.join(HERE, "..", "themes")
 PAGE = os.path.join(HERE, "..", "..", "public", "college-basketball-savant.html")
 

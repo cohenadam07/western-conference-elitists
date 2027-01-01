@@ -1,0 +1,193 @@
+{
+ "about": "The NCAA's own statistical champions, Division I men, from its Men's Basketball Records book (Division I, through 2025-26), 'Annual Individual Champions', pages 40 to 45: [player, school, his number]. pts, reb, ast, stl, blk and m3 (threes made) are per game; fg, p3 and ft are percentages. Three names are spelled as our files have them (the book has Jalen West, Kahlil Felder and Terrell Gomaz).",
+ "source": "https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/m_basketball_RB/D1.pdf",
+ "seasons": {
+  "2009-10": {
+   "pts": ["Aubrey Coleman", "Houston", 25.6],
+   "fg": ["Adnan Hodzic", "Lipscomb", 60.4],
+   "m3": ["Robbie Harman", "Central Mich.", 3.5],
+   "p3": ["Jared Stohl", "Portland", 47.8],
+   "ft": ["Donald Sims", "Appalachian St.", 95.1],
+   "reb": ["Artsiom Parakhouski", "Radford", 13.4],
+   "ast": ["Ronald Moore", "Siena", 7.68],
+   "blk": ["Hassan Whiteside", "Marshall", 5.35],
+   "stl": ["Jay Threatt", "Delaware St.", 2.83]
+  },
+  "2010-11": {
+   "pts": ["Jimmer Fredette", "BYU", 28.9],
+   "fg": ["Leon Powell", "Southeast Mo. St.", 63.0],
+   "m3": ["Kevin Foster", "Santa Clara", 3.68],
+   "p3": ["Jon Diebler", "Ohio St.", 50.2],
+   "ft": ["Chris Warren", "Ole Miss", 92.8],
+   "reb": ["Kenneth Faried", "Morehead St.", 14.5],
+   "ast": ["Aaron Johnson", "UAB", 7.71],
+   "blk": ["William Mosley", "Northwestern St.", 4.88],
+   "stl": ["Anthony Nelson", "Niagara", 3.38]
+  },
+  "2011-12": {
+   "pts": ["Reggie Hamilton", "Oakland", 26.2],
+   "fg": ["Ricardo Ratliffe", "Missouri", 69.3],
+   "m3": ["John Jenkins", "Vanderbilt", 3.83],
+   "p3": ["Nick Barbour", "High Point", 48.4],
+   "ft": ["Robby Ptacek", "Central Conn. St.", 92.0],
+   "reb": ["O.D. Anosike", "Siena", 12.5],
+   "ast": ["Scott Machado", "Iona", 9.91],
+   "blk": ["Anthony Davis", "Kentucky", 4.65],
+   "stl": ["Fuquan Edwin", "Seton Hall", 3.0]
+  },
+  "2012-13": {
+   "pts": ["Erick Green", "Virginia Tech", 25.0],
+   "fg": ["Taylor Smith", "SFA", 69.4],
+   "m3": ["Travis Bader", "Oakland", 4.21],
+   "p3": ["Tyrus McGee", "Iowa St.", 46.4],
+   "ft": ["Nik Cochran", "Davidson", 93.5],
+   "reb": ["O.D. Anosike", "Siena", 11.4],
+   "ast": ["Jason Brickman", "LIU", 8.5],
+   "blk": ["Chris Obekpa", "St. John’s (NY)", 4.03],
+   "stl": ["Duke Mondy", "Oakland", 3.03]
+  },
+  "2013-14": {
+   "pts": ["Doug McDermott", "Creighton", 26.7],
+   "fg": ["Jarvis Williams", "Murray St.", 64.8],
+   "m3": ["Akeem Richmond", "East Carolina", 4.56],
+   "p3": ["Micah Mason", "Duquesne", 56.0],
+   "ft": ["Johnny Dee", "San Diego", 94.5],
+   "reb": ["Alan Williams", "UC Santa Barbara", 11.5],
+   "ast": ["Jason Brickman", "LIU", 10.0],
+   "blk": ["Jordan Bachynski", "Arizona St.", 4.03],
+   "stl": ["Briante Weber", "VCU", 3.46]
+  },
+  "2014-15": {
+   "pts": ["Tyler Harvey", "Eastern Wash.", 23.1],
+   "fg": ["Evan Bradds", "Belmont", 68.8],
+   "m3": ["Tyler Harvey", "Eastern Wash.", 4.0],
+   "p3": ["Corey Hawkins", "UC Davis", 48.8],
+   "ft": ["Riley Grabau", "Wyoming", 93.9],
+   "reb": ["Alan Williams", "UC Santa Barbara", 11.8],
+   "ast": ["Jalan West", "Northwestern St.", 7.69],
+   "blk": ["Jordan Mickey", "LSU", 3.65],
+   "stl": ["Corey Walden", "Eastern Ky.", 3.09]
+  },
+  "2015-16": {
+   "pts": ["James Daniel", "Howard", 27.1],
+   "fg": ["Evan Bradds", "Belmont", 71.4],
+   "m3": ["Buddy Hield", "Oklahoma", 3.97],
+   "p3": ["Giddy Potts", "Middle Tenn.", 50.6],
+   "ft": ["Fletcher Magee", "Wofford", 92.5],
+   "reb": ["Egidijus Mockevicius", "Evansville", 14.0],
+   "ast": ["Kay Felder", "Oakland", 9.26],
+   "blk": ["Vashil Fernandez", "Valparaiso", 3.31],
+   "stl": ["Tra-Deon Hollins", "Omaha", 3.97]
+  },
+  "2016-17": {
+   "pts": ["Marcus Keene", "Central Mich.", 30.0],
+   "fg": ["Devontae Cacok", "UNCW", 80.0],
+   "m3": ["Marcus Keene", "Central Mich.", 3.91],
+   "p3": ["Markus Howard", "Marquette", 54.7],
+   "ft": ["Phil Forte III", "Oklahoma St.", 95.5],
+   "reb": ["Angel Delgado", "Seton Hall", 13.1],
+   "ast": ["Lonzo Ball", "UCLA", 7.61],
+   "blk": ["Liam Thomas", "Nicholls", 4.19],
+   "stl": ["Ehab Amin", "A&M-Corpus-Christi", 3.44]
+  },
+  "2017-18": {
+   "pts": ["Trae Young", "Oklahoma", 27.4],
+   "fg": ["Udoka Azubuike", "Kansas", 77.0],
+   "m3": ["Kendrick Nunn", "Oakland", 4.47],
+   "p3": ["Connor Burchfield", "William & Mary", 52.0],
+   "ft": ["Darnell Edge", "FDU", 94.4],
+   "reb": ["Devontae Cacok", "UNCW", 13.5],
+   "ast": ["Trae Young", "Oklahoma", 8.72],
+   "blk": ["Ajdin Penava", "Marshall", 3.94],
+   "stl": ["Joseph Chartouny", "Fordham", 3.34]
+  },
+  "2018-19": {
+   "pts": ["Chris Clemons", "Campbell", 30.1],
+   "fg": ["Brandon Clarke", "Gonzaga", 68.7],
+   "m3": ["Fletcher Magee", "Wofford", 4.51],
+   "p3": ["Derrik Jamerson", "Norfolk St.", 49.7],
+   "ft": ["Gavin Peppers", "Nicholls", 92.4],
+   "reb": ["Nico Carvacho", "Colorado St.", 12.9],
+   "ast": ["Ja Morant", "Murray St.", 10.03],
+   "blk": ["Brandon Gilbeck", "Western Ill.", 3.42],
+   "stl": ["Matisse Thybulle", "Washington", 3.5]
+  },
+  "2019-20": {
+   "pts": ["Markus Howard", "Marquette", 27.8],
+   "fg": ["Udoka Azubuike", "Kansas", 74.8],
+   "m3": ["Markus Howard", "Marquette", 4.17],
+   "p3": ["Stefan Gonzalez", "UD Davis", 47.7],
+   "ft": ["Terrell Gomez", "CSUN", 94.8],
+   "reb": ["Kevin Marfo", "Quinnipiac", 13.3],
+   "ast": ["Kameron Langley", "N.C. A&T", 7.97],
+   "blk": ["Osasumwen Osaghae", "FIU", 3.81],
+   "stl": ["Jacob Gilyard", "Richmond", 3.19]
+  },
+  "2020-21": {
+   "pts": ["Max Abmas", "Oral Roberts", 24.5],
+   "fg": ["Asbjorn Midtgaard", "Grand Canyon", 70.7],
+   "m3": ["Antoine Davis", "Detroit Mercy", 3.77],
+   "p3": ["Chris Shelton", "Hampton", 48.6],
+   "ft": ["Ty Gadsden", "UNCW", 94.4],
+   "reb": ["Fardaws Aimaq", "Utah Valley", 15.0],
+   "ast": ["Jalen Moore", "Oakland", 8.4],
+   "blk": ["KC Ndefo", "Saint Peter's", 3.64],
+   "stl": ["Jacob Gilyard", "Richmond", 3.57]
+  },
+  "2021-22": {
+   "pts": ["Peter Kiss", "Bryant", 25.2],
+   "fg": ["Enrique Freeman", "Akron", 66.5],
+   "m3": ["Darius McGhee", "Liberty", 4.3],
+   "p3": ["Kyle Foster", "Howard", 45.9],
+   "ft": ["Foster Loyer", "Davidson", 93.7],
+   "reb": ["Oscar Tshiebwe", "Kentucky", 15.1],
+   "ast": ["Yuri Collins", "Saint Louis", 7.85],
+   "blk": ["Jamarion Sharp", "Western Ky.", 4.63],
+   "stl": ["Nendah Tarke", "Coppin St.", 2.94]
+  },
+  "2022-23": {
+   "pts": ["Antoine Davis", "Detroit Mercy", 28.2],
+   "fg": ["Max Fiedler", "Rice", 73.5],
+   "m3": ["Antoine Davis", "Detroit Mercy", 4.82],
+   "p3": ["Jordan Johnson", "New Orleans", 48.2],
+   "ft": ["Walter Clayton Jr.", "Iona", 95.3],
+   "reb": ["Oscar Tshiebwe", "Kentucky", 13.7],
+   "ast": ["Yuri Collins", "Saint Louis", 10.13],
+   "blk": ["Jamarion Sharp", "Western Ky.", 4.09],
+   "stl": ["Kellen Tynes", "Maine", 3.27]
+  },
+  "2023-24": {
+   "pts": ["Zach Edey", "Purdue", 25.2],
+   "fg": ["AJ Braun", "Wright St.", 68.9],
+   "m3": ["Jack Gohlke", "Oakland", 3.81],
+   "p3": ["Koby Brea", "Dayton", 49.8],
+   "ft": ["DJ Davis", "Butler", 95.0],
+   "reb": ["Enrique Freeman", "Akron", 12.9],
+   "ast": ["Tyler Kolek", "Marquette", 7.71],
+   "blk": ["Isaiah Cozart", "Eastern Ky.", 3.87],
+   "stl": ["Arturo Dean", "FIU", 3.35]
+  },
+  "2024-25": {
+   "pts": ["Eric Dixon", "Villanova", 23.3],
+   "fg": ["Max Brooks", "UMass Lowell", 70.5],
+   "m3": ["Abdi Bashir Jr.", "Monmouth", 3.85],
+   "p3": ["Tyler Lundblade", "Belmont", 48.1],
+   "ft": ["Tamar Bates", "Missouri", 94.6],
+   "reb": ["Carson Towt", "Northern Ariz.", 12.4],
+   "ast": ["Ryan Nembhard", "Gonzaga", 9.83],
+   "blk": ["Obinna Anochili-Killen", "Marshall", 3.19],
+   "stl": ["Kellen Tynes", "Maine", 3.15]
+  },
+  "2025-26": {
+   "pts": ["AJ Dybantsa", "BYU", 25.5],
+   "fg": ["Aidan Kehoe", "Navy", 73.1],
+   "m3": ["Jadin Booth", "Samford", 4.23],
+   "p3": ["Milan Momcilovic", "Iowa St.", 48.7],
+   "ft": ["Tyler Lundblade", "Belmont", 93.4],
+   "reb": ["Hannes Steinbach", "Washington", 11.8],
+   "ast": ["Jeremy Fears Jr.", "Michigan St.", 9.37],
+   "blk": ["Kyle Evans", "UC Irvine", 3.29],
+   "stl": ["Javontae Campbell", "Bowling Green", 3.03]
+  }
+ }
+}
