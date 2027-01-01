@@ -7,8 +7,10 @@ game, champions for the tournaments called off in March 2020, and, with leagues 
 final: a game ESPN calls one, or a full bracket (every team but one knocked out).
 
 Every finished season since 2009-10 is worked out here from the repo's own games (seed/postseason.json.gz), on the Mac and
-in the cloud, so an older file of the bundle cannot bring a wrong champion back. tools/savant-cbb/finishes_check.py compares
-what is served with finishes.py, which walks each bracket back from its final: different code.
+in the cloud. The cloud's nightly build takes each finished season from a stored bundle, and its first run after the fix
+brought the old champions back with them (B686, the same day): build.main() now puts every bundle right (put_on), and
+cloud_cbcs.refresh() publishes nothing that differs from what is worked out here (wrong). tools/savant-cbb/finishes_check.py
+compares what is served with finishes.py, which walks each bracket back from its final: different code.
 
     python3 pipeline/college/coaching/events.py          put the served coach files right (public/cbcs/c)
     python3 pipeline/college/coaching/events.py check    nothing written; fails if a file would change
@@ -93,27 +95,44 @@ def finished(teams_dir=os.path.join(REPO, "public", "cbb", "teams")):
     return out
 
 
+def same(a, b):
+    return sorted(map(str, a or [])) == sorted(map(str, b or []))
+
+
+def put_on(b, now):
+    """A season's bundle with its coaches' events as finished() has them, in place; a season it lacks stays as it is."""
+    if b["season"] in now:
+        for (team, _), c in b["cts"].items():
+            if c.get("tournament") is not None:
+                c["tournament"]["other"] = now[b["season"]].get(str(team)) or []
+    return b
+
+
+def wrong(coaches, now):
+    """[(path, coach file, [(his season, its events as they should be)])] for the coach files in a folder that differ."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(coaches, "*.json.gz"))):
+        d = rd(p)
+        fix = [(s, now[s["season"]].get(str(s["team"])) or []) for s in d.get("seasons") or []
+               if s.get("tournament") is not None and s.get("season") in now]
+        fix = [(s, new) for s, new in fix if not same(s["tournament"].get("other"), new)]
+        if fix:
+            out.append((p, d, fix))
+    return out
+
+
 def main(argv):
-    now, n = finished(), Counter()
-    for p in sorted(glob.glob(os.path.join(REPO, "public", "cbcs", "c", "*.json.gz"))):
-        d, hit = rd(p), False
-        for s in d.get("seasons") or []:
-            t = s.get("tournament")
-            if t is None or s.get("season") not in now:
-                continue
-            was, new = t.get("other") or [], now[s["season"]].get(str(s["team"])) or []
-            if sorted(map(str, was)) != sorted(map(str, new)):
-                t["other"], hit = new, True
-                n["team-seasons"] += 1
-                if "-v" in argv:
-                    print(s["season"], d.get("name"), s["team"], was, "->", new)
-        if hit:
-            n["files"] += 1
-            if "check" not in argv:
-                with open(p, "wb") as fh:
-                    fh.write(gzip.compress(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode(), 6, mtime=0))
-    print(f"events: {n['team-seasons']} team-seasons in {n['files']} coach files " + ("differ" if "check" in argv else "put right"))
-    return "check" in argv and bool(n["files"])
+    files = wrong(os.path.join(REPO, "public", "cbcs", "c"), finished())
+    for p, d, fix in files:
+        for s, new in fix:
+            if "-v" in argv:
+                print(s["season"], d.get("name"), s["team"], s["tournament"].get("other"), "->", new)
+            s["tournament"]["other"] = new
+        if "check" not in argv:
+            with open(p, "wb") as fh:
+                fh.write(gzip.compress(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode(), 6, mtime=0))
+    print(f"events: {sum(len(f) for _, _, f in files)} team-seasons in {len(files)} coach files " + ("differ" if "check" in argv else "put right"))
+    return "check" in argv and bool(files)
 
 
 if __name__ == "__main__":

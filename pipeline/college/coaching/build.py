@@ -1534,7 +1534,9 @@ def main():
         # 2023-24's percentiles were a place off until the next nightly build.
         bundles[s] = B if s == CURRENT else load_bundle(s)
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
+    events = EV.finished()
     for B in bundles.values():
+        EV.put_on(B, events)            # a stored bundle holds the champions it was built with (B686)
         transfer_values(B, a.public)
         move_values(B, a.public)
     transfer_gate(bundles.values(), a.public)
