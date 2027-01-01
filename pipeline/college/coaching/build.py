@@ -830,12 +830,12 @@ def move_values(b, public):
 
 def transfer_gate(bundles, public):
     """Stop the build when the men who transferred out have no Savant value to show. Only a season the site has no table for may
-    lack them (2008-09, 2011-12, 2012-13); in any other, nearly every man has one (Dec 31, 2026: the tables could not be
+    lack them (2008-09); in any other, nearly every man has one (Dec 31, 2026: the tables could not be
     read, and every number on the list went out empty)."""
     n = have = 0
     for b in bundles:
         out = [x for c in b["cts"].values() for x in (c.get("roster") or {}).get("transfers_out") or []]
-        if out and RS.year_of(b["season"]) - 1 not in (2009, 2012, 2013):
+        if out and RS.year_of(b["season"]) - 1 != 2009:
             n += len(out)
             have += sum(x.get("savant_value") is not None for x in out)
     if n and have < 0.8 * n:
@@ -1069,7 +1069,7 @@ def through(bundles):
 
 
 def first_seasons():
-    return {"records and the tree": "as far back as Wikipedia's program histories go", "ratings and roster building": "2009-10 (2011-12 and 2012-13 are off College Savant)",
+    return {"records and the tree": "as far back as Wikipedia's program histories go", "ratings and roster building": "2009-10",
             "game management, identity, context": "2013-14", "roster model": "2010-11 and 2014-15 on", "market": "2013-14", "rotation map and lineups": "2023-24",
             "challenges": "2025-26", "NCAA Tournament": "2002-03", "resources (EADA)": "2002-03 to 2024-25", "portal hit rate": "2021-22", "recruiting": "2007-08"}
 

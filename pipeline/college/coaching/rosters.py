@@ -8,7 +8,7 @@ Mac or in the same cloud run; nothing downloaded is ever unpickled.
 
 Membership. Who played for whom each season comes from CBB Savant's own player-game
 tables (`rebuilt/<season>/pg.pkl`), which exist for every season from 2006-07 even where the box
-gate fails, so a 2013-14 player's 2012-13 team is known though 2012-13 is not on the site. CBBD's
+gate fails, so a 2009-10 player's 2008-09 team is known though 2008-09 is not on the site. CBBD's
 season rosters (cached under out/cbb/ref, ESPN ids in `sourceId`) add the men who were on a roster
 and did not play: redshirts, injured years, a transfer's sit-out year.
 

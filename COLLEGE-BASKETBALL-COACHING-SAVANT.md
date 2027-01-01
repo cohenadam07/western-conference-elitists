@@ -105,7 +105,7 @@ as on `main`; `npm run build` passes.
 | module | from | why |
 |---|---|---|
 | records and the tree | as far back as Wikipedia's program histories go | |
-| ratings, roster building, the Savant rate | 2009-10 (2011-12, 2012-13 wait for the next full coaching build) | College Savant's seasons |
+| ratings, roster building, the Savant rate | 2009-10 | College Savant's seasons |
 | roster model | 2010-11, then 2014-15 on | needs last season's values |
 | game management, identity, splits, development detail | 2013-14 | ESPN merged fouls and turnovers into one type before; play-by-play passes College Savant's gate in 80–99% of games |
 | market (spread) | 2013-14 | ESPN's archived line (71–73% of games to 2017-18, 99% after; CBBD's cached lines for 2023-24, 2024-25) |
