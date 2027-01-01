@@ -373,6 +373,44 @@ def recruits_by_name(season):
     return {k: v[0] for k, v in out.items() if len(v) == 1}
 
 
+def roster_keys(season):
+    """{eid: (ESPN team id, name)} of every man who played in `season`, by the team he played most for; {} where its tables are not on file."""
+    d = os.path.join(SZ.OUT, season)
+    try:
+        pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
+        names = json.load(open(os.path.join(d, "ids.json")))["names"]
+    except OSError:
+        return {}
+    pg = pg[(pg["min"] > 0) | (pg.sec > 0)]
+    m = pg.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False).drop_duplicates("eid")
+    return {e: (t, "".join(words(names.get(e, "")))) for e, t in zip(m.eid, m.team)}
+
+
+def near_recruits(season, span, rosters=roster_keys):
+    """{eid: recruit row} of the men whose first season is `season` and whose class CBBD never linked, where that class's
+    season is over: the class that entered that fall, the fall before (a redshirt: Jaron Blossomgame) or the fall after
+    (an early arrival: Jarnell Stokes). His exact name and the school he committed to. Every man of that name who played
+    for that school in the three seasons is a candidate, and two candidates mean none. Of the classes of 2010 to 2025
+    only 2012 is unlinked (0 of 347 rows), so no other class changes; a class still in its first season is left to build()."""
+    y, out = int(season[:4]), {}
+    for c in (y - 1, y, y + 1):
+        near = [f"{k}-{str(k + 1)[2:]}" for k in (c - 1, c, c + 1)]
+        named = recruits_by_name(near[1]) if near[1] <= CF.LAST_FINAL else {}
+        if not named:
+            continue
+        men, first = defaultdict(set), {}
+        for s in near:
+            for e, k in rosters(s).items():
+                first.setdefault(e, s)               # the first he played in: a redshirt can be listed the year before (Charles Buggs)
+                if k in named:
+                    men[k].add(e)
+        for k, es in men.items():
+            e = min(es)
+            if len(es) == 1 and first[e] == season and span.get(e, (0, 0))[0] >= c and rosters(season).get(e) == k:
+                out[e] = named[k]
+    return out
+
+
 def nba_ids():
     p = os.path.join(HERE, "..", "basketball", "seed", "espn_ids.json")
     try:
@@ -507,6 +545,7 @@ def build(seasons, log=print):
         src = Counter()
         ages_bad = []
         named = recruits_by_name(s)
+        near = near_recruits(s, span)
         same = Counter((t, "".join(words(players[e]["name"]))) for e, t in main.items())
         for e, t in main.items():
             b = load_bio(s, e)
@@ -543,6 +582,8 @@ def build(seasons, log=print):
             k = (t, "".join(words(players[e]["name"])))
             if not r and exp == "Fr" and same[k] == 1:
                 r = named.get(k)
+            if not r and not prev_rec.get(e):
+                r = near.get(e)
             rows[e] = {"name": b.get("name") or players[e]["name"], "team": t, "ht": b.get("ht"), "wt": b.get("wt"), "jersey": b.get("jersey"),
                        "cls": exp, "city": b.get("city"), "state": b.get("state"), "country": b.get("country"), "age": age,
                        "headshot": bool(b.get("headshot")), "listed": ids["pos"].get(e),

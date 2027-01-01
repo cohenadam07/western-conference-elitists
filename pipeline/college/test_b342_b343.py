@@ -151,5 +151,37 @@ class B343(unittest.TestCase):
             self.assertEqual(len(json.load(open(p))), 4)
 
 
+class ClassOf2012(unittest.TestCase):
+    """A finished class CBBD never linked: the men who first played a year after or a year before it, too."""
+    NAMES = {"red": "Red Shirt", "listed": "Listed Early", "early": "Early Arrival", "a": "Two Men", "b": "Two Men", "old": "Older Man", "fr": "True Freshman",
+             "late": "Two Late", "other": "Other School"}
+    PLAYED = {"2010-11": {"old": "K"}, "2011-12": {"early": "K", "a": "K"}, "2012-13": {"old": "K", "early": "K", "fr": "K"},
+              "2013-14": {"red": "K", "listed": "K", "b": "K", "fr": "K", "other": "D"}, "2014-15": {"late": "K", "red": "K"}}
+    SPAN = {"red": (2014, 2015), "listed": (2013, 2014), "early": (2012, 2013), "a": (2012, 2012), "b": (2014, 2014), "old": (2011, 2013), "fr": (2013, 2014), "late": (2015, 2015), "other": (2014, 2014)}
+
+    def near(self, season, link=None, final="2025-26"):
+        d = tempfile.mkdtemp()
+        rows = [recruit(n, 131, i + 1, link) for i, n in enumerate(sorted(set(self.NAMES.values())))]
+        for y in (2011, 2012, 2013):
+            json.dump(rows if y == 2012 else [recruit("Linked Man", 131, 1, 5)], open(os.path.join(d, f"recruits-{y}.json"), "w"))
+            json.dump([{"teamId": 131, "teamSourceId": "K", "players": []}], open(os.path.join(d, f"roster-{y + 1}.json"), "w"))
+        keys = lambda s: {e: (t, "".join(ID.words(self.NAMES[e]))) for e, t in self.PLAYED.get(s, {}).items()}  # noqa: E731
+        with mock.patch.object(ID, "REF", d), mock.patch.object(ID.CF, "LAST_FINAL", final):
+            return {e: r["name"] for e, r in ID.near_recruits(season, self.SPAN, keys).items()}
+
+    def test_a_redshirt_and_an_early_arrival_have_their_rank(self):
+        self.assertEqual(self.near("2013-14"), {"red": "Red Shirt", "listed": "Listed Early"})     # not one of two men, not another school
+        self.assertEqual(self.near("2011-12"), {"early": "Early Arrival"})
+        self.assertEqual(self.near("2012-13"), {"fr": "True Freshman"})                            # not a man who played before
+
+    def test_no_one_two_years_off(self):
+        self.assertEqual((self.near("2014-15"), self.near("2010-11")), ({}, {}))
+
+    def test_a_linked_class_and_a_class_in_its_first_season_are_left_alone(self):
+        for s in ("2011-12", "2012-13", "2013-14"):
+            self.assertEqual(self.near(s, link=5), {})
+            self.assertEqual(self.near(s, final="2011-12"), {})
+
+
 if __name__ == "__main__":
     unittest.main()
