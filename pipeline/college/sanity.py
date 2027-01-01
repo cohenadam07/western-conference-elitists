@@ -72,8 +72,14 @@ ESTIMATED = {"n_astd": "ast_pct", "n_orbd": "orb_pct", "n_drbd": "drb_pct", "n_b
 NO_SETTLE = {"rapm", "rapm_o", "rapm_d", "bi"}          # RAPM shrinks inside its own fit, box impact is its prior
 EMPTY_BOX_MAX = 3       # players whose every box line is empty while the plays show them shooting; more is a broken feed
 PLAUSIBLE_N = 100       # BOUNDS (what the game allows in practice) apply once the stat's own sample reaches this
+# real seasons past a BOUND, counted by hand from two box scores each: turnovers, shots, free throws. A man is let through only
+# while the table holds exactly what these counts give, and nobody else is.
+#   Justin Newton, St. Francis Brooklyn: the NCAA's 30 games have 69 turnovers, ESPN's 29 of them 68
+#   Tom Maayan, Seton Hall: the NCAA's 33 games have 92 turnovers, ESPN's 26 of them 76
+COUNTED = {("2011-12", "42230"): {"tov_pct": (69, 43, 26)}, ("2012-13", "61221"): {"tov_pct": (92, 61, 17)}}
 # rule changes the drift test would flag, rightly: the season and the stats they moved
-RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                                          # 30-second shot clock
+RULE_CHANGES = {"2013-14": {"def_faced"},                                                          # hand-checking called: free throws up a tenth, and scoring with them
+                "2015-16": {"pace", "def_faced", "sos"},                                          # 30-second shot clock
                 "2019-20": {"tpar", "fg3", "c3_fg", "ab3_fg", "fg2", "efg", "ts", "sdist"}}      # the three-point line moved back
 COVER = {"box": 0.95, "pbp": 0.85, "court": 0.60}      # share of qualified players with a value, where tracked
 DRIFT_FROM = 300                                       # qualified players before the season in progress is held to drift
@@ -100,6 +106,16 @@ def qcol(doc, key, which="r"):
     if c is None:
         return None
     return [c[i] for i, p in enumerate(doc["players"]) if p[11]]
+
+
+def counted(season, doc, key):
+    """For each qualified player: is he a real season past the bound (COUNTED), with the table still saying so?"""
+    out, r = [], (doc["values"].get(key) or {}).get("r")
+    for i, p in enumerate(doc["players"]):
+        if p[11]:
+            c = COUNTED.get((season, str(p[0])), {}).get(key)
+            out.append(bool(c and ok(r[i]) and abs(r[i] - 100 * c[0] / (c[1] + 0.475 * c[2] + c[0])) < 0.006))
+    return out
 
 
 def qsample(doc, stat):
@@ -178,7 +194,7 @@ def check_season(season, doc, ref, reg, idx_row):
                 probs.append(f"{season}: {k} ({which}) has {len(bad)} qualified value(s) outside {lo:g}..{hi:g}, impossible, e.g. {bad[0]}")
                 continue
             lo, hi = BOUNDS.get(k) or UNIT_BOUNDS.get(st["unit"], (-1e9, 1e9))
-            big = [v for v, x in zip(col, sm or [None] * len(col)) if ok(v) and (sm is None or (ok(x) and x >= PLAUSIBLE_N))]
+            big = [v for v, x, real in zip(col, sm or [None] * len(col), counted(season, doc, k)) if ok(v) and not real and (sm is None or (ok(x) and x >= PLAUSIBLE_N))]
             bad = [v for v in big if not lo <= v <= hi]
             if bad:
                 probs.append(f"{season}: {k} ({which}) has {len(bad)} value(s) on {PLAUSIBLE_N}+ of sample outside {lo:g}..{hi:g}, e.g. {bad[0]}")

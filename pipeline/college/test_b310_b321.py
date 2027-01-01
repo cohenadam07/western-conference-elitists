@@ -392,7 +392,7 @@ class B331(unittest.TestCase):
         self.assertEqual({p["team"] for p in g["plays"]}, {"112358"})
 
     def test_not_in_the_seasons_that_hold_both(self):
-        for s in ("2011-12", "2012-13", "2019-20"):
+        for s in ("2010-11", "2019-20"):                       # 2011-12 and 2012-13 joined on Jan 1 2027 (ncaa_box.py)
             self.assertEqual(self.game(s)["non_d1"], ["6446"], s)
 
     def test_a_game_without_one_team_s_box_is_in_the_record_and_not_the_factors(self):

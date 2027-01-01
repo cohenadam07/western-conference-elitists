@@ -1,0 +1,177 @@
+{
+ "about": "Classes ESPN's athlete record lacks, mostly men who went to the NBA. 2011-12: the NBA's early entry list for the 2012 draft as Hoops Rumors printed it, May 2012 (https://www.hoopsrumors.com/2012/05/2012-nba-draft-early-entrants.html), matched by name and school. Used only where ESPN gives no class (identity.build). {season: {ESPN id: [class, name, school]}}",
+ "seasons": {
+  "2011-12": {
+   "41070": [
+    "Jr",
+    "Justin Hamilton",
+    "LSU Tigers"
+   ],
+   "41183": [
+    "Jr",
+    "Arnett Moultrie",
+    "Mississippi State Bulldogs"
+   ],
+   "41316": [
+    "Jr",
+    "Tony Mitchell",
+    "Alabama Crimson Tide"
+   ],
+   "41544": [
+    "Jr",
+    "Damian Lillard",
+    "Weber State Wildcats"
+   ],
+   "45531": [
+    "Jr",
+    "John Henson",
+    "North Carolina Tar Heels"
+   ],
+   "45892": [
+    "Jr",
+    "John Jenkins",
+    "Vanderbilt Commodores"
+   ],
+   "45982": [
+    "So",
+    "Royce White",
+    "Iowa State Cyclones"
+   ],
+   "46005": [
+    "Jr",
+    "Khris Middleton",
+    "Texas A&M Aggies"
+   ],
+   "46114": [
+    "Jr",
+    "Thomas Robinson",
+    "Kansas Jayhawks"
+   ],
+   "46143": [
+    "Jr",
+    "Hollis Thompson",
+    "Georgetown Hoyas"
+   ],
+   "46146": [
+    "Jr",
+    "Jared Cunningham",
+    "Oregon State Beavers"
+   ],
+   "46190": [
+    "Jr",
+    "Maalik Wayns",
+    "Villanova Wildcats"
+   ],
+   "51075": [
+    "So",
+    "Terrence Ross",
+    "Washington Huskies"
+   ],
+   "51088": [
+    "So",
+    "Meyers Leonard",
+    "Illinois Fighting Illini"
+   ],
+   "51237": [
+    "So",
+    "Perry Jones",
+    "Baylor Bears"
+   ],
+   "51259": [
+    "So",
+    "Will Barton",
+    "Memphis Tigers"
+   ],
+   "51344": [
+    "So",
+    "Dion Waiters",
+    "Syracuse Orange"
+   ],
+   "51383": [
+    "So",
+    "Kendall Marshall",
+    "North Carolina Tar Heels"
+   ],
+   "51385": [
+    "So",
+    "Harrison Barnes",
+    "North Carolina Tar Heels"
+   ],
+   "51405": [
+    "So",
+    "Jared Sullinger",
+    "Ohio State Buckeyes"
+   ],
+   "51453": [
+    "So",
+    "Jeremy Lamb",
+    "UConn Huskies"
+   ],
+   "51520": [
+    "Jr",
+    "Jonathon Simmons",
+    "Houston Cougars"
+   ],
+   "51540": [
+    "So",
+    "Terrence Jones",
+    "Kentucky Wildcats"
+   ],
+   "51543": [
+    "So",
+    "Doron Lamb",
+    "Kentucky Wildcats"
+   ],
+   "56112": [
+    "Fr",
+    "Austin Rivers",
+    "Duke Blue Devils"
+   ],
+   "56324": [
+    "Jr",
+    "Gerardo Suero",
+    "UAlbany Great Danes"
+   ],
+   "56352": [
+    "Fr",
+    "Michael Kidd-Gilchrist",
+    "Kentucky Wildcats"
+   ],
+   "56353": [
+    "Fr",
+    "Anthony Davis",
+    "Kentucky Wildcats"
+   ],
+   "56354": [
+    "Fr",
+    "Marquis Teague",
+    "Kentucky Wildcats"
+   ],
+   "56614": [
+    "Fr",
+    "Quincy Miller",
+    "Baylor Bears"
+   ],
+   "56792": [
+    "Fr",
+    "Bradley Beal",
+    "Florida Gators"
+   ],
+   "56838": [
+    "Fr",
+    "Tony Wroten",
+    "Washington Huskies"
+   ],
+   "57023": [
+    "Fr",
+    "Maurice Harkless",
+    "St. John's Red Storm"
+   ],
+   "57279": [
+    "Fr",
+    "Andre Drummond",
+    "UConn Huskies"
+   ]
+  }
+ }
+}

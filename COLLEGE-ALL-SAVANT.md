@@ -171,7 +171,7 @@ A box-tier season needs a box score and a matching final score on at least 98% o
 
 ### Seasons tried and left off (1.2.0)
 
-Every season from 2002-03 to 2012-13 was tried with the same gate. Seven came from the Mac's archive, and four (2002-03 to 2005-06) were pulled from ESPN on Nov 2, all 20,237 final games found. Only 2009-10 and 2010-11 pass. The rest fail because ESPN lists some games' players with empty stats: the box was never recorded, and it is the same today. Before 2004-05 almost no game has a player box at all.
+Every season from 2002-03 to 2012-13 was tried with the same gate on ESPN's box scores alone. Seven came from the Mac's archive, and four (2002-03 to 2005-06) were pulled from ESPN on Nov 2, all 20,237 final games found. Only 2009-10 and 2010-11 pass. 2011-12 and 2012-13 (86%) joined on Jan 1, 2027 with the NCAA's box scores for the games ESPN left blank, from SportsDataverse's files (`pipeline/college/ncaa_box.py`). The rest fail because ESPN lists some games' players with empty stats: the box was never recorded, and it is the same today. Before 2004-05 almost no game has a player box at all.
 
 | Season | D1 games | Box and final score | |
 |---|---|---|---|
@@ -182,15 +182,13 @@ Every season from 2002-03 to 2012-13 was tried with the same gate. Seven came fr
 | 2006-07 | 5,130 | 92.7% | off the site |
 | 2007-08 | 5,279 | 96.5% | off the site |
 | 2008-09 | 5,383 | 97.4% | off the site |
-| 2011-12 | 5,367 | 87.2% | off the site |
-| 2012-13 | 5,471 | 86.6% | off the site |
 
 **CBBD can't fill them** (7 calls, Nov 2). Its `/games/players` reports the same boxes as ESPN: in 2008-09 the same players with the same lines, so no game's points add up; in 2012-13 it has both teams for only 22 of 321 failing games; in 2002-03 it has no player rows at all. Details in `pipeline/college/cbbd_box.py`.
 
 ## Known gaps
 
 - **Tournament teams.** The field comes from the postseason games: 68 teams, except 2016-17 (66, as ESPN's archive lacks the two March 14 First Four games), 2020-21 (67, VCU's game was a no-contest) and 2019-20 (none, no tournament).
-- **2011-12 and 2012-13 are missing,** between 2010-11 and 2013-14. Careers skip them.
+- **2011-12 and 2012-13 use two sources:** ESPN's box score wherever it adds up, the NCAA's (SportsDataverse, CC BY 4.0) in about one game in seven.
 - **Value isn't comparable across the 2024-25 line.** Seasons from there on include the floor part.
 
 ## National teams by season

@@ -1,0 +1,51 @@
+{
+ "about": "ncaa_box.py: SportsDataverse's release files (CC BY 4.0) for the two seasons ESPN's box scores are short, pinned by SHA-256, and the player matches made by hand.",
+ "files": {
+  "2011-12": {
+   "ncaa_mbb_schedule": [
+    "ncaa_mbb_schedule_2012.parquet",
+    "52c7a2a937fa7b2d885d4f4edd725d2f19e1a65b35cbe0f4cc6f543fe4a9ca6e"
+   ],
+   "ncaa_mbb_player_box": [
+    "ncaa_mbb_player_box_2012.parquet",
+    "61165f7ca1205e8d2d01c0c5ec83b453ff3d08887c54766787b5d59c7e4f5b52"
+   ],
+   "ncaa_mbb_pbp": [
+    "ncaa_mbb_pbp_2012.parquet",
+    "38f5e781ccd60967e1ab4fcc8802d7e881cda24eb7a745d12db17342c4be77ca"
+   ]
+  },
+  "2012-13": {
+   "ncaa_mbb_schedule": [
+    "ncaa_mbb_schedule_2013.parquet",
+    "b9e8876af54a765c59a0025a17c210e6ad81fc83d1980f37794bdeb731e9ee33"
+   ],
+   "ncaa_mbb_player_box": [
+    "ncaa_mbb_player_box_2013.parquet",
+    "64319e297a37880410c7c218c803a8f44e9b782c4faf5882af4e97edb79c3e63"
+   ],
+   "ncaa_mbb_pbp": [
+    "ncaa_mbb_pbp_2013.parquet",
+    "666a0853457114fd82d4b823e0bbc588f10595057d442a983b6b19db48d17710"
+   ]
+  }
+ },
+ "names": {
+  "2011-12": {
+   "302|JOHN.ADENRELE": "57440",
+   "2439|C.LOPEZ": "46058",
+   "2623|T.AROMAON": "60230",
+   "57|WALTER.PITCHFORD": "60715"
+  },
+  "2012-13": {
+   "2296|JOHN.LEWIS": "63226"
+  }
+ },
+ "why": {
+  "302|JOHN.ADENRELE": "J.T. Adenrele, UC Davis's only Adenrele; the NCAA has him under both spellings, never in one game",
+  "2439|C.LOPEZ": "Carlos Lopez-Sosa: UNLV's only Lopez, and CARLOS.LOPEZ is missing from that game alone",
+  "2623|T.AROMAON": "Tomie Aromona, misspelled in one game",
+  "57|WALTER.PITCHFORD": "ESPN's boxes never list him at Florida; he moved to Nebraska, where ESPN has him from 2013-14",
+  "2296|JOHN.LEWIS": "Jackson State's Jonathan Lewis, in the one game (Feb 16 2013) that leaves JONATHAN.LEWIS out; ESPN's John Lewis never played"
+ }
+}

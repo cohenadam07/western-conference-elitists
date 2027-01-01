@@ -295,7 +295,7 @@ export const MORE = (start) => ({
   },
   'cbb.player_seasons': {
     row: 'college player-season (CBB Savant)',
-    note: 'One row per men\'s D1 player-season as CBB Savant holds it: team, position group, class, age, size, games, starts, minutes, possessions, the page\'s qualified flag, recruiting, and how sure his opponent adjustment is. 2009-10 on; 2011-12 and 2012-13 are not on the site (ESPN never recorded enough of their box scores to pass the 98% gate). Join cbb.player_games or cbb.player_stats on season and player_id.',
+    note: 'One row per men\'s D1 player-season as CBB Savant holds it: team, position group, class, age, size, games, starts, minutes, possessions, the page\'s qualified flag, recruiting, and how sure his opponent adjustment is. 2009-10 on. Join cbb.player_games or cbb.player_stats on season and player_id.',
     sort: ['team', 'player_id'],
     seasons: async () => cbbSeasons(),
     read: async (season) => readCbbSeasons(season, start),

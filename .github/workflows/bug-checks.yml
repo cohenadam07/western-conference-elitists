@@ -183,6 +183,7 @@ jobs:
           python3 -W ignore pipeline/college/test_player_rating.py || bad=1
           python3 -W ignore pipeline/college/test_full_games.py || bad=1
           python3 -W ignore pipeline/college/test_rating_proof.py || bad=1
+          python3 -W ignore pipeline/college/test_ncaa_box.py || bad=1
           python3 -W ignore tools/ops/job_starter_test.py || bad=1
           python3 -W ignore tools/ops/failure_emails_test.py || bad=1
           python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1
