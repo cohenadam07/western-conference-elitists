@@ -16,6 +16,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `torvik.py` | Birthdates only, one URL, weekly |
 | `normalize.py` | A summary to the normalized game |
 | `ncaa_box.py` | 2011-12 and 2012-13 only: fills the box scores ESPN left blank from SportsDataverse's free files ("data courtesy of SportsDataverse", credited on the page), only where they match ESPN's game and final. `npm run check:cbb-ncaa-box` |
+| `ncaa_class.py` | Every player's class as the NCAA's rosters list it, 2009-10 on (SportsDataverse, CC BY 4.0), in `seed/classes_ncaa.json.gz`. Run each December with `class_years.py`. The game forecast, CBB Coaching and the rating's proof keep reading the old count (`counted`) until they are fitted again. `npm run check:cbb-ncaa-class` |
 | `join.py` | Adds CBBD's fives and locations to an ESPN game |
 | `rebuild.py` | One game: lineups, stints, possessions, garbage time, zones |
 | `season.py` | Every game of a season, the game-level gates, the season gates |
