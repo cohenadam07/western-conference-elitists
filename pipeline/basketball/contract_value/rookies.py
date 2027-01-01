@@ -56,6 +56,9 @@ SETTLES = {"fg3": 180, "ft": 45, "fg2": 90, "ts": 150, "ast_pct": 300, "tov_pct"
            "tpar": 150, "ftr": 400, "ast_to": 600, "prtg": 800, "prtg_o": 800, "prtg_d": 800, "bi": 400, "pf": 300, "pts": 300, "min_share": 1, "sos": 300}
 TRIES = {"fg3": "n_fg3a", "ft": "n_fta", "fg2": "n_fg2a", "ts": "n_tsa"}
 BACK, JUNIOR = 0.5, 0.5    # a season back, and an under-18 tournament
+# college seasons put on file on Jan 1, 2027, after the 2026-27 scale was learned. That scale and everything said from it stay as they were;
+# take the two out of here (and out of tools/savant-paid/rookies.py) when the scale for 2027-28 is learned
+LATER = {2011, 2012}
 # links the crosswalks miss, by hand: ESPN college id -> NBA id, and International Savant id -> NBA id; and one that joins two men of one name
 COLLEGE_ID = {"46245": 202962}
 OVERSEAS_ID = {"elJUO": 2779, "el005159": 203475, "el008072": 1631215}
@@ -77,6 +80,8 @@ def college():
     """{(ESPN id, season): his line}, {season: {name: [ids]}}: every man of every college season on file."""
     out, names = {}, {}
     for f in sorted(glob.glob(os.path.join(F.ROOT, "public", "cbb", "s", "????-??.json.gz"))):
+        if int(os.path.basename(f)[:4]) in LATER:
+            continue
         t = packed("public", "cbb", "s", os.path.basename(f))
         c, y = {k: i for i, k in enumerate(t["cols"])}, int(os.path.basename(f)[:4])
         cut = {k: t["values"][k] for k in (*RATED, *SHARED, "sos")}
