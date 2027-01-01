@@ -5,7 +5,7 @@ The kinds takes turn into: he beats the forecast by a margin, he has a top-N sea
 more than another, and points a game.
     python3 test_price.py <first> <last>     # every summer from first to last -> $MEDIA_WORK/calib_<first>.json (run a few spans at once)
     python3 test_price.py sum                # all of them together -> calibration.json, which the page shows; off by over 3 points anywhere fails
-    python3 test_price.py published          # our forecasts against the ones GM Savant shows for five signings; off by over 2% fails
+    python3 test_price.py published          # our forecasts against the ones GM Savant shows for four signings; off by over 2% fails
 """
 import glob, json, os, sys
 import numpy as np

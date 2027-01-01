@@ -4288,7 +4288,7 @@
    "second_calc": "pipeline/media/test_price.py prices 49,740 test claims on every summer from 1990 to 2023 and looks up each one later by separate code: in every tenth of the scale the share that happened is within 3 points of the chance given",
    "totals": "heat and chance add to 100; every take's line starts at its chance on the day and ends at 100% or 0%",
    "cases": "pipeline/media/test_takes.py",
-   "outside": "forecasts compared with GM Savant's published averages for five signings (Wade 2010, Baron Davis 2008, Millsap 2013 and two more): within 1%",
+   "outside": "forecasts compared with GM Savant's published averages for four signings (Wade 2010, Baron Davis 2008, Millsap 2013, Draymond Green): within 1%",
    "gate": "python3 pipeline/media/test_takes.py fails (check:media) and the page's file is not committed",
    "checks": [
     "pipeline/media/test_price.py",
