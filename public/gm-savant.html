@@ -2396,7 +2396,7 @@ function nowOdds(s, back) {
   const Y = Object.keys(s.title_chances || {}).find((y) => +y > playedTo()), ours = s.active && Y ? s.title_chances[Y] : null;
   const n = titleNow(ours, MARKET, code3(s.team), seasonOf(Y), Date.now()), m = n && n.market, top = n ? Math.max(n.ours, m ? m.odds : 0) : 0;
   const day = m && new Date(m.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const row = (k, v, c) => `<div class="no-r"><span>${k}</span><span class="no-t"><i class="${c}" style="width:${(100 * v / Math.max(0.25, top)).toFixed(1)}%"></i></span><b>${place(v)}</b></div>`;
+  const row = (k, v, c) => `<div class="no-r"><span>${k}</span><span class="no-t"><i class="${c}" style="width:${(100 * v).toFixed(1)}%"></i></span><b>${place(v)}</b></div>`;
   document.querySelectorAll('.nowodds').forEach((el) => {
     el.hidden = top < 0.005;
     el.innerHTML = el.hidden ? '' : `<h3 class="sh">${esc(team(s.team))}'s title chance, ${seasonOf(Y)}</h3><p class="no-b"><b>${place(n.odds)}</b> <span>${m ? 'The average of our simulation and the betting markets.' : 'From our simulation of the season.'}</span></p>${m ? row('Our simulation', n.ours, 'us') + row(`Betting markets, ${day}`, m.odds, 'mk') +
