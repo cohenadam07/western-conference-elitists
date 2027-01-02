@@ -43,10 +43,12 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, ".."))
 
 import config as CF  # noqa: E402
 import cts as CT  # noqa: E402
 import develop as DV  # noqa: E402
+import events as EV  # noqa: E402
 import expect as X  # noqa: E402
 import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
@@ -58,6 +60,7 @@ import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
+import season_value as SV  # noqa: E402
 
 VERSION = "1.2.0"
 OUT = RS.OUT
@@ -193,7 +196,7 @@ def inputs():
     I["dev"], I["dev_lines"], I["dev_check"] = d["teams"], d["lines"], d["check"]
     I["ncaa"] = json.load(open(os.path.join(OUT, "tourney", "ncaa.json")))
     I["seed_base"] = json.load(open(os.path.join(OUT, "tourney", "seed_baseline.json")))
-    I["other"] = json.load(open(os.path.join(OUT, "tourney", "other.json")))
+    I["other"] = {**json.load(open(os.path.join(OUT, "tourney", "other.json"))), **EV.finished()}      # finished seasons: the repo's own games (B676)
     I["ap"] = json.load(open(os.path.join(OUT, "ap", "ap.json")))
     I["eada"] = json.load(open(os.path.join(OUT, "eada", "eada.json")))
     I["fit_test"] = json.load(open(os.path.join(OUT, "fit-test.json")))
@@ -797,6 +800,47 @@ def drop_removed(b):
                 if row[i] in REMOVED:
                     row[i] = None
     return b
+
+
+def transfer_values(b, public):
+    """The men who transferred out, with their Savant value as CBB Savant prints it (season_value.py), in place. It is read
+    from the season's own table on every build and never saved: a stored bundle holds the older number, points over a
+    replacement at his position, which retention still counts on (config.py says why)."""
+    values = SV.by_player(public, RS.season_label(RS.year_of(b["season"]) - 1))
+    for (team, _), c in b["cts"].items():
+        out = (c.get("roster") or {}).get("transfers_out") or []
+        for x in out:
+            x.pop("value", None)
+            x["savant_value"] = values.get((str(x["eid"]), str(team)))
+        out.sort(key=lambda x: -(x["savant_value"] if x["savant_value"] is not None else -1e9))
+    return b
+
+
+def move_values(b, public):
+    """roster_moves, the raw table of every player-season, with the same number for the season the row is about, in place.
+    `rate` beside it stays the older per-possession rate, the one the roster model and retention are built on."""
+    d = (b.get("data") or {}).get("roster_moves")
+    if d:
+        values = SV.by_player(public, b["season"])
+        p, t, v = (d["cols"].index(c) for c in ("player", "team", "savant_value"))
+        for row in d["rows"]:
+            row[v] = values.get((str(row[p]), str(row[t])))
+    return b
+
+
+def transfer_gate(bundles, public):
+    """Stop the build when the men who transferred out have no Savant value to show. Only a season the site has no table for may
+    lack them (2008-09, 2011-12, 2012-13); in any other, nearly every man has one (Dec 31, 2026: the tables could not be
+    read, and every number on the list went out empty)."""
+    n = have = 0
+    for b in bundles:
+        out = [x for c in b["cts"].values() for x in (c.get("roster") or {}).get("transfers_out") or []]
+        if out and RS.year_of(b["season"]) - 1 not in (2009, 2012, 2013):
+            n += len(out)
+            have += sum(x.get("savant_value") is not None for x in out)
+    if n and have < 0.8 * n:
+        raise SystemExit(f"transferred out: {have} of {n} men have a Savant value; are CBB Savant's season tables in {public}/cbb/s?")
+    log(f"transferred out: {have} of {n} men have a Savant value")
 
 
 def load_bundle(s):
@@ -1460,7 +1504,7 @@ def dictionary():
         "stints": (STINT_COLS, "Every lineup stretch of the lineup games, College Savant's stints, from the team's side."),
         "units": (UNIT_COLS, "Five-man units per coach-team-season, garbage time out; adj_net shrunk to the team by 800 possessions."),
         "rotation": (ROT_COLS, "The Rotation Map's rows: each man's usual windows (minute ranges, 0 = tip-off, 40 = the end of regulation) and his on-floor share per minute in the games he played. Every man with 60 minutes under the coach, or early in a season 2 a game. Usual windows from fewer than 8 lineup games are a guess (about three in five of them still hold at the season's end); the page draws them from 8."),
-        "roster_moves": (MOVE_COLS, "Every player-season: how he arrived (returning, transfer, hs, juco, intl), from where, his Savant value and rate, and his next stop."),
+        "roster_moves": (MOVE_COLS, "Every player-season: how he arrived (returning, transfer, hs, juco, intl), from where, his Savant value that season (a season total over an average D1 player, as CBB Savant shows it), his Savant rate (box-score points per 100 possessions over a replacement at his position, the older count the roster model uses), and his next stop."),
         "programs": (["season", "team", "coach", "w", "l", "interim", "confirmed", "ncaa_seed", "ncaa_result", "ap_pre", "ap_peak", "ap_final", "spend_pct", "adj_net", "exp_net_roster", "source_url"],
                      "Every program-season with a head coach on record: the registry, the NCAA Tournament, the AP poll (ESPN), spending percentile (EADA), College Savant's net and the roster model."),
     }
@@ -1490,6 +1534,10 @@ def main():
         # 2023-24's percentiles were a place off until the next nightly build.
         bundles[s] = B if s == CURRENT else load_bundle(s)
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
+    for B in bundles.values():
+        transfer_values(B, a.public)
+        move_values(B, a.public)
+    transfer_gate(bundles.values(), a.public)
     pass_two(bundles, I, a.public)
     log(f"done in {time.time() - t0:.0f}s")
 

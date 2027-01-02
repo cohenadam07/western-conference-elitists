@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "289 at 71391507f",
+ "commit": "connector 3.18.0 (cbb_season_ahead: the college season ahead; starters or bench on the college lists; team cards; text-length limits left out of the listing)",
  "public": {
-  "tools": 98,
-  "tools_sha256": "16a5c28fb0846089d35c7b1b30a4d36601061b336080aedc031eeaa79bbb5c34",
-  "instructions_sha256": "915e2113652df59008de251495740e700632fcec958f1fad4f6aa4248b5bed69",
-  "upfront": 85954
+  "tools": 99,
+  "tools_sha256": "714900ec52a38ab71fde9bbe259056c5299fc971c8debf15c3a9b1143a287cc5",
+  "instructions_sha256": "58c091f7399ec1dfec044f30a9eee1f8d35e7b888ee9a4eb997b782b234317d9",
+  "upfront": 85421
  },
  "key": {
-  "tools": 99,
-  "tools_sha256": "29898222aa512ec3561647427e76f089cdd61d835b000b245a31d85310133e8e",
-  "instructions_sha256": "f5fabc4fb91f1ade6b23c46c9fe2d2dff6a73979e633a357c0679194586b8ac5",
-  "upfront": 89918
+  "tools": 100,
+  "tools_sha256": "d87dba2b8e07f0675a718bd6800f3c7ee273d8215b7a79fe2ddb3420ba9c1535",
+  "instructions_sha256": "9637110ff9320dc1f5cf610163c00bb5f39f824ed223dbabd979b6b43a42f8b0",
+  "upfront": 89237
  },
  "unknown": {
-  "tools": 98,
-  "tools_sha256": "16a5c28fb0846089d35c7b1b30a4d36601061b336080aedc031eeaa79bbb5c34",
-  "instructions_sha256": "9e3190000496fb31757734793485fdc2635dfa2e2590ab5415d9a87715cddc1b",
-  "upfront": 85954
+  "tools": 99,
+  "tools_sha256": "714900ec52a38ab71fde9bbe259056c5299fc971c8debf15c3a9b1143a287cc5",
+  "instructions_sha256": "93447757f442836fb6c6c57d31740636eb19c9da1e98a81911e633ff455b8026",
+  "upfront": 85421
  },
  "unchecked": {
-  "tools": 98,
-  "tools_sha256": "16a5c28fb0846089d35c7b1b30a4d36601061b336080aedc031eeaa79bbb5c34",
-  "instructions_sha256": "e2bfe707c2222d78b1c21d70cdba6135ed378858413ee8b131a9d9a9fdb2c41f",
-  "upfront": 85954
+  "tools": 99,
+  "tools_sha256": "714900ec52a38ab71fde9bbe259056c5299fc971c8debf15c3a9b1143a287cc5",
+  "instructions_sha256": "46a46babf85a01fd9cfc508f0fdc8206a76a2e675768d914b6b81c286c39637e",
+  "upfront": 85421
  }
 }

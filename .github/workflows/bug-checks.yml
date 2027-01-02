@@ -143,7 +143,7 @@ jobs:
         run: >-
           node --test --test-concurrency=1 tools/forms/check.mjs tools/whats-new/check.mjs tools/search/check.mjs
           tools/page-assembly/check.mjs tools/themes/check.mjs tools/tiles/check.mjs tools/dynasty-swipe/check.mjs
-          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs
+          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs tools/ops/build_cost.mjs tools/why/check.mjs tools/tap-zoom/check.mjs tools/search-tiles/check.mjs tools/lab/roles.mjs
       - name: NBA and NFL coaching, GM, contract and draft pages
         if: always()
         run: >-
@@ -153,8 +153,8 @@ jobs:
       - name: College pages
         if: always()
         run: >-
-          node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs
-          tools/savant-cbb/questions.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
+          node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs tools/savant-cbb/connector.mjs tools/savant-cbb/season-ahead.mjs tools/savant-cbb/rating.mjs tools/savant-cbb/top20.mjs tools/savant-cbb/lists.mjs tools/savant-cbb/notes.mjs tools/savant-cbb/nights.mjs
+          tools/savant-cbb/questions.mjs tools/savant-cbb/ahead.mjs tools/savant-cbb/roles.mjs tools/savant-cbb/context.mjs tools/savant-cbb/finishes.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
       - name: The site's API and the connector
         if: always()
         run: >-
@@ -171,9 +171,17 @@ jobs:
           npm run check:positions || bad=1
           npm run check:cbb-positions || bad=1
           npm run check:cbb-copies || bad=1
-          npm run check:cbb-forecast || bad=1
-          npm run check:cbb-predictions || bad=1
+          # The three long ones run side by side: one after another they took the job past its 35 minutes (Dec 29 2026, B598).
+          # Each has its own log, printed whole, and its own say in whether the step fails.
+          npm run check:cbb-forecast > "$RUNNER_TEMP/a.log" 2>&1 & a=$!
+          npm run check:cbb-predictions > "$RUNNER_TEMP/b.log" 2>&1 & b=$!
+          python3 -W ignore pipeline/college/test_next.py > "$RUNNER_TEMP/c.log" 2>&1 & c=$!
+          wait $a || bad=1
+          wait $b || bad=1
+          wait $c || bad=1
+          cat "$RUNNER_TEMP"/{a,b,c}.log
           python3 -W ignore pipeline/college/test_player_rating.py || bad=1
+          python3 -W ignore pipeline/college/test_full_games.py || bad=1
           python3 -W ignore pipeline/college/test_rating_proof.py || bad=1
           python3 -W ignore tools/ops/job_starter_test.py || bad=1
           python3 -W ignore tools/ops/failure_emails_test.py || bad=1

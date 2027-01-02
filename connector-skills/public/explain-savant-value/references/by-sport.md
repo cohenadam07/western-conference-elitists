@@ -16,11 +16,15 @@ What it misses: defense that does not show up in steals, blocks, defensive rebou
 
 Where: `cbb_get_player_profile`, `cbb_leaderboard` with stat "value", `cbb_all_savant_team`. For the best players rather than the most valuable seasons, see `college-player-rating.md`.
 
-Savant value is a season total: the points a player has been worth above a replacement-level player (the 25th percentile of qualified players) at his own position. It is how well he played times the possessions he played, so missed games and a small role lower it. A list by it shows the most valuable seasons (so far, while a season is on), not the best players or the best prospects.
+Savant value is a season total: the points a player has added over an average D1 player, at any position. It is how good he has been (his player rating without its recruiting part) times the possessions he played, so missed games and a small role lower it. A list by it shows the most valuable seasons (so far, while a season is on), not the best players or the best prospects.
 
-What counts: shooting efficiency times how much he shoots, assists and turnovers, rebounding, and steals and blocks, adjusted for the opponents he faced and weighed by how they go with college teams' results. From 2024-25 a smaller part is how his team does with him on and off the floor; earlier seasons are box score only, so do not compare values across that line. Taking a lot of shots earns nothing by itself: a big scorer with ordinary efficiency gains little.
+What counts: opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role and position. From 2024-25, what his lineups did beyond that is added. A game decided by 15 or more counts at the share of a game he plays in closer ones, so sitting out a blowout does not cost him. Recruiting stars, votes and awards are not in it.
 
-What it misses: defense that does not show up in steals, blocks, defensive rebounds or on/off. It adjusts for opponents but not for how good his own team is, so it can run high on players from weaker teams.
+What it misses: defense beyond steals, blocks and rebounds. His team's strength is part of it, so a player on a great team gets some credit for the team.
+
+Zero is an average D1 player whatever his position, so players at different positions can go on one list. WCE's All-Savant Teams use the same number against the average player at his own position (position_value).
+
+The All-Savant Player of the Year is the most Savant value at any position. When others are within 3% of the top total, it goes to whoever of them was better per possession; it is shared only when that man and another of them are less than a point apart. `cbb_all_savant_team` has it for the country or one conference.
 
 ## NFL Savant
 

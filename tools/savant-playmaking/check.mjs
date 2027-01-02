@@ -45,7 +45,12 @@ test('the published files agree with each other', () => {
   assert.ok(Math.abs(sum / n - idx.lg.look) < 2e-4 && Math.abs(good / n - idx.lg.good) < 2e-4)
   const pool = ids.filter((id) => row(id).n >= idx.pool.min)
   assert.equal(pool.length, idx.pool.n)
-  for (const id of pool) assert.equal(row(id).rank, 1 + pool.filter((x) => row(x).good > row(id).good).length, id)
+  // The rank is taken before `good` is rounded for the page, so two men who print the same `good` may hold either of the
+  // places they share, and no other (B668: 0.5984 twice, ranked 51 and 52).
+  for (const id of pool) {
+    const { rank, good } = row(id), above = pool.filter((x) => row(x).good > good).length, level = pool.filter((x) => row(x).good === good).length
+    assert.ok(rank > above && rank <= above + level, `${id}: ranked ${rank}, belongs in ${above + 1} to ${above + level}`)
+  }
 })
 
 test('the page: the section, the four stats and their explainers', () => {

@@ -1,8 +1,8 @@
 {
  "note": "Our salaries against Fanspo (outside_check.py, B449): a check, never a source. Their figures are not kept.",
- "checked": "2026-12-30",
- "compared": 1111,
- "same": 1080,
+ "checked": "2027-01-01",
+ "compared": 1110,
+ "same": 1078,
  "gaps": [
   {
    "player": "Aaron Wiggins",
@@ -123,18 +123,18 @@
    "since": "2026-12-22"
   },
   {
-   "player": "Kevin Huerter",
-   "nba_id": 1628989,
-   "br_id": "huertke01",
-   "team": "DET",
+   "player": "Drew Peterson",
+   "nba_id": 1641809,
+   "br_id": "peterdr01",
+   "team": "CHI",
    "season": "2026-27",
-   "ours": 9500000,
+   "ours": 204169,
    "we_are": "lower",
-   "apart": "under 1%",
+   "apart": "over 5%",
    "dead_money": false,
    "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
+   "counts": true,
+   "since": "2026-12-31"
   },
   {
    "player": "Tari Eason",
@@ -151,6 +151,20 @@
    "since": "2026-12-22",
    "why": "only the total has been reported; both sites estimate the years",
    "state": "estimate"
+  },
+  {
+   "player": "Aaron Gordon",
+   "nba_id": 203932,
+   "br_id": "gordoaa01",
+   "team": "LAC",
+   "season": "2026-27",
+   "ours": 32815862,
+   "we_are": "lower",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2026-12-22"
   },
   {
    "player": "Walker Kessler",
@@ -295,6 +309,20 @@
    "state": "estimate"
   },
   {
+   "player": "Kyle Kuzma",
+   "nba_id": 1628398,
+   "br_id": "kuzmaky01",
+   "team": "MIL",
+   "season": "2026-27",
+   "ours": 20500000,
+   "we_are": "higher",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2026-12-22"
+  },
+  {
    "player": "Saddiq Bey",
    "nba_id": 1630180,
    "br_id": "beysa01",
@@ -309,6 +337,20 @@
    "since": "2026-12-22",
    "why": "Hoops Rumors has printed both figures, $116,000 apart",
    "state": "reports differ"
+  },
+  {
+   "player": "Karl-Anthony Towns",
+   "nba_id": 1626157,
+   "br_id": "townska01",
+   "team": "NYK",
+   "season": "2027-28",
+   "ours": 49107145,
+   "we_are": "lower",
+   "apart": "over 5%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": true,
+   "since": "2026-12-31"
   },
   {
    "player": "Devin Booker",
@@ -453,37 +495,16 @@
    "since": "2026-12-22",
    "why": "44 days at the $2,449,421 a one-year minimum deal counts on the cap; the other figure is 44 days of what he is paid, and the league pays the difference",
    "state": "rule"
-  },
-  {
-   "player": "Aaron Gordon",
-   "nba_id": 203932,
-   "br_id": "gordoaa01",
-   "team": "LAC",
-   "season": "2026-27",
-   "ours": 32815862,
-   "we_are": "lower",
-   "apart": "under 1%",
-   "dead_money": false,
-   "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
-  },
-  {
-   "player": "Kyle Kuzma",
-   "nba_id": 1628398,
-   "br_id": "kuzmaky01",
-   "team": "MIL",
-   "season": "2026-27",
-   "ours": 20500000,
-   "we_are": "higher",
-   "apart": "under 1%",
-   "dead_money": false,
-   "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
   }
  ],
  "not_on_ours": [
+  {
+   "nba_id": 1641809,
+   "team": "CHI",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "Drew Peterson"
+  },
   {
    "nba_id": 1642277,
    "team": "IND",
@@ -491,13 +512,6 @@
    "dead_money": false,
    "player": "Johnny Furphy",
    "why": "A qualifying offer, not a contract season"
-  },
-  {
-   "nba_id": 1642358,
-   "team": "NOP",
-   "season": "2027-28",
-   "dead_money": false,
-   "player": "AJ Johnson"
   },
   {
    "nba_id": 1643415,
@@ -530,6 +544,13 @@
    "dead_money": false,
    "player": "Gary Trent Jr.",
    "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
+  },
+  {
+   "nba_id": 1642358,
+   "team": "NOP",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "AJ Johnson"
   }
  ],
  "only_on_ours": [
@@ -537,6 +558,13 @@
    "player": "Blake Wesley",
    "nba_id": 1631104,
    "team": "IND",
+   "season": "2026-27",
+   "dead_money": false
+  },
+  {
+   "player": "Gary Trent Jr.",
+   "nba_id": 1629018,
+   "team": "POR",
    "season": "2026-27",
    "dead_money": false
   }
@@ -663,6 +691,7 @@
   "hollaro01",
   "holmgch01",
   "horfoal01",
+  "huertke01",
   "huffja01",
   "ighodos01",
   "ingrabr01",
@@ -750,7 +779,6 @@
   "peatko01",
   "pendano01",
   "peterda02",
-  "peterdr01",
   "philola01",
   "pippesc02",
   "plowdda01",
@@ -816,7 +844,6 @@
   "thompkl01",
   "thornbr01",
   "toppiob01",
-  "townska01",
   "traorno01",
   "turnemy01",
   "tysonja01",
@@ -852,6 +879,9 @@
  "teams_not_read": [],
  "open": [
   "AJ Johnson",
-  "Blake Wesley"
+  "Blake Wesley",
+  "Drew Peterson",
+  "Gary Trent Jr.",
+  "Karl-Anthony Towns"
  ]
 }

@@ -67,7 +67,8 @@ class Rulings(unittest.TestCase):
         cur = json.load(open(os.path.join(HERE, 'data', 'contracts_current.json')))
         live, dead = split(cur['contracts'])
         if cur['season'] == '2026-27':
-            self.assertEqual(live, {'2026-27': 15200000})
+            self.assertEqual({**live, **dead}['2026-27'], 15200000)       # his season, or what Milwaukee pays since it let him go (B661)
+            dead.pop('2026-27', None)
         self.assertEqual(dead, {s: v for s, v in self.STRUCK.items() if s >= cur['season']})
         out = json.load(open(os.path.join(HERE, 'data', 'gm_feed', 'cap_outlook.json')))['teams']['MIL']
         for row in out:

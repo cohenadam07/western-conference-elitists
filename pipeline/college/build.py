@@ -16,6 +16,7 @@ public/cbb/ so it can move as one folder.
     t/<season>/<team>.json  one team-season: roster, results, lineups, pairs, units, game logs, splits
     p/<shard>.json          career rows and comps, by the last two digits of the ESPN id
     games/<season>.json     the Data Room's games table
+    rounds/<season>.json    what each tournament game was (finishes.py)
 
 Never here: a birthdate (age only), a Torvik field, a CBBD row.
 Deterministic: same inputs, same bytes (mtime=0, sorted keys, no timestamps but `generated`,
@@ -49,6 +50,7 @@ import rating_proof as WHY  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
+import full_games as FG  # noqa: E402
 from placed import placed  # noqa: E402
 import positions as PS  # noqa: E402
 import ratings as RT  # noqa: E402
@@ -565,6 +567,7 @@ def player_season(season, gen, public, teams_cache, log):
     pg = every[every.timed]
     d = pg[pg.non_d1 == 0]
     ids = load_json(os.path.join(SZ.OUT, season, "ids.json"))
+    CR.leagues(season, ids["teams"])
     ident = load_json(os.path.join(HOME, "identity", f"{season}.json")) or {}
     # A name already published with accents stays accented (pipeline/accents.py); fixed here, on
     # the identity table, so the season file, the team rosters and the comps all agree.
@@ -723,6 +726,8 @@ def player_season(season, gen, public, teams_cache, log):
         CV.apply_doc(doc, season)
     slope = PR.apply_doc(doc, season)
     log(f"{season}: player ratings" + (f", lineup step slope {slope:.2f}" if slope else ", box score only"))
+    # what his season counts for in Savant value: lost games back, blowouts in full
+    FG.apply_doc(doc, pd.DataFrame({"eid": d.eid.values, "gid": d.gid.values, "min": d["min"].fillna(0).values, "ot": d.tm_ot.fillna(0).values, "margin": (d.tm_pts - d.tm_opp_pts).fillna(0).values}))
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
     return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
@@ -1119,6 +1124,7 @@ def main():
         G = pd.read_pickle(os.path.join(SZ.OUT, s, "games.pkl"))
         T = pd.read_pickle(os.path.join(SZ.OUT, s, "tg.pkl"))
         ids = load_json(os.path.join(SZ.OUT, s, "ids.json"))
+        CR.leagues(s, ids["teams"])
         rat = team_ratings(s)
         mk = load_json(os.path.join(HOME, "ratings", f"market-{s}.json"))
         bpi = load_json(os.path.join(HOME, "bpi", f"table-{s}.json")) or {}
@@ -1147,6 +1153,12 @@ def main():
         for r in G.itertuples():
             games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(kind[r.gid] > 0), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
         jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
+        if s == C.CURRENT and not os.path.exists(os.path.join(public, "cbb", "finish", f"{s}.json.gz")):
+            # "Big Ten final", "Sweet 16" on the game lists. Once finishes.py has written the season, its names stand
+            import finishes as FN
+            named = FN.live_rounds(s, [(r.gid, r.date, r.home, r.away, r.stype, r.note) for r in G.itertuples()], {t["id"]: t["conf"] for t in rows})
+            if named:
+                jdump(os.path.join(public, "cbb", "rounds", f"{s}.json"), dict(season=s, games=named))
     docs = {}
     for s in a.seasons:
         p = os.path.join(public, "cbb", "s", f"{s}.json.gz")

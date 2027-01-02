@@ -175,6 +175,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code
   raised), so the page keeps the last published RAPM and says so in `savant-current.json` ("stale"). Everything else in
   the refresh went out. If the line names a season whose stints are not saved, do section 7.
+- **CBB March odds and outlook (`cbb-next`).** "nothing published" lists the checks that failed (`next_refresh.py`, `gate`), and the page
+  keeps its last good files. "stale" means the college refresh is behind, so look at that first. "Run next_freeze.py" means a new
+  season began and `pipeline/college/seed/next/` has not been remade (COLLEGE-BASKETBALL-SAVANT.md, "March odds").
 - **Adjusted EPA (NFL Savant).** Lines starting "FAILED:" after "== check adjusted EPA" mean its two calculations disagree or a
   number is out of range. The whole refresh stops and the page keeps yesterday's file. A yellow "not being made" warning is
   different: the new season's yearly state has not been built. See "Every August" in `pipeline/football/adjepa/README.md`.

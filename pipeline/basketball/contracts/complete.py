@@ -117,6 +117,11 @@ def standing(moves, team):
     return st
 
 
+def never_here(moves, team, st):
+    """The dated records have him with another team, and never on this one: no signing, claim, trade or waiver names it (B660)."""
+    return st['status'] == 'left' and st.get('how') != 'waived' and not any(e['team'] == team for e in moves)
+
+
 def unlisted_waivers(moves, opening):
     """[{team, date, contract, signed}] of a player's waivers after opening night from a standard deal nobody then claimed."""
     out = []
@@ -282,10 +287,17 @@ def run(contracts, prev, ctx):
             c['type'] = 'two-way'
             rep['filled'].append({'player': c['player'], 'team': team, 'how': 'two_way', 'cap_hit': 0})
             continue
+        if never_here(mv, team, st) and not p:
+            # B660: a roster lists him here, but every dated record has him elsewhere and none has him on this team or waived by it
+            # (Porzingis: WAS on ESPN's roster, with GSW since June 30). This team owes him nothing we know of.
+            reasons[id(c)] = entry(c, team, 'unlisted', f"a roster lists him on {team}, but the dated records have him {st['how']} since {st['left']}", None,
+                                   'listed by one source only, his move not confirmed yet')
+            continue
         if st['status'] == 'left' and st['contract'] != '10-day':
             c['left'] = {'date': st['left'], 'how': st['how']}
             reasons[id(c)] = entry(c, team, 'left', f"{st['how']} {st['left']}, and no source says what {team} still owes him"
-                                   + (f" (we had counted ${_row(p)['cap_hit']:,})" if p else ''), st['left'])
+                                   + (f" (we had counted ${_row(p)['cap_hit']:,})" if p else ''), st['left'],
+                                   None if st['how'] == 'waived' else 'no longer with the team, what he is still owed not yet reported')
             continue
         lg = ctx['league'](c, team)
         if lg:
@@ -372,6 +384,9 @@ def run(contracts, prev, ctx):
         if e['kind'] == 'left' and k not in have and k not in settled and not hand(e, e['team']):
             mv = ctx['moves'](e)
             st = standing(mv, e['team'])
+            if never_here(mv, e['team'], st) and (e.get('reason') or '').startswith('now with') and 'we had counted' not in e['reason']:     # B660: entered before the rule above
+                rep['left'].append({'player': e['player'], 'team': e['team'], 'how': st['how']})
+                continue
             if not (e.get('short') or '').startswith('waived') and st['status'] == 'left':     # the record has caught up
                 last = next((x for x in mv if x['date'] == st['left'] and x['team'] != e['team']), None)
                 if last and last['kind'] in ('claim', 'trade'):                   # his contract went with him: nothing is owed

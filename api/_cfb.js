@@ -429,7 +429,7 @@ async function nflComps({ player }) {
 const season = z.number().int().min(2004).max(2100).optional().describe('Season year. Default: the season being played.')
 const open = z.object({}).passthrough()
 const who = z.string().trim().min(2).max(80).describe('Player name or ESPN athlete id, e.g. "Jeremiah Smith".')
-const school = z.string().trim().min(2).max(60).describe('Team name or ESPN team id, e.g. "Ohio State".')
+const school = z.string().trim().min(1).max(60).describe('Team name or ESPN team id, e.g. "Ohio State".')
 const SLOTS = ['QB', 'RB', 'WR', 'TE', 'EDGE', 'IDL', 'LB', 'CB', 'S', 'K', 'P', 'RET']
 const opts = { pool: z.enum(POOLS).default('position').describe('Percentile pool: FBS at his position, Power 4 only, or his conference.'), adjusted: z.boolean().default(true).describe('Opponent-adjusted where the stat has it.'), garbage_time: z.boolean().default(false).describe('Include garbage time.') }
 // what the text half says about how to read the numbers, for an app that shows the model only the structured half (B206)

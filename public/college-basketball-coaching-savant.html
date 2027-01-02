@@ -185,7 +185,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .face.crop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16%;background:var(--tc);border-top:var(--collar,2px) solid var(--tc2)}
 .hf{display:inline-block;width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;vertical-align:middle;--fs:9px;--hem:3px;--collar:1px}
 .lrow .hf{align-self:center}
-.res .hf{width:26px;height:26px;--fs:10px}.res .rn{flex:1;white-space:nowrap}.res .rs{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.res .hf{width:26px;height:26px;--fs:10px}/* his record under his name, whole, as on NBA Savant: beside it, a phone cut it to a few letters */
+.res:has(.hf){display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 10px}.res .hf{grid-row:1/3}.res .rn,.res .rs{white-space:normal;overflow-wrap:anywhere}
 .cmp-pill .hf{width:20px;height:20px;margin-left:-4px;box-sizing:border-box;border:2px solid var(--cc,transparent)}
 .tipface{float:left;width:46px;height:46px;margin:1px 9px 4px 0;border-radius:8px;overflow:hidden;--fs:14px;--hem:4px}
 .leaf image{clip-path:circle(50% at 50% 50%);pointer-events:none}
@@ -542,6 +543,7 @@ button{cursor:pointer}
 
 /* search: the frame's box, the coaching results list under it */
 .search .results{left:0;right:0;width:auto;top:40px;border-radius:var(--r-card);border-color:var(--border)}
+@media (max-width:640px){.search .results{left:auto;width:min(340px,calc(100vw - 32px))}}   /* the search box is half a phone wide: the list is not */
 .search input.adding{border-color:var(--cmp);box-shadow:0 0 0 3px color-mix(in srgb,var(--cmp) 30%,transparent)}
 .res{border-radius:var(--r-ctl)}
 .res:hover,.res.on{background:var(--active)}
@@ -2245,7 +2247,7 @@ function renderRosterBuilding(sr){
   const s = sr || S[S.length - 1], r = s.roster || {};
   const lst = (arr, title, f) => `<div><h4 style="margin:0 0 4px;font-family:var(--mono);font-size:10.5px;color:var(--faint);text-transform:uppercase">${title}</h4>${(arr || []).map(f).join('') || '<div class="empty">none</div>'}</div>`;
   const tin = lst(r.transfers_in, `Transfers in, ${s.season}`, t => `<div class="small">${playerLink(t.eid, t.name, s.season)} <span class="k">from ${esc(tAbbr(t.frm))}</span> · rate ${signed(t.rate)} against ${signed(t.exp)} expected <b style="color:${t.rate >= t.exp ? 'var(--red)' : 'var(--c-lo)'}">${signed(t.rate - t.exp)}</b></div>`);
-  const tout = lst(r.transfers_out, `Transferred out after ${RSprev(s.season)}`, t => `<div class="small">${playerLink(t.eid, t.name, RSprev(s.season))} <span class="k">to ${t.to ? esc(tAbbr(t.to)) : '—'}</span> · value ${signed(t.value)}</div>`);
+  const tout = lst(r.transfers_out, `Transferred out after ${RSprev(s.season)}`, t => `<div class="small">${playerLink(t.eid, t.name, RSprev(s.season))} <span class="k">to ${t.to ? esc(tAbbr(t.to)) : '—'}</span>${miss(t.savant_value) ? '' : ` · Savant value ${signed(t.savant_value)}`}</div>`);
   return `<div class="col wide" id="roster"><h2 class="col-h">How he builds a roster</h2><p class="since">2009-10 on · every player-season labelled from ESPN's box scores and CBBD's rosters: returning, D1 transfer, high-school freshman, JUCO or non-D1, international · the portal has no dates, so moves are read season to season · hover a season; click to open it</p>${svg}
     <div class="legend2">${Object.entries(SRC_L).map(([k, l]) => `<span><span class="sw" style="background:${SRC_C[k]}"></span>${l}</span>`).join('')}</div><div class="grid2" style="margin-top:10px">${tin}${tout}</div></div>`;
 }

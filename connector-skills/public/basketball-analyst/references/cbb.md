@@ -6,7 +6,7 @@ Measured by WCE in December 2026 on qualified D1 players, 2013-14 to 2025-26: 16
 
 ## How good is he? Start with the player rating
 
-The player rating (`prtg`, in `cbb_get_player_profile` and `cbb_leaderboard`) is the first number for "how good is he", "who is better" and "what would he bring to a new team". It is points per 100 possessions better than an average D1 player, at any position, on one scale, so a guard and a center can be compared. Savant value answers a different question: whose season has been worth the most at his position.
+The player rating (`prtg`, in `cbb_get_player_profile` and `cbb_leaderboard`) is the first number for "how good is he", "who is better" and "what would he bring to a new team". It is points per 100 possessions better than an average D1 player, at any position, on one scale, so a guard and a center can be compared. Savant value answers a different question: whose season has been worth the most: that rating, without its recruiting part, times how much he has played.
 
 - **Under 10 games it is unsettled.** Say so, and lean on his earlier seasons.
 - **A point or so apart is a tie.**
@@ -25,10 +25,10 @@ The player rating (`prtg`, in `cbb_get_player_profile` and `cbb_leaderboard`) is
 | Rim share | .88 | .89 | .86 |
 | Assist % | .80 | .82 | .72 |
 | Defensive rebound % | .79 | .81 | .71 |
+| Savant value | .78 | .79 | .70 |
 | Points / 70 | .70 | .75 | .47 |
 | Usage | .68 | .75 | .39 |
 | Steal % | .67 | .69 | .61 |
-| Savant value | .66 | .69 | .52 |
 | Turnover % | .65 | .66 | .60 |
 | Box impact | .61 | .63 | .50 |
 | Free throw % | .56 | .56 | .55 |
@@ -108,8 +108,10 @@ Card shooting numbers leave garbage time out; box scores and game logs keep it i
 - `cbb_leaderboard` with stat `prtg` for the best players, `value` for the most valuable seasons.
 - `cbb_get_player_profile` for the card, `cbb_player_career` for every season with transfers marked.
 - `cbb_player_splits` for opponent quality, conference play and garbage time.
-- `cbb_team_profile` for the schedule, roster and shot diet around him.
+- `cbb_team_profile` for the schedule, roster and shot diet around him, what the team's rating is made of, its portal class and who it slows down.
+- `role` on `cbb_leaderboard`, `cbb_all_savant_team` and the season-ahead lists for starters or the bench: a bench player came off the bench in more games than he started.
 - `cbb_shot_chart` and `cbb_play_context` from 2025-26 on.
+- `cbb_season_ahead` for this season's forecasts: who wins the next games, the ones that matter most, the wildest and the comebacks (`games`), whether a lead is safe (`lead`), a player's numbers in another conference (`other_league`), how our picks have done (`accuracy`), tournament odds and the wins a team needs (`march`), a player's chance to play or last in the NBA (`nba`), what he will really shoot from three (`shooters`), who has improved most and which freshmen the rankings missed (`risers`). Each answer carries how it did when tested: pass that on, and call it the model's view.
 - `nba_draft_get_prospect_profile` for a draft prospect, `cbb_coaching_fit` for how alike a player and a system are (similarity, not a prediction).
 
 Positions here are Guard, Wing, Forward and Center. The NBA side also uses Guard, Wing, Forward and Center, but by its own rule and against its own players, so never carry a position percentile across.

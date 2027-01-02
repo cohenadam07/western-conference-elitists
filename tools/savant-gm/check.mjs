@@ -215,14 +215,16 @@ test('every tenure carries its season ranks, and a season is its floor plus its 
   }
 })
 
-test('the pick ledger places all 420 picks once, and only on front offices in charge now', (t) => {
+test('the pick ledger places all 420 picks once, and only on front offices in charge now or the last one out of an open job', (t) => {
   if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
-  // A team between GMs has no card to carry its ledger. What it holds is on no card, so its picks are placed from the others': the ones they
-  // owe it, and its own, less those another team holds or the league took. tests_pickledger.py checks its whole ledger from out/ (B643).
-  const open = vacant(), owed = [], fromOpen = new Set()
+  // A team between GMs: its picks are on the card of whoever left last (since Dec 30, 2026; meta.open_job_picks says the files are that new).
+  // In older files they are on no card, so they are placed from the others': the ones they owe it, and its own, less those another team
+  // holds or the league took. tests_pickledger.py checks its whole ledger from out/ (B643).
+  const gone = vacant(), open = index.meta.open_job_picks ? {} : gone, owed = [], fromOpen = new Set()
+  const shows = (s) => s.active || (index.meta.open_job_picks && (gone[s.team] || []).some((x) => x.start === s.start && x.end === s.end))
   const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
   for (const g of Object.values(pages)) for (const s of g.spells) {
-    assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
+    assert.equal(!!s.pick_ledger, !!shows(s), `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
     if (!s.pick_ledger) continue
     if (seen.has(s.team)) { assert.deepEqual(s.pick_ledger, seen.get(s.team), `${s.team}: two cards, two ledgers`); continue }
     seen.set(s.team, s.pick_ledger)

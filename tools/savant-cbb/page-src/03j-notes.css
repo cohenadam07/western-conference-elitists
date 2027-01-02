@@ -1,0 +1,130 @@
+/* Adam's notes of Dec 29, 2026 (05p to 05r): the sections beside the page, the stat search, one game, splits, on and off the floor */
+/* ---- the sections. Their names always show, and a page stays in the middle of the window: with room, they stand in the empty margin
+   on its left, and the same margin is kept on the right. On a small laptop they are a slim column, icon over name. ---- */
+@media (min-width:761px){
+  .app{grid-template-columns:88px minmax(0,1fr);grid-template-areas:"top top" "nav main"}
+  .brand{grid-area:top;justify-self:start;z-index:1}
+  .top{padding-left:236px}
+  .main{margin:0 8px 8px 0}
+  /* a sheet of glass like the bar on a phone, because a dot can pass behind it */
+  html .nav{position:sticky;top:calc(var(--wce-nav-h,0px) + 12px);align-items:stretch;gap:4px;margin:28px 0 0 max(6px,env(safe-area-inset-left,0px));padding:5px;border-radius:24px;background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(255,255,255,.66));-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 14px 32px -14px rgba(23,38,61,.3)}
+  .nav a{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:58px;padding:6px 2px;border-radius:19px;font-size:12.5px;font-weight:600}
+  .nav a svg{width:20px;height:20px}
+  .nav a:hover{background:rgba(255,255,255,.5)}
+  .nav a[aria-current="page"]{background:rgba(255,255,255,.9);color:var(--hue);box-shadow:inset 0 0 0 1.5px #fff,0 10px 22px -12px rgba(23,38,61,.4)}
+  .gbg{left:88px}
+  .view:has(.ap){padding-left:20px;padding-right:12px}
+}
+@media (min-width:1180px){
+  .app{grid-template-columns:88px minmax(0,1fr) 88px;grid-template-areas:"top top top" "nav main ."}
+  .main{margin:0 0 8px}.view:has(.ap){padding-left:12px}
+  .gbg{left:0}
+}
+@media (min-width:1420px){
+  .app{grid-template-columns:150px minmax(0,1fr) 150px}
+  html .nav{margin-left:8px;margin-right:6px}
+  .nav a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 8px 0 12px;font-size:14.5px}
+}
+/* with a wide window the names move in beside the page instead of staying at the edge */
+@media (min-width:1500px){.app{grid-template-columns:minmax(150px,1fr) minmax(0,1144px) minmax(150px,1fr)}html .nav{justify-self:end;width:126px}.view{max-width:none}.app:has(.ap:not(.wide)) .nav{transform:translateX(118px)}}
+.still details::details-content{transition:none!important}
+/* ---- the stat search ---- */
+.cbx{position:relative}
+.cbxb{display:inline-flex;align-items:center;max-width:100%;min-height:40px;padding:2px 30px 2px 0;border:0;border-radius:8px;color:var(--text);font:inherit;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-align:left;cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2322395A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center}
+.lst:has(.cbxp:not([hidden])){z-index:4}
+.cbxp{position:absolute;z-index:8;top:46px;left:-10px;width:min(360px,calc(100vw - 48px));padding:10px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px rgba(23,38,61,.08),0 24px 60px -14px rgba(14,22,36,.45)}
+.cbxf{position:relative}
+.cbxf svg{position:absolute;left:14px;top:15px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:1.6}
+.cbxf input{box-sizing:border-box;width:100%;height:44px;padding:0 14px 0 38px;border:0;border-radius:99px;background:rgba(34,57,90,.08);color:var(--text);font:inherit;font-size:16px}
+.cbxf input:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+#lsl{position:relative;list-style:none;max-height:min(420px,52dvh);margin:8px 0 0;padding:0;overflow:auto;overscroll-behavior:contain}
+#lsl [role=option]{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 14px;border-radius:12px;font-size:15px;cursor:pointer}
+#lsl [role=option] small{flex:none;color:var(--muted);font-size:13px}
+#lsl [role=option].at{background:rgba(34,57,90,.09)}
+@media (hover:hover){#lsl [role=option]:hover{background:rgba(34,57,90,.06)}}
+#lsl [aria-selected="true"]{color:var(--hue);font-weight:700}
+.cbg{position:sticky;top:0;padding:12px 14px 6px;background:#fff;color:var(--muted);font-size:13px;font-weight:600}
+.cbn{padding:14px;color:var(--muted);font-size:14.5px}
+/* ---- best and worst ---- */
+.ap .finding.ends{display:flex;flex-wrap:wrap;gap:4px 40px;margin:14px 6px 2px}
+.finding.ends>span{min-width:0}
+.finding.ends small{display:block;font-size:13px;color:var(--muted)}
+.finding.ends a{color:inherit}
+.finding.ends strong{font-weight:700}
+@media (max-width:760px){.ap .finding.ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}}
+.pr.lit,.prx:has(.lit){border-radius:10px;animation:lit 1.8s ease-out}
+@keyframes lit{0%,45%{background:rgba(194,162,99,.3)}}
+@media (prefers-reduced-motion:reduce){.pr.lit,.prx:has(.lit){animation:none;outline:2px solid var(--sel)}}
+/* ---- one game ---- */
+.gl .hit{fill:transparent;cursor:pointer}
+@media (hover:hover){.gl .hit:hover{fill:rgba(34,57,90,.08)}}
+.spw{margin:2px 0 10px;max-width:80ch;font-size:14px;line-height:1.5;color:#33383F}
+.glog tr[data-g]{cursor:pointer}
+@media (hover:hover){.glog tr[data-g]:hover td{background:rgba(34,57,90,.04)}}
+.glog tr.on td{border-bottom-color:transparent}
+.gb{min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+.gb:focus-visible{outline:2px solid var(--sel);outline-offset:2px;border-radius:6px}
+.glog tr.gx>td{height:auto;padding:0 0 16px}
+.gxp{max-width:720px;padding:16px 20px;border-radius:18px;background:rgba(34,57,90,.055)}
+.gxh b{display:block;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.gxh small{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.gxr{margin-top:12px}
+.gxr>div{display:grid;grid-template-columns:minmax(0,1fr) 76px 60px minmax(120px,1.5fr);gap:12px;align-items:center;min-height:36px;border-top:1px solid var(--line2)}
+.gxr>div:first-child{border-top:0}
+.gxr span{font-size:14.5px}.gxr em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.gxr b,.gxr small{text-align:right;font-family:var(--fig);font-variant-numeric:tabular-nums}
+.gxr b{font-size:16px;font-weight:600}.gxr small{font-size:14px;color:var(--muted)}
+.gxr .gxt b,.gxr .gxt small,.gxr .gxt u{font:500 12.5px var(--font);color:var(--muted)}
+.gxr i{position:relative;display:block;height:16px;border-radius:5px;background:rgba(23,38,61,.07)}
+.gxr i::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;background:#7A818C}
+.gxr .gxt i{display:flex;justify-content:space-between;background:none;font-style:normal}.gxr .gxt i::after{display:none}
+.gxr u{text-decoration:none}
+.gxr s{position:absolute;top:0;bottom:0;border-radius:4px}
+.gx0>div{grid-template-columns:minmax(0,1fr) 76px}
+.gxp .cnote{margin:10px 0 0}
+@media (max-width:760px){.gxp{padding:14px}.gxr>div{grid-template-columns:minmax(0,1fr) 46px 44px 92px;gap:8px}}
+/* ---- splits ---- */
+.spt .tabs{align-items:center}.ap .spt .tabs{margin:0 0 6px}
+.spt .tabs>span{width:104px;font-size:13px;color:var(--muted)}
+.spt+.spw,.spm+.spw{margin-top:12px}
+.spt{margin-bottom:14px}.spm{display:none;margin:4px 0 10px}
+@media (max-width:760px){.spt{display:none}.spm{display:block}}
+.tbl tr.tot td{font-weight:600}
+/* four menus don't fit one row of a phone: two and two */
+@media (max-width:760px){.flt:has(>.ctl:nth-of-type(4)){display:grid;grid-template-columns:1fr 1fr}.flt:has(>.ctl:nth-of-type(4)) select{width:100%}}
+/* ---- on and off the floor ---- */
+.flo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.flo small{display:block;font-size:13px;line-height:1.35;color:var(--muted)}
+.flo b{display:block;font:600 24px/1.25 var(--fig);letter-spacing:-.03em}
+.flb{position:relative;height:12px;margin:18px 0 30px;border-radius:99px;background:rgba(23,38,61,.08)}
+.flb i{position:absolute;top:0;bottom:0;border-radius:99px;background:rgba(34,57,90,.28)}
+.flb u{position:absolute;left:50%;top:-5px;bottom:-5px;width:1.5px;background:#4A505A}
+.flb s{position:absolute;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--hue);box-shadow:0 0 0 2.5px #fff}
+.flb small{position:absolute;top:18px;transform:translateX(-50%);font:500 12.5px var(--fig);color:var(--muted)}
+.flw{margin:8px 0 0;font-size:14px;line-height:1.5;color:#33383F}
+.flm summary{display:inline-flex;align-items:center;min-height:44px;color:var(--sel);font-size:14px;font-weight:600;cursor:pointer}
+.kv2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 28px}
+.kv2>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:14px}
+.kv2 b{font:500 14px var(--fig)}
+.ap .pool-n a{color:var(--sel);font-weight:600}
+/* ---- a team ---- */
+.rkb{margin-top:1px;font-size:14px;color:var(--muted)}
+.rkb b{font-size:16.5px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.bar.rob{width:100%;min-width:84px;margin:5px 0 3px;text-align:left}
+/* the roster and the results always fit: a long name takes a second line, and on a phone the columns keep their widths whatever the names are */
+.ros td.who a,.rsl td:nth-child(2) a{white-space:normal;overflow-wrap:anywhere}
+/* a search result stays inside its tile: the school goes under the name when the two do not fit side by side */
+.results a{flex-wrap:wrap;gap:1px 10px;overflow-wrap:anywhere}.results small{white-space:normal;min-width:0}
+.tbl td.val{width:27%;height:58px;padding-top:7px;padding-bottom:7px;white-space:normal}
+.tbl td.val small{font-family:var(--font)}
+.hg .tt.c4 th.r{width:62px}.hg .tt.c4 th:first-child.r{width:26px}
+@media (max-width:760px){
+  .tbl td.val{width:31%;padding-left:10px;padding-right:0}
+  .lsw{flex-wrap:wrap;border-radius:26px}   /* tabs that do not fit one row take a second: a phone that shows its own font until ours loads */
+  .ros{table-layout:fixed}.ros th{white-space:normal;vertical-align:bottom}.ros th.r{width:31%;padding-left:10px;padding-right:0}.ros .bar.rob{min-width:0}
+  .hg .tt.c4 th.r{width:46px;font-size:11.5px}.hg .tt.c4 th.r:last-child{width:56px}.hg .tt.c4 th:first-child.r{width:20px}.hg .tt.c4 td.rn{padding-right:6px}.hg .tt.c4 .hc{min-width:42px;padding:0 2px}.hg .tt.c4 .tm b{font-size:13px;letter-spacing:-.01em}.hg .tt.c4 td.r{font-size:13px}
+}
+/* three menus on a phone cut "Every position" to "Every p...": the two short ones share a row and the conference has its own */
+@media (max-width:760px){.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))){display:grid;grid-template-columns:1fr 1fr}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4)))>.ctl:nth-of-type(3){grid-column:1/-1}.flt:has(#rpos):not(:has(>.ctl:nth-of-type(4))) select{width:100%}
+  .tbl.glog td:nth-child(2){white-space:normal}.tbl.glog td:nth-child(2) *{white-space:normal}.tbl.glog td:nth-child(2){max-width:138px}.tbl.glog td,.tbl.glog th{padding-left:3px;padding-right:3px}.gb{letter-spacing:-.01em}}

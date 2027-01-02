@@ -6,10 +6,6 @@ body{margin:0;padding-top:env(safe-area-inset-top)}
 .who-h{display:flex;align-items:center;gap:14px;min-width:0}
 .hs{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--raised);flex:none}
 .ib{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:20px}
-.ribbon{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:12px;font-size:13px}
-.ribbon .rb{display:inline-flex;align-items:center;white-space:nowrap}
-.ribbon small{color:var(--muted);margin-left:5px;font-size:12px}
-.ribbon .tr{color:var(--muted)}
 .pool-n{color:var(--muted);font-size:var(--fs-s);margin:10px 0 8px}
 .bar.none{background:none;height:auto;font-size:12px;color:var(--muted);align-self:center}
 .pr.off .pl{color:var(--muted)}
@@ -53,17 +49,8 @@ body{margin:0;padding-top:env(safe-area-inset-top)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-.sched{margin:6px 0 0;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
-.conf{padding:0 8px;border-radius:4px;background:var(--pill-bg);color:var(--pill-ink);font-size:12px;line-height:22px}
-.conf.firm{background:transparent;padding:0;color:var(--muted)}
-.tag.gold{background:#F4ECDA;color:#6B531C}
-.tbl td.hon{color:var(--muted);font-size:12px;white-space:nowrap}
 /* the "What is CBB Savant?" panel the site build adds */
 .wce-about{--ink:var(--text);--line:var(--border);--mono:var(--fig);--disp:var(--brand);--body:var(--font)}
-.ast{--ink:var(--text);--line:var(--border);--navy:#22395A;--gold:#C2A263;--faint:var(--faint);--disp:var(--brand);--body:var(--font);width:100%;margin:18px 0 0;opacity:1;animation:none;text-align:left}
-a.ast-card{text-decoration:none}
-a.ast-card:hover{text-decoration:none}
-.ast-ctl{justify-content:flex-start}
 /* The site ribbon (<wce-nav>, public/wce-nav.js) sits above the app: the app fills the window
    under it, and the sidebar sticks just below it instead of under it. */
 .app{min-height:calc(100vh - var(--wce-nav-h,60px))}
@@ -101,7 +88,8 @@ a.ast-card:hover{text-decoration:none}
 .rmr .nm a,.rmr .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rmr i{display:block;height:22px;border-radius:2px;cursor:crosshair}
 .rmr i.ht{height:100%;border-radius:0;background:linear-gradient(var(--control),var(--control)) center/1px 100% no-repeat;cursor:default}
-.rmr i.sel{outline:2px solid var(--text);outline-offset:0}
+/* the square under the finger: a circle as wide as its square, centered on it */
+.rmr i.rmon{position:relative;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px var(--text)}
 .rmr .mp{text-align:right;padding-right:10px;font-family:var(--fig);font-variant-numeric:tabular-nums;font-size:13px}
 .rmr.rmh{height:22px;color:var(--muted);font-family:var(--fig);font-size:11px}
 .rmr.rmh span{overflow:visible;white-space:nowrap}
@@ -147,4 +135,3 @@ a.ast-card:hover{text-decoration:none}
 .spot .bar{grid-area:auto}
 .spot .f{background:var(--sel)}
 .spot .num{text-align:right}
-@media (max-width:420px){.seg button[data-lpos]{padding:0 10px}}

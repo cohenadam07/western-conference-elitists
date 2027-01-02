@@ -1582,6 +1582,11 @@ S = O.Season(teams, {t: 40 for t in teams}, left, {t: 0.0 for t in teams}, off=0
 real = S.playoffs; S.playoffs = lambda rank, true: (seen.append(true[0].copy()), real(rank, true))[1]
 S.without('BOS', 0); S.without('BOS', 9, first=True); S.without('BOS', 9); o = S.k['NYK']
 print(json.dumps([round(float(v[k] - v[o]), 4) for v in seen]))        # .6 x 7; then -.8 x 9 and no lead; then his points gone and his lead kept
+# known for 9 a game, he brings 3 now: with those 3 gone, all 7 of his lead are
+S = O.Season(teams, {t: 40 for t in teams}, left, {t: 0.0 for t in teams}, off=0, runs=4000, best={**best, 'BOS': (9.0, 2.0, 3.0)}); real2 = S.playoffs; seen = []; S.playoffs = lambda rank, true: (seen.append(true[0].copy()), real2(rank, true))[1]
+S.without('BOS', 3, first=True); print(json.dumps([round(float(seen[0][k] - seen[0][o]), 4)]))
+# B685: what he was known for before the season, last season's rating first and the one before it for a man who missed all of that
+was = O.rated; O.rated = lambda q: {2025: {1: 2.0}, 2024: {1: 9.0, 7: 3.0}, 2026: {1: -5.0, 7: -5.0, 8: 1.0}}[q]; print(json.dumps(O.reputation(2026))); O.rated = was
 top = O.leaders(g, men, {1: 0, 2: 4, 3: 9, 4: 0}, {3: '2027-03-01'}, '2027-04-20')['A']; late = O.leaders(g, men, {1: 0, 2: 4, 3: 9, 4: 0}, {3: '2027-05-01'}, '2027-04-20')['A']
 print(json.dumps([top[0][1], top[1][1], late[0][1], late[1][1]]))
 print(json.dumps([round(O.strengths([('2026-11-01', 'A', 'B', m, False, '1'), ('2026-11-03', 'B', 'A', -m, False, '2')] * 2, {t: {i: [120.0, 4, '2026-11-03']} for t, i in (('A', 1), ('B', 2))}, {}, {1: 0, 2: 0})[0]['A'], 2) for m in (20, 25, 60)]))
@@ -1595,7 +1600,7 @@ except ValueError as e: print(json.dumps(str(e)[:46]))`
   const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   const got = r.stdout.trim().split('\n').filter((x) => /^[[{\d"]/.test(x)).map((x) => JSON.parse(x))
-  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [[1, 2], [1, 2], [600, 20], { 5: 'A', 6: 'C' }], [0, 0], [2, 1], [0, '2027-03-01', 0], [0, '2027-03-01', 0], [1, 0, 1, 1], [4.2, -7.2, -3], [3, 2, 2, 1], [1.54, 1.92, 1.92], 1230, 'the schedule does not give every team 82 games'])
+  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [[1, 2], [1, 2], [600, 20], { 5: 'A', 6: 'C' }], [0, 0], [2, 1], [0, '2027-03-01', 0], [0, '2027-03-01', 0], [1, 0, 1, 1], [4.2, -7.2, -3], [-2.4], { 1: 2, 7: 3 }, [3, 2, 2, 1], [1.54, 1.92, 1.92], 1230, 'the schedule does not give every team 82 games'])
 })
 /* Two stretches of one game, 720 to 600 and 600 to 480 on the clock; home man 5 gives way to 6. From mid-range home man 1 goes 3 for 4 in the first, the last on
    the very second of the change, and 2 goes 0 for 2 in the second: the league shoots 50%, 1 is (3 + 30) / 64 = .5156, 2 is 30 / 62 = .4839. How often each shoots,
@@ -1634,6 +1639,10 @@ test('tonight\'s Data Room files are read where they are written', () => {
   const nba = text('pipeline', 'dataroom', 'nba.py'), run = text('pipeline', 'basketball', 'cloud_run.sh'), py = (f) => text('pipeline', 'basketball', 'contract_value', f)
   for (const t of ['player_games', 'shots']) assert.ok(nba.includes(`os.path.join(out or OUT_HOSTED, 'nba', '${t}', f'{season}.json.gz')`), t)
   assert.ok(py('injuries.py').includes('os.path.join(folder, "nba", table, "????-??.json.gz")') && py('injuries.py').includes('hosted(folder, "player_games")') && py('twos.py').includes('J.hosted(folder, "shots")'))
+  // B667: the ratings read the coaching pass's lineups, so they are worked out after it has written them (or main's are back), and committed after that
+  const order = ['coaching/refresh_live.py', 'git clean -fdq public/bcs 2>', 'contract_value/gate.py || true', 'public/contract-value/court', 'dr_begin "$MSG"'].map((x) => run.indexOf(x))
+  assert.ok(order.every((x, i) => x > (order[i - 1] ?? 0)), `the Value tab is built on the lineups before tonight's: ${order}`)
+  assert.equal(run.split('contract_value/gate.py || true').length, 2)
   assert.ok(/export DATAROOM_HOSTED=/.test(run) && run.indexOf('cloud_refresh.py') < run.indexOf('contract_value/gate.py'))
   assert.ok(/git add [^\n]*(\\\n[^\n]*)*contract_value\/twos\.json[^\n]*contract_value\/twos_now\.json/.test(run)); assert.match(py('gate.py'), /twos\.tonight\(\)/)
 })
@@ -1691,6 +1700,15 @@ print(json.dumps(out))`
   assert.ok(Math.abs(one - 0.575) < 1e-12 && Math.abs(two - 0.575) < 1e-12, `${one} ${two}`)
   assert.ok(men.length >= 6 && men.some((m) => m[1] === 203507), `${men.length} men`)
   assert.ok(Math.abs(mean(2)) < 0.25 && mean(3) < mean(2) - 0.3, `on average ${mean(2)} by who is fouled, ${mean(3)} shared evenly`)
+})
+test('the title chance on the page is the one that was tested: both read the best man\'s credit off the same rating (B685)', () => {
+  // until Jan 1, 2027 the page read this season's rating there and the tests last season's, so the tests said nothing about what the page did
+  const py = text('pipeline', 'basketball', 'contract_value', 'own_title.py'), body = (f) => py.match(new RegExp(`^def ${f}\\([\\s\\S]*?(?=\\n\\n\\n)`, 'm'))[0]
+  for (const f of ['tonight', 'case']) {
+    assert.match(body(f), /\bknown\b[^\n]* = [^\n]*\breputation\(y\)/, `${f}() does not read reputation(y)`)
+    const calls = [...body(f).matchAll(/leaders\((\w+), (\w+), (\w+)/g)]; assert.equal(calls.length, 1, f); assert.equal(calls[0][3], 'known', `${f}() gives the credit by ${calls[0][3]}`)
+  }
+  assert.doesNotMatch(body('reputation'), /rated\(y\)/)
 })
 test('own_title.py: tonight\'s ratings are read the way the nightly job reads them', () => {
   // one season of lineups in place of six, so it takes seconds: the road is the same one
@@ -1894,7 +1912,7 @@ print([gate.run_own(ok, lambda: 'far apart'), json.load(open(f))['hold'], gate.O
   assert.equal(text('tools', 'savant-paid', 'check.mjs').match(/^test\('new deal gate: /gm).length, +text('pipeline', 'basketball', 'contract_value', 'gate.py').match(/^DEAL_GATES = (\d+)/m)[1])
   assert.ok(/MODEL\.hold\.season === s/.test(text('public', 'savant-paid-tab.js')), 'the page reads the hold')
   const sh = text('pipeline', 'basketball', 'cloud_run.sh')
-  assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/savant-current.json'), 'the gate runs between the build and the commit')
+  assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/contract-value/model.json') && sh.indexOf('contract_value/gate.py') < sh.indexOf('dr_begin "$MSG"'), 'the gate runs between the build and the commit')
   const gates = text('tools', 'savant-paid', 'check.mjs').match(/^test\(.gate: |test\(`\$\{s === NOW \? 'gate: '/gm).length
   assert.equal(gates, +text('pipeline', 'basketball', 'contract_value', 'gate.py').match(/^GATES = (\d+)/m)[1], 'every gate test must run')
 })

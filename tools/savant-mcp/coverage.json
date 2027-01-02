@@ -858,6 +858,7 @@
         "cbb_team_profile",
         "cbb_team_rankings",
         "cbb_lineups",
+        "cbb_season_ahead",
         "cbb_schedule",
         "cbb_play_context",
         "cbb_shot_chart",

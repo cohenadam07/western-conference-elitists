@@ -18,7 +18,7 @@ import usePageMeta from '../lib/usePageMeta.js'
 import {
   MAX_CUSTOMS, SPORT_NAMES, SPORT_ORDER, bestThree, blendDefaults, blendable, colorAt, csvNumber, decodeState, earlierValue,
   encodeState, endWords, faceOf, filterRows, fmt, listOrder, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, moreFor, norm, ordinal, parseFormula,
-  rowFinder, rowWith, saveCustom, seasonTag, spread, toCSV, trackedIn, withIds,
+  ROLES, roleLine, roleTag, rowFinder, rowWith, saveCustom, seasonTag, spread, toCSV, trackedIn, withIds,
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
 import { renderShare } from '../lab/share.js'
@@ -139,7 +139,7 @@ export default function Lab() {
         <nav className="lab-tabs" aria-label="Sport">
           {sports.map((s) => (
             <button key={s.sport} type="button" disabled={s.soon} aria-pressed={s.sport === sport} className={s.sport === sport ? 'on' : ''}
-              onClick={() => set(atStart ? { sport: s.sport } : { sport: s.sport, e: null, s: null, s0: null, r: null, c: null, x: null, y: null, hl: null, cx: null, pos: null, tm: null, cf: null }, true)}>
+              onClick={() => set(atStart ? { sport: s.sport } : { sport: s.sport, e: null, s: null, s0: null, r: null, c: null, x: null, y: null, hl: null, cx: null, pos: null, tm: null, cf: null, ro: null }, true)}>
               {SPORT_NAMES[s.sport]}{s.soon && <span className="lab-soon">soon</span>}
             </button>
           ))}
@@ -350,9 +350,12 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const topN = st.n === 'all' ? Infinity : toNum(st.n) || 25
   // what is on a man's contract is there whether or not he has played enough to qualify, so those lists have everybody
   const everyone = (st.m === 'chart' && !st.ct ? [st.x, st.y] : [rank]).every((k) => byKey.has(k) && byKey.get(k).everyone)
+  // starters or bench: not for rolling and career lines, which follow the men the reader picks
+  const canRole = E.filters.includes('role') && !(mode === 'chart' && (st.ct === 'roll' || st.ct === 'trend'))
   const filters = {
     qualOnly: st.all !== '1' && !everyone,
     pos: curPos,
+    role: canRole && ROLES.some(([k]) => k === st.ro) ? st.ro : '',
     team: st.tm || '',
     conf: st.cf || '',
     ageMin: toNum(st.amin), ageMax: toNum(st.amax), expMin: toNum(st.xmin), expMax: toNum(st.xmax),
@@ -442,6 +445,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     return d && d.conf ? [...new Set(d.conf.filter(Boolean))].sort() : []
   }, [files, season])
 
+  const roleSaid = ready ? roleLine(files, seasonsIn, filters) : ''
   const poolLine = (() => {
     const posWord = filters.pos !== 'All' ? (E.posNoun[filters.pos] || filters.pos) : null
     const when = multi ? `${multi} to ${season}, each season against its own` : sLab(season)
@@ -450,13 +454,13 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = canSettle(files[season]) && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
     if (isRoll) return `Each point is a window of a player's last ${rN} ${rWin[1]}${rWin[0] === 'fga' ? ' (field-goal attempts)' : ''}, ${rollSeasons.length > 1 ? rollSeasons[0] + ' to ' + rollSeasons[rollSeasons.length - 1] : sLab(season)}. Values are totals over the window. Hot and cold are his best and worst fifth of his own windows.`
-    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${everyone ? '. Everyone with a salary is listed, however little he has played' : settleW}${byKey.get(rank) && byKey.get(rank).say ? `. ${byKey.get(rank).say}` : ''}.`
+    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${roleSaid ? '. ' + roleSaid : ''}${everyone ? '. Everyone with a salary is listed, however little he has played' : settleW}${byKey.get(rank) && byKey.get(rank).say ? `. ${byKey.get(rank).say}` : ''}.`
   })()
 
   const [picker, setPicker] = useState(null) // 'rank' | 'col' | 'x' | 'y'
   const [builder, setBuilder] = useState(st.mk ? {} : null)
   useEffect(() => { if (st.mk) set({ mk: null }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const nFilters = [st.s0, st.tm, st.cf, st.w, st.mpg, st.amin, st.amax, st.xmin, st.xmax, st.all, st.q, st.raw, st.d].filter(Boolean).length
+  const nFilters = [st.s0, st.tm, st.cf, filters.role, st.w, st.mpg, st.amin, st.amax, st.xmin, st.xmax, st.all, st.q, st.raw, st.d].filter(Boolean).length
   const [more, setMore] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
   const [full, setFull] = useState(false)
@@ -479,7 +483,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const d = files[r.s]
     // bubble size in the full-screen scatter: minutes where the file has them, else games
     const size = d.min && !miss(d.min[r.i]) ? d.min[r.i] : d.gp && !miss(d.gp[r.i]) && !(d.min && d.min.some((x) => !miss(x))) ? d.gp[r.i] : null
-    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, out: !!(d.out && d.out.includes(r.i)), size, img: faceOf(E, d, r.i) }
+    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, out: !!(d.out && d.out.includes(r.i)), size, img: faceOf(E, d, r.i), role: filters.role ? roleTag(d, r.i) : null }
   }
 
   const csv = () => {
@@ -494,7 +498,8 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
-  const title = st.t || (mode === 'lb' ? (flip ? `${byKey.get(rank).label}, ${ends[1].toLowerCase()}` : `${byKey.get(rank).label} leaders`) : chartTitle())
+  const roleT = { b: ' off the bench', s: ' among starters' }[filters.role] || ''
+  const title = st.t || (mode === 'lb' ? (flip ? `${byKey.get(rank).label}${roleT}, ${ends[1].toLowerCase()}` : `${byKey.get(rank).label} leaders${roleT}`) : chartTitle())
   function chartTitle() {
     const x = byKey.get(xk), y = byKey.get(yk)
     if (ct === 'scatter') { const hit = E.charts.find((c) => c[0] === x.key && c[1] === y.key); return hit ? hit[2] : `${y.label} against ${x.label}` }
@@ -587,7 +592,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   )
   const basisWord = (k, l) => (k === 'league' ? (E.bases ? l.charAt(0).toLowerCase() + l.slice(1) : `all ${plural(E.noun)}`) : k === 'pos' ? `their ${(E.posWord || 'position').toLowerCase()}` : k === 'cohort' ? 'your filtered group' : l)
   const entityTok = entityKeys.length > 1
-    ? <SelTok value={entity} onChange={(v) => set({ e: v, r: null, c: null, pos: null, x: null, y: null }, true)} options={entityKeys.map((k) => [k, meta.entities[k].label])} />
+    ? <SelTok value={entity} onChange={(v) => set({ e: v, r: null, c: null, pos: null, x: null, y: null, ro: null }, true)} options={entityKeys.map((k) => [k, meta.entities[k].label])} />
     : <span className="lab-tok static">{E.label}</span>
   const seasonTok = <SelTok value={season} onChange={(v) => set({ s: v, s0: multi && multi < v ? multi : null, tm: null })} options={E.seasons.map((s) => [s, sLab(s) + (E.info[s] && E.info[s].in_progress ? ' (in progress)' : '')])} label={sLab(season)} />
   const basisTok = <SelTok value={basis} onChange={(v) => set({ b: v === home ? null : v })} options={bases.map(([k, l]) => [k, basisWord(k, l)])} />
@@ -684,6 +689,18 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             {E.filters.includes('conf') && confs.length > 0 && (
               <Field label={E.confLabel || 'Conference'}><select value={filters.conf} onChange={(e) => set({ cf: e.target.value || null })}><option value="">All</option>{confs.map((t) => <option key={t}>{t}</option>)}</select></Field>
             )}
+            {canRole && (
+              // a div, not Field: a tap on a label's words presses its first button, which would clear the choice
+              <div className="lab-field">
+                <span>Role</span>
+                {(filters.role || multi || !files[season] || files[season].role) && (
+                  <span className="lab-seg sm" role="group" aria-label="Starters or bench">
+                    {ROLES.map(([k, l]) => <button key={k} type="button" aria-pressed={filters.role === k} className={filters.role === k ? 'on' : ''} onClick={() => set({ ro: k || null })}>{l}</button>)}
+                  </span>
+                )}
+                {!multi && files[season] && !files[season].role && <small className="lab-rolewhy">{files[season].roleWhy || 'Starts are not on file for this season.'}</small>}
+              </div>
+            )}
             {E.filters.includes('window') && E.windows && E.windows.length > 0 && (
               <Field label="Form window">
                 <select value={win} disabled={season !== E.seasons[0] || !!multi} onChange={(e) => set({ w: e.target.value === 'season' ? null : e.target.value })}>
@@ -711,7 +728,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
               </Field>
             )}
             {!everyone && <label className="lab-check"><input type="checkbox" checked={!filters.qualOnly} onChange={(e) => set({ all: e.target.checked ? '1' : null })} /> Include {E.label.toLowerCase()} under the qualifying bar</label>}
-            {nFilters > 0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s0: null, tm: null, cf: null, w: null, mpg: null, amin: null, amax: null, xmin: null, xmax: null, all: null, q: null, raw: null, d: null })}>Clear filters</button>}
+            {nFilters > 0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s0: null, tm: null, cf: null, ro: null, w: null, mpg: null, amin: null, amax: null, xmin: null, xmax: null, all: null, q: null, raw: null, d: null })}>Clear filters</button>}
           </div>
         )}
 
@@ -914,7 +931,7 @@ function Table({ home, E, files, ranked, flip, ends, rank, cols, byKey, topN, di
                 <Face src={p.img} kind={E.faceKind} size={40} />
                 <span className="lab-lwho">
                   <b>{p.name}</b>
-                  <small>{[p.team, p.pos, multi ? r.s : null, p.out ? 'out for the season' : null].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.team, p.pos, multi ? r.s : null, p.role, p.out ? 'out for the season' : null].filter(Boolean).join(' · ')}</small>
                   {!c.miss && <span className="lab-lbar"><i style={{ width: (c.pc || 0) + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} /></span>}
                 </span>
                 <span className="lab-lval">
@@ -968,7 +985,7 @@ function Table({ home, E, files, ranked, flip, ends, rank, cols, byKey, topN, di
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
                     <Face src={p.img} kind={E.faceKind} size={36} />
-                    <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.out ? 'out for the season' : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
+                    <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.role, p.out ? 'out for the season' : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
                   </button>
                 </td>
                 {sparkOn && <td className="lab-sp"><Spark pts={spark(p.id, p.pos) || []} /></td>}

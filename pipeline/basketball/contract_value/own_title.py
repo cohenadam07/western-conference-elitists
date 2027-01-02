@@ -15,6 +15,9 @@ season, from tonight: how often does it win the title as things stand, and how o
                              rounds, home court to the better record. Each team is really a little better or worse than it looks (OFF).
   4. the playoffs            KEEP of a team's strength still stands, and its best man counts again: STAR of the points a game he brings. The bench plays
                              less in May, so depth is worth less and a great player more: 401 series since 1997, and it held in each third of them.
+                             What he brings here is read off his rating BEFORE this season (reputation): how his team has played already holds this
+                             season's. Over 21 seasons stopped after 28, 34 and 55 games, that called conference winners better than this season's rating in
+                             16 and champions in 13. Until Jan 1, 2027 the page read this season's and only the tests read last season's (B685).
   5. each team again         with -4 to +16 points a game taken away, the same luck in every run. The page reads a player's number off that curve.
                              A team's best man has a curve of his own (`first`): without him the next best is its best.
 
@@ -51,6 +54,7 @@ SETTLE = 22              # games that say as much of a team as its men's ratings
 TALENT = 0.7             # of the points their ratings add up to
 NEW = -1.5               # points per 100, for a man with no rating last season
 GAME, MINUTES = 0.87, 0.71      # what a team loses when he sits
+LEAST = 0.5              # points a game: a best man is taken to bring no less now when his lead is taken away
 OFTEN = 15               # minutes a game, to be counted as missed
 OFF = 2.5                # points a game a team is really off from this, either way (one standard deviation). Measured: 600 team-seasons since 2006-07
                          # after 28 games were off by 2.5 the rest of the way, luck taken out, and 300 playoff series are called best with 2.5
@@ -94,6 +98,12 @@ def rated(y):
     d = d[d.y == y].reset_index(drop=True)
     x = mix.ratings(d, m["start"], {q: mix.five(q) for q in range(max(y - mix.SEASONS + 1, mix.FEED), y + 1)})
     return dict(zip(d.id.astype(int), x[list(m["weights"])].values @ np.array(list(m["weights"].values()))))
+
+
+def reputation(y):
+    """{player id: points per 100} before season y: as of last season, or the one before it for a man who missed all of that. What the playoffs' extra credit for
+    a team's best man reads, tonight and in the tests alike (B685)."""
+    return {**(rated(y - 2) if y - 2 >= mix.FEED else {}), **rated(y - 1)}
 
 
 def margins(games):
@@ -172,15 +182,15 @@ def strengths(games, men, now, before, back=None, left=None, came=None):
     return {t: v - mean for t, v in base.items()}, due
 
 
-def leaders(games, men, now, back=None, end="", left=None, came=None):
-    """{team: [(points a game he brings, player id)]}, its best two in the playoffs: everyone who is playing, or due by the day `end`."""
+def leaders(games, men, known, back=None, end="", left=None, came=None):
+    """{team: [(points a game he brings, player id)]}, its best two in the playoffs: everyone who is playing, or due by the day `end`. known: reputation()."""
     days, out = collections.defaultdict(list), {}
     for d, h, a, *_ in games:
         days[h].append(d)
         days[a].append(d)
     for t, own in men.items():
         own = {**{i: a for i, a in own.items() if i not in (left or {}).get(t, ())}, **(came or {}).get(t, {})}
-        here = [(missed_for(now.get(i, NEW), a), i) for i, a in own.items() if a[0] / a[1] >= OFTEN and a[1] >= 2 and (back[i] <= end if i in (back or {}) else back is not None or a[2] >= days[t][-3])]
+        here = [(missed_for(known.get(i, NEW), a), i) for i, a in own.items() if a[0] / a[1] >= OFTEN and a[1] >= 2 and (back[i] <= end if i in (back or {}) else back is not None or a[2] >= days[t][-3])]
         out[t] = (sorted(here, reverse=True) + [(0.0, None)] * 2)[:2]
     return out
 
@@ -192,11 +202,11 @@ def chance(edge, x):
 class Season:
     """What is left of a season, played `runs` times. Every team can be replayed at another strength with the same luck."""
     def __init__(s, teams, won, left, base, due=None, off=OFF, runs=RUNS, play_in=True, seed=7, best=None, keep=KEEP):
-        """best: {team: its best man's points a game, the next man's}; without it nobody counts twice."""
+        """best: {team: its best man's points a game, the next man's, and what the best one brings now (left out: the same)}; without it nobody counts twice."""
         s.teams, s.k, s.runs, s.play_in = teams, {t: i for i, t in enumerate(teams)}, runs, play_in
         r = np.random.default_rng(seed)
         s.base, s.keep = np.array([base[t] for t in teams], np.float32), keep
-        s.best = np.array([(best or {}).get(t, (0, 0)) for t in teams], np.float32)
+        s.best = np.array([(*(best or {}).get(t, (0, 0)), np.inf)[:3] for t in teams], np.float32)
         s.true = (s.base + off * r.standard_normal((runs, len(teams)))).astype(np.float32)
         s.days = [g[0] for g in left]
         s.home, s.away = np.array([s.k[g[1]] for g in left]), np.array([s.k[g[2]] for g in left])
@@ -230,7 +240,8 @@ class Season:
         k, wins, true = s.k[t], s.wins, s.true
         late, star = s.late.copy(), s.best[:, 0].copy()
         if first:
-            star[k] -= min(max(points, 0), s.best[k, 0] - s.best[k, 1])
+            lead = s.best[k, 0] - s.best[k, 1]                  # all of it is gone once all he brings now is, also when he brings less than he was known for
+            star[k] -= min(max(points, 0) * max(1, lead / max(s.best[k, 2], LEAST)), lead)
         if points:
             g = np.flatnonzero(((s.home == k) | (s.away == k)) & np.array([d >= since for d in s.days]))
             h, a = s.home[g], s.away[g]
@@ -340,14 +351,14 @@ def tonight(today=None):
     left = schedule(y, games, today=today)
     if not left:
         return {**head, "over": 1}
-    men, now, before = rotation(y, day), rated(y), rated(y - 1)
+    men, now, before, known = rotation(y, day), rated(y), rated(y - 1), reputation(y)
     back = {int(i): d for i, d in F.load("pipeline", "basketball", "contract_value", "injuries.json").get("back", {}).items() if d > day}
     gone, came, new = moves(men, {p["id"]: p["team"] for p in cards["data"][F.season(y)]["players"]})
     base, due = strengths(games, men, now, before, back, gone, came)
     won = collections.Counter(g[1] if g[3] > 0 else g[2] for g in games)
     end = (dt.date.fromisoformat(max(g[0] for g in left)) + dt.timedelta(14)).isoformat()
-    top = leaders(games, men, now, back, end, gone, came)
-    s = Season(sorted(base), won, left, base, due, best={t: [v for v, _ in q] for t, q in top.items()})
+    top = leaders(games, men, known, back, end, gone, came)
+    s = Season(sorted(base), won, left, base, due, best={t: [q[0][0], q[1][0], missed_for(now.get(q[0][1], NEW), came[t].get(q[0][1]) or men[t][q[0][1]]) if q[0][1] else 0] for t, q in top.items()})
     odds = s.without(s.teams[0], 0)
     on = {i: t for t in s.teams for i, a in sorted(men[t].items(), key=lambda q: q[1][2]) if a[2] == max(men[q][i][2] for q in men if i in men[q])}
     out = {**head, "left": len(left), "runs": RUNS, "from": float(TAKEN[0]), "step": float(TAKEN[1] - TAKEN[0]), "game": GAME, "minutes": MINUTES, "teams": {}, "back": {},
@@ -403,9 +414,9 @@ def case(job):
             day = g[0]
             break
     a, left = [g for g in games if g[0] <= day], [g for g in games if g[0] > day]
-    before, men = rated(y - 1), rotation(y, day)
+    before, known, men = rated(y - 1), reputation(y), rotation(y, day)
     base, _ = strengths(a, men, before, before)
-    best = {t: [v for v, _ in q] for t, q in leaders(a, men, before).items()}
+    best = {t: [v for v, _ in q] for t, q in leaders(a, men, known).items()}
     tally = lambda q: collections.Counter(g[1] if g[3] > 0 else g[2] for g in q)  # noqa: E731
     won, final, out = tally(a), tally(games), {}
     t, c = table("games", y)

@@ -316,6 +316,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .res .rn{font-size:14.5px;font-weight:500;color:var(--ink);line-height:1.15}
 .res .rs{font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.03em;margin-top:2px}
 @media (max-width:840px){ .results{width:min(300px,80vw)} }
+@media (max-width:640px){ .search .results{left:0;right:auto;width:min(300px,calc(100vw - 24px))} }   /* lined up with the box's left edge: from the right it ran off the screen */
 .backlink{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
 .backlink:hover{color:var(--navy);border-color:var(--navy)}
 .chips-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);align-self:center;margin-right:4px}
