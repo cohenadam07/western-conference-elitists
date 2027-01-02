@@ -272,9 +272,10 @@ F.main()
                 for s in c['seasons']:
                     s['team'] = MEN[c['player']][0]
         json.dump(cur, open(self.cur, 'w'), indent=1)
-        inc = os.path.join(os.path.dirname(self.cur), 'incomplete.json')          # and Washington's payroll whole again (B660)
+        # and both payrolls whole again: a gap of the day on file holds a team's total back (Porzingis, B660; Vukcevic's waiver, B695)
+        inc = os.path.join(os.path.dirname(self.cur), 'incomplete.json')
         d = json.load(open(inc))
-        d['teams'] = {t: left for t, v in d['teams'].items() if (left := [e for e in v if e['player'] != 'Kristaps Porzingis'])}
+        d['teams'] = {t: v for t, v in d['teams'].items() if t not in ('GSW', 'WAS')}
         json.dump(d, open(inc, 'w'), indent=1)
 
     def run_it(self):
