@@ -139,6 +139,11 @@ def refresh(repo):
     if rc:
         print("::warning::CBB Coaching Savant's merge build failed; CBB Savant is unaffected")
         return rc
+    import events as EV
+    bad = EV.wrong(os.path.join(tmp, "cbcs", "c"), EV.finished(os.path.join(public, "cbb", "teams")))
+    if bad:      # B686
+        print(f"::warning::CBB Coaching Savant not updated: {len(bad)} coach files have a tournament result the games do not give")
+        return 1
     shutil.rmtree(os.path.join(public, "cbcs"), ignore_errors=True)
     shutil.move(os.path.join(tmp, "cbcs"), os.path.join(public, "cbcs"))
     return 0

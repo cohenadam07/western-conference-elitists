@@ -24,6 +24,8 @@ Everything is read from committed public files. What was tried and dropped, the 
 COLLEGE-BASKETBALL-SAVANT.md, "Predictions".
 
     python3 forecast.py train [S]       every season replayed, then S's weights (about 2 minutes on 4 cores)
+    python3 forecast.py misses          only forecast_misses.json again, after a finished season's files change (2009-10's and 2010-11's
+                                        leagues, B675); the season's weights stay
     python3 forecast.py test            the replays against the site's ratings and the closing line
     python3 forecast.py leak            the future deleted, the day's results scrambled: nothing may move
     python3 forecast.py second          the same forecast through a separate solver
@@ -842,10 +844,14 @@ def model(season):
     return m
 
 
-def train(T):
+def write_misses(T):
     m = dict(many(_miss, seasons(before(T))[::-1]))
     with open(MISSES, "w") as f:
         f.write("{" + ",\n".join(f'"{s}":{json.dumps(m[s], separators=(",", ":"), sort_keys=True)}' for s in sorted(m)) + "}\n")
+
+
+def train(T):
+    write_misses(T)
     reps = replays(before(T), fresh=True)
     past = pd.concat([reps[s].assign(building=lambda x, s=s: x.home * x.h.map(buildings(pd.concat([reps[q] for q in reps if q < s] or [x.iloc[:0]]), s)).fillna(0.0)) for s in reps])
     L = layer(past)
@@ -860,6 +866,8 @@ if __name__ == "__main__":
     now = C.CURRENT
     if cmd == "train":
         train(arg[0] if arg else now)
+    elif cmd == "misses":
+        write_misses(arg[0] if arg else now)
     elif cmd == "test":
         reps = replays(now)
         T = [s for s in reps if s >= "2018-19"]

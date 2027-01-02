@@ -6,6 +6,7 @@ much a league played the rest of D1 (links), the confidence in a man's adjusted 
 each league with the honours they give (allsavant/, honours.json, draft_honours in links.json), by build.py's own rules.
 
     python3 pipeline/college/put_leagues_right.py           write, then run: node tools/savant-cbb/accolades.mjs, awards.mjs, titles.mjs
+                                                            and python3 pipeline/college/forecast.py misses
     python3 pipeline/college/put_leagues_right.py check     nothing written; fails if a file would change
 
 Before it writes, the same sums with the leagues as they were served must give back the served numbers exactly.
