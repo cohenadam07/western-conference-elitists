@@ -480,6 +480,8 @@ test('files missing, late or held back: nothing false is shown', async () => {
       assert.equal(top, shown ? `${pct((ours + 0.253) / 2)}halfway between these two` : `${pct(ours)}from our simulation of the season`)
       assert.ok(home.includes(`this season${pct(shown ? (ours + 0.253) / 2 : ours)}`) && home.includes(`What he adds is our simulation alone: ${pct(ours)} with him`), home)
       if (shown) { assert.match(n.words(bar), /^Betting markets, [A-Z][a-z]{2} \d+25%$/); assert.match(n.words(bar.previousElementSibling), new RegExp(`^Our simulation${pct(ours)}$`)); assert.match(home, /The plain average of two numbers\. Our simulation: \d+%\. Betting markets: 25%, the middle of DraftKings, FanDuel on [A-Z][a-z]{2} \d+, with the bookmakers’ cut taken out, from The Odds API\. The markets are in this one number only/) }
+      // each bar fills to its own percentage of a 0 to 100 track: 43% once filled all of it, drawn against the bigger of the two (Jan 1 2027)
+      if (shown) for (const [b, v] of [[bar.previousElementSibling, ours], [bar, 0.253]]) assert.ok(Math.abs(parseFloat(b.querySelector('.pv-t i').style.width) - 100 * v) < 0.01, `${n.words(b)} drawn at ${b.querySelector('.pv-t i').style.width}`)
       adds.push(home.match(/That is .+? he adds/)[0])
       assert.deepEqual(n.errors, []); done(n)
     }

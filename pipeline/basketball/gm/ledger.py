@@ -630,7 +630,7 @@ def build():
                            if it['kind'] == 'pick' and (it.get('year'), it.get('round')) == g['was'] and not it.get('became')]
                     if len(hit) == 1:
                         hit[0].update(year=g['is'][0], round=g['is'][1], note=g['note'], terms=g.get('terms'))
-                        named.add((g['date'], g['was']))
+                        named.add((g['date'], g['from'], g['to'], g['was']))
             for g in facts.PICK_GROUPS:
                 if p['date'] == g['date'] and g['text'] in p['text']:
                     for lg in p['legs']:
@@ -641,7 +641,7 @@ def build():
             for o in facts.OFFICIAL_LATER:
                 if p['date'] == o['br_date'] and all(n in p['text'] for n in o['players'][:2]):
                     p['agreed'], p['date'], p['official_source'] = p['date'], o['official'], o['source']
-    lost = [(g['date'], g['was']) for g in facts.PICK_IS if g['date'] <= (ASOF or '9999') and (g['date'], g['was']) not in named]
+    lost = [(g['date'], g['from'], g['to'], g['was']) for g in facts.PICK_IS if g['date'] <= (ASOF or '9999') and (g['date'], g['from'], g['to'], g['was']) not in named]
     if lost:
         raise SystemExit(f'facts.PICK_IS: no such pick in the trades of {lost}')
     found = collections.Counter(picks_set)

@@ -1,8 +1,8 @@
 {
  "note": "Our salaries against Fanspo (outside_check.py, B449): a check, never a source. Their figures are not kept.",
- "checked": "2027-01-01",
- "compared": 1110,
- "same": 1078,
+ "checked": "2027-01-02",
+ "compared": 1104,
+ "same": 1070,
  "gaps": [
   {
    "player": "Aaron Wiggins",
@@ -10,15 +10,13 @@
    "br_id": "wiggiaa01",
    "team": "ATL",
    "season": "2026-27",
-   "ours": 9224300,
-   "we_are": "higher",
+   "ours": 8831776,
+   "we_are": "lower",
    "apart": "1% to 5%",
    "dead_money": false,
    "estimate": false,
    "counts": true,
-   "since": "2026-12-22",
-   "why": "Bobby Marks (ESPN) lists the same $9.2M, $8.3M and $8.3M as ours; Hoops Rumors has $8.2M for the last two. The gap is the size of a bonus that one side leaves out (x.com/UnderdogNBA/status/2068886225000251837)",
-   "state": "reports differ"
+   "since": "2027-01-02"
   },
   {
    "player": "Aaron Wiggins",
@@ -53,20 +51,6 @@
    "state": "reports differ"
   },
   {
-   "player": "Dorian Finney-Smith",
-   "nba_id": 1627827,
-   "br_id": "finnedo01",
-   "team": "ATL",
-   "season": "2026-27",
-   "ours": 14200000,
-   "we_are": "higher",
-   "apart": "under 1%",
-   "dead_money": false,
-   "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
-  },
-  {
    "player": "Brandon Miller",
    "nba_id": 1641706,
    "br_id": "millebr02",
@@ -95,18 +79,18 @@
    "since": "2026-12-22"
   },
   {
-   "player": "Nic Claxton",
-   "nba_id": 1629651,
-   "br_id": "claxtni01",
+   "player": "Zach Collins",
+   "nba_id": 1628380,
+   "br_id": "colliza01",
    "team": "CHI",
-   "season": "2026-27",
-   "ours": 23147727,
-   "we_are": "lower",
-   "apart": "under 1%",
+   "season": "2027-28",
+   "ours": 8707317,
+   "we_are": "higher",
+   "apart": "1% to 5%",
    "dead_money": false,
    "estimate": false,
-   "counts": false,
-   "since": "2026-12-22"
+   "counts": true,
+   "since": "2027-01-02"
   },
   {
    "player": "Nic Claxton",
@@ -353,6 +337,48 @@
    "since": "2026-12-31"
   },
   {
+   "player": "Jose Alvarado",
+   "nba_id": 1630631,
+   "br_id": "alvarjo01",
+   "team": "NYK",
+   "season": "2027-28",
+   "ours": 4860000,
+   "we_are": "higher",
+   "apart": "1% to 5%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2027-01-02"
+  },
+  {
+   "player": "Joel Embiid",
+   "nba_id": 203954,
+   "br_id": "embiijo01",
+   "team": "PHI",
+   "season": "2027-28",
+   "ours": 62748000,
+   "we_are": "higher",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2027-01-02"
+  },
+  {
+   "player": "Joel Embiid",
+   "nba_id": 203954,
+   "br_id": "embiijo01",
+   "team": "PHI",
+   "season": "2028-29",
+   "ours": 67396000,
+   "we_are": "higher",
+   "apart": "under 1%",
+   "dead_money": false,
+   "estimate": false,
+   "counts": false,
+   "since": "2027-01-02"
+  },
+  {
    "player": "Devin Booker",
    "nba_id": 1626164,
    "br_id": "bookede01",
@@ -389,16 +415,14 @@
    "nba_id": 1629057,
    "br_id": "williro04",
    "team": "POR",
-   "season": "2026-27",
-   "ours": 13809524,
-   "we_are": "lower",
+   "season": "2027-28",
+   "ours": 14666667,
+   "we_are": "higher",
    "apart": "1% to 5%",
    "dead_money": false,
-   "estimate": true,
+   "estimate": false,
    "counts": true,
-   "since": "2026-12-22",
-   "why": "only the total has been reported; both sites estimate the years",
-   "state": "estimate"
+   "since": "2027-01-02"
   },
   {
    "player": "Robert Williams",
@@ -406,15 +430,13 @@
    "br_id": "williro04",
    "team": "POR",
    "season": "2028-29",
-   "ours": 15190476,
+   "ours": 15365079,
    "we_are": "higher",
    "apart": "1% to 5%",
    "dead_money": false,
-   "estimate": true,
+   "estimate": false,
    "counts": true,
-   "since": "2026-12-22",
-   "why": "only the total has been reported; both sites estimate the years",
-   "state": "estimate"
+   "since": "2027-01-02"
   },
   {
    "player": "Devin Vassell",
@@ -506,6 +528,41 @@
    "player": "Drew Peterson"
   },
   {
+   "nba_id": 203110,
+   "team": "GSW",
+   "season": "2026-27",
+   "dead_money": false,
+   "player": "Draymond Green"
+  },
+  {
+   "nba_id": 204001,
+   "team": "GSW",
+   "season": "2026-27",
+   "dead_money": false,
+   "player": "Kristaps Porziņģis"
+  },
+  {
+   "nba_id": 204001,
+   "team": "GSW",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "Kristaps Porziņģis"
+  },
+  {
+   "nba_id": 1630541,
+   "team": "GSW",
+   "season": "2026-27",
+   "dead_money": false,
+   "player": "Moses Moody"
+  },
+  {
+   "nba_id": 1630541,
+   "team": "GSW",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "Moses Moody"
+  },
+  {
    "nba_id": 1642277,
    "team": "IND",
    "season": "2028-29",
@@ -522,38 +579,70 @@
    "why": "A qualifying offer or cap hold, not a contract season"
   },
   {
-   "nba_id": 1629018,
-   "team": "MIL",
-   "season": "2027-28",
-   "dead_money": false,
-   "player": "Gary Trent Jr.",
-   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
-  },
-  {
-   "nba_id": 1629018,
-   "team": "MIL",
-   "season": "2028-29",
-   "dead_money": false,
-   "player": "Gary Trent Jr.",
-   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
-  },
-  {
-   "nba_id": 1629018,
-   "team": "MIL",
-   "season": "2029-30",
-   "dead_money": false,
-   "player": "Gary Trent Jr.",
-   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
-  },
-  {
    "nba_id": 1642358,
    "team": "NOP",
    "season": "2027-28",
    "dead_money": false,
    "player": "AJ Johnson"
+  },
+  {
+   "nba_id": 203076,
+   "team": "WAS",
+   "season": "2026-27",
+   "dead_money": false,
+   "player": "Anthony Davis"
+  },
+  {
+   "nba_id": 203076,
+   "team": "WAS",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "Anthony Davis"
+  },
+  {
+   "nba_id": 1641774,
+   "team": "WAS",
+   "season": "2026-27",
+   "dead_money": false,
+   "player": "Tristan Vukcevic"
+  },
+  {
+   "nba_id": 1641774,
+   "team": "WAS",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "Tristan Vukcevic"
   }
  ],
  "only_on_ours": [
+  {
+   "player": "Anthony Davis",
+   "nba_id": 203076,
+   "team": "GSW",
+   "season": "2026-27",
+   "dead_money": false
+  },
+  {
+   "player": "Draymond Green",
+   "nba_id": 203110,
+   "team": "WAS",
+   "season": "2026-27",
+   "dead_money": false
+  },
+  {
+   "player": "Kristaps Porziņģis",
+   "nba_id": 204001,
+   "team": "WAS",
+   "season": "2026-27",
+   "dead_money": false
+  },
+  {
+   "player": "Moses Moody",
+   "nba_id": 1630541,
+   "team": "WAS",
+   "season": "2026-27",
+   "dead_money": false
+  },
   {
    "player": "Blake Wesley",
    "nba_id": 1631104,
@@ -578,7 +667,6 @@
   "alexani01",
   "allengr01",
   "allenja01",
-  "alvarjo01",
   "amentna01",
   "anderch02",
   "antetgi01",
@@ -622,7 +710,6 @@
   "cliffni01",
   "clingdo01",
   "collijo01",
-  "colliza01",
   "conwery01",
   "cowarce01",
   "crawfis01",
@@ -630,7 +717,6 @@
   "curryst01",
   "daniedy01",
   "dasiltr01",
-  "davisan02",
   "delarse01",
   "demineg01",
   "diawamo01",
@@ -648,11 +734,11 @@
   "edwarju01",
   "ejiofzu01",
   "elliske01",
-  "embiijo01",
   "essenno01",
   "evansis01",
   "fearsje01",
   "filipky01",
+  "finnedo01",
   "flaggco01",
   "flemiki01",
   "flemira01",
@@ -758,7 +844,6 @@
   "mitchdo01",
   "mobleev01",
   "monkma01",
-  "moodymo01",
   "moranja01",
   "murphtr02",
   "murraco01",
@@ -786,7 +871,6 @@
   "poeltja01",
   "porteke02",
   "portibo01",
-  "porzikr01",
   "postqu01",
   "poweldr01",
   "powelno01",
@@ -845,11 +929,11 @@
   "thornbr01",
   "toppiob01",
   "traorno01",
+  "trentga02",
   "turnemy01",
   "tysonja01",
   "vandeja01",
   "veesahe01",
-  "vukcetr01",
   "wadede01",
   "wagleke01",
   "wagnefr01",
@@ -879,9 +963,17 @@
  "teams_not_read": [],
  "open": [
   "AJ Johnson",
+  "Aaron Wiggins",
+  "Anthony Davis",
   "Blake Wesley",
+  "Draymond Green",
   "Drew Peterson",
   "Gary Trent Jr.",
-  "Karl-Anthony Towns"
+  "Karl-Anthony Towns",
+  "Kristaps Porziņģis",
+  "Moses Moody",
+  "Robert Williams",
+  "Tristan Vukcevic",
+  "Zach Collins"
  ]
 }
