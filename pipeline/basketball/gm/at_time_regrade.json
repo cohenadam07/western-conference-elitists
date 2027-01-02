@@ -160,6 +160,48 @@
     "e551198da4befc68"
    ],
    "why": "Nine trades had the wrong picks (B649): Basketball-Reference left them out, named another team's, or listed its notes in another order than its sentence. And a protected second was priced as if it had no protection, as was Golden State's 2030 first, top-20 protected (B650). Every trade whose day-one grade read one of those picks is re-graded once; no model changed."
+  },
+  "2.0.1 picks of 2027": {
+   "since": "2026-12-31",
+   "ids": [
+    "0527f196fdcdb334",
+    "14abb99f11589972",
+    "19dcfc43fd4ef6ac",
+    "1bca8a003c6007b7",
+    "20b2397db34927aa",
+    "25705da7e99313f4",
+    "305126a7dbe908ea",
+    "35206d0bb5a437b7",
+    "4135f18b646844b4",
+    "43373e67916725eb",
+    "46c42c267882c6dd",
+    "50016457efe32357",
+    "570135166a5fb271",
+    "67df27b89a2387c1",
+    "7bac3ec15a6d5689",
+    "8005f88574bef397",
+    "856548d8b664d292",
+    "85916fa019fda96f",
+    "9f623122d647c526",
+    "9f9859a6048f8616",
+    "9ffdb2c63fe0381b",
+    "a92865ce862a0afa",
+    "adb25e471869b3e5",
+    "b13cfcdd9ca80dad",
+    "b64cbf54d0b9acab",
+    "bc52fed5c33d596a",
+    "c498a61735c9bd32",
+    "c5414670beec7b26",
+    "cb639c58aac662ba",
+    "d00d56516ee502ed",
+    "d4b046a382bd5f81",
+    "de7a3dc2d9d6a2fe",
+    "e1a9f52b8cf0d917",
+    "e1c1694a8ba26ced",
+    "e4bca9958280d0ac",
+    "fd46d395283ebbd6"
+   ],
+   "why": "Two trades lacked a pick (B653), several 2027 second-round picks were booked as another team's (B654), and five 2027 firsts were priced as if they had no protection: the Lakers' (top 4), Dallas's (top 2), Denver's (top 5), Miami's (top 14) and San Antonio's (top 16) (B651). Every trade whose day-one grade read one of those picks is re-graded once; no model changed."
   }
  }
 }

@@ -381,7 +381,7 @@ PRESS_TRADES = [
      'says': 'Nov 8, 2026: official 2:47 pm per the Thunder\'s press release; "The second-rounders heading to the Kings will be Utah\'s in 2028 and Minnesota\'s in 2030"'},
     {'agreed': '2026-08-19', 'official': '2026-08-20', 'completes_br': '2026-08-20',
      'legs': [('CLE', 'DEN', [('pick', 2031, 1, 'CLE', None), ('pick', 2032, 2, 'SAC', None)]),
-              ('LAC', 'WAS', [('pick', 2027, 2, None, 'second-most favorable of PHI; GSW or PHO (more favorable); OKC, HOU, IND or MIA (most favorable)')])],
+              ('LAC', 'WAS', [('pick', 2027, 2, 'GSW', 'second-most favorable of PHI; GSW or PHO (more favorable); OKC, HOU, IND or MIA (most favorable)')])],
      'sources': [HR + '08/more-details-on-five-team-peyton-watson-trade.html', HR + '08/cavs-nuggets-clippers-hornets-wizards-finalize-watson-trade.html'],
      'says': 'the clauses Basketball-Reference renders blank in its Aug 20, 2026 five-team entry: "Nuggets to acquire ... the Cavaliers\' 2031 first-round pick (from Cavaliers), and the Kings\' 2032 second-round pick (from Cavaliers)"; "Wizards to acquire ... a 2027 second-round pick (from Clippers)". Agreed Wednesday night, Aug 19'},
     # Basketball-Reference published this trade with every name blank (ledger.blank_line), so it was held from
@@ -432,7 +432,27 @@ OFFICIAL_LATER = [
 ]
 
 # picks the source names wrongly or names by the year first expected (B445): 'was' is the pick as it lists it, 'is' the one that moved.
+SECONDS_2027 = 'https://www.hoopsrumors.com/2026/12/traded-second-round-picks-for-2027-nba-draft.html'
 PICK_IS = [
+    # four 2027 firsts whose protection the source leaves out (B651); year by year in pick_terms.json. Today's terms, the same: https://www.hoopsrumors.com/2026/09/traded-first-round-picks-for-2027-nba-draft.html
+    {'date': '2022-06-23', 'from': 'DEN', 'to': 'OKC', 'was': (2027, 1), 'is': (2027, 1), 'note': 'DEN own, top-5 protected', 'terms': ['top-5 protected in 2027, 2028 and 2029', 'a 2029 second goes instead if it never does'], 'source': 'https://www.hoopsrumors.com/2022/06/nuggets-to-trade-jamychal-green-to-thunder.html'},
+    {'date': '2023-02-09', 'from': 'LAL', 'to': 'UTA', 'was': (2027, 1), 'is': (2027, 1), 'note': 'LAL own, top-4 protected', 'terms': ['top-4 protected', 'their 2027 second goes instead if it does not'], 'source': 'https://www.hoopsrumors.com/2023/02/lakers-jazz-wolves-trade-notes-2027-pick-westbrook-conley-tpes.html'},
+    {'date': '2024-02-08', 'from': 'DAL', 'to': 'CHO', 'was': (2027, 1), 'is': (2027, 1), 'note': 'DAL own, top-2 protected', 'terms': ['top-2 protected', 'a 2028 second goes instead if it does not'], 'source': 'https://www.hoopsrumors.com/2024/02/mavericks-to-acquire-p-j-washington.html'},
+    {'date': '2025-06-25', 'from': 'SAC', 'to': 'OKC', 'was': (2027, 1), 'is': (2027, 1), 'note': 'SAS own, top-16 protected', 'terms': ['top-16 protected', 'two 2027 seconds go instead if it does not'], 'source': 'https://www.hoopsrumors.com/2025/06/kings-to-acquire-no-24-from-thunder-draft-nique-clifford.html'},
+    # the 2027 seconds the source does not name, some of which the build had taken for another team's (B654): each read from the story of its trade, and
+    # where it ended up from Hoops Rumors' list of the traded 2027 seconds (SECONDS_2027). Charlotte's went Atlanta, San Antonio, Sacramento (what
+    # its protected first became), and the Clippers got their own back from Atlanta: the two had taken each other's place.
+    {'date': '2022-06-30', 'from': 'ATL', 'to': 'SAS', 'was': (2027, 2), 'is': (2027, 2), 'note': 'CHO own', 'source': SECONDS_2027},
+    {'date': '2025-02-03', 'from': 'SAS', 'to': 'SAC', 'was': (2027, 2), 'is': (2027, 2), 'note': 'CHO own', 'source': SECONDS_2027},
+    {'date': '2025-02-06', 'from': 'ATL', 'to': 'LAC', 'was': (2027, 2), 'is': (2027, 2), 'note': 'LAC own',
+     'source': 'https://www.hoopsrumors.com/2025/02/hawks-to-send-bogdanovic-to-clippers-for-mann-hyland.html'},
+    {'date': '2025-02-06', 'from': 'WAS', 'to': 'PHI', 'was': (2027, 2), 'is': (2027, 2), 'note': 'GSW own; more favorable of GSW and PHO',
+     'source': 'https://hoopsrumors.com/2025/02/sixers-trading-reggie-jackson-first-round-pick-to-wizards-for-jared-butler-four-second-rounders.html'},
+    {'date': '2025-02-06', 'from': 'BOS', 'to': 'HOU', 'was': (2027, 2), 'is': (2027, 2), 'note': 'POR own, top-55 protected; least favorable of NOP and POR',
+     'source': 'https://www.hoopsrumors.com/2025/02/celtics-trading-jaden-springer-second-round-pick-to-rockets.html'},
+    {'date': '2025-06-26', 'from': 'ORL', 'to': 'BOS', 'was': (2027, 2), 'is': (2027, 2), 'note': 'ORL own; more favorable of BOS and ORL', 'source': SECONDS_2027},
+    {'date': '2025-08-06', 'from': 'BOS', 'to': 'UTA', 'was': (2027, 2), 'is': (2027, 2), 'note': 'ORL own; more favorable of BOS and ORL', 'source': SECONDS_2027},
+    {'date': '2026-02-04', 'from': 'ORL', 'to': 'CHO', 'was': (2027, 2), 'is': (2027, 2), 'note': 'BOS own; least favorable of BOS and ORL', 'source': SECONDS_2027},
     {'date': '2022-02-10', 'from': 'PHI', 'to': 'BRK', 'was': (2027, 1), 'is': (2028, 1), 'note': 'PHI own, top-8 protected',
      'terms': ['top-8 protected', 'first expected in 2027; it had to wait two years after Philadelphia\'s pick to Oklahoma City, which went in 2026'],
      'source': 'https://basketball.realgm.com/nba/teams/Philadelphia-Sixers/22/draft-picks'},
@@ -461,6 +481,10 @@ PICK_GROUPS = [
 # our own books the day before. "The most favorable of" several is booked as one of the picks the giver held on our books: the one likeliest to land highest.
 LIST = HR + '06/2026-nba-offseason-trades.html'
 TRADE_PICKS = [
+    {'date': '2024-02-08', 'players': ['Dalano Banton'],
+     'legs': [('POR', 'BOS', [('pick', 2027, 2, 'POR', 'top-55 protected; least favorable of NOP and POR')])],
+     'sources': ['https://www.hoopsrumors.com/2024/02/celtics-trading-dalano-banton-to-trail-blazers.html', 'https://www.hoopsrumors.com/2025/02/celtics-trading-jaden-springer-second-round-pick-to-rockets.html', SECONDS_2027],
+     'says': 'Hoops Rumors: Boston gets "a top-55 protected 2027 second-round pick" from Portland, which Basketball-Reference leaves out; a year later Boston sent it to Houston, "either the Trail Blazers\' or Pelicans\' pick (whichever is least favorable; top-55 protected)"'},
     {'date': '2026-06-23', 'players': ['Bennett Stirtz', 'Ebuka Okorie'],
      'legs': [('OKC', 'MEM', [('pick', 2030, 2, 'MIA', 'most favorable of DEN, HOU and MIA'), ('pick', 2033, 2, 'OKC', None)])],
      'sources': [LIST, HR + '06/grizzlies-to-trade-no-16-pick-bennett-stirtz-to-thunder.html', 'https://www.nba.com/news/grizzlies-swap-first-round-picks-thunder-pistons'],
@@ -497,4 +521,16 @@ TRADE_PICKS = [
      'sources': [LIST, HR + '07/dort-to-hawks-risacher-to-mavericks-in-three-team-trade.html', 'https://www.nba.com/news/hawks-trade-for-lu-dort-thunder-mavericks', 'https://www.nba.com/thunder/news/release-trade-260719'],
      'says': 'the Thunder: "acquired three second-round picks". NBA.com: "2027 Chicago via Dallas, 2031 most favorable from Atlanta, plus a 2032 most favorable from Atlanta"; "a top-55 protected 2027 second-round pick from the Atlanta Hawks". '
              'The 2031 one is Atlanta\'s own with the right it held to take Houston\'s instead if that lands 31st to 55th'},
+    # the two the trade-tracker comparison found on Dec 30, 2026 (B653)
+    {'date': '2026-07-13', 'players': ['Miles Bridges', 'Grayson Allen'],
+     'legs': [('PHO', 'CHO', [('pick', 2033, 1, 'PHO', None)]),
+              ('CHO', 'PHO', [('pick', 2029, 1, 'MIN', 'least favorable of CHO, UTA, MIN (protected top 5) and CLE'), ('pick', 2027, 2, 'BOS', 'least favorable of BOS and ORL')])],
+     'sources': [LIST, 'https://www.nba.com/hornets/news/charlotte-hornets-acquire-allen-oneale-first-round-pick', 'https://www.espn.com/nba/story/_/id/49208142/sources-hornets-trade-veteran-miles-bridges-suns', SECONDS_2027],
+     'says': 'Basketball-Reference has no 2029 first. The Hornets: "in exchange for Miles Bridges, a 2029 first-round pick and a 2027 second-round pick". ESPN: the first "will be the least favorable from Charlotte, Utah", Cleveland and Minnesota. '
+             'Charlotte held its own and the worst of the other three, booked as Minnesota\'s; the second is the lesser of Boston\'s and Orlando\'s'},
+    {'date': '2026-07-28', 'players': ['Johni Broome'],
+     'legs': [('PHI', 'LAC', [('pick', 2027, 2, 'GSW', 'second-most favorable of PHI; GSW or PHO (more favorable); OKC, HOU, IND or MIA (most favorable)')])],
+     'sources': [LIST, 'https://www.yardbarker.com/nba/articles/sixers_trading_johni_broome_second_round_pick_to_clippers/s1_14822_44111898', 'https://www.tsn.ca/nba/article/clippers-acquire-broome-second-round-pick-in-trade-with-76ers/'],
+     'says': 'Basketball-Reference has cash alone for Johni Broome. Jake Fischer: "the Clippers will receive the second-most favorable of three 2027 second-rounders controlled by the 76ers". On the day the best of the three was the one of four teams\' picks, '
+             'then Golden State\'s or Phoenix\'s, then Philadelphia\'s own. The Clippers sent it on to Washington on August 20'},
 ]

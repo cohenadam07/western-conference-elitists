@@ -2032,5 +2032,86 @@
    "says": "the Warriors' 2030 first-round pick (top-20 protected); \"will turn into a 2030 second-rounder if it lands in its protected range\"",
    "source": "https://www.hoopsrumors.com/2026/07/grizzlies-to-trade-santi-aldama-to-mavericks.html"
   }
+ ],
+ "pick:2027:1:DEN": [
+  {
+   "years": {
+    "2027": [
+     6,
+     30
+    ],
+    "2028": [
+     6,
+     30
+    ],
+    "2029": [
+     6,
+     30
+    ]
+   },
+   "from": "2022-06-23",
+   "else_seconds": 1,
+   "says": "\"top-five protected for three years\"; it \"would become a 2029 second-rounder if it falls in its protected range in 2027, 2028, and 2029\"",
+   "source": "https://www.hoopsrumors.com/2022/06/nuggets-to-trade-jamychal-green-to-thunder.html"
+  }
+ ],
+ "pick:2027:1:LAL": [
+  {
+   "years": {
+    "2027": [
+     5,
+     30
+    ]
+   },
+   "from": "2023-02-09",
+   "else_seconds": 1,
+   "says": "\"top-four protected 2027 first-round pick\"; the Lakers' 2027 second instead if it lands in that range",
+   "source": "https://www.hoopsrumors.com/2023/02/lakers-jazz-wolves-trade-notes-2027-pick-westbrook-conley-tpes.html"
+  }
+ ],
+ "pick:2027:1:DAL": [
+  {
+   "years": {
+    "2027": [
+     3,
+     30
+    ]
+   },
+   "from": "2024-02-08",
+   "else_seconds": 1,
+   "says": "\"Dallas' 2027 selection, which will be top-two protected\"; if protected, Miami's 2028 second instead (https://www.hoopsrumors.com/2026/09/traded-first-round-picks-for-2027-nba-draft.html)",
+   "source": "https://www.hoopsrumors.com/2024/02/mavericks-to-acquire-p-j-washington.html"
+  }
+ ],
+ "pick:2027:1:SAS": [
+  {
+   "years": {
+    "2027": [
+     17,
+     30
+    ]
+   },
+   "from": "2025-06-25",
+   "else_seconds": 2,
+   "says": "\"San Antonio's 2027 first-round pick (top-16 protected) from Sacramento\"; \"if that selection falls in its protected range, Oklahoma City will instead receive two second-rounders in 2027\"",
+   "source": "https://www.hoopsrumors.com/2025/06/kings-to-acquire-no-24-from-thunder-draft-nique-clifford.html"
+  }
+ ],
+ "pick:2027:1:MIA": [
+  {
+   "years": {
+    "2027": [
+     15,
+     30
+    ],
+    "2028": [
+     1,
+     30
+    ]
+   },
+   "from": "2024-01-23",
+   "says": "\"top-14 protected\" in 2027; if protected, the Heat send their unprotected 2028 first-round pick to the Hornets instead",
+   "source": "https://www.hoopsrumors.com/2026/09/traded-first-round-picks-for-2027-nba-draft.html"
+  }
  ]
 }
