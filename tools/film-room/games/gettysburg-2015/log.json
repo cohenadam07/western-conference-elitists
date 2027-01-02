@@ -1,0 +1,3684 @@
+{
+"periods": {
+"count": 2,
+"seconds": 1200,
+"ot": 300
+},
+"plays": [
+{
+"i": 0,
+"period": 1,
+"clock": 1168,
+"score": [
+2,
+0
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici makes jumper (Devin Figueroa assists)"
+},
+{
+"i": 1,
+"period": 1,
+"clock": 1120,
+"score": [
+2,
+0
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee misses layup"
+},
+{
+"i": 2,
+"period": 1,
+"clock": 1120,
+"score": [
+2,
+0
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound def"
+},
+{
+"i": 3,
+"period": 1,
+"clock": 1110,
+"score": [
+2,
+0
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses three point jumper"
+},
+{
+"i": 4,
+"period": 1,
+"clock": 1110,
+"score": [
+2,
+0
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound def"
+},
+{
+"i": 5,
+"period": 1,
+"clock": 1090,
+"score": [
+2,
+0
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee misses jumper"
+},
+{
+"i": 6,
+"period": 1,
+"clock": 1090,
+"score": [
+2,
+0
+],
+"kind": "reb",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone rebound def"
+},
+{
+"i": 7,
+"period": 1,
+"clock": 1065,
+"score": [
+2,
+2
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup"
+},
+{
+"i": 8,
+"period": 1,
+"clock": 1050,
+"score": [
+2,
+2
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune misses layup"
+},
+{
+"i": 9,
+"period": 1,
+"clock": 1050,
+"score": [
+2,
+2
+],
+"kind": "reb",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon rebound def"
+},
+{
+"i": 10,
+"period": 1,
+"clock": 1037,
+"score": [
+2,
+4
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon makes jumper (Alex Kaslander assists)"
+},
+{
+"i": 11,
+"period": 1,
+"clock": 1011,
+"score": [
+5,
+4
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate makes three point jumper"
+},
+{
+"i": 12,
+"period": 1,
+"clock": 990,
+"score": [
+5,
+4
+],
+"kind": "foul",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune foul"
+},
+{
+"i": 13,
+"period": 1,
+"clock": 976,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon makes three point jumper (Kevin Gladstone assists)"
+},
+{
+"i": 14,
+"period": 1,
+"clock": 964,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses three point jumper"
+},
+{
+"i": 15,
+"period": 1,
+"clock": 964,
+"score": [
+5,
+7
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 16,
+"period": 1,
+"clock": 934,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses three point jumper"
+},
+{
+"i": 17,
+"period": 1,
+"clock": 934,
+"score": [
+5,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa rebound def"
+},
+{
+"i": 18,
+"period": 1,
+"clock": 931,
+"score": [
+5,
+7
+],
+"kind": "foul",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon foul"
+},
+{
+"i": 19,
+"period": 1,
+"clock": 915,
+"score": [
+5,
+7
+],
+"kind": "tov",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee turnover"
+},
+{
+"i": 20,
+"period": 1,
+"clock": 891,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick misses three point jumper"
+},
+{
+"i": 21,
+"period": 1,
+"clock": 891,
+"score": [
+5,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona rebound def"
+},
+{
+"i": 22,
+"period": 1,
+"clock": 859,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa misses three point jumper"
+},
+{
+"i": 23,
+"period": 1,
+"clock": 859,
+"score": [
+5,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona rebound off"
+},
+{
+"i": 24,
+"period": 1,
+"clock": 842,
+"score": [
+5,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune misses layup"
+},
+{
+"i": 25,
+"period": 1,
+"clock": 842,
+"score": [
+5,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona rebound off"
+},
+{
+"i": 26,
+"period": 1,
+"clock": 840,
+"score": [
+7,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona makes layup"
+},
+{
+"i": 27,
+"period": 1,
+"clock": 818,
+"score": [
+7,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick misses layup"
+},
+{
+"i": 28,
+"period": 1,
+"clock": 818,
+"score": [
+7,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound def"
+},
+{
+"i": 29,
+"period": 1,
+"clock": 812,
+"score": [
+7,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune misses jumper"
+},
+{
+"i": 30,
+"period": 1,
+"clock": 812,
+"score": [
+7,
+7
+],
+"kind": "reb",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart rebound def"
+},
+{
+"i": 31,
+"period": 1,
+"clock": 804,
+"score": [
+7,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves misses layup"
+},
+{
+"i": 32,
+"period": 1,
+"clock": 804,
+"score": [
+7,
+7
+],
+"kind": "reb",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon rebound off"
+},
+{
+"i": 33,
+"period": 1,
+"clock": 801,
+"score": [
+7,
+9
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon makes jumper"
+},
+{
+"i": 34,
+"period": 1,
+"clock": 786,
+"score": [
+7,
+9
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses layup"
+},
+{
+"i": 35,
+"period": 1,
+"clock": 786,
+"score": [
+7,
+9
+],
+"kind": "reb",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa rebound off"
+},
+{
+"i": 36,
+"period": 1,
+"clock": 777,
+"score": [
+7,
+9
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 37,
+"period": 1,
+"clock": 759,
+"score": [
+9,
+9
+],
+"kind": "fg",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona makes layup (Jared Wright assists)"
+},
+{
+"i": 38,
+"period": 1,
+"clock": 736,
+"score": [
+9,
+11
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes layup"
+},
+{
+"i": 39,
+"period": 1,
+"clock": 697,
+"score": [
+9,
+11
+],
+"kind": "tov",
+"side": 0,
+"who": "Team",
+"text": "Team turnover"
+},
+{
+"i": 40,
+"period": 1,
+"clock": 677,
+"score": [
+9,
+13
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup"
+},
+{
+"i": 41,
+"period": 1,
+"clock": 672,
+"score": [
+9,
+13
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 42,
+"period": 1,
+"clock": 649,
+"score": [
+11,
+13
+],
+"kind": "fg",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona makes layup (Morgan Lee assists)"
+},
+{
+"i": 43,
+"period": 1,
+"clock": 626,
+"score": [
+11,
+15
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes jumper (Alex Kaslander assists)"
+},
+{
+"i": 44,
+"period": 1,
+"clock": 605,
+"score": [
+13,
+15
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici makes layup"
+},
+{
+"i": 45,
+"period": 1,
+"clock": 589,
+"score": [
+13,
+17
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup"
+},
+{
+"i": 46,
+"period": 1,
+"clock": 589,
+"score": [
+13,
+17
+],
+"kind": "foul",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee foul"
+},
+{
+"i": 47,
+"period": 1,
+"clock": 589,
+"score": [
+13,
+18
+],
+"kind": "ft",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 48,
+"period": 1,
+"clock": 580,
+"score": [
+13,
+18
+],
+"kind": "tov",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici turnover"
+},
+{
+"i": 49,
+"period": 1,
+"clock": 578,
+"score": [
+13,
+18
+],
+"kind": "stl",
+"side": 1,
+"who": "Joe Emerusabe",
+"text": "Joe Emerusabe steal"
+},
+{
+"i": 50,
+"period": 1,
+"clock": 576,
+"score": [
+13,
+18
+],
+"kind": "foul",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici foul"
+},
+{
+"i": 51,
+"period": 1,
+"clock": 573,
+"score": [
+13,
+18
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ misses jumper"
+},
+{
+"i": 52,
+"period": 1,
+"clock": 573,
+"score": [
+13,
+18
+],
+"kind": "reb",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona rebound def"
+},
+{
+"i": 53,
+"period": 1,
+"clock": 553,
+"score": [
+13,
+18
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee misses jumper"
+},
+{
+"i": 54,
+"period": 1,
+"clock": 553,
+"score": [
+13,
+18
+],
+"kind": "reb",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone rebound def"
+},
+{
+"i": 55,
+"period": 1,
+"clock": 528,
+"score": [
+13,
+18
+],
+"kind": "tov",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick turnover"
+},
+{
+"i": 56,
+"period": 1,
+"clock": 527,
+"score": [
+13,
+18
+],
+"kind": "stl",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici steal"
+},
+{
+"i": 57,
+"period": 1,
+"clock": 525,
+"score": [
+13,
+18
+],
+"kind": "fg",
+"side": 0,
+"who": "Daniel Osley",
+"text": "Daniel Osley misses layup"
+},
+{
+"i": 58,
+"period": 1,
+"clock": 525,
+"score": [
+13,
+18
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 59,
+"period": 1,
+"clock": 492,
+"score": [
+13,
+21
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes three point jumper (Tanner Kirkpatrick assists)"
+},
+{
+"i": 60,
+"period": 1,
+"clock": 472,
+"score": [
+13,
+21
+],
+"kind": "foul",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ foul"
+},
+{
+"i": 61,
+"period": 1,
+"clock": 472,
+"score": [
+15,
+21
+],
+"kind": "ft",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 62,
+"period": 1,
+"clock": 463,
+"score": [
+15,
+21
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ misses three point jumper"
+},
+{
+"i": 63,
+"period": 1,
+"clock": 463,
+"score": [
+15,
+21
+],
+"kind": "reb",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate rebound def"
+},
+{
+"i": 64,
+"period": 1,
+"clock": 446,
+"score": [
+15,
+21
+],
+"kind": "fg",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa misses layup"
+},
+{
+"i": 65,
+"period": 1,
+"clock": 446,
+"score": [
+15,
+21
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound off"
+},
+{
+"i": 66,
+"period": 1,
+"clock": 442,
+"score": [
+17,
+21
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune makes tip-in"
+},
+{
+"i": 67,
+"period": 1,
+"clock": 425,
+"score": [
+17,
+23
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick makes layup (Sean Gordon assists)"
+},
+{
+"i": 68,
+"period": 1,
+"clock": 410,
+"score": [
+17,
+23
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee misses jumper"
+},
+{
+"i": 69,
+"period": 1,
+"clock": 410,
+"score": [
+17,
+23
+],
+"kind": "reb",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon rebound def"
+},
+{
+"i": 70,
+"period": 1,
+"clock": 401,
+"score": [
+17,
+25
+],
+"kind": "fg",
+"side": 1,
+"who": "Joe Emerusabe",
+"text": "Joe Emerusabe makes layup (Sean Gordon assists)"
+},
+{
+"i": 71,
+"period": 1,
+"clock": 374,
+"score": [
+17,
+25
+],
+"kind": "tov",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee turnover"
+},
+{
+"i": 72,
+"period": 1,
+"clock": 357,
+"score": [
+17,
+25
+],
+"kind": "tov",
+"side": 1,
+"who": "Joe Emerusabe",
+"text": "Joe Emerusabe turnover"
+},
+{
+"i": 73,
+"period": 1,
+"clock": 341,
+"score": [
+20,
+25
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici makes three point jumper"
+},
+{
+"i": 74,
+"period": 1,
+"clock": 325,
+"score": [
+20,
+27
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup"
+},
+{
+"i": 75,
+"period": 1,
+"clock": 311,
+"score": [
+20,
+27
+],
+"kind": "tov",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa turnover"
+},
+{
+"i": 76,
+"period": 1,
+"clock": 309,
+"score": [
+20,
+27
+],
+"kind": "stl",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone steal"
+},
+{
+"i": 77,
+"period": 1,
+"clock": 302,
+"score": [
+20,
+27
+],
+"kind": "foul",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa foul"
+},
+{
+"i": 78,
+"period": 1,
+"clock": 285,
+"score": [
+20,
+27
+],
+"kind": "tov",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander turnover"
+},
+{
+"i": 79,
+"period": 1,
+"clock": 284,
+"score": [
+20,
+27
+],
+"kind": "stl",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici steal"
+},
+{
+"i": 80,
+"period": 1,
+"clock": 280,
+"score": [
+20,
+27
+],
+"kind": "fg",
+"side": 0,
+"who": "Jared Wright",
+"text": "Jared Wright misses layup"
+},
+{
+"i": 81,
+"period": 1,
+"clock": 280,
+"score": [
+20,
+27
+],
+"kind": "blk",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick block"
+},
+{
+"i": 82,
+"period": 1,
+"clock": 280,
+"score": [
+20,
+27
+],
+"kind": "reb",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart rebound def"
+},
+{
+"i": 83,
+"period": 1,
+"clock": 272,
+"score": [
+20,
+29
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup"
+},
+{
+"i": 84,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "foul",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa foul"
+},
+{
+"i": 85,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "tov",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa turnover"
+},
+{
+"i": 86,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout team"
+},
+{
+"i": 87,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick misses layup"
+},
+{
+"i": 88,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "blk",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune block"
+},
+{
+"i": 89,
+"period": 1,
+"clock": 260,
+"score": [
+20,
+29
+],
+"kind": "reb",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart rebound off"
+},
+{
+"i": 90,
+"period": 1,
+"clock": 215,
+"score": [
+20,
+32
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon makes three point jumper (Cameron Stewart assists)"
+},
+{
+"i": 91,
+"period": 1,
+"clock": 206,
+"score": [
+20,
+32
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses three point jumper"
+},
+{
+"i": 92,
+"period": 1,
+"clock": 206,
+"score": [
+20,
+32
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound off"
+},
+{
+"i": 93,
+"period": 1,
+"clock": 189,
+"score": [
+20,
+32
+],
+"kind": "foul",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon foul"
+},
+{
+"i": 94,
+"period": 1,
+"clock": 175,
+"score": [
+20,
+32
+],
+"kind": "foul",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick foul"
+},
+{
+"i": 95,
+"period": 1,
+"clock": 175,
+"score": [
+20,
+32
+],
+"kind": "ft",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 96,
+"period": 1,
+"clock": 175,
+"score": [
+20,
+32
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 97,
+"period": 1,
+"clock": 175,
+"score": [
+20,
+32
+],
+"kind": "ft",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 98,
+"period": 1,
+"clock": 175,
+"score": [
+20,
+32
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound def"
+},
+{
+"i": 99,
+"period": 1,
+"clock": 154,
+"score": [
+20,
+34
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes jumper (Tanner Kirkpatrick assists)"
+},
+{
+"i": 100,
+"period": 1,
+"clock": 133,
+"score": [
+22,
+34
+],
+"kind": "fg",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona makes layup"
+},
+{
+"i": 101,
+"period": 1,
+"clock": 108,
+"score": [
+22,
+34
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses three point jumper"
+},
+{
+"i": 102,
+"period": 1,
+"clock": 108,
+"score": [
+22,
+34
+],
+"kind": "reb",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate rebound def"
+},
+{
+"i": 103,
+"period": 1,
+"clock": 97,
+"score": [
+24,
+34
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune makes layup (Brandon Federici assists)"
+},
+{
+"i": 104,
+"period": 1,
+"clock": 69,
+"score": [
+24,
+37
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick makes three point jumper (Pete Christ assists)"
+},
+{
+"i": 105,
+"period": 1,
+"clock": 47,
+"score": [
+24,
+37
+],
+"kind": "fg",
+"side": 0,
+"who": "Daniel Osley",
+"text": "Daniel Osley misses jumper"
+},
+{
+"i": 106,
+"period": 1,
+"clock": 47,
+"score": [
+24,
+37
+],
+"kind": "reb",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander rebound def"
+},
+{
+"i": 107,
+"period": 1,
+"clock": 38,
+"score": [
+24,
+37
+],
+"kind": "tov",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick turnover"
+},
+{
+"i": 108,
+"period": 1,
+"clock": 34,
+"score": [
+24,
+37
+],
+"kind": "stl",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune steal"
+},
+{
+"i": 109,
+"period": 1,
+"clock": 33,
+"score": [
+24,
+37
+],
+"kind": "foul",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate foul"
+},
+{
+"i": 110,
+"period": 1,
+"clock": 33,
+"score": [
+24,
+37
+],
+"kind": "tov",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate turnover"
+},
+{
+"i": 111,
+"period": 1,
+"clock": 23,
+"score": [
+24,
+37
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses layup"
+},
+{
+"i": 112,
+"period": 1,
+"clock": 23,
+"score": [
+24,
+37
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound off"
+},
+{
+"i": 113,
+"period": 1,
+"clock": 20,
+"score": [
+24,
+39
+],
+"kind": "fg",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick makes layup"
+},
+{
+"i": 114,
+"period": 1,
+"clock": 8,
+"score": [
+24,
+39
+],
+"kind": "foul",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander foul"
+},
+{
+"i": 115,
+"period": 1,
+"clock": 1,
+"score": [
+24,
+39
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses jumper"
+},
+{
+"i": 116,
+"period": 1,
+"clock": 1,
+"score": [
+24,
+39
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 117,
+"period": 2,
+"clock": 1170,
+"score": [
+24,
+39
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses three point jumper"
+},
+{
+"i": 118,
+"period": 2,
+"clock": 1170,
+"score": [
+24,
+39
+],
+"kind": "reb",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate rebound def"
+},
+{
+"i": 119,
+"period": 2,
+"clock": 1160,
+"score": [
+26,
+39
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune makes layup (Brandon Federici assists)"
+},
+{
+"i": 120,
+"period": 2,
+"clock": 1141,
+"score": [
+26,
+39
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon misses jumper"
+},
+{
+"i": 121,
+"period": 2,
+"clock": 1141,
+"score": [
+26,
+39
+],
+"kind": "blk",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate block"
+},
+{
+"i": 122,
+"period": 2,
+"clock": 1141,
+"score": [
+26,
+39
+],
+"kind": "reb",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander rebound off"
+},
+{
+"i": 123,
+"period": 2,
+"clock": 1136,
+"score": [
+26,
+41
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander makes layup"
+},
+{
+"i": 124,
+"period": 2,
+"clock": 1123,
+"score": [
+29,
+41
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate makes three point jumper"
+},
+{
+"i": 125,
+"period": 2,
+"clock": 1112,
+"score": [
+29,
+41
+],
+"kind": "fg",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander misses layup"
+},
+{
+"i": 126,
+"period": 2,
+"clock": 1112,
+"score": [
+29,
+41
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound def"
+},
+{
+"i": 127,
+"period": 2,
+"clock": 1106,
+"score": [
+32,
+41
+],
+"kind": "fg",
+"side": 0,
+"who": "Devin Figueroa",
+"text": "Devin Figueroa makes three point jumper (Matthew Tate assists)"
+},
+{
+"i": 128,
+"period": 2,
+"clock": 1089,
+"score": [
+32,
+41
+],
+"kind": "tov",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon turnover"
+},
+{
+"i": 129,
+"period": 2,
+"clock": 1089,
+"score": [
+32,
+41
+],
+"kind": "timeout",
+"side": 1,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 130,
+"period": 2,
+"clock": 1073,
+"score": [
+32,
+41
+],
+"kind": "tov",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune turnover"
+},
+{
+"i": 131,
+"period": 2,
+"clock": 1072,
+"score": [
+32,
+41
+],
+"kind": "stl",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon steal"
+},
+{
+"i": 132,
+"period": 2,
+"clock": 1070,
+"score": [
+32,
+43
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup (Sean Gordon assists)"
+},
+{
+"i": 133,
+"period": 2,
+"clock": 1070,
+"score": [
+32,
+43
+],
+"kind": "foul",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici foul"
+},
+{
+"i": 134,
+"period": 2,
+"clock": 1070,
+"score": [
+32,
+43
+],
+"kind": "ft",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 135,
+"period": 2,
+"clock": 1070,
+"score": [
+32,
+43
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound def"
+},
+{
+"i": 136,
+"period": 2,
+"clock": 1062,
+"score": [
+32,
+43
+],
+"kind": "tov",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune turnover"
+},
+{
+"i": 137,
+"period": 2,
+"clock": 1039,
+"score": [
+32,
+45
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon makes layup"
+},
+{
+"i": 138,
+"period": 2,
+"clock": 1020,
+"score": [
+32,
+45
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses layup"
+},
+{
+"i": 139,
+"period": 2,
+"clock": 1020,
+"score": [
+32,
+45
+],
+"kind": "blk",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone block"
+},
+{
+"i": 140,
+"period": 2,
+"clock": 1020,
+"score": [
+32,
+45
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound def"
+},
+{
+"i": 141,
+"period": 2,
+"clock": 1015,
+"score": [
+32,
+45
+],
+"kind": "foul",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate foul"
+},
+{
+"i": 142,
+"period": 2,
+"clock": 981,
+"score": [
+32,
+47
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup"
+},
+{
+"i": 143,
+"period": 2,
+"clock": 967,
+"score": [
+32,
+47
+],
+"kind": "foul",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone foul"
+},
+{
+"i": 144,
+"period": 2,
+"clock": 942,
+"score": [
+32,
+47
+],
+"kind": "fg",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers misses layup"
+},
+{
+"i": 145,
+"period": 2,
+"clock": 942,
+"score": [
+32,
+47
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound def"
+},
+{
+"i": 146,
+"period": 2,
+"clock": 927,
+"score": [
+32,
+47
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon misses layup"
+},
+{
+"i": 147,
+"period": 2,
+"clock": 927,
+"score": [
+32,
+47
+],
+"kind": "reb",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers rebound def"
+},
+{
+"i": 148,
+"period": 2,
+"clock": 911,
+"score": [
+34,
+47
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee makes layup (Hunter Eggers assists)"
+},
+{
+"i": 149,
+"period": 2,
+"clock": 899,
+"score": [
+34,
+47
+],
+"kind": "tov",
+"side": 1,
+"who": "Alex Kaslander",
+"text": "Alex Kaslander turnover"
+},
+{
+"i": 150,
+"period": 2,
+"clock": 897,
+"score": [
+34,
+47
+],
+"kind": "stl",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune steal"
+},
+{
+"i": 151,
+"period": 2,
+"clock": 893,
+"score": [
+34,
+47
+],
+"kind": "foul",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone foul"
+},
+{
+"i": 152,
+"period": 2,
+"clock": 893,
+"score": [
+34,
+47
+],
+"kind": "ft",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 153,
+"period": 2,
+"clock": 893,
+"score": [
+34,
+47
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 154,
+"period": 2,
+"clock": 893,
+"score": [
+35,
+47
+],
+"kind": "ft",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 155,
+"period": 2,
+"clock": 870,
+"score": [
+35,
+49
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup"
+},
+{
+"i": 156,
+"period": 2,
+"clock": 845,
+"score": [
+35,
+49
+],
+"kind": "tov",
+"side": 0,
+"who": "Daniel Osley",
+"text": "Daniel Osley turnover"
+},
+{
+"i": 157,
+"period": 2,
+"clock": 844,
+"score": [
+35,
+49
+],
+"kind": "stl",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon steal"
+},
+{
+"i": 158,
+"period": 2,
+"clock": 843,
+"score": [
+35,
+49
+],
+"kind": "fg",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon misses jumper"
+},
+{
+"i": 159,
+"period": 2,
+"clock": 843,
+"score": [
+35,
+49
+],
+"kind": "reb",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick rebound off"
+},
+{
+"i": 160,
+"period": 2,
+"clock": 835,
+"score": [
+35,
+49
+],
+"kind": "timeout",
+"side": 1,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 161,
+"period": 2,
+"clock": 832,
+"score": [
+35,
+49
+],
+"kind": "tov",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon turnover"
+},
+{
+"i": 162,
+"period": 2,
+"clock": 826,
+"score": [
+35,
+49
+],
+"kind": "stl",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers steal"
+},
+{
+"i": 163,
+"period": 2,
+"clock": 820,
+"score": [
+35,
+49
+],
+"kind": "fg",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers misses three point jumper"
+},
+{
+"i": 164,
+"period": 2,
+"clock": 820,
+"score": [
+35,
+49
+],
+"kind": "reb",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee rebound off"
+},
+{
+"i": 165,
+"period": 2,
+"clock": 817,
+"score": [
+37,
+49
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee makes layup"
+},
+{
+"i": 166,
+"period": 2,
+"clock": 795,
+"score": [
+37,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves makes layup"
+},
+{
+"i": 167,
+"period": 2,
+"clock": 783,
+"score": [
+37,
+51
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate misses three point jumper"
+},
+{
+"i": 168,
+"period": 2,
+"clock": 783,
+"score": [
+37,
+51
+],
+"kind": "reb",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune rebound off"
+},
+{
+"i": 169,
+"period": 2,
+"clock": 780,
+"score": [
+37,
+51
+],
+"kind": "foul",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves foul"
+},
+{
+"i": 170,
+"period": 2,
+"clock": 780,
+"score": [
+38,
+51
+],
+"kind": "ft",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 171,
+"period": 2,
+"clock": 748,
+"score": [
+38,
+51
+],
+"kind": "tov",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves turnover"
+},
+{
+"i": 172,
+"period": 2,
+"clock": 748,
+"score": [
+38,
+51
+],
+"kind": "timeout",
+"side": 1,
+"who": "Team",
+"text": "Team timeout team"
+},
+{
+"i": 173,
+"period": 2,
+"clock": 733,
+"score": [
+38,
+51
+],
+"kind": "fg",
+"side": 0,
+"who": "Cedric Moune",
+"text": "Cedric Moune misses layup"
+},
+{
+"i": 174,
+"period": 2,
+"clock": 733,
+"score": [
+38,
+51
+],
+"kind": "blk",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves block"
+},
+{
+"i": 175,
+"period": 2,
+"clock": 733,
+"score": [
+38,
+51
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound off"
+},
+{
+"i": 176,
+"period": 2,
+"clock": 731,
+"score": [
+38,
+51
+],
+"kind": "tov",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici turnover"
+},
+{
+"i": 177,
+"period": 2,
+"clock": 725,
+"score": [
+38,
+51
+],
+"kind": "foul",
+"side": 0,
+"who": "Jared Wright",
+"text": "Jared Wright foul"
+},
+{
+"i": 178,
+"period": 2,
+"clock": 697,
+"score": [
+38,
+53
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes layup"
+},
+{
+"i": 179,
+"period": 2,
+"clock": 682,
+"score": [
+41,
+53
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici makes three point jumper (Jared Wright assists)"
+},
+{
+"i": 180,
+"period": 2,
+"clock": 661,
+"score": [
+41,
+55
+],
+"kind": "fg",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves makes jumper"
+},
+{
+"i": 181,
+"period": 2,
+"clock": 645,
+"score": [
+43,
+55
+],
+"kind": "fg",
+"side": 0,
+"who": "Jared Wright",
+"text": "Jared Wright makes layup"
+},
+{
+"i": 182,
+"period": 2,
+"clock": 617,
+"score": [
+43,
+55
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ misses jumper"
+},
+{
+"i": 183,
+"period": 2,
+"clock": 617,
+"score": [
+43,
+55
+],
+"kind": "reb",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone rebound off"
+},
+{
+"i": 184,
+"period": 2,
+"clock": 604,
+"score": [
+43,
+55
+],
+"kind": "foul",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves foul"
+},
+{
+"i": 185,
+"period": 2,
+"clock": 604,
+"score": [
+43,
+55
+],
+"kind": "tov",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves turnover"
+},
+{
+"i": 186,
+"period": 2,
+"clock": 576,
+"score": [
+45,
+55
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee makes layup (Brandon Federici assists)"
+},
+{
+"i": 187,
+"period": 2,
+"clock": 564,
+"score": [
+45,
+57
+],
+"kind": "fg",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves makes layup (Joe Emerusabe assists)"
+},
+{
+"i": 188,
+"period": 2,
+"clock": 528,
+"score": [
+45,
+57
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses jumper"
+},
+{
+"i": 189,
+"period": 2,
+"clock": 528,
+"score": [
+45,
+57
+],
+"kind": "reb",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon rebound def"
+},
+{
+"i": 190,
+"period": 2,
+"clock": 518,
+"score": [
+45,
+60
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes three point jumper (Mlynue Reeves assists)"
+},
+{
+"i": 191,
+"period": 2,
+"clock": 499,
+"score": [
+45,
+60
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses layup"
+},
+{
+"i": 192,
+"period": 2,
+"clock": 499,
+"score": [
+45,
+60
+],
+"kind": "blk",
+"side": 1,
+"who": "Joe Emerusabe",
+"text": "Joe Emerusabe block"
+},
+{
+"i": 193,
+"period": 2,
+"clock": 499,
+"score": [
+45,
+60
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound off"
+},
+{
+"i": 194,
+"period": 2,
+"clock": 494,
+"score": [
+45,
+60
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses jumper"
+},
+{
+"i": 195,
+"period": 2,
+"clock": 494,
+"score": [
+45,
+60
+],
+"kind": "reb",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee rebound off"
+},
+{
+"i": 196,
+"period": 2,
+"clock": 490,
+"score": [
+47,
+60
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee makes layup"
+},
+{
+"i": 197,
+"period": 2,
+"clock": 484,
+"score": [
+47,
+60
+],
+"kind": "foul",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici foul"
+},
+{
+"i": 198,
+"period": 2,
+"clock": 455,
+"score": [
+47,
+62
+],
+"kind": "fg",
+"side": 1,
+"who": "Cameron Stewart",
+"text": "Cameron Stewart makes layup (Sean Gordon assists)"
+},
+{
+"i": 199,
+"period": 2,
+"clock": 440,
+"score": [
+47,
+62
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate misses three point jumper"
+},
+{
+"i": 200,
+"period": 2,
+"clock": 440,
+"score": [
+47,
+62
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 201,
+"period": 2,
+"clock": 424,
+"score": [
+47,
+62
+],
+"kind": "foul",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate foul"
+},
+{
+"i": 202,
+"period": 2,
+"clock": 411,
+"score": [
+47,
+64
+],
+"kind": "fg",
+"side": 1,
+"who": "Mlynue Reeves",
+"text": "Mlynue Reeves makes layup (Cameron Stewart assists)"
+},
+{
+"i": 203,
+"period": 2,
+"clock": 394,
+"score": [
+47,
+64
+],
+"kind": "foul",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone foul"
+},
+{
+"i": 204,
+"period": 2,
+"clock": 386,
+"score": [
+47,
+64
+],
+"kind": "fg",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici misses three point jumper"
+},
+{
+"i": 205,
+"period": 2,
+"clock": 386,
+"score": [
+47,
+64
+],
+"kind": "reb",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee rebound off"
+},
+{
+"i": 206,
+"period": 2,
+"clock": 381,
+"score": [
+49,
+64
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee makes layup"
+},
+{
+"i": 207,
+"period": 2,
+"clock": 381,
+"score": [
+49,
+64
+],
+"kind": "foul",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick foul"
+},
+{
+"i": 208,
+"period": 2,
+"clock": 381,
+"score": [
+49,
+64
+],
+"kind": "ft",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 209,
+"period": 2,
+"clock": 381,
+"score": [
+49,
+64
+],
+"kind": "reb",
+"side": 0,
+"who": "Nicholas Stern",
+"text": "Nicholas Stern rebound off"
+},
+{
+"i": 210,
+"period": 2,
+"clock": 371,
+"score": [
+51,
+64
+],
+"kind": "fg",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona makes layup (Morgan Lee assists)"
+},
+{
+"i": 211,
+"period": 2,
+"clock": 344,
+"score": [
+51,
+64
+],
+"kind": "foul",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona foul"
+},
+{
+"i": 212,
+"period": 2,
+"clock": 331,
+"score": [
+51,
+64
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone misses jumper"
+},
+{
+"i": 213,
+"period": 2,
+"clock": 331,
+"score": [
+51,
+64
+],
+"kind": "reb",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona rebound def"
+},
+{
+"i": 214,
+"period": 2,
+"clock": 307,
+"score": [
+54,
+64
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate makes three point jumper (Morgan Lee assists)"
+},
+{
+"i": 215,
+"period": 2,
+"clock": 280,
+"score": [
+54,
+66
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup (Sean Gordon assists)"
+},
+{
+"i": 216,
+"period": 2,
+"clock": 264,
+"score": [
+54,
+66
+],
+"kind": "tov",
+"side": 0,
+"who": "Brandon Federici",
+"text": "Brandon Federici turnover"
+},
+{
+"i": 217,
+"period": 2,
+"clock": 244,
+"score": [
+54,
+69
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes three point jumper (Sean Gordon assists)"
+},
+{
+"i": 218,
+"period": 2,
+"clock": 228,
+"score": [
+54,
+69
+],
+"kind": "fg",
+"side": 0,
+"who": "Matthew Tate",
+"text": "Matthew Tate misses three point jumper"
+},
+{
+"i": 219,
+"period": 2,
+"clock": 228,
+"score": [
+54,
+69
+],
+"kind": "reb",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ rebound def"
+},
+{
+"i": 220,
+"period": 2,
+"clock": 204,
+"score": [
+54,
+71
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup"
+},
+{
+"i": 221,
+"period": 2,
+"clock": 204,
+"score": [
+54,
+71
+],
+"kind": "foul",
+"side": 0,
+"who": "Nicholas Stern",
+"text": "Nicholas Stern foul"
+},
+{
+"i": 222,
+"period": 2,
+"clock": 204,
+"score": [
+54,
+72
+],
+"kind": "ft",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 223,
+"period": 2,
+"clock": 184,
+"score": [
+54,
+72
+],
+"kind": "fg",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee misses layup"
+},
+{
+"i": 224,
+"period": 2,
+"clock": 184,
+"score": [
+54,
+72
+],
+"kind": "reb",
+"side": 0,
+"who": "Daniel Osley",
+"text": "Daniel Osley rebound off"
+},
+{
+"i": 225,
+"period": 2,
+"clock": 173,
+"score": [
+54,
+72
+],
+"kind": "foul",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone foul"
+},
+{
+"i": 226,
+"period": 2,
+"clock": 173,
+"score": [
+55,
+72
+],
+"kind": "ft",
+"side": 0,
+"who": "Morgan Lee",
+"text": "Morgan Lee at the line: 1 of 2",
+"made": 1,
+"shots": 2
+},
+{
+"i": 227,
+"period": 2,
+"clock": 173,
+"score": [
+55,
+72
+],
+"kind": "reb",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon rebound def"
+},
+{
+"i": 228,
+"period": 2,
+"clock": 147,
+"score": [
+55,
+72
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ misses three point jumper"
+},
+{
+"i": 229,
+"period": 2,
+"clock": 147,
+"score": [
+55,
+72
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 230,
+"period": 2,
+"clock": 144,
+"score": [
+55,
+72
+],
+"kind": "foul",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ foul"
+},
+{
+"i": 231,
+"period": 2,
+"clock": 144,
+"score": [
+57,
+72
+],
+"kind": "ft",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 232,
+"period": 2,
+"clock": 127,
+"score": [
+57,
+74
+],
+"kind": "fg",
+"side": 1,
+"who": "Kevin Gladstone",
+"text": "Kevin Gladstone makes layup (Pete Christ assists)"
+},
+{
+"i": 233,
+"period": 2,
+"clock": 114,
+"score": [
+57,
+74
+],
+"kind": "foul",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon foul"
+},
+{
+"i": 234,
+"period": 2,
+"clock": 114,
+"score": [
+59,
+74
+],
+"kind": "ft",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 235,
+"period": 2,
+"clock": 90,
+"score": [
+59,
+74
+],
+"kind": "tov",
+"side": 1,
+"who": "Sean Gordon",
+"text": "Sean Gordon turnover"
+},
+{
+"i": 236,
+"period": 2,
+"clock": 88,
+"score": [
+59,
+74
+],
+"kind": "stl",
+"side": 0,
+"who": "Jared Wright",
+"text": "Jared Wright steal"
+},
+{
+"i": 237,
+"period": 2,
+"clock": 80,
+"score": [
+62,
+74
+],
+"kind": "fg",
+"side": 0,
+"who": "Hunter Eggers",
+"text": "Hunter Eggers makes three point jumper (Morgan Lee assists)"
+},
+{
+"i": 238,
+"period": 2,
+"clock": 52,
+"score": [
+62,
+76
+],
+"kind": "fg",
+"side": 1,
+"who": "Pete Christ",
+"text": "Pete Christ makes layup (Cameron Stewart assists)"
+},
+{
+"i": 239,
+"period": 2,
+"clock": 38,
+"score": [
+62,
+76
+],
+"kind": "foul",
+"side": 1,
+"who": "Tanner Kirkpatrick",
+"text": "Tanner Kirkpatrick foul"
+},
+{
+"i": 240,
+"period": 2,
+"clock": 38,
+"score": [
+62,
+76
+],
+"kind": "ft",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 241,
+"period": 2,
+"clock": 38,
+"score": [
+62,
+76
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 242,
+"period": 2,
+"clock": 38,
+"score": [
+62,
+76
+],
+"kind": "tov",
+"side": 0,
+"who": "Lionel Owona",
+"text": "Lionel Owona turnover"
+},
+{
+"i": 243,
+"period": 2,
+"clock": 10,
+"score": [
+62,
+76
+],
+"kind": "fg",
+"side": 1,
+"who": "Jack Shaffer",
+"text": "Jack Shaffer misses three point jumper"
+},
+{
+"i": 244,
+"period": 2,
+"clock": 10,
+"score": [
+62,
+76
+],
+"kind": "reb",
+"side": 1,
+"who": "Matt England",
+"text": "Matt England rebound off"
+}
+],
+"men": [
+[
+"44",
+0,
+"Morgan Lee",
+30,
+[
+11,
+5,
+10,
+0,
+0,
+1,
+3,
+3,
+4,
+0,
+0,
+2
+]
+],
+[
+"22",
+0,
+"Cedric Moune",
+35,
+[
+10,
+3,
+7,
+0,
+0,
+4,
+5,
+7,
+0,
+2,
+1,
+2
+]
+],
+[
+"05",
+0,
+"Brandon Federici",
+33,
+[
+10,
+4,
+13,
+2,
+5,
+0,
+0,
+0,
+3,
+2,
+0,
+3
+]
+],
+[
+"01",
+0,
+"Matthew Tate",
+22,
+[
+9,
+3,
+6,
+3,
+6,
+0,
+0,
+3,
+1,
+0,
+1,
+1
+]
+],
+[
+"13",
+0,
+"Devin Figueroa",
+21,
+[
+3,
+1,
+3,
+1,
+2,
+0,
+0,
+2,
+1,
+0,
+0,
+2
+]
+],
+[
+"34",
+0,
+"Lionel Owona",
+18,
+[
+10,
+5,
+5,
+0,
+0,
+0,
+3,
+5,
+0,
+0,
+0,
+1
+]
+],
+[
+"10",
+0,
+"Hunter Eggers",
+13,
+[
+7,
+1,
+3,
+1,
+2,
+4,
+4,
+1,
+1,
+1,
+0,
+0
+]
+],
+[
+"03",
+0,
+"Jared Wright",
+14,
+[
+2,
+1,
+2,
+0,
+0,
+0,
+0,
+0,
+2,
+1,
+0,
+0
+]
+],
+[
+"02",
+0,
+"Daniel Osley",
+10,
+[
+0,
+0,
+2,
+0,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+1
+]
+],
+[
+"23",
+0,
+"Nicholas Stern",
+4,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+0
+]
+],
+[
+"33",
+1,
+"Kevin Gladstone",
+33,
+[
+19,
+8,
+9,
+1,
+1,
+2,
+2,
+3,
+1,
+1,
+1,
+0
+]
+],
+[
+"20",
+1,
+"Sean Gordon",
+33,
+[
+12,
+5,
+8,
+2,
+2,
+0,
+0,
+5,
+6,
+2,
+0,
+3
+]
+],
+[
+"52",
+1,
+"Cameron Stewart",
+29,
+[
+12,
+6,
+6,
+0,
+0,
+0,
+1,
+3,
+3,
+0,
+0,
+0
+]
+],
+[
+"23",
+1,
+"Tanner Kirkpatrick",
+33,
+[
+7,
+3,
+6,
+1,
+2,
+0,
+0,
+6,
+2,
+0,
+1,
+2
+]
+],
+[
+"05",
+1,
+"Alex Kaslander",
+21,
+[
+2,
+1,
+7,
+0,
+4,
+0,
+0,
+2,
+2,
+0,
+0,
+2
+]
+],
+[
+"22",
+1,
+"Pete Christ",
+24,
+[
+14,
+6,
+10,
+2,
+4,
+0,
+0,
+1,
+2,
+0,
+0,
+0
+]
+],
+[
+"40",
+1,
+"Mlynue Reeves",
+13,
+[
+8,
+4,
+5,
+0,
+0,
+0,
+0,
+0,
+1,
+0,
+1,
+2
+]
+],
+[
+"04",
+1,
+"Joe Emerusabe",
+9,
+[
+2,
+1,
+1,
+0,
+0,
+0,
+0,
+0,
+1,
+1,
+1,
+1
+]
+],
+[
+"03",
+1,
+"Uri Rahimi",
+1,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+]
+],
+[
+"12",
+1,
+"Jack Shaffer",
+1,
+[
+0,
+0,
+1,
+0,
+1,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+]
+],
+[
+"30",
+1,
+"Cody Kiefer",
+1,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+]
+],
+[
+"32",
+1,
+"Brent Slotoroff",
+1,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+]
+],
+[
+"44",
+1,
+"Matt England",
+1,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+0
+]
+]
+]
+}

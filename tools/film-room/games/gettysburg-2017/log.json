@@ -1,0 +1,3816 @@
+{
+"periods": {
+"count": 4,
+"seconds": 600,
+"ot": 300
+},
+"plays": [
+{
+"i": 0,
+"period": 1,
+"clock": 581,
+"score": [
+0,
+3
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes three point jumper (Kiera Cesareo assists)"
+},
+{
+"i": 1,
+"period": 1,
+"clock": 553,
+"score": [
+0,
+3
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses layup"
+},
+{
+"i": 2,
+"period": 1,
+"clock": 553,
+"score": [
+0,
+3
+],
+"kind": "blk",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons block"
+},
+{
+"i": 3,
+"period": 1,
+"clock": 553,
+"score": [
+0,
+3
+],
+"kind": "reb",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo rebound def"
+},
+{
+"i": 4,
+"period": 1,
+"clock": 521,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes layup"
+},
+{
+"i": 5,
+"period": 1,
+"clock": 493,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith misses layup"
+},
+{
+"i": 6,
+"period": 1,
+"clock": 493,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 7,
+"period": 1,
+"clock": 476,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo misses three point jumper"
+},
+{
+"i": 8,
+"period": 1,
+"clock": 476,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 9,
+"period": 1,
+"clock": 448,
+"score": [
+0,
+5
+],
+"kind": "tov",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin turnover"
+},
+{
+"i": 10,
+"period": 1,
+"clock": 447,
+"score": [
+0,
+5
+],
+"kind": "stl",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo steal"
+},
+{
+"i": 11,
+"period": 1,
+"clock": 443,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons misses layup"
+},
+{
+"i": 12,
+"period": 1,
+"clock": 443,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 13,
+"period": 1,
+"clock": 424,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith misses layup"
+},
+{
+"i": 14,
+"period": 1,
+"clock": 424,
+"score": [
+0,
+5
+],
+"kind": "blk",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer block"
+},
+{
+"i": 15,
+"period": 1,
+"clock": 424,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 16,
+"period": 1,
+"clock": 398,
+"score": [
+0,
+5
+],
+"kind": "tov",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer turnover"
+},
+{
+"i": 17,
+"period": 1,
+"clock": 397,
+"score": [
+0,
+5
+],
+"kind": "stl",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith steal"
+},
+{
+"i": 18,
+"period": 1,
+"clock": 376,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses three point jumper"
+},
+{
+"i": 19,
+"period": 1,
+"clock": 376,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer rebound def"
+},
+{
+"i": 20,
+"period": 1,
+"clock": 351,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses three point jumper"
+},
+{
+"i": 21,
+"period": 1,
+"clock": 351,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 22,
+"period": 1,
+"clock": 338,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt misses layup"
+},
+{
+"i": 23,
+"period": 1,
+"clock": 338,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo rebound def"
+},
+{
+"i": 24,
+"period": 1,
+"clock": 325,
+"score": [
+0,
+5
+],
+"kind": "tov",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner turnover"
+},
+{
+"i": 25,
+"period": 1,
+"clock": 323,
+"score": [
+0,
+5
+],
+"kind": "stl",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin steal"
+},
+{
+"i": 26,
+"period": 1,
+"clock": 320,
+"score": [
+0,
+5
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout team"
+},
+{
+"i": 27,
+"period": 1,
+"clock": 312,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses three point jumper"
+},
+{
+"i": 28,
+"period": 1,
+"clock": 312,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner rebound def"
+},
+{
+"i": 29,
+"period": 1,
+"clock": 294,
+"score": [
+0,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith misses jumper"
+},
+{
+"i": 30,
+"period": 1,
+"clock": 294,
+"score": [
+0,
+5
+],
+"kind": "reb",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt rebound def"
+},
+{
+"i": 31,
+"period": 1,
+"clock": 270,
+"score": [
+0,
+5
+],
+"kind": "foul",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner foul"
+},
+{
+"i": 32,
+"period": 1,
+"clock": 270,
+"score": [
+2,
+5
+],
+"kind": "ft",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 33,
+"period": 1,
+"clock": 250,
+"score": [
+2,
+5
+],
+"kind": "fg",
+"side": 1,
+"who": "Jamie Relin",
+"text": "Jamie Relin misses three point jumper"
+},
+{
+"i": 34,
+"period": 1,
+"clock": 250,
+"score": [
+2,
+5
+],
+"kind": "reb",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras rebound off"
+},
+{
+"i": 35,
+"period": 1,
+"clock": 243,
+"score": [
+2,
+7
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner makes layup (Ashley Gehrin assists)"
+},
+{
+"i": 36,
+"period": 1,
+"clock": 225,
+"score": [
+2,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses jumper"
+},
+{
+"i": 37,
+"period": 1,
+"clock": 225,
+"score": [
+2,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin rebound off"
+},
+{
+"i": 38,
+"period": 1,
+"clock": 216,
+"score": [
+2,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride misses three point jumper"
+},
+{
+"i": 39,
+"period": 1,
+"clock": 216,
+"score": [
+2,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin rebound off"
+},
+{
+"i": 40,
+"period": 1,
+"clock": 210,
+"score": [
+2,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses layup"
+},
+{
+"i": 41,
+"period": 1,
+"clock": 210,
+"score": [
+2,
+7
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound off"
+},
+{
+"i": 42,
+"period": 1,
+"clock": 209,
+"score": [
+4,
+7
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup"
+},
+{
+"i": 43,
+"period": 1,
+"clock": 192,
+"score": [
+4,
+10
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes three point jumper (Ashley Gehrin assists)"
+},
+{
+"i": 44,
+"period": 1,
+"clock": 177,
+"score": [
+6,
+10
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup"
+},
+{
+"i": 45,
+"period": 1,
+"clock": 155,
+"score": [
+6,
+10
+],
+"kind": "tov",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons turnover"
+},
+{
+"i": 46,
+"period": 1,
+"clock": 141,
+"score": [
+6,
+10
+],
+"kind": "foul",
+"side": 1,
+"who": "Jamie Relin",
+"text": "Jamie Relin foul"
+},
+{
+"i": 47,
+"period": 1,
+"clock": 141,
+"score": [
+8,
+10
+],
+"kind": "ft",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 48,
+"period": 1,
+"clock": 122,
+"score": [
+8,
+12
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes layup"
+},
+{
+"i": 49,
+"period": 1,
+"clock": 104,
+"score": [
+8,
+12
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride misses jumper"
+},
+{
+"i": 50,
+"period": 1,
+"clock": 104,
+"score": [
+8,
+12
+],
+"kind": "reb",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras rebound def"
+},
+{
+"i": 51,
+"period": 1,
+"clock": 88,
+"score": [
+8,
+12
+],
+"kind": "fg",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras misses jumper"
+},
+{
+"i": 52,
+"period": 1,
+"clock": 88,
+"score": [
+8,
+12
+],
+"kind": "reb",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts rebound def"
+},
+{
+"i": 53,
+"period": 1,
+"clock": 71,
+"score": [
+10,
+12
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup (Mackenzie Skerritt assists)"
+},
+{
+"i": 54,
+"period": 1,
+"clock": 53,
+"score": [
+10,
+14
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin makes jumper"
+},
+{
+"i": 55,
+"period": 1,
+"clock": 45,
+"score": [
+10,
+14
+],
+"kind": "tov",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts turnover"
+},
+{
+"i": 56,
+"period": 1,
+"clock": 44,
+"score": [
+10,
+14
+],
+"kind": "stl",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith steal"
+},
+{
+"i": 57,
+"period": 1,
+"clock": 16,
+"score": [
+10,
+14
+],
+"kind": "tov",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer turnover"
+},
+{
+"i": 58,
+"period": 1,
+"clock": 3,
+"score": [
+10,
+14
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses three point jumper"
+},
+{
+"i": 59,
+"period": 1,
+"clock": 3,
+"score": [
+10,
+14
+],
+"kind": "reb",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring rebound off"
+},
+{
+"i": 60,
+"period": 1,
+"clock": 0,
+"score": [
+10,
+14
+],
+"kind": "fg",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring misses layup"
+},
+{
+"i": 61,
+"period": 1,
+"clock": 0,
+"score": [
+10,
+14
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 62,
+"period": 2,
+"clock": 575,
+"score": [
+12,
+14
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts makes jumper"
+},
+{
+"i": 63,
+"period": 2,
+"clock": 562,
+"score": [
+12,
+14
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner misses jumper"
+},
+{
+"i": 64,
+"period": 2,
+"clock": 562,
+"score": [
+12,
+14
+],
+"kind": "reb",
+"side": 0,
+"who": "Emily Padalino",
+"text": "Emily Padalino rebound def"
+},
+{
+"i": 65,
+"period": 2,
+"clock": 560,
+"score": [
+12,
+14
+],
+"kind": "foul",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons foul"
+},
+{
+"i": 66,
+"period": 2,
+"clock": 546,
+"score": [
+12,
+14
+],
+"kind": "fg",
+"side": 0,
+"who": "Emily Padalino",
+"text": "Emily Padalino misses jumper"
+},
+{
+"i": 67,
+"period": 2,
+"clock": 546,
+"score": [
+12,
+14
+],
+"kind": "reb",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin rebound def"
+},
+{
+"i": 68,
+"period": 2,
+"clock": 528,
+"score": [
+12,
+16
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin makes layup"
+},
+{
+"i": 69,
+"period": 2,
+"clock": 508,
+"score": [
+14,
+16
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith makes jumper"
+},
+{
+"i": 70,
+"period": 2,
+"clock": 476,
+"score": [
+14,
+16
+],
+"kind": "fg",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo misses three point jumper"
+},
+{
+"i": 71,
+"period": 2,
+"clock": 476,
+"score": [
+14,
+16
+],
+"kind": "reb",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin rebound def"
+},
+{
+"i": 72,
+"period": 2,
+"clock": 462,
+"score": [
+14,
+16
+],
+"kind": "fg",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt misses three point jumper"
+},
+{
+"i": 73,
+"period": 2,
+"clock": 462,
+"score": [
+14,
+16
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound off"
+},
+{
+"i": 74,
+"period": 2,
+"clock": 457,
+"score": [
+14,
+16
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith misses jumper"
+},
+{
+"i": 75,
+"period": 2,
+"clock": 457,
+"score": [
+14,
+16
+],
+"kind": "reb",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring rebound off"
+},
+{
+"i": 76,
+"period": 2,
+"clock": 455,
+"score": [
+16,
+16
+],
+"kind": "fg",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring makes layup"
+},
+{
+"i": 77,
+"period": 2,
+"clock": 439,
+"score": [
+16,
+16
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin misses three point jumper"
+},
+{
+"i": 78,
+"period": 2,
+"clock": 439,
+"score": [
+16,
+16
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound def"
+},
+{
+"i": 79,
+"period": 2,
+"clock": 421,
+"score": [
+16,
+16
+],
+"kind": "foul",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher foul"
+},
+{
+"i": 80,
+"period": 2,
+"clock": 421,
+"score": [
+16,
+16
+],
+"kind": "tov",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher turnover"
+},
+{
+"i": 81,
+"period": 2,
+"clock": 407,
+"score": [
+16,
+16
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin misses three point jumper"
+},
+{
+"i": 82,
+"period": 2,
+"clock": 407,
+"score": [
+16,
+16
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 83,
+"period": 2,
+"clock": 391,
+"score": [
+16,
+16
+],
+"kind": "tov",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring turnover"
+},
+{
+"i": 84,
+"period": 2,
+"clock": 388,
+"score": [
+16,
+16
+],
+"kind": "stl",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons steal"
+},
+{
+"i": 85,
+"period": 2,
+"clock": 382,
+"score": [
+16,
+18
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin makes layup (Emily Gibbons assists)"
+},
+{
+"i": 86,
+"period": 2,
+"clock": 373,
+"score": [
+16,
+18
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 87,
+"period": 2,
+"clock": 373,
+"score": [
+16,
+18
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 88,
+"period": 2,
+"clock": 347,
+"score": [
+16,
+18
+],
+"kind": "fg",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras misses layup"
+},
+{
+"i": 89,
+"period": 2,
+"clock": 347,
+"score": [
+16,
+18
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 90,
+"period": 2,
+"clock": 344,
+"score": [
+16,
+18
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses jumper"
+},
+{
+"i": 91,
+"period": 2,
+"clock": 344,
+"score": [
+16,
+18
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 92,
+"period": 2,
+"clock": 340,
+"score": [
+16,
+20
+],
+"kind": "fg",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith makes layup (Emily Gibbons assists)"
+},
+{
+"i": 93,
+"period": 2,
+"clock": 340,
+"score": [
+16,
+20
+],
+"kind": "foul",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt foul"
+},
+{
+"i": 94,
+"period": 2,
+"clock": 340,
+"score": [
+16,
+21
+],
+"kind": "ft",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 95,
+"period": 2,
+"clock": 318,
+"score": [
+16,
+21
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 96,
+"period": 2,
+"clock": 318,
+"score": [
+16,
+21
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 97,
+"period": 2,
+"clock": 299,
+"score": [
+16,
+21
+],
+"kind": "tov",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith turnover"
+},
+{
+"i": 98,
+"period": 2,
+"clock": 277,
+"score": [
+18,
+21
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith makes jumper"
+},
+{
+"i": 99,
+"period": 2,
+"clock": 261,
+"score": [
+18,
+23
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes jumper"
+},
+{
+"i": 100,
+"period": 2,
+"clock": 241,
+"score": [
+18,
+23
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith misses jumper"
+},
+{
+"i": 101,
+"period": 2,
+"clock": 241,
+"score": [
+18,
+23
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 102,
+"period": 2,
+"clock": 224,
+"score": [
+18,
+23
+],
+"kind": "tov",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith turnover"
+},
+{
+"i": 103,
+"period": 2,
+"clock": 212,
+"score": [
+18,
+23
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 104,
+"period": 2,
+"clock": 212,
+"score": [
+18,
+23
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 105,
+"period": 2,
+"clock": 194,
+"score": [
+18,
+23
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons misses layup"
+},
+{
+"i": 106,
+"period": 2,
+"clock": 194,
+"score": [
+18,
+23
+],
+"kind": "reb",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt rebound def"
+},
+{
+"i": 107,
+"period": 2,
+"clock": 185,
+"score": [
+18,
+23
+],
+"kind": "foul",
+"side": 1,
+"who": "Tyler Keohan",
+"text": "Tyler Keohan foul"
+},
+{
+"i": 108,
+"period": 2,
+"clock": 185,
+"score": [
+20,
+23
+],
+"kind": "ft",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 109,
+"period": 2,
+"clock": 163,
+"score": [
+20,
+23
+],
+"kind": "tov",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras turnover"
+},
+{
+"i": 110,
+"period": 2,
+"clock": 162,
+"score": [
+20,
+23
+],
+"kind": "stl",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher steal"
+},
+{
+"i": 111,
+"period": 2,
+"clock": 138,
+"score": [
+22,
+23
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts makes jumper"
+},
+{
+"i": 112,
+"period": 2,
+"clock": 117,
+"score": [
+22,
+23
+],
+"kind": "tov",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith turnover"
+},
+{
+"i": 113,
+"period": 2,
+"clock": 116,
+"score": [
+22,
+23
+],
+"kind": "stl",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin steal"
+},
+{
+"i": 114,
+"period": 2,
+"clock": 112,
+"score": [
+22,
+23
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses layup"
+},
+{
+"i": 115,
+"period": 2,
+"clock": 112,
+"score": [
+22,
+23
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner rebound def"
+},
+{
+"i": 116,
+"period": 2,
+"clock": 90,
+"score": [
+22,
+26
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes three point jumper (Tyler Keohan assists)"
+},
+{
+"i": 117,
+"period": 2,
+"clock": 65,
+"score": [
+24,
+26
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin makes jumper (Mackenzie Skerritt assists)"
+},
+{
+"i": 118,
+"period": 2,
+"clock": 47,
+"score": [
+24,
+26
+],
+"kind": "fg",
+"side": 1,
+"who": "Tyler Keohan",
+"text": "Tyler Keohan misses three point jumper"
+},
+{
+"i": 119,
+"period": 2,
+"clock": 47,
+"score": [
+24,
+26
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound def"
+},
+{
+"i": 120,
+"period": 2,
+"clock": 16,
+"score": [
+24,
+26
+],
+"kind": "tov",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin turnover"
+},
+{
+"i": 121,
+"period": 2,
+"clock": 15,
+"score": [
+24,
+26
+],
+"kind": "stl",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner steal"
+},
+{
+"i": 122,
+"period": 2,
+"clock": 2,
+"score": [
+24,
+26
+],
+"kind": "fg",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith misses layup"
+},
+{
+"i": 123,
+"period": 2,
+"clock": 2,
+"score": [
+24,
+26
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 124,
+"period": 3,
+"clock": 587,
+"score": [
+24,
+26
+],
+"kind": "fg",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo misses three point jumper"
+},
+{
+"i": 125,
+"period": 3,
+"clock": 587,
+"score": [
+24,
+26
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound def"
+},
+{
+"i": 126,
+"period": 3,
+"clock": 572,
+"score": [
+24,
+26
+],
+"kind": "fg",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt misses layup"
+},
+{
+"i": 127,
+"period": 3,
+"clock": 572,
+"score": [
+24,
+26
+],
+"kind": "reb",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith rebound def"
+},
+{
+"i": 128,
+"period": 3,
+"clock": 548,
+"score": [
+24,
+28
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup"
+},
+{
+"i": 129,
+"period": 3,
+"clock": 520,
+"score": [
+24,
+28
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher misses jumper"
+},
+{
+"i": 130,
+"period": 3,
+"clock": 520,
+"score": [
+24,
+28
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner rebound def"
+},
+{
+"i": 131,
+"period": 3,
+"clock": 500,
+"score": [
+24,
+28
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses three point jumper"
+},
+{
+"i": 132,
+"period": 3,
+"clock": 500,
+"score": [
+24,
+28
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 133,
+"period": 3,
+"clock": 471,
+"score": [
+26,
+28
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith makes layup"
+},
+{
+"i": 134,
+"period": 3,
+"clock": 450,
+"score": [
+26,
+30
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner makes layup"
+},
+{
+"i": 135,
+"period": 3,
+"clock": 431,
+"score": [
+26,
+30
+],
+"kind": "foul",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons foul"
+},
+{
+"i": 136,
+"period": 3,
+"clock": 431,
+"score": [
+27,
+30
+],
+"kind": "ft",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin at the line: 1 of 2",
+"made": 1,
+"shots": 2
+},
+{
+"i": 137,
+"period": 3,
+"clock": 431,
+"score": [
+27,
+30
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound off"
+},
+{
+"i": 138,
+"period": 3,
+"clock": 416,
+"score": [
+27,
+30
+],
+"kind": "fg",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt misses layup"
+},
+{
+"i": 139,
+"period": 3,
+"clock": 416,
+"score": [
+27,
+30
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 140,
+"period": 3,
+"clock": 407,
+"score": [
+27,
+30
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons misses jumper"
+},
+{
+"i": 141,
+"period": 3,
+"clock": 407,
+"score": [
+27,
+30
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 142,
+"period": 3,
+"clock": 388,
+"score": [
+30,
+30
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts makes three point jumper (Mackenzie Skerritt assists)"
+},
+{
+"i": 143,
+"period": 3,
+"clock": 372,
+"score": [
+30,
+30
+],
+"kind": "tov",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith turnover"
+},
+{
+"i": 144,
+"period": 3,
+"clock": 371,
+"score": [
+30,
+30
+],
+"kind": "stl",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts steal"
+},
+{
+"i": 145,
+"period": 3,
+"clock": 369,
+"score": [
+30,
+30
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses layup"
+},
+{
+"i": 146,
+"period": 3,
+"clock": 369,
+"score": [
+30,
+30
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 147,
+"period": 3,
+"clock": 352,
+"score": [
+30,
+32
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup (Ashley Gehrin assists)"
+},
+{
+"i": 148,
+"period": 3,
+"clock": 336,
+"score": [
+32,
+32
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup (Mary Martin assists)"
+},
+{
+"i": 149,
+"period": 3,
+"clock": 321,
+"score": [
+32,
+34
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes jumper (Emma Dorshimer assists)"
+},
+{
+"i": 150,
+"period": 3,
+"clock": 303,
+"score": [
+34,
+34
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup (Jennifer Smith assists)"
+},
+{
+"i": 151,
+"period": 3,
+"clock": 287,
+"score": [
+34,
+36
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner makes jumper (Emma Dorshimer assists)"
+},
+{
+"i": 152,
+"period": 3,
+"clock": 264,
+"score": [
+37,
+36
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts makes three point jumper (Jennifer Smith assists)"
+},
+{
+"i": 153,
+"period": 3,
+"clock": 261,
+"score": [
+37,
+36
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 154,
+"period": 3,
+"clock": 235,
+"score": [
+37,
+36
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses layup"
+},
+{
+"i": 155,
+"period": 3,
+"clock": 235,
+"score": [
+37,
+36
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 156,
+"period": 3,
+"clock": 198,
+"score": [
+37,
+36
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher misses layup"
+},
+{
+"i": 157,
+"period": 3,
+"clock": 198,
+"score": [
+37,
+36
+],
+"kind": "blk",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer block"
+},
+{
+"i": 158,
+"period": 3,
+"clock": 198,
+"score": [
+37,
+36
+],
+"kind": "reb",
+"side": 1,
+"who": "Jamie Relin",
+"text": "Jamie Relin rebound def"
+},
+{
+"i": 159,
+"period": 3,
+"clock": 195,
+"score": [
+37,
+36
+],
+"kind": "foul",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts foul"
+},
+{
+"i": 160,
+"period": 3,
+"clock": 195,
+"score": [
+37,
+38
+],
+"kind": "ft",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 161,
+"period": 3,
+"clock": 177,
+"score": [
+37,
+38
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses jumper"
+},
+{
+"i": 162,
+"period": 3,
+"clock": 177,
+"score": [
+37,
+38
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 163,
+"period": 3,
+"clock": 158,
+"score": [
+37,
+40
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer makes layup"
+},
+{
+"i": 164,
+"period": 3,
+"clock": 144,
+"score": [
+40,
+40
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts makes three point jumper (Kassidy Lesher assists)"
+},
+{
+"i": 165,
+"period": 3,
+"clock": 130,
+"score": [
+40,
+40
+],
+"kind": "fg",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras misses jumper"
+},
+{
+"i": 166,
+"period": 3,
+"clock": 130,
+"score": [
+40,
+40
+],
+"kind": "reb",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin rebound def"
+},
+{
+"i": 167,
+"period": 3,
+"clock": 111,
+"score": [
+40,
+40
+],
+"kind": "tov",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin turnover"
+},
+{
+"i": 168,
+"period": 3,
+"clock": 109,
+"score": [
+40,
+40
+],
+"kind": "stl",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin steal"
+},
+{
+"i": 169,
+"period": 3,
+"clock": 107,
+"score": [
+40,
+40
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin misses layup"
+},
+{
+"i": 170,
+"period": 3,
+"clock": 107,
+"score": [
+40,
+40
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound def"
+},
+{
+"i": 171,
+"period": 3,
+"clock": 79,
+"score": [
+40,
+40
+],
+"kind": "fg",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith misses layup"
+},
+{
+"i": 172,
+"period": 3,
+"clock": 79,
+"score": [
+40,
+40
+],
+"kind": "reb",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith rebound def"
+},
+{
+"i": 173,
+"period": 3,
+"clock": 72,
+"score": [
+40,
+40
+],
+"kind": "tov",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer turnover"
+},
+{
+"i": 174,
+"period": 3,
+"clock": 71,
+"score": [
+40,
+40
+],
+"kind": "stl",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring steal"
+},
+{
+"i": 175,
+"period": 3,
+"clock": 54,
+"score": [
+42,
+40
+],
+"kind": "fg",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring makes layup (Helen Roberts assists)"
+},
+{
+"i": 176,
+"period": 3,
+"clock": 35,
+"score": [
+42,
+40
+],
+"kind": "tov",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras turnover"
+},
+{
+"i": 177,
+"period": 3,
+"clock": 34,
+"score": [
+42,
+40
+],
+"kind": "stl",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith steal"
+},
+{
+"i": 178,
+"period": 3,
+"clock": 8,
+"score": [
+42,
+40
+],
+"kind": "fg",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts misses three point jumper"
+},
+{
+"i": 179,
+"period": 3,
+"clock": 8,
+"score": [
+42,
+40
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer rebound def"
+},
+{
+"i": 180,
+"period": 3,
+"clock": 1,
+"score": [
+42,
+42
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup (Emma Dorshimer assists)"
+},
+{
+"i": 181,
+"period": 4,
+"clock": 594,
+"score": [
+44,
+42
+],
+"kind": "fg",
+"side": 0,
+"who": "Hannah Heiring",
+"text": "Hannah Heiring makes layup"
+},
+{
+"i": 182,
+"period": 4,
+"clock": 570,
+"score": [
+44,
+42
+],
+"kind": "fg",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith misses jumper"
+},
+{
+"i": 183,
+"period": 4,
+"clock": 570,
+"score": [
+44,
+42
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound off"
+},
+{
+"i": 184,
+"period": 4,
+"clock": 563,
+"score": [
+44,
+44
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup"
+},
+{
+"i": 185,
+"period": 4,
+"clock": 540,
+"score": [
+44,
+44
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 186,
+"period": 4,
+"clock": 540,
+"score": [
+44,
+44
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer rebound def"
+},
+{
+"i": 187,
+"period": 4,
+"clock": 520,
+"score": [
+44,
+44
+],
+"kind": "foul",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin foul"
+},
+{
+"i": 188,
+"period": 4,
+"clock": 520,
+"score": [
+44,
+46
+],
+"kind": "ft",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 189,
+"period": 4,
+"clock": 505,
+"score": [
+46,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride makes layup (Kassidy Lesher assists)"
+},
+{
+"i": 190,
+"period": 4,
+"clock": 489,
+"score": [
+46,
+46
+],
+"kind": "tov",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer turnover"
+},
+{
+"i": 191,
+"period": 4,
+"clock": 473,
+"score": [
+48,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride makes layup (Helen Roberts assists)"
+},
+{
+"i": 192,
+"period": 4,
+"clock": 473,
+"score": [
+48,
+46
+],
+"kind": "foul",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin foul"
+},
+{
+"i": 193,
+"period": 4,
+"clock": 473,
+"score": [
+48,
+46
+],
+"kind": "ft",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 194,
+"period": 4,
+"clock": 473,
+"score": [
+48,
+46
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound off"
+},
+{
+"i": 195,
+"period": 4,
+"clock": 449,
+"score": [
+48,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses layup"
+},
+{
+"i": 196,
+"period": 4,
+"clock": 449,
+"score": [
+48,
+46
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner rebound def"
+},
+{
+"i": 197,
+"period": 4,
+"clock": 430,
+"score": [
+48,
+46
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin misses layup"
+},
+{
+"i": 198,
+"period": 4,
+"clock": 430,
+"score": [
+48,
+46
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 199,
+"period": 4,
+"clock": 408,
+"score": [
+48,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride misses jumper"
+},
+{
+"i": 200,
+"period": 4,
+"clock": 408,
+"score": [
+48,
+46
+],
+"kind": "reb",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride rebound off"
+},
+{
+"i": 201,
+"period": 4,
+"clock": 405,
+"score": [
+50,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride makes layup"
+},
+{
+"i": 202,
+"period": 4,
+"clock": 381,
+"score": [
+50,
+46
+],
+"kind": "fg",
+"side": 1,
+"who": "Ashley Gehrin",
+"text": "Ashley Gehrin misses three point jumper"
+},
+{
+"i": 203,
+"period": 4,
+"clock": 381,
+"score": [
+50,
+46
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound off"
+},
+{
+"i": 204,
+"period": 4,
+"clock": 366,
+"score": [
+50,
+46
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner misses jumper"
+},
+{
+"i": 205,
+"period": 4,
+"clock": 366,
+"score": [
+50,
+46
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound def"
+},
+{
+"i": 206,
+"period": 4,
+"clock": 342,
+"score": [
+50,
+46
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride misses three point jumper"
+},
+{
+"i": 207,
+"period": 4,
+"clock": 342,
+"score": [
+50,
+46
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 208,
+"period": 4,
+"clock": 325,
+"score": [
+50,
+48
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup (Emma Hahner assists)"
+},
+{
+"i": 209,
+"period": 4,
+"clock": 314,
+"score": [
+50,
+48
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout team"
+},
+{
+"i": 210,
+"period": 4,
+"clock": 304,
+"score": [
+50,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 211,
+"period": 4,
+"clock": 304,
+"score": [
+50,
+48
+],
+"kind": "reb",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons rebound def"
+},
+{
+"i": 212,
+"period": 4,
+"clock": 296,
+"score": [
+50,
+48
+],
+"kind": "tov",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith turnover"
+},
+{
+"i": 213,
+"period": 4,
+"clock": 268,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin makes jumper (Jennifer Smith assists)"
+},
+{
+"i": 214,
+"period": 4,
+"clock": 248,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons misses three point jumper"
+},
+{
+"i": 215,
+"period": 4,
+"clock": 248,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 216,
+"period": 4,
+"clock": 225,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses layup"
+},
+{
+"i": 217,
+"period": 4,
+"clock": 225,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound off"
+},
+{
+"i": 218,
+"period": 4,
+"clock": 216,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Lauren Mcbride",
+"text": "Lauren Mcbride misses layup"
+},
+{
+"i": 219,
+"period": 4,
+"clock": 216,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith rebound off"
+},
+{
+"i": 220,
+"period": 4,
+"clock": 195,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt misses three point jumper"
+},
+{
+"i": 221,
+"period": 4,
+"clock": 195,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound def"
+},
+{
+"i": 222,
+"period": 4,
+"clock": 179,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses three point jumper"
+},
+{
+"i": 223,
+"period": 4,
+"clock": 179,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 224,
+"period": 4,
+"clock": 157,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Mary Martin",
+"text": "Mary Martin misses jumper"
+},
+{
+"i": 225,
+"period": 4,
+"clock": 157,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner rebound def"
+},
+{
+"i": 226,
+"period": 4,
+"clock": 140,
+"score": [
+52,
+48
+],
+"kind": "fg",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo misses three point jumper"
+},
+{
+"i": 227,
+"period": 4,
+"clock": 140,
+"score": [
+52,
+48
+],
+"kind": "reb",
+"side": 0,
+"who": "Mackenzie Skerritt",
+"text": "Mackenzie Skerritt rebound def"
+},
+{
+"i": 228,
+"period": 4,
+"clock": 121,
+"score": [
+54,
+48
+],
+"kind": "fg",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher makes layup"
+},
+{
+"i": 229,
+"period": 4,
+"clock": 120,
+"score": [
+54,
+48
+],
+"kind": "foul",
+"side": 1,
+"who": "Emma Hahner",
+"text": "Emma Hahner foul"
+},
+{
+"i": 230,
+"period": 4,
+"clock": 120,
+"score": [
+54,
+48
+],
+"kind": "ft",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 231,
+"period": 4,
+"clock": 120,
+"score": [
+54,
+48
+],
+"kind": "reb",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras rebound def"
+},
+{
+"i": 232,
+"period": 4,
+"clock": 108,
+"score": [
+54,
+48
+],
+"kind": "foul",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher foul"
+},
+{
+"i": 233,
+"period": 4,
+"clock": 108,
+"score": [
+54,
+48
+],
+"kind": "ft",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons at the line: 0 of 1",
+"made": 0,
+"shots": 1
+},
+{
+"i": 234,
+"period": 4,
+"clock": 108,
+"score": [
+54,
+48
+],
+"kind": "reb",
+"side": 1,
+"who": "Team",
+"text": "Team rebound deadb"
+},
+{
+"i": 235,
+"period": 4,
+"clock": 108,
+"score": [
+54,
+49
+],
+"kind": "ft",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons at the line: 1 of 1",
+"made": 1,
+"shots": 1
+},
+{
+"i": 236,
+"period": 4,
+"clock": 93,
+"score": [
+54,
+49
+],
+"kind": "tov",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts turnover"
+},
+{
+"i": 237,
+"period": 4,
+"clock": 90,
+"score": [
+54,
+49
+],
+"kind": "stl",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons steal"
+},
+{
+"i": 238,
+"period": 4,
+"clock": 86,
+"score": [
+54,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons makes layup"
+},
+{
+"i": 239,
+"period": 4,
+"clock": 68,
+"score": [
+54,
+51
+],
+"kind": "foul",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith foul"
+},
+{
+"i": 240,
+"period": 4,
+"clock": 68,
+"score": [
+54,
+51
+],
+"kind": "tov",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith turnover"
+},
+{
+"i": 241,
+"period": 4,
+"clock": 44,
+"score": [
+54,
+51
+],
+"kind": "foul",
+"side": 0,
+"who": "Jennifer Smith",
+"text": "Jennifer Smith foul"
+},
+{
+"i": 242,
+"period": 4,
+"clock": 39,
+"score": [
+54,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses layup"
+},
+{
+"i": 243,
+"period": 4,
+"clock": 39,
+"score": [
+54,
+51
+],
+"kind": "reb",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras rebound off"
+},
+{
+"i": 244,
+"period": 4,
+"clock": 28,
+"score": [
+54,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo misses three point jumper"
+},
+{
+"i": 245,
+"period": 4,
+"clock": 28,
+"score": [
+54,
+51
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 246,
+"period": 4,
+"clock": 24,
+"score": [
+54,
+51
+],
+"kind": "foul",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo foul"
+},
+{
+"i": 247,
+"period": 4,
+"clock": 24,
+"score": [
+54,
+51
+],
+"kind": "timeout",
+"side": 0,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 248,
+"period": 4,
+"clock": 23,
+"score": [
+54,
+51
+],
+"kind": "foul",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras foul"
+},
+{
+"i": 249,
+"period": 4,
+"clock": 20,
+"score": [
+54,
+51
+],
+"kind": "foul",
+"side": 1,
+"who": "Kendra Meredith",
+"text": "Kendra Meredith foul"
+},
+{
+"i": 250,
+"period": 4,
+"clock": 20,
+"score": [
+56,
+51
+],
+"kind": "ft",
+"side": 0,
+"who": "Helen Roberts",
+"text": "Helen Roberts at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 251,
+"period": 4,
+"clock": 20,
+"score": [
+56,
+51
+],
+"kind": "timeout",
+"side": 1,
+"who": "Team",
+"text": "Team timeout team"
+},
+{
+"i": 252,
+"period": 4,
+"clock": 17,
+"score": [
+56,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses three point jumper"
+},
+{
+"i": 253,
+"period": 4,
+"clock": 17,
+"score": [
+56,
+51
+],
+"kind": "reb",
+"side": 1,
+"who": "Kiera Cesareo",
+"text": "Kiera Cesareo rebound off"
+},
+{
+"i": 254,
+"period": 4,
+"clock": 9,
+"score": [
+56,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Emma Dorshimer",
+"text": "Emma Dorshimer misses three point jumper"
+},
+{
+"i": 255,
+"period": 4,
+"clock": 9,
+"score": [
+56,
+51
+],
+"kind": "reb",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher rebound def"
+},
+{
+"i": 256,
+"period": 4,
+"clock": 5,
+"score": [
+56,
+51
+],
+"kind": "foul",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons foul"
+},
+{
+"i": 257,
+"period": 4,
+"clock": 5,
+"score": [
+58,
+51
+],
+"kind": "ft",
+"side": 0,
+"who": "Kassidy Lesher",
+"text": "Kassidy Lesher at the line: 2 of 2",
+"made": 2,
+"shots": 2
+},
+{
+"i": 258,
+"period": 4,
+"clock": 5,
+"score": [
+58,
+51
+],
+"kind": "timeout",
+"side": 1,
+"who": "Team",
+"text": "Team timeout 30sec"
+},
+{
+"i": 259,
+"period": 4,
+"clock": 4,
+"score": [
+58,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Emily Gibbons",
+"text": "Emily Gibbons misses three point jumper"
+},
+{
+"i": 260,
+"period": 4,
+"clock": 4,
+"score": [
+58,
+51
+],
+"kind": "reb",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras rebound off"
+},
+{
+"i": 261,
+"period": 4,
+"clock": 0,
+"score": [
+58,
+51
+],
+"kind": "fg",
+"side": 1,
+"who": "Sofia Taveras",
+"text": "Sofia Taveras misses layup"
+},
+{
+"i": 262,
+"period": 4,
+"clock": 0,
+"score": [
+58,
+51
+],
+"kind": "reb",
+"side": 0,
+"who": "Team",
+"text": "Team rebound deadb"
+}
+],
+"men": [
+[
+"11",
+0,
+"Helen Roberts",
+34,
+[
+19,
+5,
+13,
+3,
+7,
+6,
+6,
+1,
+2,
+1,
+0,
+2
+]
+],
+[
+"34",
+0,
+"Kassidy Lesher",
+38,
+[
+16,
+6,
+8,
+0,
+0,
+4,
+5,
+12,
+2,
+1,
+0,
+1
+]
+],
+[
+"30",
+0,
+"Jennifer Smith",
+34,
+[
+6,
+3,
+8,
+0,
+0,
+0,
+0,
+7,
+3,
+2,
+0,
+1
+]
+],
+[
+"12",
+0,
+"Mary Martin",
+36,
+[
+5,
+2,
+13,
+0,
+0,
+1,
+2,
+4,
+1,
+2,
+0,
+3
+]
+],
+[
+"14",
+0,
+"Mackenzie Skerritt",
+32,
+[
+0,
+0,
+5,
+0,
+2,
+0,
+0,
+3,
+3,
+0,
+0,
+0
+]
+],
+[
+"10",
+0,
+"Lauren McBride",
+13,
+[
+6,
+3,
+8,
+0,
+2,
+0,
+1,
+1,
+0,
+0,
+0,
+0
+]
+],
+[
+"32",
+0,
+"Hannah Heiring",
+9,
+[
+6,
+3,
+4,
+0,
+0,
+0,
+0,
+2,
+0,
+1,
+0,
+1
+]
+],
+[
+"25",
+0,
+"Emily Padalino",
+2,
+[
+0,
+0,
+1,
+0,
+0,
+0,
+0,
+1,
+0,
+0,
+0,
+0
+]
+],
+[
+"42",
+0,
+"Lindsey Zwecker",
+2,
+[
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+]
+],
+[
+"20",
+1,
+"Emma Dorshimer",
+37,
+[
+17,
+6,
+13,
+3,
+8,
+2,
+2,
+3,
+3,
+0,
+2,
+4
+]
+],
+[
+"24",
+1,
+"Emily Gibbons",
+33,
+[
+17,
+8,
+13,
+0,
+2,
+1,
+2,
+11,
+2,
+2,
+1,
+1
+]
+],
+[
+"13",
+1,
+"Emma Hahner",
+22,
+[
+6,
+3,
+5,
+0,
+0,
+0,
+0,
+5,
+1,
+1,
+0,
+1
+]
+],
+[
+"03",
+1,
+"Kendra Meredith",
+35,
+[
+3,
+1,
+4,
+0,
+0,
+1,
+1,
+2,
+0,
+1,
+0,
+5
+]
+],
+[
+"22",
+1,
+"Kiera Cesareo",
+16,
+[
+0,
+0,
+5,
+0,
+5,
+0,
+0,
+3,
+1,
+1,
+0,
+0
+]
+],
+[
+"21",
+1,
+"Ashley Gehrin",
+21,
+[
+6,
+3,
+8,
+0,
+3,
+0,
+0,
+1,
+3,
+1,
+0,
+0
+]
+],
+[
+"05",
+1,
+"Sofia Taveras",
+25,
+[
+2,
+0,
+4,
+0,
+0,
+2,
+2,
+5,
+0,
+0,
+0,
+2
+]
+],
+[
+"33",
+1,
+"Tyler Keohan",
+6,
+[
+0,
+0,
+1,
+0,
+1,
+0,
+0,
+0,
+1,
+0,
+0,
+0
+]
+],
+[
+"12",
+1,
+"Jamie Relin",
+5,
+[
+0,
+0,
+1,
+0,
+1,
+0,
+0,
+1,
+0,
+0,
+0,
+0
+]
+]
+]
+}
