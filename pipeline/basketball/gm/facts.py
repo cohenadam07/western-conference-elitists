@@ -478,7 +478,7 @@ PICK_GROUPS = [
 # here take the place of all of the ones its line lists; players and cash stay as listed. ('pick', year, round, whose, the terms); ('swap', year,
 # round, (who owes it, who may use it)): a new right; ('right', year, round, teams): one the giver already held, passed on.
 # Each was read from Hoops Rumors' list of the summer's trades (LIST), checked against the teams' own releases and against who held each pick on
-# our own books the day before. "The most favorable of" several is booked as one of the picks the giver held on our books: the one likeliest to land highest.
+# our own books the day before. A trade taken from NBA.com's file comes without its picks: it goes here too, with empty legs if none moved (B694). "The most favorable of" several is booked as one of the picks the giver held on our books: the one likeliest to land highest.
 LIST = HR + '06/2026-nba-offseason-trades.html'
 TRADE_PICKS = [
     {'date': '2024-02-08', 'players': ['Dalano Banton'],
@@ -533,4 +533,8 @@ TRADE_PICKS = [
      'sources': [LIST, 'https://www.yardbarker.com/nba/articles/sixers_trading_johni_broome_second_round_pick_to_clippers/s1_14822_44111898', 'https://www.tsn.ca/nba/article/clippers-acquire-broome-second-round-pick-in-trade-with-76ers/'],
      'says': 'Basketball-Reference has cash alone for Johni Broome. Jake Fischer: "the Clippers will receive the second-most favorable of three 2027 second-rounders controlled by the 76ers". On the day the best of the three was the one of four teams\' picks, '
              'then Golden State\'s or Phoenix\'s, then Philadelphia\'s own. The Clippers sent it on to Washington on August 20'},
+    {'date': '2026-12-31', 'players': ['Anthony Davis', 'Draymond Green'],
+     'legs': [('GSW', 'WAS', [('pick', 2032, 1, 'GSW', 'unprotected')])],
+     'sources': [HR + '12/wizards-to-trade-anthony-davis-to-warriors.html', 'https://www.espn.com/nba/story/_/id/50911368', 'https://frontofficesports.com/article/wizards-warriors-anthony-davis-draymond-green-first-round-pick/'],
+     'says': 'NBA.com\'s file, where this trade comes from, lists its players and "draft consideration". ESPN\'s transactions: "a 2032 first-round draft pick". Hoops Rumors: Green, Moody and Porzingis go to Washington "along with the Warriors\' unprotected 2032 first-round pick"; "The trade is official, according to press releases from the Warriors and Wizards"'},
 ]

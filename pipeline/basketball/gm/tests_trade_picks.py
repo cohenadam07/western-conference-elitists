@@ -59,6 +59,16 @@ class Rules(unittest.TestCase):
         L.set_picks(other, done)
         self.assertEqual((len(done), other['legs'][0]['items'][0]['note']), (1, 'DAL own'))
 
+    def test_a_trade_from_the_players_only_file_waits_for_its_picks(self):
+        """B694: Anthony Davis to Golden State came from NBA.com's file without the 2032 first that went the other way, and was graded for good."""
+        davis = lambda: trade('2026-12-31', ('WAS', 'GSW', [player('Anthony Davis')]), ('GSW', 'WAS', [player('Draymond Green'), player('Moses Moody'), player('Kristaps Porzi\u0146\u0123is')]))
+        p, other, done = davis(), trade('2026-12-31', ('WAS', 'GSW', [player('Someone Else')]), ('GSW', 'WAS', [player('Another Man')])), []
+        L.feed_picks([p, other], done)
+        self.assertEqual((p['picks_open'], other['picks_open'], len(done)), (False, True, 1))
+        self.assertEqual([(i['year'], i['round'], i['note']) for i in p['legs'][1]['items'] if i['kind'] == 'pick'], [(2032, 1, 'GSW own; unprotected')])
+        self.assertEqual(len(p['legs'][1]['items']), 4)
+        self.assertEqual(L.hand_number(p), L.hand_number(davis()))         # its page address stays
+
     def test_a_hand_entry_keeps_its_number(self):
         """B652: numbered by its day, teams and players, whatever is added before it, and whatever its picks are corrected to."""
         a = trade('2026-09-08', ('NOP', 'MEM', [player('Micah Peavy'), pick(None, 2, 'NOP own')]), ('MEM', 'NOP', [player('Taj Gibson')]))
@@ -97,6 +107,7 @@ BY_HAND = {
     ('2026-07-19', 'DAL', 'OKC'): ['2027:2:CHI'],
     ('2026-07-19', 'ATL', 'OKC'): ['2031:2:ATL', '2031:2:HOU/ATL', '2032:2:ATL'],
     ('2026-09-08', 'NOP', 'MEM'): ['2031:2:TOR', '2032:2:NOP/MEM'],
+    ('2026-12-31', 'GSW', 'WAS'): ['2032:1:GSW'],                      # Anthony Davis: NBA.com's file has the players only (B694)
 }
 
 # who may end up with each traded 2027 pick, read from Hoops Rumors' two lists (https://www.hoopsrumors.com/2026/09/traded-first-round-picks-for-2027-nba-draft.html and
@@ -123,7 +134,10 @@ class Built(unittest.TestCase):
                 cls.went[(e['date'], e['from'], e['to'])].append(':'.join(e['asset'].split(':')[1:4]))
 
     def test_the_picks_that_moved(self):
+        last = max(d for d, _, _ in self.went)             # books as of an earlier day have only the trades made by then
         for k, want in BY_HAND.items():
+            if k[0] > last:
+                continue
             self.assertEqual(sorted(self.went.get(k, [])), want, k)
         self.assertIn('2028:2:DEN', self.went[('2025-02-03', 'SAS', 'SAC')])
 
@@ -132,6 +146,18 @@ class Built(unittest.TestCase):
         ours = [t['tx'] for t in json.load(open(os.path.join(OUT, 'ledger_trades.json'))) if t['agreed_basis'] == 'press']
         self.assertGreaterEqual(len(ours), 11)
         self.assertEqual([t for t in ours if not t.split(':')[2].startswith('h')], [])
+
+    def test_no_grade_is_kept_while_the_picks_are_not_known(self):
+        """B694: a trade from NBA.com's players-only file has its picks in facts.TRADE_PICKS, or is marked and its grades are not stored."""
+        T = json.load(open(os.path.join(OUT, 'ledger_trades.json')))
+        told = {(t['date'], f) for t in facts.TRADE_PICKS for f, _, _ in t['legs']} | {t['date'] for t in facts.TRADE_PICKS if not t['legs']}
+        feed = [t for t in T if L.NBA_FEED in (t['source'] or '')]
+        self.assertEqual([t['tx'] for t in feed if not t.get('picks_open') and t['date'] not in told and not any((t['date'], lg['from']) in told for lg in t['legs'])], [])
+        waiting = {t['tx'] for t in feed if t.get('picks_open')}
+        ids = {d['decision_id'] for d in json.load(open(os.path.join(OUT, 'gm_decisions.json'))) if d.get('tx') in waiting}
+        for f in ('frozen_at_time.json', 'frozen_titles_at_time.json'):
+            if os.path.exists(os.path.join(OUT, f)):
+                self.assertEqual(sorted(ids & set(json.load(open(os.path.join(OUT, f))))), [], f)
 
     def test_who_held_them_before(self):
         """The second reading: each giver held what it gave, on moves booked from other trades. One gap is left, the Lakers' 2029

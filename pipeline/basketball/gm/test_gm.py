@@ -199,6 +199,12 @@ class Frozen(unittest.TestCase):
             new = [dict(type='waiver', team='OKC', agreed='2020-01-01', asset='player:d', at_time=3.0, at_time_note=None, models=['m2'])]
             G.freeze(new)
             self.assertIn(new[0]['decision_id'], json.load(open(G.FROZEN)), 'a new decision was not stored')
+            # B694: a trade whose picks are not known yet keeps no grade, and has today's each time
+            for v in (40.0, 55.0):
+                wait = [dict(type='trade', team='WAS', agreed='2026-12-31', **{'in': ['player:e'], 'out': ['player:f']}, at_time=v, at_time_note=None, models=['m2'], picks_open=True)]
+                G.freeze(wait)
+                self.assertEqual(wait[0]['at_time'], v)
+                self.assertNotIn(wait[0]['decision_id'], json.load(open(G.FROZEN)), 'a grade without its picks was stored')
         finally:
             G.FROZEN = saved[0]
             if saved[1] is None:

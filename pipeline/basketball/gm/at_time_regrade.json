@@ -202,6 +202,14 @@
     "fd46d395283ebbd6"
    ],
    "why": "Two trades lacked a pick (B653), several 2027 second-round picks were booked as another team's (B654), and five 2027 firsts were priced as if they had no protection: the Lakers' (top 4), Dallas's (top 2), Denver's (top 5), Miami's (top 14) and San Antonio's (top 16) (B651). Every trade whose day-one grade read one of those picks is re-graded once; no model changed."
+  },
+  "2.0.1 Davis trade": {
+   "since": "2027-01-02",
+   "ids": [
+    "51a5d1062addd0f1",
+    "191d4f574c98e444"
+   ],
+   "why": "The Anthony Davis trade (Dec 31, 2026) came from NBA.com's file, which lists players only: Golden State's 2032 first-round pick, sent to Washington, was missing (B694). Both sides are re-graded once; no model changed."
   }
  }
 }
