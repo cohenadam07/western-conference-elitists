@@ -1,20 +1,25 @@
 {
-  "generated_at": "2027-01-02T04:35:00.326699+00:00",
+  "generated_at": "2027-01-02T13:05:14.526365+00:00",
   "headlines": [
     {
-      "id": "dc11735196c8bbc9",
-      "title": "Warriors Envision ‘Long-Term’ Partnership With Anthony Davis",
-      "url": "https://www.hoopsrumors.com/2027/01/warriors-envision-long-term-partnership-with-anthony-davis.html",
-      "outlet": "Hoops Rumors",
-      "published": "2027-01-02T01:01:10+00:00",
+      "id": "053db2e467e96942",
+      "title": "Anthony Davis trade grades for Warriors and Wizards after blockbuster deal for Draymond Green",
+      "url": "https://www.sbnation.com/nba/1141519/anthony-davis-trade-grades-for-warriors-and-wizards-after-blockbuster-deal-for-draymond-green",
+      "outlet": "SB Nation NBA",
+      "published": "2026-12-29T19:02:55+00:00",
       "also_covered_by": [
-        "RealGM"
+        "CBS Sports NBA",
+        "ESPN NBA"
       ],
-      "wce_line": "The Warriors expect Anthony Davis to be a key player, with his high-savant percentile stats indicating he remains one of the league's top performers.",
+      "wce_line": "Anthony Davis has outperformed expectations this season, ranking in the 95th percentile for points per 75 possessions and 92nd for rebounds.",
       "players": [
         {
           "name": "Anthony Davis",
           "savant_url": "/nba-savant?p=203076"
+        },
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
         }
       ]
     },
@@ -25,9 +30,9 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2027-01-02T02:15:50+00:00",
       "also_covered_by": [
-        "Hoops Rumors"
+        "RealGM"
       ],
-      "wce_line": "Dunn's flagrant foul against Gobert occurred in the second quarter, with Gobert already having a strong rebounding game (95th percentile).",
+      "wce_line": "Kris Dunn's flagrant foul against Rudy Gobert was his first of the season, though he has been among the league leaders in steals this campaign.",
       "players": [
         {
           "name": "Kris Dunn",
@@ -36,6 +41,40 @@
         {
           "name": "Rudy Gobert",
           "savant_url": "/nba-savant?p=203497"
+        }
+      ]
+    },
+    {
+      "id": "82baa891c14ac31d",
+      "title": "Nuggets’ Kris Dunn Suspended One Game By NBA",
+      "url": "https://www.hoopsrumors.com/2027/01/nuggets-kris-dunn-suspended-one-game-by-nba.html",
+      "outlet": "Hoops Rumors",
+      "published": "2027-01-02T02:22:15+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Dunn's suspension will cost him $32,671, or about 1/174th of his $5,684,800 salary for the 2026/27 season.",
+      "players": [
+        {
+          "name": "Kris Dunn",
+          "savant_url": "/nba-savant?p=1627739"
+        }
+      ]
+    },
+    {
+      "id": "c597956355c83170",
+      "title": "NBA Power Rankings: Celtics continue to look like geniuses for trading Jaylen Brown",
+      "url": "https://www.cbssports.com/nba/news/nba-power-rankings-celtics-jaylen-brown-paul-george/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-30T01:33:20+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Boston's 20-6 record with Paul George on the floor shows a significant improvement in team performance, outscoring opponents by over 19 points per 100 possessions.",
+      "players": [
+        {
+          "name": "Jaylen Brown",
+          "savant_url": "/nba-savant?p=1627759"
         }
       ]
     },
@@ -53,6 +92,23 @@
         {
           "name": "Draymond Green",
           "savant_url": "/nba-savant?p=203110"
+        }
+      ]
+    },
+    {
+      "id": "dc11735196c8bbc9",
+      "title": "Warriors Envision ‘Long-Term’ Partnership With Anthony Davis",
+      "url": "https://www.hoopsrumors.com/2027/01/warriors-envision-long-term-partnership-with-anthony-davis.html",
+      "outlet": "Hoops Rumors",
+      "published": "2027-01-02T01:01:10+00:00",
+      "also_covered_by": [
+        "RealGM"
+      ],
+      "wce_line": "The Warriors see Anthony Davis, a 10-time All-Star, as crucial for their long-term success despite his history of trades and player options.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     },
@@ -82,109 +138,13 @@
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Lopez's surgery comes after he showed promise in the G League, posting a 75th percentile Box Plus/Minute rating.",
+      "wce_line": "Lopez's surgery comes after he showed promise in the G League, posting a 76th percentile Box Plus/Minute rating.",
       "players": [
         {
           "name": "Karim Lopez",
           "savant_url": "/nba-savant?p=1643510"
         }
       ]
-    },
-    {
-      "id": "84494f2006fa766d",
-      "title": "Draymond Green landing spots: Ranking best fits for four-time NBA champion after Anthony Davis trade",
-      "url": "https://www.cbssports.com/nba/news/draymond-green-landing-spots-trade-buyout-celtics-76ers-lakers/",
-      "outlet": "CBS Sports NBA",
-      "published": "2027-01-01T00:54:56+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "Draymond Green's assist percentage (92nd percentile) and blocks per 75 possessions (76th percentile) would significantly bolster the Boston Celtics' already elite defense.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        },
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        }
-      ]
-    },
-    {
-      "id": "053db2e467e96942",
-      "title": "Anthony Davis trade grades for Warriors and Wizards after blockbuster deal for Draymond Green",
-      "url": "https://www.sbnation.com/nba/1141519/anthony-davis-trade-grades-for-warriors-and-wizards-after-blockbuster-deal-for-draymond-green",
-      "outlet": "SB Nation NBA",
-      "published": "2026-12-29T19:02:55+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "Anthony Davis, posting career-high efficiency and scoring at a 95th percentile clip, bolsters Golden State's offensive prowess for a potential championship run.",
-      "players": [
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        },
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "5ffe8bd06878cb8c",
-      "title": "LeBron James Defers To 76ers' Front Office On Draymond Green, Says He'd Help Any Team",
-      "url": "https://basketball.realgm.com/wiretap/289156/LeBron-James-Defers-To-76ers-Front-Office-On-Draymond-Green-Says-Hed-Help-Any-Team",
-      "outlet": "RealGM",
-      "published": "2026-12-30T12:45:29+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "Draymond Green's potential buyout could benefit the 76ers, given his strong assist and defensive skills.",
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        },
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "2991969a4c3a22c2",
-      "title": "Anthony Davis trade grades: Warriors give Stephen Curry one last shot; Wizards back to focusing on the future",
-      "url": "https://www.cbssports.com/nba/news/anthony-davis-trade-grades-warriors-wizards-draymond-green-kristaps-porzingis-moses-moody/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-29T20:21:09+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "Draymond Green's historic tenure with the Warriors is ending, as he is being traded to the Wizards in this deal.",
-      "players": [
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        },
-        {
-          "name": "Stephen Curry",
-          "savant_url": "/nba-savant?p=201939"
-        }
-      ]
-    },
-    {
-      "id": "395980dcdd2e3543",
-      "title": "Wizards vs. Spurs discussion",
-      "url": "https://sports.yahoo.com/nba/articles/wizards-vs-spurs-discussion-210000632.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T21:00:00+00:00",
-      "also_covered_by": [
-        "ESPN NBA"
-      ],
-      "wce_line": "Both teams' analysts, Miles Jordan and Greg Finberg, will provide live updates from the game.",
-      "players": []
     },
     {
       "id": "18f751e3c4f534c9",
@@ -195,8 +155,158 @@
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Porzingis argues that his health concerns justified his absence, contradicting Dunleavy's criticism of his decision.",
+      "wce_line": "Porzingis argues that his health concerns justified his decision, contradicting Dunleavy's criticism of him leaving the team \"high and dry.\"",
       "players": []
+    },
+    {
+      "id": "9941d0351e5ce9a3",
+      "title": "Nothing to worry about, says Paul George after injury scare vs. Jazz: ‘Just a funny bone hit’",
+      "url": "https://sports.yahoo.com/nba/articles/nothing-worry-says-paul-george-082252209.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T08:22:52+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George's injury was just a funny bone hit, according to his post-game statement.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "099ecccccf8c2c1e",
+      "title": "Cooper Flagg Sits Mavs' Win Over Rockets With Arm Contusion",
+      "url": "https://basketball.realgm.com/wiretap/289185/Cooper-Flagg-Sits-Mavs-Win-Over-Rockets-With-Arm-Contusion",
+      "outlet": "RealGM",
+      "published": "2027-01-02T07:08:34+00:00",
+      "also_covered_by": [],
+      "wce_line": "Flagg's absence impacted the Mavericks, as he averages over 34 points and nearly 11 assists per game this season.",
+      "players": [
+        {
+          "name": "Cooper Flagg",
+          "savant_url": "/nba-savant?p=1642843"
+        }
+      ]
+    },
+    {
+      "id": "d5131801cd38cfea",
+      "title": "3 thoughts as the Zaccharie Risacher and the Mavericks square off with the Atlanta Hawks",
+      "url": "https://sports.yahoo.com/nba/articles/3-thoughts-zaccharie-risacher-mavericks-063100598.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T06:31:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Risacher, playing his best basketball since the trade, returns to Atlanta with a chance to prove his worth against his former team.",
+      "players": [
+        {
+          "name": "Zaccharie Risacher",
+          "savant_url": "/nba-savant?p=1642258"
+        }
+      ]
+    },
+    {
+      "id": "e513942f6c262a98",
+      "title": "Paul George injury update: Celtics star exits late in team's 14th straight win",
+      "url": "https://sports.yahoo.com/nba/articles/paul-george-injury-celtics-star-053204980.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T05:32:04+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George described his injury as \"just a little zinger\" and said he was \"all right.\"",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "fa4904451a3ec69b",
+      "title": "Unsung star of the Mavericks’ 114-104 win over the Houston Rockets: Marcus Sasser",
+      "url": "https://sports.yahoo.com/nba/articles/unsung-star-mavericks-114-104-053110164.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T05:31:10+00:00",
+      "also_covered_by": [],
+      "wce_line": "In the Mavericks' win, Marcus Sasser matched the Rockets' steal total with five, showcasing his defensive prowess despite limited playing time.",
+      "players": [
+        {
+          "name": "Marcus Sasser",
+          "savant_url": "/nba-savant?p=1631204"
+        }
+      ]
+    },
+    {
+      "id": "335cfa5db38a453a",
+      "title": "Mikel Brown Jr.’s production in key area puts him among NBA’s elite",
+      "url": "https://sports.yahoo.com/nba/articles/mikel-brown-jr-production-key-053047727.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T05:30:47+00:00",
+      "also_covered_by": [],
+      "wce_line": "Mikel Brown Jr.'s defensive improvements and impact in key areas have placed him among the NBA's elite, according to league metrics.",
+      "players": [
+        {
+          "name": "Mikel Brown Jr.",
+          "savant_url": "/nba-savant?p=1643414"
+        }
+      ]
+    },
+    {
+      "id": "98aec78a650e0525",
+      "title": "Paul George exits Celtics victory over Jazz",
+      "url": "https://sports.yahoo.com/nba/articles/paul-george-exits-celtics-victory-051731317.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T05:17:31+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George's exit after a hard fall in the fourth quarter likely means he will rest tomorrow due to Boston's back-to-back schedule.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "d16536b51ac6e269",
+      "title": "Paul George puts on a clinic in Utah, Celtics win 121-107",
+      "url": "https://sports.yahoo.com/nba/articles/paul-george-puts-clinic-utah-045750738.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T04:57:50+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George's performance ranked in the 91st percentile for points per 75 possessions this season.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "0e39f9945181033a",
+      "title": "Paul George drops 33 points then leaves after reportedly hitting funny bone as Celtics win 14th straight",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/paul-george-drops-33-points-then-leaves-after-reportedly-hitting-funny-bone-as-celtics-win-14th-straight-052223762.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T04:54:43+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George's first half was perfect, scoring 25 points without missing a shot, the first Celtics player to do so in the play-by-play era since 1997-98.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "683f716cabd0d8a4",
+      "title": "Collin Murray-Boyles dunks the Raptors into a happy new year win",
+      "url": "https://sports.yahoo.com/nba/articles/collin-murray-boyles-dunks-raptors-043243847.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T04:32:43+00:00",
+      "also_covered_by": [],
+      "wce_line": "Collin Murray-Boyles recorded a career-high 28 points and 9 steals, leading the Raptors to a decisive victory over the Clippers.",
+      "players": [
+        {
+          "name": "Collin Murray-Boyles",
+          "savant_url": "/nba-savant?p=1642867"
+        }
+      ]
     },
     {
       "id": "440070ddfcae391f",
@@ -224,30 +334,11 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2027-01-02T03:24:55+00:00",
       "also_covered_by": [],
-      "wce_line": "Kerr and Curry noted the tight-knit group involved in the trade left them processing emotions while coaching without key players.",
+      "wce_line": null,
       "players": [
         {
           "name": "Anthony Davis",
           "savant_url": "/nba-savant?p=203076"
-        }
-      ]
-    },
-    {
-      "id": "b641f21b333696d1",
-      "title": "NBA suspends Kris Dunn for 'forcibly shoving' Rudy Gobert in the face",
-      "url": "https://sports.yahoo.com/nba/articles/nba-suspends-kris-dunn-forcibly-022205956.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-02T02:22:05+00:00",
-      "also_covered_by": [],
-      "wce_line": "Kris Dunn's suspension impacts his team's lineup, with the Nuggets losing a key playmaker for a game.",
-      "players": [
-        {
-          "name": "Kris Dunn",
-          "savant_url": "/nba-savant?p=1627739"
-        },
-        {
-          "name": "Rudy Gobert",
-          "savant_url": "/nba-savant?p=203497"
         }
       ]
     },
@@ -258,7 +349,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2027-01-02T01:12:03+00:00",
       "also_covered_by": [],
-      "wce_line": "LeBron James continues to dominate, posting a 93rd percentile assist rate and 90th percentile 3-point shooting in his second straight triple-double.",
+      "wce_line": "LeBron James' performance this season places him in the top percentiles across multiple categories, showcasing his enduring dominance.",
       "players": [
         {
           "name": "LeBron James",
@@ -267,32 +358,17 @@
       ]
     },
     {
-      "id": "6cbf828c89fc6fff",
-      "title": "NBA: Grizzlies confirman cirugía exitosa de Karim López",
-      "url": "https://www.espn.com/basquetbol/nota/_/id/17692576/karim-lopez-operado-exito-nba-grizzlies-temporada",
-      "outlet": "ESPN NBA",
-      "published": "2027-01-02T00:59:25+00:00",
+      "id": "a5da9ad788bdeed6",
+      "title": "Draymond Green breaks silence on Warriors trade with 2-words   for Steph Curry",
+      "url": "https://sports.yahoo.com/nba/articles/draymond-green-breaks-silence-warriors-010729871.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2027-01-02T01:07:29+00:00",
       "also_covered_by": [],
-      "wce_line": "The Grizzlies have ruled out forward Karim López for the rest of the regular season following successful surgery.",
+      "wce_line": "Green's assist percentage ranks at the 92nd percentile, reflecting his playmaking prowess despite the trade.",
       "players": [
         {
-          "name": "Karim Lopez",
-          "savant_url": "/nba-savant?p=1643510"
-        }
-      ]
-    },
-    {
-      "id": "39303e83a60d7ac6",
-      "title": "Cooper Flagg se lesiona brazo pero cierra gran mes",
-      "url": "https://www.espn.com/basquetbol/nota/_/id/17689473/nba-mavericks-cooper-flag-lesion-brazo-cierra-gran-mes",
-      "outlet": "ESPN NBA",
-      "published": "2027-01-02T00:59:25+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "Cooper Flagg",
-          "savant_url": "/nba-savant?p=1642843"
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
         }
       ]
     },
@@ -303,7 +379,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2027-01-02T00:02:56+00:00",
       "also_covered_by": [],
-      "wce_line": "Davis arrived in the Bay Area by Wednesday evening, less than a day after the trade was reported.",
+      "wce_line": "Davis arrived in the Bay Area by Wednesday evening, showing his eagerness to join forces with Curry sooner rather than later.",
       "players": [
         {
           "name": "Anthony Davis",
@@ -318,7 +394,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2027-01-01T23:47:03+00:00",
       "also_covered_by": [],
-      "wce_line": "Draymond Green's value as a playmaker (92nd percentile in assists) makes the Philadelphia 76ers a strong fit despite his defensive versatility being less impactful.",
+      "wce_line": "Green's value in assists and defense makes him a potential upgrade for the Philadelphia 76ers, despite lacking outside shooting.",
       "players": [
         {
           "name": "Draymond Green",
@@ -342,118 +418,13 @@
       ]
     },
     {
-      "id": "73861057ebe30fd8",
-      "title": "Cooper Flagg injury update: What is playing status of Mavericks phenom?",
-      "url": "https://sports.yahoo.com/nba/articles/cooper-flagg-hurt-mavericks-win-225447683.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T22:54:47+00:00",
-      "also_covered_by": [],
-      "wce_line": "Flagg's right arm contusion, suffered after diving for a loose ball in the final minutes of Dallas' win over Miami, could keep him out for an uncertain period.",
-      "players": [
-        {
-          "name": "Cooper Flagg",
-          "savant_url": "/nba-savant?p=1642843"
-        }
-      ]
-    },
-    {
-      "id": "25e6310784417b4e",
-      "title": "Warriors GM throws $40M signing under the bus over Anthony Davis trade: ‘Left us high and dry’",
-      "url": "https://sports.yahoo.com/nba/articles/warriors-gm-throws-40m-signing-220209832.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T22:02:09+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Warriors traded for Anthony Davis, who ranks in the 92nd percentile for rebounds per 75 possessions and 95th for points per 75.",
-      "players": [
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        }
-      ]
-    },
-    {
-      "id": "607febe775ee36cb",
-      "title": "Warriors GM reveals stunning secrecy behind Draymond Green’s exit",
-      "url": "https://sports.yahoo.com/nba/articles/warriors-gm-reveals-stunning-secrecy-215006793.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T21:50:06+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Warriors kept the trade largely under wraps, involving only key figures like GM Mike Dunleavy Jr. and coach Steve Kerr in the negotiations.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "926c5e89913856ee",
-      "title": "Luka Doncic left the NBA in the dust in one staggering scoring category",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-left-nba-dust-212244820.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T21:22:44+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Doncic, despite missing two games with an injury, led the league in regular-season points scored in 2026 with 2,314.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "23ee56c063f5895d",
-      "title": "Steph Curry’s wife Ayesha has emotional reaction to his Draymond Green farewell",
-      "url": "https://sports.yahoo.com/nba/articles/steph-curry-wife-ayesha-emotional-195750330.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2027-01-01T19:57:50+00:00",
-      "also_covered_by": [],
-      "wce_line": "Ayesha Curry's comment highlighted the deep bond between Steph and Draymond Green, despite their professional split.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "f5761f91fb511ecd",
-      "title": "Histórico: LeBron James enfrentó a Bronny, su hijo, en el triunfo de los 76ers contra los Lakers",
-      "url": "https://www.espn.com/basquetbol/nota/_/id/17676630/nba-los-angeles-lakers-vs-philadelphia-76ers-lebron-james-bronny-navidad",
-      "outlet": "ESPN NBA",
-      "published": "2027-01-01T16:11:32+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "7871886a97fd17b6",
-      "title": "A'ja Wilson y Bam Adebayo están comprometidos y esperan a su primer hijo",
-      "url": "https://www.espn.com/basquetbol/nota/_/id/17658570/aja-wilson-bam-adebayo-comprometidos-embarazo",
-      "outlet": "ESPN NBA",
-      "published": "2027-01-01T15:48:37+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "Bam Adebayo",
-          "savant_url": "/nba-savant?p=1628389"
-        }
-      ]
-    },
-    {
       "id": "4c3ba47b6069c6b9",
       "title": "NBA bold predictions for 2027: A busy trade deadline, Cooper Flagg's liftoff, a surprising champ and more",
       "url": "https://www.cbssports.com/nba/news/nba-bold-predictions-2027/",
       "outlet": "CBS Sports NBA",
       "published": "2027-01-01T15:12:33+00:00",
       "also_covered_by": [],
-      "wce_line": "Cooper Flagg's 3-point percentage lags at the 13th percentile, despite his other statistical dominance.",
+      "wce_line": "Cooper Flagg's 3-point percentage lags at the 13th percentile, despite leading the league in points and usage rates.",
       "players": [
         {
           "name": "Cooper Flagg",
@@ -468,7 +439,7 @@
       "outlet": "RealGM",
       "published": "2027-01-01T15:02:37+00:00",
       "also_covered_by": [],
-      "wce_line": "Murray's ankle issues have led to inconsistent play, with his points and assist percentages falling below the league average this season.",
+      "wce_line": "Murray's ankle issues have led to inconsistent play, with his points and usage percentages below the league average this season.",
       "players": [
         {
           "name": "Keegan Murray",
@@ -490,6 +461,21 @@
           "savant_url": "/nba-savant?p=1628415"
         }
       ]
+    },
+    {
+      "id": "96c11a11c20621eb",
+      "title": "Kram: 7 intriguing storylines I'm monitoring, including Kevin Durant's usage",
+      "url": "https://www.espn.com/nba/story/_/id/50849986/nba-biggest-trends-trade-deadline-new-year",
+      "outlet": "ESPN NBA",
+      "published": "2027-01-01T13:11:58+00:00",
+      "also_covered_by": [],
+      "wce_line": "Kevin Durant's usage percentage, at the 85th percentile, is among the highest in the league this season.",
+      "players": [
+        {
+          "name": "Kevin Durant",
+          "savant_url": "/nba-savant?p=201142"
+        }
+      ]
     }
   ],
   "analytics": [
@@ -504,7 +490,7 @@
         "Nathan Sandholtz",
         "Tyler S. Barlow"
       ],
-      "wce_line": "The study found that players contribute about 1.05 fewer points per 100 possessions after playing for 30 minutes compared to when they are fully rested.",
+      "wce_line": "The study found that players contribute about 1.05 fewer points per 100 possessions after 30 minutes of play due to fatigue.",
       "source_type": "paper"
     },
     {
@@ -516,7 +502,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Player statistics like Victor Wembanyama's high usage and scoring help explain some of the discrepancies between team records and efficiency differentials.",
+      "wce_line": "The 76ers, Nuggets, and Suns have identical efficiency differentials but vastly different win percentages, suggesting records can be misleading without considering game margins and player contributions.",
       "source_type": "article"
     },
     {
@@ -530,7 +516,7 @@
         "Yang Zhou",
         "Haixu Wang"
       ],
-      "wce_line": "Refitting models after initial fitting can significantly reduce the estimated reliability of player metrics in basketball, with some metrics seeing their reliability halved or even reversed in sign.",
+      "wce_line": "Refitting models after initial fitting can significantly reduce the reported reliability of player metrics in basketball, with some metrics showing halved reliability estimates.",
       "source_type": "paper"
     },
     {
@@ -566,7 +552,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article tests whether 120 points can indicate an equally strong offensive performance, finding that pace and efficiency per possession matter more.",
+      "wce_line": "The article tests whether points scored reflect offensive efficiency, finding that pace and types of scoring opportunities significantly vary between teams reaching the same point total.",
       "source_type": "article"
     },
     {
@@ -578,7 +564,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article explores how Boston's recent strategies align with their historical success.",
+      "wce_line": "The article analyzes how Boston's recent strategies align with their past successful approaches.",
       "source_type": "article"
     },
     {
@@ -590,7 +576,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": null,
+      "wce_line": "Victor Wembanyama's NBA 2K rating surged from 84 as a rookie to an impressive 98, becoming the only player with that rating in the game.",
       "source_type": "article"
     },
     {
@@ -602,7 +588,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article examines whether players like Russell Westbrook or James Harden can maintain efficiency despite using a large share of their team's offensive plays.",
+      "wce_line": "The article examines whether players like Russell Westbrook or James Harden can maintain efficiency while using over 40% of their team's offensive plays.",
       "source_type": "article"
     },
     {
@@ -614,7 +600,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": null,
+      "wce_line": "The article found that useful features include real-time stats, personalized alerts, and clear navigation to help fans understand games quickly during busy mornings.",
       "source_type": "article"
     },
     {
@@ -626,7 +612,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Western Conference's tight competition means a strong net rating doesn't guarantee a high championship prediction market price.",
+      "wce_line": "The Western Conference's tight competition means a strong net rating doesn't guarantee a high title prediction market price.",
       "source_type": "article"
     },
     {
@@ -638,7 +624,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA Cup quarterfinals introduce single-elimination games in December, adding pressure but also regular-season implications for teams' win totals.",
+      "wce_line": "The NBA Cup quarterfinals in December introduce single-elimination games that affect regular-season standings, adding pressure for teams to perform.",
       "source_type": "article"
     },
     {
@@ -650,7 +636,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
+      "wce_line": "The article explores how Cooper Flagg's defensive skills could impact his future prospects.",
       "source_type": "article"
     },
     {
@@ -675,7 +661,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but feels longer due to frequent timeouts and intentional fouls.",
+      "wce_line": "Each overtime period lasts five minutes but can feel much longer due to timeouts and intentional fouls extending gameplay.",
       "source_type": "article"
     },
     {
@@ -688,7 +674,7 @@
         "Tianyu Guan",
         "Yang Zhou"
       ],
-      "wce_line": "A greater statistical role similarity among teammates correlates with an increase of about 0.63 additional minutes played when a key player is ruled out for a medical reason.",
+      "wce_line": "A one-standard-deviation increase in role similarity among teammates correlates with about 0.63 additional minutes played when a key player is out.",
       "source_type": "paper"
     },
     {
@@ -700,7 +686,7 @@
       "authors": [
         "Lawrence Feldman"
       ],
-      "wce_line": "The study compares nine NCAA sports settings to highlight how varying factors like schedule density and head-to-head meetings influence ranking methodologies.",
+      "wce_line": "The paper compares nine NCAA Division I sports, highlighting how different factors like schedule density and head-to-head meetings affect rankings across various sports.",
       "source_type": "paper"
     },
     {
@@ -712,7 +698,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "Access to the full article requires membership in Ben Taylor's $1+ Patreon.",
+      "wce_line": "This article is behind a Patreon paywall and requires membership starting at $1.",
       "source_type": "article"
     },
     {
@@ -724,7 +710,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball-handling and scoring patterns against defensive strategies.",
+      "wce_line": "The article analyzes Luka Doncic's ball handling and scoring against different defensive strategies.",
       "source_type": "article"
     },
     {
@@ -736,7 +722,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses the development of a new statistics application for basketball analysis.",
+      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for users.",
       "source_type": "article"
     },
     {
@@ -760,7 +746,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how LaMelo Ball impacts both on and off the court for the Minnesota Wolves.",
+      "wce_line": "The article analyzes how LaMelo Ball's presence impacts both on and off the court for the Minnesota Wolves.",
       "source_type": "article"
     },
     {
@@ -772,7 +758,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts game outcomes.",
       "source_type": "article"
     },
     {
@@ -785,7 +771,7 @@
         "Abhijit Brahme",
         "Alexander Franks"
       ],
-      "wce_line": "The study found that athleticism-driven metrics like blocks and rebounds peak earlier than skill-based shooting metrics, which peak later in a player's career.",
+      "wce_line": "The study found that athleticism-related skills like blocks and rebounds peak earlier than shooting accuracy, which peaks later in NBA players' careers.",
       "source_type": "paper"
     },
     {
@@ -798,7 +784,7 @@
         "Yang Zhou",
         "Tianyu Guan"
       ],
-      "wce_line": "The review identifies gaps in NBA analytics, particularly at interfaces combining individual component predictions into actionable decisions across different settings.",
+      "wce_line": "The review identifies six key \"decision-readiness gates\" that NBA teams must navigate when using analytics, highlighting gaps in combining individual player metrics into actionable team strategies.",
       "source_type": "paper"
     },
     {
@@ -827,7 +813,7 @@
         "Carmen Armero",
         "Virgilio Gómez-Rubio"
       ],
-      "wce_line": "The study uses Bayesian networks to analyze the Philadelphia 76ers' performance across the 2005-06 NBA season by considering player participation and various shot attempts.",
+      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over the 2005-06 NBA season, considering factors like player minutes and shot attempts.",
       "source_type": "paper"
     }
   ]
