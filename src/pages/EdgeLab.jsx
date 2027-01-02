@@ -366,6 +366,7 @@ function ExperimentRow({ a, equity, real }) {
         <td>{a.clvBets ?? 0}</td>
         <td>{cents(a.moveMean)} <span className="el-muted">({tStat(a.moveT)})</span></td>
         <td title={`Before the fee: ${cents(a.clvMean)} (t ${tStat(a.clvT)}); fee paid ${cents(a.feePaid, false)} a bet`}><b>{cents(a.clvNetMean)}</b> <span className="el-muted">({tStat(a.clvNetT)})</span></td>
+        <td>{cents(a.dollars?.mean)} <span className="el-muted">({tStat(a.dollars?.t)})</span></td>
         <td>{a.roi == null ? '—' : pct(a.roi, 1)}</td>
         <td>{equity != null ? usd(equity) : '—'}</td>
         <td title={real ? `${real.placed} bets placed, ${real.tooSmall} too small, ${real.depthCut} cut by book depth; fees ${usd(real.fees)} (${pct(real.feeShare, 1)} of money bet)` : undefined}>{real ? usd(real.equity) : '—'}</td>
@@ -373,11 +374,12 @@ function ExperimentRow({ a, equity, real }) {
           {a.standingBeforeFee && a.standingBeforeFee !== a.standing && <span className="el-was">was {STANDING[a.standingBeforeFee] || a.standingBeforeFee} before fee</span>}</td>
       </tr>
       {open && (
-        <tr className="el-exp-more"><td colSpan={8} className="el-left"><div className="el-exp-text">
+        <tr className="el-exp-more"><td colSpan={9} className="el-left"><div className="el-exp-text">
           <p><b>Rule:</b> {ruleText(a)}</p>
           <p><b>Why:</b> {a.hypothesis}</p>
           <p><b>Success:</b> {a.success}</p>
           <p><b>CLV:</b> {cents(a.clvMean)} before the fee (t {tStat(a.clvT)}) − {cents(a.feePaid, false)} fee = {cents(a.clvNetMean)} after it (t {tStat(a.clvNetT)}), over {(a.clvNetBets ?? 0).toLocaleString('en-US')} bets.</p>
+          {a.dollars?.bets > 0 && <p><b>Dollar score:</b> {cents(a.dollars.mean)} a contract after price and fee (t {tStat(a.dollars.t)}), over {a.dollars.bets.toLocaleString('en-US')} bets in {a.dollars.games.toLocaleString('en-US')} games. In dollars: {a.dollarStanding}.</p>}
           {real && <p><b>Real rules, $3,000:</b> {usd(real.equity)} · {realLine(real)}</p>}
           {a.maker?.orders > 0 && <p><b>As resting orders:</b> {makerText(a.maker)}</p>}
           {a.control && a.forecasts > 0 && <p><b>Against its control ({SOURCE_WORD[a.control.arm] || a.control.arm}, same games):</b> Brier vs market {skillPct(a.skill)} vs {skillPct(a.control.skill)}; knows more than market {infoText(a.info)} vs {infoText(a.control.info)}.</p>}
@@ -425,7 +427,7 @@ function Experiments({ exp, pf }) {
       )}
       <div className="el-scroll">
         <table className="el-table el-exp-table">
-          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th title="Closing mid minus price paid minus Kalshi's fee. Hover a value for before the fee.">CLV after fee (t)</th><th>ROI</th><th>Portfolio</th><th title="The same bets in a real $3,000 account: whole contracts, the fee rounded up per order, no more than the book offered.">Real rules, $3,000</th><th>Standing</th></tr></thead>
+          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th title="Closing mid minus price paid minus Kalshi's fee. Hover a value for before the fee.">CLV after fee (t)</th><th title="What each contract paid minus its price and fee. The t counts bets in one game together. Shown beside the standing; it doesn't decide it.">Dollar score (t)</th><th>ROI</th><th>Portfolio</th><th title="The same bets in a real $3,000 account: whole contracts, the fee rounded up per order, no more than the book offered.">Real rules, $3,000</th><th>Standing</th></tr></thead>
           <tbody>{live.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} real={pf?.shadow?.[3000]?.arms?.[a.id]} />)}</tbody>
         </table>
       </div>
@@ -450,6 +452,7 @@ function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
     ['CLV after fee', (a) => <b className="el-big">{cents(a.clvNetMean)}</b>, 'Closing mid at tip-off minus the price paid minus Kalshi\'s fee, per bet: what each bet was worth at the close after paying to make it. The verdict and the graduation bar go by this.'],
     ['Std. error', (a) => (a.clvNetSe != null ? `±${cents(a.clvNetSe, false)}` : '—'), 'How far the after-fee average could be off by chance alone.'],
     ['t', (a) => tStat(a.clvNetT), 'The after-fee average divided by its standard error. Beyond ±2 is more than noise.'],
+    ['Dollar score', (a) => (a.dollars?.mean == null ? '—' : <><b>{cents(a.dollars.mean)}</b> <span className="el-muted">(t {tStat(a.dollars.t)})</span></>), 'What each contract actually paid (1 or 0) minus its price and Kalshi\'s fee, averaged over every bet that won or lost. It doesn\'t lean on the closing price, so it checks the CLV verdict, but it is much noisier. Its t counts bets in one game together.'],
     ['Fee paid', (a) => (a.feePaid == null ? '—' : cents(-a.feePaid)), 'Kalshi\'s taker fee per contract, 0.07 × P × (1 − P), averaged over the same bets. CLV before fee − fee paid = CLV after fee.'],
     ['CLV before fee', (a) => (a.clvMean == null ? '—' : <>{cents(a.clvMean)} <span className="el-muted">(t {tStat(a.clvT)})</span></>), 'Closing mid minus the price paid, before the fee: the market move below minus the spread paid. How the lab read CLV until Dec 2026.'],
     ['Market move', (a) => <b>{cents(a.moveMean)}</b>, 'How far Kalshi\'s mid moved toward the bet between the moment it was made and tip-off. The part of CLV that is about the forecast, with the spread taken out.'],
@@ -626,6 +629,46 @@ function Weekly({ weekly }) {
         </table>
       </div>
       <p className="el-muted el-small">A week is a few hundred bets per arm, so a single week's t is rough; look for a trend over several. The model already blends this season's games into its projections every day.</p>
+    </section>
+  )
+}
+
+// Do the bets an arm likes more do better? Its bets sorted by the edge it claimed when it made them.
+const EDGE_LABEL = { 'under 3c': 'Under 3¢', '3-5c': '3 to 5¢', '5-8c': '5 to 8¢', '8-12c': '8 to 12¢', '12c+': '12¢ or more' }
+function Confidence({ arms }) {
+  const shown = (arms || []).filter((a) => a.dollars?.bets)
+  if (!shown.length) return null
+  const rows = shown[0].dollars.buckets.map((b) => b.bucket).filter((k) => shown.some((a) => a.dollars.buckets.find((b) => b.bucket === k)?.bets))
+  return (
+    <section className="el-panel">
+      <header className="el-panel-head"><h3>Do bigger edges do better?</h3><span className="el-muted el-small">Dollar score per contract (t) · every game in this run</span></header>
+      <div className="el-scroll">
+        <table className="el-table el-weekly">
+          <thead><tr><th className="el-left">Edge claimed</th>{shown.map((a) => <th key={a.arm} className={`el-th-${a.arm}`}><i className={`el-sw el-${a.arm}`} />{ARM_SHORT[a.arm]}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((k) => (
+              <tr key={k}>
+                <td className="el-left">{EDGE_LABEL[k] || k}</td>
+                {shown.map((a) => {
+                  const b = a.dollars.buckets.find((x) => x.bucket === k)
+                  if (!b?.bets) return <td key={a.arm} className="el-muted">—</td>
+                  return (
+                    <td key={a.arm}>
+                      <b>{cents(b.mean)}</b> <span className="el-muted">({tStat(b.t)})</span>
+                      <span className="el-wk-info">{b.bets.toLocaleString('en-US')} bets{b.bets < 100 ? ', small sample' : ''} · claimed {cents(b.claimed)}</span>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+            <tr>
+              <td className="el-left" title="Extra cents earned for each extra cent of edge claimed. 1 means bigger edges are worth what they claim; 0 means their size says nothing.">Earned per extra 1¢ claimed</td>
+              {shown.map((a) => <td key={a.arm}><b>{cents(a.dollars.slope == null ? null : a.dollars.slope / 100)}</b> <span className="el-muted">({tStat(a.dollars.slopeT)})</span></td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="el-muted el-small">If an arm's edges were real, each row would earn about what it claimed. A t between −2 and 2 is within noise.</p>
     </section>
   )
 }
@@ -863,6 +906,9 @@ export default function EdgeLab() {
               commonGames={s.commonGames}
               settledGames={s.runSettled ?? s.gamesSettled}
             />
+
+            {s.outcomePending !== 0 && <p className="el-warn">{s.outcomePending == null ? 'The dollar score couldn\'t be read just now, so it may be missing games.' : `The dollar score is still missing ${s.outcomePending} older games. It fills in as the page is read.`}</p>}
+            <Confidence arms={data.arms} />
 
             <Experiments exp={data.experiments} pf={pf} />
 

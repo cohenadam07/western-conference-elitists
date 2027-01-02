@@ -38,6 +38,7 @@
 //   wce:edge:ids           JSON  Kalshi -> Sleeper player ids, refreshed daily
 //   wce:edge:tries         hash  game key -> failed Claude attempts (a game is retried once)
 //   wce:edge:ledger        hash  game key -> each bet in one short row, for the portfolios
+//   wce:edge:outcome       hash  game key -> each arm's dollar-score sums, for games settled before it existed
 //   wce:edge:marks         JSON  Kalshi's live values for open bets, kept 20 seconds
 //   wce:edge:ticks:<date>  list  the portfolios' value through a night, about once a minute
 //
@@ -68,6 +69,7 @@ const KEY = {
   ticks: (d) => `${NS}:ticks:${d}`,
   arms: `${NS}:arms`,
   net: `${NS}:net`,
+  outcome: `${NS}:outcome`,
 }
 // The Claude arms a game is prepared for. The report-card arm can be switched off with
 // EDGE_RC=off without touching the others. A game is waiting on exactly the arms its packet
@@ -940,6 +942,7 @@ function aggregate(fc, bb) {
   const agg = Object.fromEntries(M.FORECASTERS.map((a) => [a, { bets: M.emptyBetAgg(), fc: M.emptyFcAgg(), fcStat: {} }]))
   addBetAggs(agg, bb)
   agg._close = closeAggOf(bb)
+  agg._out = M.gameOutcomes(bb.bets)
   const armCol = Object.fromEntries(M.FORECASTERS.map((a) => [a, (fc.cols || []).indexOf(a)]))
   const market = M.emptyMktAgg()
   for (const r of fc.rows || []) {
@@ -1048,6 +1051,41 @@ async function overlayNet(games, { budgetMs = 9000 } = {}) {
   }
   return { pending: left }
 }
+
+// The dollar score's sums for games settled before it existed (Dec 2026), worked out once from
+// each game's stored bets, kept in their own hash and laid over the stored aggregates in memory.
+// No game or bet record is rewritten. `pending` is how many games are still missing: the score
+// is partial until it reaches zero, and the page says so.
+const OUT_V = 1
+async function overlayOutcomes(games, { budgetMs = 9000 } = {}) {
+  const need = games.filter((g) => g.status === 'settled' && g.agg && !g.agg._out)
+  if (!need.length) return { pending: 0 }
+  const started = Date.now()
+  const h = toHash(await redis(['HGETALL', KEY.outcome]).catch(() => null))
+  const missing = []
+  for (const g of need) {
+    const entry = parseJSONSafe(h[g.key], null)
+    if (entry?.v === OUT_V) g.agg._out = entry.arms
+    else missing.push(g)
+  }
+  let left = missing.length
+  for (let i = 0; i < missing.length && Date.now() - started < budgetMs; i += 25) {
+    const batch = missing.slice(i, i + 25)
+    const blobs = await redisPipeline(batch.map((g) => ['GET', KEY.bets(g.key)])).catch(() => null)
+    if (!blobs) break
+    const writes = []
+    batch.forEach((g, j) => {
+      const bb = parseJSONSafe(blobs[j]?.result, null)
+      if (!bb) return
+      g.agg._out = M.gameOutcomes(bb.bets)
+      writes.push(['HSET', KEY.outcome, g.key, JSON.stringify({ v: OUT_V, arms: g.agg._out })])
+      left -= 1
+    })
+    if (writes.length) await redisPipeline(writes).catch(() => {})
+  }
+  return { pending: left }
+}
+const outcomesOf = (games, arm) => M.describeOutcomes(games.filter((g) => g.status === 'settled').map((g) => g.agg?._out?.[arm]))
 
 // Settled games whose aggregates predate a new field, recomputed from what is stored and
 // written back. A few dozen at a time, so a page read never waits long.
@@ -1344,16 +1382,20 @@ async function readExperiments(games) {
     }
     const d = M.describeBets(bets)
     const { control: _c, free: _f, ...shown } = meta
+    const priced = settled.filter((g) => (g.arms?.[id]?.fc || 0) > 0)
+    const dollars = outcomesOf(priced, id)
     list.push({ id, kind: 'forecaster', ...shown, status: meta.free || claudeArms().includes(id) ? 'live' : 'off', createdAt: started, ...d, ...M.describeForecasts(fc),
-      maker: makerOf(id), control: { arm: ctlArm, ...M.describeBets(ctlBets), ...M.describeForecasts(ctl) },
+      maker: makerOf(id), control: { arm: ctlArm, ...M.describeBets(ctlBets), ...M.describeForecasts(ctl), dollars: outcomesOf(priced, ctlArm) },
+      dollars, dollarStanding: M.dollarStanding(dollars, bar),
       standing: started ? M.armStanding(d, bar) : 'not started', standingBeforeFee: started ? M.armStandingGross(d, bar) : 'not started' })
   }
   for (const r of reg) {
     const bets = M.emptyBetAgg()
     for (const g of settled) M.mergeBetAgg(bets, g.agg?.[r.id]?.bets)
     const d = M.describeBets(bets)
+    const dollars = outcomesOf(settled, r.id)
     const lastWeight = games.filter((g) => g.arms?.[r.id]?.weight != null).sort((a, b) => Date.parse(b.tip) - Date.parse(a.tip))[0]?.arms?.[r.id]?.weight ?? null
-    list.push({ ...r, kind: 'rule', ...d, weight: lastWeight, maker: makerOf(r.id), standing: M.armStanding(d, bar, r.status === 'retired'),
+    list.push({ ...r, kind: 'rule', ...d, weight: lastWeight, maker: makerOf(r.id), dollars, dollarStanding: M.dollarStanding(dollars, bar), standing: M.armStanding(d, bar, r.status === 'retired'),
       standingBeforeFee: M.armStandingGross(d, bar, r.status === 'retired') })
   }
   return { armsTried, bar, minBets: M.GRADUATE_MIN_BETS, market: M.describeMarket(market), list }
@@ -1419,6 +1461,7 @@ export async function runReview({ nights = 0 } = {}) {
     .filter((g) => g && g.tip && g.status !== 'preparing')
   await refreshAggregates(games).catch(() => 0)
   await overlayNet(games).catch(() => null)
+  await overlayOutcomes(games).catch(() => null)
   const edge = await readEdge({ recentDays: 0 })
   const exp = await readExperiments(games)
 
@@ -1538,6 +1581,7 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
   const runs = (runsRaw.result || []).map((r) => parseJSONSafe(r, null)).filter(Boolean)
   await refreshAggregates(games).catch(() => 0)
   const net = await overlayNet(games).catch(() => ({ pending: null }))
+  const out = await overlayOutcomes(games).catch(() => ({ pending: null }))
 
   const run = M.CURRENT_RUN
   const head = scoreArms(games, M.ARMS, (g) => M.inRun(run, g.date) && (!from || g.date >= from))
@@ -1571,6 +1615,8 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
       gamesSettled: games.filter((g) => g.status === 'settled').length, commonGames, runSettled: head.settledGames,
       // Settled games whose after-fee numbers are still being worked out (zero once caught up).
       netPending: net.pending,
+      // The same for the dollar score: above zero (or null, when the read failed) it is partial.
+      outcomePending: out.pending,
     },
     run: { id: run.id, label: run.label, model: run.model, from: run.from, arms: M.ARMS },
     arms,
@@ -1607,7 +1653,8 @@ function scoreArms(games, armIds, keep) {
       M.mergeBetAgg(byDate.get(g.date)[a], g.agg?.[a]?.bets)
     }
   }
-  const describe = (t) => armIds.map((a) => ({ arm: a, label: M.ARM_LABEL[a], ...M.describeBets(t[a].bets), ...M.describeForecasts(t[a].fc), maker: M.summarizeMaker(t[a].maker) }))
+  const kept = games.filter((g) => g.status === 'settled' && keep(g)), shared = kept.filter(allPriced)
+  const describe = (t, gs) => armIds.map((a) => ({ arm: a, label: M.ARM_LABEL[a], ...M.describeBets(t[a].bets), ...M.describeForecasts(t[a].fc), maker: M.summarizeMaker(t[a].maker), dollars: outcomesOf(gs, a) }))
   // Week by week (Monday to Sunday, by game date): is any arm getting better as the season fills in?
   const byWeek = new Map()
   const closeAll = M.emptyCloseAgg()
@@ -1633,5 +1680,5 @@ function scoreArms(games, armIds, keep) {
     }
     return row
   })
-  return { arms: describe(totals), armsCommon: describe(common), daily, commonGames, settledGames, weekly, closeCheck: M.describeCloseAgg(closeAll) }
+  return { arms: describe(totals, kept), armsCommon: describe(common, shared), daily, commonGames, settledGames, weekly, closeCheck: M.describeCloseAgg(closeAll) }
 }

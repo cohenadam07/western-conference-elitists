@@ -636,3 +636,142 @@ test('close check: the closing mid against how often YES hit, by pre-tip drift',
   assert.equal(M.driftBucket(-0.02), 'fell 2c+'); assert.equal(M.driftBucket(0.019), 'within 2c')
   const m = M.mergeCloseAgg(M.emptyCloseAgg(), a); assert.equal(m['fell 2c+'].n, 2)
 })
+
+/* The dollar score and the bigger-edges check. */
+
+const decidedBet = (arm, side, price, edge, value, extra = {}) => {
+  const b = { arm, ticker: `${arm}-${Math.random()}`, side, price, fee: M.takerFee(price), edge, p: 0.5, ...extra }
+  return { ...b, result: M.settleBet(b, value, null) }
+}
+
+test('dollar score: hand-worked bets, voids and unsettled bets out', () => {
+  // A YES at 40c (fee 1.68c) that hits pays 100 - 40 - 1.68 = +58.32c; one that misses, -41.68c.
+  close(M.netResult({ price: 0.4, fee: 0.0168 }, { outcome: 'win' }), 0.5832)
+  close(M.netResult({ price: 0.4, fee: 0.0168 }, { outcome: 'loss' }), -0.4168)
+  assert.equal(M.netResult({ price: 0.4, fee: 0.0168 }, { outcome: 'void' }), null)
+  assert.deepEqual([0.02, 0.03, 0.0499, 0.05, 0.08, 0.12, 0.3].map((e) => M.EDGE_BUCKETS[M.edgeBucket(e)]),
+    ['under 3c', '3-5c', '3-5c', '5-8c', '8-12c', '12c+', '12c+'])
+  // Game 1: the hit (4c edge) and the miss (10c edge). Game 2: a NO at 50c (fee 1.75c) that wins, 4c edge: +48.25c.
+  const g1 = M.gameOutcomes([decidedBet('model', 'yes', 0.4, 0.04, 1), decidedBet('model', 'yes', 0.4, 0.1, 0),
+    decidedBet('model', 'yes', 0.4, 0.1, 0.3), // void: Kalshi paid a fair price
+    { arm: 'model', price: 0.4, fee: 0.0168, edge: 0.1, result: { outcome: 'void', pnl: 0, note: 'never settled' } },
+    { arm: 'model', price: 0.4, fee: 0.0168, edge: 0.1 }]).model
+  const g2 = M.gameOutcomes([decidedBet('model', 'no', 0.5, 0.04, 0)]).model
+  const d = M.describeOutcomes([g1, null, undefined, g2])
+  assert.deepEqual([d.bets, d.games], [3, 2])
+  close(d.mean, (0.5832 - 0.4168 + 0.4825) / 3, 1e-6)
+  close(d.claimed, 0.06, 1e-6)
+  // By game: totals .1664 over 2 bets and .4825 over 1, mean .2163: residuals -.2662 and +.2662.
+  const m = 0.6489 / 3, res = 0.4825 - m
+  close(d.se, Math.sqrt(2 * 2 * res * res) / 3, 1e-6)
+  close(d.t, d.mean / d.se)
+  const by = Object.fromEntries(d.buckets.map((b) => [b.bucket, b]))
+  assert.equal(by['3-5c'].bets, 2); close(by['3-5c'].mean, (0.5832 + 0.4825) / 2, 1e-6); assert.equal(by['3-5c'].hitRate, 1)
+  assert.equal(by['8-12c'].bets, 1); close(by['8-12c'].mean, -0.4168, 1e-6); assert.equal(by['8-12c'].t, null)
+  assert.equal(by['12c+'].bets, 0); assert.equal(by['12c+'].mean, undefined)
+  // Nothing settled is null, never zero.
+  assert.equal(M.describeOutcomes([]).mean, null)
+  assert.equal(M.dollarStanding(M.describeOutcomes([]), 2.5), 'collecting')
+  assert.equal(M.dollarStanding({ bets: 299, t: 9 }, 2.5), 'collecting')
+  assert.equal(M.dollarStanding({ bets: 300, t: 2.6 }, 2.5), 'clears the bar')
+  assert.equal(M.dollarStanding({ bets: 300, t: 1 }, 2.5), 'not proven')
+  assert.equal(M.dollarStanding({ bets: 300, t: -2.1 }, 2.5), 'losing')
+})
+
+// A small repeatable random stream, so the test is the same every run.
+const stream = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
+function season(seed, nGames, real) {
+  const rnd = stream(seed), games = []
+  for (let g = 0; g < nGames; g++) {
+    const bets = []
+    for (let i = 0; i < 8; i++) {
+      const price = Math.round((0.15 + 0.6 * rnd()) * 100) / 100, edge = 0.03 + 0.12 * rnd(), side = rnd() < 0.4 ? 'yes' : 'no'
+      const win = rnd() < price + M.takerFee(price) + real * edge
+      bets.push(decidedBet('model', side, price, edge, win === (side === 'yes') ? 1 : 0))
+    }
+    games.push(bets)
+  }
+  return games
+}
+
+test('dollar score: a second calculation, bet by bet, gives the same numbers', () => {
+  const games = season(7, 120, 0.5)
+  const d = M.describeOutcomes(games.map((b) => M.gameOutcomes(b).model))
+  // From the raw bets, in matrix form: regress y on [1, x], sandwich variance grouped by game.
+  const rows = games.flatMap((bets, g) => bets.map((b) => ({ g, x: b.edge, y: ((b.result.value === 1) === (b.side === 'yes') ? 1 : 0) - b.price - 0.07 * b.price * (1 - b.price) })))
+  const N = rows.length, sum = (f) => rows.reduce((t, r) => t + f(r), 0)
+  const S = sum((r) => r.x), Q = sum((r) => r.x ** 2), det = N * Q - S * S, Y = sum((r) => r.y), XY = sum((r) => r.x * r.y)
+  const b1 = (N * XY - S * Y) / det, b0 = (Q * Y - S * XY) / det, mean = Y / N
+  let meatMean = 0, meatSlope = 0
+  for (let g = 0; g < games.length; g++) {
+    const mine = rows.filter((r) => r.g === g)
+    meatMean += mine.reduce((t, r) => t + r.y - mean, 0) ** 2
+    const u0 = mine.reduce((t, r) => t + r.y - b0 - b1 * r.x, 0), u1 = mine.reduce((t, r) => t + r.x * (r.y - b0 - b1 * r.x), 0)
+    meatSlope += ((-S * u0 + N * u1) / det) ** 2
+  }
+  const c = games.length / (games.length - 1)
+  close(d.mean, mean, 1e-6); close(d.t, mean / (Math.sqrt(c * meatMean) / N), 1e-4)
+  close(d.slope, b1, 1e-4); close(d.slopeT, b1 / Math.sqrt(c * meatSlope), 1e-3)
+  // Totals and ranges: the edge groups hold every bet once and add back to the whole.
+  assert.equal(d.buckets.reduce((t, b) => t + b.bets, 0), d.bets); assert.equal(d.bets, N)
+  close(d.buckets.reduce((t, b) => t + b.bets * (b.mean || 0), 0) / N, d.mean, 1e-6)
+  assert.ok(Math.abs(d.r) <= 1 && d.mean > -1 && d.mean < 1)
+  // Copying every bet in a game adds no evidence: the t must not move.
+  const twice = M.describeOutcomes(games.map((b) => M.gameOutcomes([...b, ...b]).model))
+  close(twice.t, d.t, 1e-4); close(twice.slopeT, d.slopeT, 1e-3)
+})
+
+test('bigger edges: the slope finds real edges and not imaginary ones', () => {
+  const at = (real) => M.describeOutcomes(season(11, 3000, real).map((b) => M.gameOutcomes(b).model))
+  const yes = at(1), no = at(0)
+  assert.ok(Math.abs(yes.slope - 1) < 0.35 && yes.slopeT > 3, `slope ${yes.slope}`)
+  assert.ok(Math.abs(no.slopeT) < 3 && Math.abs(no.slope) < 0.35, `slope ${no.slope}`)
+})
+
+test('dollar score on the real read path: older games filled once, new ones used as stored, gaps reported', async () => {
+  const { readEdge, runReview } = await import('../../api/analytics/_edge.js')
+  const store = { 'wce:edge:games': {}, 'wce:edge:arms': {} }, blobs = {}
+  const games = season(3, 30, 0)
+  games.forEach((bets, i) => {
+    const key = `G${i}`, date = `2026-12-${String(1 + (i % 15)).padStart(2, '0')}`
+    const agg = { _close: M.emptyCloseAgg(), model: { bets: bets.reduce((a, b) => M.addBet(a, b.result), M.emptyBetAgg()), fc: M.emptyFcAgg() } }
+    if (i >= 20) agg._out = M.gameOutcomes(bets) // settled after the score shipped
+    store['wce:edge:games'][key] = JSON.stringify({ key, date, tip: `${date}T23:00:00Z`, status: 'settled', aggV: M.AGG_VERSION, arms: { model: { fc: 8 } }, agg })
+    if (i !== 5) blobs[`wce:edge:bets:${key}`] = JSON.stringify({ bets, notes: {} }) // G5's bets can't be read
+  })
+  const written = []
+  const run = ([cmd, key, ...rest]) => {
+    if (cmd === 'HGETALL') return Object.entries(store[key] || {}).flat()
+    if (cmd === 'GET') return blobs[key] ?? null
+    if (cmd === 'HSET' || cmd === 'HSETNX') { written.push(key); (store[key] = store[key] || {})[rest[0]] = rest[1]; return 1 }
+    return cmd === 'LRANGE' ? [] : null
+  }
+  const realFetch = globalThis.fetch, env = { ...process.env }
+  process.env.KV_REST_API_URL = 'https://test.invalid'; process.env.KV_REST_API_TOKEN = 'test'
+  globalThis.fetch = async (url, opt) => {
+    if (!String(url).startsWith('https://test.invalid')) throw new Error('no network in tests')
+    return new Response(JSON.stringify(JSON.parse(opt.body).map((c) => ({ result: run(c) }))))
+  }
+  try {
+    const first = await readEdge({ recentDays: 0 })
+    assert.equal(first.status.outcomePending, 1) // G5 is reported missing, not counted as zero
+    const want = M.describeOutcomes(games.filter((_, i) => i !== 5).map((b) => M.gameOutcomes(b).model))
+    // Games are added in a different order here, so compare to ten decimals, not the last bit.
+    const r10 = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? Number(v.toFixed(10)) : v)))
+    assert.deepEqual(r10(first.arms[0].dollars), r10(want))
+    assert.equal(first.arms[1].dollars.mean, null) // an arm with no bets
+    assert.equal(Object.keys(store['wce:edge:outcome']).length, 19)
+    assert.ok(!written.includes('wce:edge:games') && !written.some((k) => k.startsWith('wce:edge:bets')))
+    const before = written.length
+    const again = await readEdge({ recentDays: 0 })
+    assert.deepEqual(again.arms, first.arms); assert.equal(written.length, before) // filled once, same numbers
+    const review = await runReview({})
+    assert.deepEqual(r10(review.base.arms[0].dollars), r10(want))
+    assert.equal(review.base.status.outcomePending, 1)
+    const r1 = review.experiments.list.find((x) => x.id === 'r1')
+    assert.equal(r1.dollars.bets, 0); assert.equal(r1.dollarStanding, 'collecting')
+  } finally {
+    globalThis.fetch = realFetch
+    for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN']) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k] }
+  }
+})

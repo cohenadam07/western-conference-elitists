@@ -814,6 +814,100 @@ export function describeCloseAgg(a) {
 }
 
 /* ------------------------------------------------------------------ *
+ * The dollar score, and whether bigger edges do better
+ * ------------------------------------------------------------------ *
+ * CLV asks whether the price came our way. The dollar score asks whether the bet paid: for every
+ * bet that won or lost, what the contract paid (1 or 0) minus the price minus Kalshi's fee. Same
+ * unit as CLV after fee (dollars per contract), and it doesn't need the closing price to be fair.
+ * It is far noisier. Bets in one game rise and fall together, so its standard error groups bets
+ * by game rather than counting each one as separate evidence.
+ *
+ * One game's sums for one arm, as an array so a season of them stays small:
+ *   [n, y, yy, x, xx, xy, buckets]   y the net result, x the edge claimed when the bet was made,
+ *   buckets: for each EDGE_BUCKETS entry, [n, y, x, wins]. */
+export const EDGE_BUCKETS = ['under 3c', '3-5c', '5-8c', '8-12c', '12c+']
+const EDGE_CUTS = [0.03, 0.05, 0.08, 0.12]
+export const edgeBucket = (e) => EDGE_CUTS.filter((c) => e >= c - 1e-9).length
+
+// What one settled bet paid per contract after the price and the fee. Null for a void.
+export function netResult(bet, settled) {
+  if (!settled || (settled.outcome !== 'win' && settled.outcome !== 'loss')) return null
+  if (!Number.isFinite(bet.price) || !Number.isFinite(bet.fee)) return null
+  return (settled.outcome === 'win' ? 1 : 0) - bet.price - bet.fee
+}
+
+// One game's sums, per arm, from its stored bets (with results).
+export function gameOutcomes(bets) {
+  const out = {}
+  for (const b of bets || []) {
+    if (b.result?.value == null) continue
+    const y = netResult(b, b.result)
+    if (y == null || !Number.isFinite(b.edge)) continue
+    const a = (out[b.arm] = out[b.arm] || [0, 0, 0, 0, 0, 0, EDGE_BUCKETS.map(() => [0, 0, 0, 0])])
+    const x = b.edge
+    a[0] += 1; a[1] += y; a[2] += y * y; a[3] += x; a[4] += x * x; a[5] += x * y
+    const k = a[6][edgeBucket(x)]
+    k[0] += 1; k[1] += y; k[2] += x; k[3] += b.result.outcome === 'win' ? 1 : 0
+  }
+  const r = (v) => (Array.isArray(v) ? v.map(r) : Math.round(v * 1e8) / 1e8)
+  return Object.fromEntries(Object.entries(out).map(([arm, a]) => [arm, r(a)]))
+}
+
+// Mean and game-grouped standard error from [n, sum] pairs, one per game.
+function groupedMean(pairs) {
+  const used = pairs.filter(([n]) => n > 0), G = used.length
+  const n = used.reduce((t, p) => t + p[0], 0)
+  if (!n) return { n: 0, games: 0, mean: null, se: null, t: null }
+  const mean = used.reduce((t, p) => t + p[1], 0) / n
+  if (G < 2) return { n, games: G, mean, se: null, t: null }
+  const ss = used.reduce((t, [k, s]) => t + (s - k * mean) ** 2, 0)
+  const se = Math.sqrt((ss * G) / (G - 1)) / n
+  return { n, games: G, mean, se, t: se > 0 ? mean / se : null }
+}
+
+// What the page prints for one arm, from its games' sums.
+//   mean, se, t   the dollar score per contract
+//   claimed       the average edge it thought it had: mean should match it if the edges were real
+//   slope         extra cents earned per extra cent of edge claimed (least squares, t grouped by
+//                 game): 1 means bigger edges are worth what they claim, 0 means size says nothing
+//   r             the plain correlation between the two
+//   buckets       the same score for small to large claimed edges
+export function describeOutcomes(rows) {
+  const games = (rows || []).filter((g) => g?.[0] > 0)
+  const { n, games: G, mean, se, t } = groupedMean(games)
+  if (!n) return { bets: 0, games: 0, mean: null, se: null, t: null, claimed: null, slope: null, slopeT: null, r: null, buckets: [] }
+  const tot = [0, 1, 2, 3, 4, 5].map((i) => games.reduce((s, g) => s + g[i], 0))
+  const mx = tot[3] / n, my = tot[1] / n
+  const sxx = tot[4] - n * mx * mx, syy = tot[2] - n * my * my, sxy = tot[5] - n * mx * my
+  let slope = null, slopeT = null, r = null
+  if (sxx > 1e-9 && syy > 1e-9) {
+    slope = sxy / sxx
+    r = sxy / Math.sqrt(sxx * syy)
+    if (G > 2) {
+      // Each game's sum of (x - mx)(y - my - slope (x - mx)).
+      const a = my - slope * mx
+      const ss = games.reduce((s, [k, y, , x, xx, xy]) => s + (xy - a * x - slope * xx - mx * (y - a * k - slope * x)) ** 2, 0)
+      const seb = Math.sqrt((ss * G) / (G - 1)) / sxx
+      slopeT = seb > 0 ? slope / seb : null
+    }
+  }
+  const buckets = EDGE_BUCKETS.map((bucket, i) => {
+    const d = groupedMean(games.map((g) => g[6][i]))
+    if (!d.n) return { bucket, bets: 0 }
+    const sum = (j) => games.reduce((s, g) => s + g[6][i][j], 0)
+    return { bucket, bets: d.n, games: d.games, mean: d.mean, se: d.se, t: d.t, claimed: sum(2) / d.n, hitRate: sum(3) / d.n }
+  })
+  return { bets: n, games: G, mean, se, t, claimed: mx, slope, slopeT, r, buckets }
+}
+
+// Where an arm stands in dollars, against the same bar and minimum as CLV. Shown beside the
+// standing; it does not decide who graduates.
+export function dollarStanding(o, bar) {
+  if ((o?.bets || 0) < GRADUATE_MIN_BETS || o.t == null) return 'collecting'
+  return o.t >= bar ? 'clears the bar' : o.t <= -2 ? 'losing' : 'not proven'
+}
+
+/* ------------------------------------------------------------------ *
  * Experiments: rule arms and the bar they have to clear
  * ------------------------------------------------------------------ */
 
