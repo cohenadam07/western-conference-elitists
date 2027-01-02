@@ -272,10 +272,12 @@ F.main()
                 for s in c['seasons']:
                     s['team'] = MEN[c['player']][0]
         json.dump(cur, open(self.cur, 'w'), indent=1)
-        # and both payrolls whole again: a gap of the day on file holds a team's total back (Porzingis, B660; Vukcevic's waiver, B695)
+        # and both payrolls whole again. Only these two kinds of gap are put back: Porzingis's (B660), and a man GSW or WAS waived since
+        # whose pay no source gives yet (Vukcevic, Dec 31 2026, B695). Any other gap leaves a total out and fails the test, as it should
         inc = os.path.join(os.path.dirname(self.cur), 'incomplete.json')
         d = json.load(open(inc))
-        d['teams'] = {t: v for t, v in d['teams'].items() if t not in ('GSW', 'WAS')}
+        known = lambda t, e: e['player'] == 'Kristaps Porzingis' or t in ('GSW', 'WAS') and e['kind'] == 'left' and e['reason'].startswith('waived ') and 'no source says what' in e['reason']  # noqa: E731
+        d['teams'] = {t: left for t, v in d['teams'].items() if (left := [e for e in v if not known(t, e)])}
         json.dump(d, open(inc, 'w'), indent=1)
 
     def run_it(self):
