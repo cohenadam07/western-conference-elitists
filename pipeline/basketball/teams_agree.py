@@ -9,7 +9,10 @@ that night while the contracts and GM Savant did not, and no light said so. This
 
 The projections' player list is the yardstick: it is the men on an ESPN roster now. A man with no contract on file, or none on
 GM Savant's ledger, is counted as not compared, never as agreeing. A man whose trade is agreed but not official yet
-(trade_list.py) is listed and never turns the light red: ESPN moves him early, and his old team is still right."""
+(trade_list.py) is listed and never turns the light red: ESPN moves him early, and his old team is still right.
+
+It also compares how many picks each team got in every official trade since last season, by year and round, with Hoops Rumors' lists
+(B653): Basketball-Reference had left the picks out of trades since June 2026 and nothing said so."""
 import datetime as dt
 import json
 import os
@@ -62,8 +65,30 @@ def dated(diffs, before, today):
     return [{**d, 'since': old.get(k(d), today)} for d in diffs]
 
 
-def verdict(diffs, compared, today):
-    """-> (exit code, the Control Room's line)."""
+def dated_gaps(gaps, before, today):
+    """Each pick difference with the day it was first seen."""
+    k = lambda g: (g['date'], g['team'], str(g['missing']), str(g['extra']), g['no_trade'])  # noqa: E731
+    old = {k(g): g['since'] for g in before}
+    return [{**g, 'since': old.get(k(g), today)} for g in gaps]
+
+
+def gap_line(gaps):
+    """The pick differences in words, the first three with their story."""
+    name = lambda ps: ', '.join(f"{y} {'pick' if r == 0 else 'first' if r == 1 else 'second'}" for y, r in ps)  # noqa: E731
+    say = lambda g: ' and '.join(x for x in (g['no_trade'] and 'no trade on file', g['missing'] and 'lacks ' + name(g['missing']), g['extra'] and 'has ' + name(g['extra']) + ' too many') if x)  # noqa: E731
+    return f"GM Savant's picks differ from Hoops Rumors' trade list ({len(gaps)}): " + '; '.join(f"{g['date']} {g['team']} {say(g)} {g['story']}" for g in gaps[:3]) + ('; and more' if len(gaps) > 3 else '')
+
+
+def verdict(diffs, compared, today, gaps=()):
+    """-> (exit code, the Control Room's line). gaps: pick differences (trade_list.pick_gaps), amber, red from the third day like the rest."""
+    rc, line = teams_verdict(diffs, compared, today)
+    if not gaps:
+        return rc, line
+    late = any((dt.date.fromisoformat(today) - dt.date.fromisoformat(g['since'])).days >= RED_AFTER_DAYS for g in gaps)
+    return 1 if rc == 1 or late else 2, gap_line(gaps) + '. ' + line      # first: the Control Room keeps the line's first 900 characters
+
+
+def teams_verdict(diffs, compared, today):
     thin = [w for w, n in compared.items() if n < FEWEST]
     if thin:
         return 1, 'teams not compared: ' + ', '.join(f'{WHERE[w]} has only {compared[w]} of the rostered players' for w in thin)
@@ -96,20 +121,23 @@ def main():
         places = {'cards': {int(p['id']): {p['team']} for p in cards if p.get('team')},
                   'contracts': on_contracts(cur['contracts'], proj['season']), 'gm': on_ledger(events, br)}
         diffs, n = compare(now, places)
-        unread = ''
-        if diffs:
-            import trade_list
-            try:
-                diffs = trade_list.explain(diffs, trade_list.current(), {i: b for b, i in br.items()})
-            except Exception as e:  # noqa: BLE001 - without the list every difference counts toward red, as before
-                unread = f'. The trade list was not read ({e}), so nothing here is known to be only agreed'
-        before = json.load(open(STATE)).get('differ', []) if os.path.exists(STATE) else []
+        state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+        before, gaps_before = state.get('differ', []), state.get('picks', [])
+        unread, gaps = '', gaps_before
+        import trade_list
+        try:
+            lists = trade_list.lists()
+            diffs = trade_list.explain(diffs, lists[0], {i: b for b, i in br.items()})
+            gaps = dated_gaps(trade_list.pick_gaps([t for x in lists for t in x], events), gaps_before, today)
+        except Exception as e:  # noqa: BLE001 - without the list every difference counts toward red, as before, and yesterday's pick differences stand
+            unread = f'. The trade list was not read ({e}): nothing here is known to be only agreed, and picks were not compared'
         diffs = dated(diffs, before, today)
-        rc, line = verdict(diffs, n, today)
-        line += unread
-        if diffs != before or not os.path.exists(STATE):         # no commit for a night with no news
+        rc, line = verdict(diffs, n, today, gaps)
+        if unread:
+            rc, line = rc or 2, line + unread
+        if diffs != before or gaps != gaps_before or not state:         # no commit for a night with no news
             json.dump({'about': 'NBA players whose team is not the same everywhere on the site (pipeline/basketball/teams_agree.py)', 'red_after_days': RED_AFTER_DAYS,
-                       'differ': diffs}, open(STATE, 'w'), indent=1, ensure_ascii=False)
+                       'differ': diffs, 'picks': gaps}, open(STATE, 'w'), indent=1, ensure_ascii=False)
     except (Exception, SystemExit) as e:  # noqa: BLE001 - a check that cannot run is red, not silent
         rc, line = 1, f'teams not compared: {e}'
     print(line)

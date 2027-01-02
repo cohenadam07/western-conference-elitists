@@ -3633,7 +3633,7 @@
     "totals": "League payroll unchanged; no contract added or lost; every published figure the same before and after",
     "cases": "pipeline/basketball/contracts/test_follow_trades.py: the Davis trade (four contracts, both payrolls), 15 moves from ESPN's real 2026 lines and none of them backwards, a waiver then a signing, each fact missing, a build that fails",
     "outside": "ESPN's rosters of Dec 30 2026: the four men in the Davis trade were the only rostered players whose card and contract teams differed",
-    "gate": "A failed check puts every file back and turns teams-agree red; teams_agree.py compares cards, contracts and GM Savant after every GM Savant refresh, amber at once and red from the third day after the trade is official (trade_list.py reads that from Hoops Rumors' list)",
+    "gate": "A failed check puts every file back and turns teams-agree red; teams_agree.py compares cards, contracts and GM Savant after every GM Savant refresh, amber at once and red from the third day after the trade is official (trade_list.py reads that from Hoops Rumors' list). The same light compares how many picks each team got in every official trade since last season, by year and round, with that list (trade_list.pick_gaps)",
     "checks": [
      "pipeline/basketball/contracts/test_follow_trades.py",
      "pipeline/basketball/tests_teams_agree.py",
@@ -3644,7 +3644,8 @@
     "bugs": [
      "B624",
      "B626",
-     "B647"
+     "B647",
+     "B653"
     ]
    },
   {
