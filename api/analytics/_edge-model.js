@@ -629,7 +629,7 @@ export function ledgerRow(b) {
   const r = b.result
   const u = !r ? null : r.outcome === 'void' ? 'v' : Math.round(r.pnl * 1e6) / 1e6
   return [b.arm, b.ticker, b.side, Math.round(b.edge * 1e5) / 1e5, Math.round((b.price + b.fee) * 1e5) / 1e5, u,
-    Math.round(b.price * 100) / 100, Number.isFinite(b.depth) ? b.depth : null]
+    Math.round(b.price * 1000) / 1000, Number.isFinite(b.depth) ? b.depth : null]
 }
 
 // Replays every bet in order and returns where each arm stands.
@@ -721,14 +721,15 @@ const emptyRealCounts = () => ({ open: 0, openStake: 0, settled: 0, staked: 0, p
 // a fair price because the player never played) is taken as the contracts' cost coming back
 // with the fee kept, the cautious reading; the ledger doesn't carry the fair price itself.
 function realBet(r, target, marks, c) {
-  const [, ticker, side, , cost, u, priceIn, depth] = r
-  const price = Number.isFinite(priceIn) ? priceIn : priceFromCost(cost)
+  const [arm, ticker, side, , cost, u, priceIn, depth] = r
+  const novig = typeof arm === 'string' && arm.startsWith('nv:') // Novig pregame props: no fee
+  const price = Number.isFinite(priceIn) ? priceIn : novig ? cost : priceFromCost(cost)
   if (!(price > 0 && price < 1)) return null
-  let C = contractsFor(target, price)
+  let C = novig ? Math.floor((target + 1e-9) / price) : contractsFor(target, price)
   if (depth == null) c.noDepth += 1
   else if (C > Math.floor(depth)) { c.depthCut += 1; c.contractsCut += C - Math.floor(depth); C = Math.floor(depth) }
   if (C <= 0) { c.tooSmall += 1; return null }
-  const fee = orderFee(C, price)
+  const fee = novig ? 0 : orderFee(C, price)
   const paid = C * price + fee
   c.placed += 1; c.contracts += C; c.fees += fee; c.spent += paid
   if (u === null || u === undefined) {
@@ -741,6 +742,35 @@ function realBet(r, target, marks, c) {
   if (u === 'v') return { open: false, pnl: -fee }
   c.staked += paid
   return { open: false, pnl: u > 0 ? C - paid : -paid }
+}
+
+/* ------------------------------------------------------------------ *
+ * Novig twins (a second venue, paper only; see _edge-novig.js)
+ * ------------------------------------------------------------------ *
+ * Each Kalshi bet gets a twin on Novig's matching market (same player, stat and threshold), at
+ * Novig's ask for the same side, at the same moment. Pregame player props on Novig carry no fee,
+ * so the twin pays none. It is kept only when the arm's own probability still clears the edge
+ * threshold at Novig's price: the same bet rule, on the other venue. The twin's bid/ask are
+ * Novig's, so its spread paid is Novig's; its close is Kalshi's mid at tip (the lab's fair price).
+ * novigCheaper says whether Novig's price beat Kalshi's price plus fee for the same bet. */
+export const NV_FEE_PREGAME = 0
+export function novigTwins(bets, quotes, minEdge = BET_RULES.minEdge) {
+  const out = []
+  for (const b of bets) {
+    const q = quotes?.get(b.ticker)
+    if (!q || b.p == null) continue
+    // The lab's quote rules, on Novig's book: a spread of 10c or less, a price inside 5 to 95c.
+    if (!(q.ask - q.bid <= BET_RULES.maxSpread + 1e-9)) continue
+    const price = b.side === 'yes' ? q.ask : Math.round((1 - q.bid) * 1000) / 1000
+    if (!(price >= BET_RULES.minPrice && price <= BET_RULES.maxPrice)) continue
+    const win = b.side === 'yes' ? b.p : 1 - b.p
+    const edge = win - price - NV_FEE_PREGAME
+    if (edge < minEdge) continue
+    out.push({ ...b, arm: `nv:${b.arm}`, venue: 'novig', nvId: q.id, price, fee: NV_FEE_PREGAME, edge,
+      bid: q.bid, ask: q.ask, depth: (b.side === 'yes' ? q.askSize : q.bidSize) || null,
+      kalshiCost: Math.round((b.price + b.fee) * 1e5) / 1e5, maker: undefined })
+  }
+  return out
 }
 
 /* ------------------------------------------------------------------ *

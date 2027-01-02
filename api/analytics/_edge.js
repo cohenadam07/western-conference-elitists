@@ -48,6 +48,7 @@ import { parseJSONSafe, redis, redisPipeline, timingSafeEqual, toHash } from './
 import { origin } from '../_core.js'
 import * as M from './_edge-model.js'
 import * as K from './_edge-markets.js'
+import { isNovigArm, novigQuotes } from './_edge-novig.js'
 import { askClaude, buildPrompt, claudeMode, claudeModel, dataText, parseForecasts, taskText } from './_edge-claude.js'
 
 export const NS = 'wce:edge'
@@ -538,7 +539,32 @@ async function finalizeGame(packet, answers, quotes) {
     ['HSET', KEY.games, g.key, JSON.stringify(record)],
     ['DEL', KEY.pending(g.key)],
   ])
-  return { record, bets: bets.length }
+  // The same bets on Novig, at its prices of this moment (paper; after the Kalshi decision is
+  // stored, so a slow or failed Novig read never touches it).
+  const nv = await addNovig(record, bets, notes, rules.minEdge).catch((err) => ({ error: String(err?.message || err).slice(0, 160) }))
+  return { record, bets: bets.length, novig: nv }
+}
+
+// Novig twins for a decided game's bets (see _edge-novig.js). EDGE_NOVIG=off switches it off.
+async function addNovig(record, bets, notes, minEdge) {
+  if (String(process.env.EDGE_NOVIG || '').toLowerCase() === 'off') return null
+  const base = bets.filter((b) => !isNovigArm(b.arm))
+  if (!base.length) return null
+  const tip = Date.parse(record.tip)
+  const { quotes, listed, matched } = await novigQuotes(tip, base.map((b) => ({ ticker: b.ticker, player: b.player, stat: b.stat, k: b.k })), { deadline: Date.now() + 12e3 })
+  const twins = M.novigTwins(base, quotes, minEdge)
+  // The Kalshi bets that got a twin, marked so their record on exactly those markets can be
+  // compared with Novig's (kx:<arm> in the aggregates).
+  const twinned = new Set(twins.map((t) => `${t.arm.slice(3)}|${t.ticker}`))
+  for (const b of base) if (twinned.has(`${b.arm}|${b.ticker}`)) b.nvTwin = true
+  const all = [...base, ...twins]
+  const next = { ...record, novig: { listed, matched, quoted: quotes.size, twins: twins.length, at: new Date().toISOString() } }
+  await redisPipeline([
+    ['SET', KEY.bets(record.key), JSON.stringify({ at: record.decidedAt, bets: all, notes })],
+    ['HSET', KEY.ledger, record.key, JSON.stringify(all.map(M.ledgerRow))],
+    ['HSET', KEY.games, record.key, JSON.stringify(next)],
+  ])
+  return next.novig
 }
 
 // The model's calibration map for a night, from its forecasts on games settled in the
@@ -863,7 +889,7 @@ const MAKER_V = 1
 async function closesAndFills(bets, tip, deadline) {
   const closes = new Map()
   for (const t of [...new Set(bets.map((b) => b.ticker))]) {
-    const b = bets.find((x) => x.ticker === t)
+    const b = bets.find((x) => x.ticker === t && !isNovigArm(x.arm)) || bets.find((x) => x.ticker === t)
     let cs = null
     try {
       cs = await K.candlesBefore(b.series, t, tip, { deadline })
@@ -872,7 +898,7 @@ async function closesAndFills(bets, tip, deadline) {
     }
     const q = cs ? K.closeFromCandles(cs) : null
     closes.set(t, q || (Date.parse(b.at) > tip - 24 * 60 * MIN ? { bid: b.bid, ask: b.ask, at: b.at, from: 'decision' } : null))
-    if (cs) for (const x of bets) if (x.ticker === t) x.maker = M.makerFill(x, cs, tip)
+    if (cs) for (const x of bets) if (x.ticker === t && !isNovigArm(x.arm)) x.maker = M.makerFill(x, cs, tip)
   }
   return closes
 }
@@ -967,8 +993,15 @@ function addBetAggs(agg, bb) {
     const s = M.settleBet(b, r.value, r.close)
     if (!s) continue
     b.result = { ...r, ...s }
-    if (!agg[b.arm]) agg[b.arm] = { bets: M.emptyBetAgg() } // a rule arm: bets only
+    if (!agg[b.arm]) agg[b.arm] = { bets: M.emptyBetAgg() } // a rule arm (or a Novig twin): bets only
     M.addBet(agg[b.arm].bets, s)
+    // Novig: the Kalshi bets that got a twin, again, as kx:<arm>, so the two venues compare on the
+    // same markets; and how often Novig's price beat Kalshi's price plus fee.
+    if (b.nvTwin) M.addBet((agg[`kx:${b.arm}`] = agg[`kx:${b.arm}`] || { bets: M.emptyBetAgg() }).bets, s)
+    if (isNovigArm(b.arm) && b.kalshiCost != null) {
+      const c = (agg[b.arm].cheap = agg[b.arm].cheap || { n: 0, cheaper: 0, diff: 0 })
+      c.n += 1; c.diff += b.kalshiCost - b.price; if (b.price < b.kalshiCost - 1e-9) c.cheaper += 1
+    }
     // Its resting-order twin, for bets whose fill is known (every bet settled since the test began).
     if (b.maker !== undefined && b.result.outcome !== 'void') {
       const a = agg[b.arm]
@@ -1176,7 +1209,8 @@ export async function readPortfolios({ record = false, force = false, deadline =
   // Every other arm (the Sonnet arms, the experiments, the rules) keeps its whole history; the
   // WCE model's whole-history portfolio is replaced by its run portfolio.
   const run = M.CURRENT_RUN
-  const others = [...new Set([...M.BASE_ARMS, ...Object.keys(M.FORECASTER_EXPERIMENTS), ...reg.map((r) => r.id)])].filter((a) => !M.ARMS.includes(a))
+  const nvArms = [...new Set(ledger.flatMap((g) => g.bets.map((r) => r[0]).filter(isNovigArm)))]
+  const others = [...new Set([...M.BASE_ARMS, ...Object.keys(M.FORECASTER_EXPERIMENTS), ...reg.map((r) => r.id), ...nvArms])].filter((a) => !M.ARMS.includes(a))
   const full = M.buildPortfolios(ledger, live.marks, M.PORTFOLIO, others)
   const head = M.buildPortfolios(ledger.filter((g) => M.inRun(run, g.date)), live.marks, M.PORTFOLIO, M.ARMS)
   const pf = {
@@ -1359,6 +1393,29 @@ async function readExperiments(games) {
   return { armsTried, bar, minBets: M.GRADUATE_MIN_BETS, market: M.describeMarket(market), list }
 }
 
+// Novig, arm by arm: the twins' record (no fee), the same markets on Kalshi (after its fee), and
+// how often Novig's price beat Kalshi's price plus fee.
+function readNovig(games) {
+  const settled = games.filter((g) => g.status === 'settled')
+  const per = {}
+  for (const g of settled) {
+    for (const [k, a] of Object.entries(g.agg || {})) {
+      if (!isNovigArm(k)) continue
+      const arm = k.slice(3)
+      const x = (per[arm] = per[arm] || { nv: M.emptyBetAgg(), kx: M.emptyBetAgg(), cheap: { n: 0, cheaper: 0, diff: 0 } })
+      M.mergeBetAgg(x.nv, a.bets); M.mergeBetAgg(x.kx, g.agg[`kx:${arm}`]?.bets)
+      for (const f of ['n', 'cheaper', 'diff']) x.cheap[f] += a.cheap?.[f] || 0
+    }
+  }
+  const order = [...M.ARMS, 'model2']
+  const arms = Object.entries(per).map(([arm, x]) => ({ arm, label: M.ARM_LABEL[arm] || arm, novig: M.describeBets(x.nv), kalshi: M.describeBets(x.kx),
+    cheaperShare: x.cheap.n ? x.cheap.cheaper / x.cheap.n : null, avgSaving: x.cheap.n ? x.cheap.diff / x.cheap.n : null }))
+    .sort((a, b) => (order.indexOf(a.arm) + 1 || 99) - (order.indexOf(b.arm) + 1 || 99) || (a.arm < b.arm ? -1 : 1))
+  const withNv = games.filter((g) => g.novig)
+  return { since: withNv.map((g) => g.date).sort()[0] || null, games: withNv.length, settledGames: settled.filter((g) => g.novig).length,
+    quoted: withNv.reduce((t, g) => t + (g.novig.quoted || 0), 0), twins: withNv.reduce((t, g) => t + (g.novig.twins || 0), 0), arms }
+}
+
 /* ------------------------------------------------------------------ *
  * The researcher's two calls (a weekly scheduled task)
  * ------------------------------------------------------------------ */
@@ -1474,6 +1531,9 @@ export async function runReview({ nights = 0 } = {}) {
     base: { run: edge.run, arms: edge.arms, headToHead: edge.armsCommon, status: edge.status, daily: edge.daily, archive: edge.archive,
       // Each arm week by week, and whether Kalshi's closing price stays fair after a pre-tip move.
       weekly: edge.weekly, closeCheck: edge.closeCheck },
+    // The same bets on Novig (paper, no fee on pregame props), arm by arm, against the same
+    // markets on Kalshi after its fee.
+    novig: edge.novig,
     experiments: exp,
     breakdownSince: since, breakdown,
     rules: {
@@ -1559,6 +1619,7 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
   }).reverse()
 
   const experiments = await readExperiments(games).catch((err) => ({ error: String(err?.message || err) }))
+  const novig = (() => { try { return readNovig(games) } catch (err) { return { error: String(err?.message || err) } } })()
 
   return {
     experiments,
@@ -1578,6 +1639,7 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
     daily,
     weekly,
     closeCheck,
+    novig,
     archive,
     recent,
     runs,

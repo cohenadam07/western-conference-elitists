@@ -23,6 +23,7 @@ Then read claude/edge-lab.md and claude/edge-lab-research.md (it may not exist y
 - experiments: each experiment's rule, reason, standing (on CLV after fee) and standingBeforeFee, and record since it started; armsTried and bar (the CLV-after-fee t needed over minBets bets to graduate); market (Kalshi's own lean: how far the YES price sat above how often YES hit).
 - breakdown: the last four weeks of bets by arm, side, stat, price and how early decided.
 - base.weekly: each base arm week by week (CLV after fee with t, information weight with t). base.closeCheck: whether Kalshi's price at tip is fair after the price moved before tip (gap = YES mid at tip minus YES hit rate, by drift group). Mention either only when it changes the read.
+- novig: the same bets on Novig (paper; pregame props there have no fee), arm by arm: the Novig twins' record and CLV, the same markets on Kalshi after its fee, how often Novig was cheaper and by how much, from the first game it ran (Dec 2026). portfolios.shadow also carries each nv:<arm> at real rules.
 - runs: the lab's recent job log, including any failures.
 
 4. Write the email. Plain text with short section headings, at most about 800 words:

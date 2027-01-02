@@ -196,6 +196,20 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
 - **Resting orders pay no fee (Dec 2026).** Kalshi's maker multiplier defaults to 0 and the NBA
   prop series aren't listed with one, so the paper resting orders now pay nothing (they paid
   0.0175·P·(1−P) before). History is rescored on read.
+- **Novig, a second venue (paper, Dec 2026).** When a game is decided on Kalshi, the site reads
+  Novig's public order book for every market an arm bet on (same player, stat and threshold:
+  Novig's "Over 24.5" is Kalshi's "25+"; `_edge-novig.js`). Each bet gets a twin, arm
+  `nv:<arm>`, at Novig's price for the same side (Over ask = 1 − best Under bid; every resting
+  order on Novig is a bid), kept only when the arm's own number still clears the 3¢ edge there
+  and Novig's book is within 10¢ and 5–95¢. Pregame player props on Novig carry no fee for either
+  side (their fee is charged only when live), so twins pay none, and their real-rules shadows
+  buy whole contracts with no fee. Twins settle on Kalshi's result and are scored against
+  Kalshi's closing mid. The Kalshi bets that got a twin are also kept as `kx:<arm>` in the
+  aggregates, so the page compares the two venues on identical markets ("Same bets on Novig",
+  and `novig` in the review), with how often Novig's price beat Kalshi's price plus fee.
+  Novig's read happens after the Kalshi decision is stored, so it can never delay or change it;
+  `EDGE_NOVIG=off` turns it off. Nothing places an order, and whether Novig is open in New York
+  isn't confirmed.
 - **Kalshi's own lean** is shown beside them: how far the YES price sat above how often YES
   hit, over every scored market. It tests the retail-overs idea without any forecaster.
 - **The researcher.** A second scheduled task ("Edge Lab: weekly researcher", Mondays) reads
