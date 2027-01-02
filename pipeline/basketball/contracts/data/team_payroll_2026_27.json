@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2027-01-01",
+ "as_of": "2027-01-02",
  "teams": {
   "ATL": {
    "complete": true,
@@ -699,28 +699,37 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "WAS": {
-   "complete": true,
-   "team_salary": 196184530,
-   "contracts": 196184530,
+   "complete": false,
+   "team_salary": null,
+   "known_salary": 193184530,
+   "contracts": 193184530,
    "dead_money": 0,
-   "players": 17,
-   "unverified": 2,
-   "missing_cap_hit": [],
-   "team_salary_team_level": 196184530,
-   "line": "over the cap",
-   "rules": [
-    "team_salary",
-    "apron_team_salary",
-    "cap_tax_levels"
+   "players": 16,
+   "unverified": 1,
+   "missing_cap_hit": [
+    "Tristan Vukcevic"
    ],
-   "vs": {
-    "salary_cap": 31223530,
-    "tax_level": -4243470,
-    "first_apron": -12830470,
-    "second_apron": -25501470
-   },
-   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
-   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
+   "team_salary_team_level": null,
+   "line": "incomplete",
+   "floor_line": "over the cap",
+   "missing": [
+    {
+     "short": "waived Dec 31, what he is still owed not yet reported",
+     "player": "Tristan Vukcevic",
+     "nba_id": 1641774,
+     "br_id": "vukcetr01",
+     "team": "WAS",
+     "kind": "left",
+     "reason": "waived 2026-12-31, and no source says what WAS still owes him (we had counted $3,000,000)",
+     "since": "2027-01-02",
+     "days": 0
+    }
+   ],
+   "rules": [
+    "team_salary"
+   ],
+   "vs": null,
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   }
  }
 }

@@ -1,34 +1,27 @@
 {
  "season": "2026-27",
- "as_of": "2027-01-01",
- "moves_through": "2026-12-28",
- "moves_read": "2027-01-01",
+ "as_of": "2027-01-02",
+ "moves_through": "2026-12-31",
+ "moves_read": "2027-01-02",
  "red_after_days": 3,
  "filled": [],
  "carried": [],
- "left": [
-  {
-   "player": "Draymond Green",
-   "team": "GSW",
-   "how": "listed with another team"
-  },
-  {
-   "player": "Kristaps Porzi\u0146\u0123is",
-   "team": "GSW",
-   "how": "listed with another team"
-  },
-  {
-   "player": "Moses Moody",
-   "team": "GSW",
-   "how": "listed with another team"
-  },
-  {
-   "player": "Anthony Davis",
-   "team": "WAS",
-   "how": "listed with another team"
-  }
- ],
- "teams": {},
- "status": "success",
- "line": "every team is complete | 0 filled, 0 carried forward"
+ "left": [],
+ "teams": {
+  "WAS": [
+   {
+    "short": "waived Dec 31, what he is still owed not yet reported",
+    "player": "Tristan Vukcevic",
+    "nba_id": 1641774,
+    "br_id": "vukcetr01",
+    "team": "WAS",
+    "kind": "left",
+    "reason": "waived 2026-12-31, and no source says what WAS still owes him (we had counted $3,000,000)",
+    "since": "2027-01-02",
+    "days": 0
+   }
+  ]
+ },
+ "status": "warning",
+ "line": "1 team incomplete: WAS (Tristan Vukcevic 0d) | 0 filled, 0 carried forward"
 }
