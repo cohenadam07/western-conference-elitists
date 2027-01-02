@@ -1161,7 +1161,7 @@ def trades():
                 continue
             snt = is_sign_and_trade(t['date'], ins + [a for a, _ in outs])
             sid = stable_id({'type': 'sign-and-trade' if snt else 'trade', 'team': team, 'agreed': agreed, 'in': ins, 'out': [a for a, _ in outs]})
-            if sid in FROZ:
+            if sid in FROZ and not t.get('picks_open'):
                 at_time_of(sid, None)
                 parts = []
                 early, at = False, None
@@ -1194,7 +1194,8 @@ def trades():
             out.append({'type': 'sign-and-trade' if snt else 'trade', 'team': team, 'date': t['date'], 'agreed': agreed, 'tx': tx, 'in': ins, 'out': [a for a, _ in outs],
                         'at_time': None if at is None else round(at, 1), 'turned_out': round(to, 1),
                         'at_time_note': 'not enough earlier data: the snapshot used a model that saw later seasons' if early else None,
-                        'models': sorted({x[3] for x in parts if x[3]}), 'low_confidence': lc, 'credit': credit(team, agreed), 'text': t['text'][:300]})
+                        'models': sorted({x[3] for x in parts if x[3]}), 'low_confidence': lc, 'credit': credit(team, agreed), 'text': t['text'][:300],
+                        **({'picks_open': True} if t.get('picks_open') else {})})
     return out
 
 
@@ -1717,6 +1718,7 @@ def freeze(D):
     """At-the-time grades are written once and never change (Module 8). With GM_FREEZE=1 (the production refresh), a
     decision already in out/frozen_at_time.json keeps its stored grade, note and model versions, whatever the models
     say now; a new decision is graded with today's models and stored. Without it (development), nothing is frozen.
+    A trade still waiting for its picks (ledger 'picks_open') is not stored.
     Returns how many stored grades the current models would have changed (reported, never applied)."""
     for d in D:
         d['decision_id'] = stable_id(d)
@@ -1729,6 +1731,9 @@ def freeze(D):
     drift = 0
     for d in D:
         if d.get('first_deal'):                # not graded (B481); what was stored for it before stays in the file, read by nothing
+            continue
+        if d.get('picks_open'):                # a trade whose picks are not known yet: graded afresh each run, kept once they are in (B694)
+            F.pop(d['decision_id'], None)
             continue
         f = F.get(d['decision_id'])
         b = regrade_due(d['decision_id']) if f else None

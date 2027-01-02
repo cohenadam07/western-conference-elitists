@@ -402,6 +402,8 @@
   "4b6a584390abfeb0": {"to": "c5414670beec7b26", "since": "2026-12-31", "why": "the 2027 second in the trade was left out or booked as another team's pick (B653, B654): Basketball-Reference does not say whose it was"},
   "dd156062dae588ca": {"to": "8005f88574bef397", "since": "2026-12-31", "why": "the 2027 second in the trade was left out or booked as another team's pick (B653, B654): Basketball-Reference does not say whose it was"},
   "cf94d1eeeb7a0aae": {"to": "e4bca9958280d0ac", "since": "2026-12-31", "why": "the 2027 second in the trade was left out or booked as another team's pick (B653, B654): Basketball-Reference does not say whose it was"},
-  "076a6751cc6786fa": {"to": "9ffdb2c63fe0381b", "since": "2026-12-31", "why": "the 2027 second in the trade was left out or booked as another team's pick (B653, B654): Basketball-Reference does not say whose it was"}
+  "076a6751cc6786fa": {"to": "9ffdb2c63fe0381b", "since": "2026-12-31", "why": "the 2027 second in the trade was left out or booked as another team's pick (B653, B654): Basketball-Reference does not say whose it was"},
+  "65a41fa7d87136b8": {"to": "51a5d1062addd0f1", "since": "2027-01-02", "why": "the trade's source lists players only; Golden State's 2032 first was added (B694)"},
+  "b60ca511775f694d": {"to": "191d4f574c98e444", "since": "2027-01-02", "why": "the trade's source lists players only; Golden State's 2032 first was added (B694)"}
  }
 }

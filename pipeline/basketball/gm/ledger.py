@@ -558,6 +558,19 @@ def set_picks(p, done):
         p['picks_source'] = ' '.join(t['sources'])
 
 
+def feed_picks(extra, done):
+    """The picks of the trades taken from NBA.com's file, which names a trade's players and, of
+    its picks, says at most "draft consideration" (B694): from facts.TRADE_PICKS.
+    A trade with no entry there is marked picks_open: part of what moved is not known, so its grade at the time is shown but not kept
+    (grade.freeze) until an entry, or Basketball-Reference's own line, has the picks. An entry with no legs says that none moved."""
+    for p in extra:
+        known = len(done)
+        set_picks(p, done)
+        p['picks_open'] = len(done) == known
+        if p['picks_open']:
+            print(f"the picks of the {p['date']} trade are not known yet (NBA.com lists players only): {p['text']}", flush=True)
+
+
 def notes_to_givers(p, holder):
     """The source lists a trade's picks in one order and its notes ("2028 2nd-rd pick is DEN own") in another, so two picks of a
     year and round can take each other's: on Feb 3, 2025 Chicago's own second was read as San Antonio's to give, and Denver's, which
@@ -644,13 +657,14 @@ def build():
     lost = [(g['date'], g['from'], g['to'], g['was']) for g in facts.PICK_IS if g['date'] <= (ASOF or '9999') and (g['date'], g['from'], g['to'], g['was']) not in named]
     if lost:
         raise SystemExit(f'facts.PICK_IS: no such pick in the trades of {lost}')
+    if swaps.missed(ASOF):
+        raise SystemExit(f'swaps.json: corrections that found no trade: {swaps.missed(ASOF)}')
+    extra, L.unconfirmed = nba_supplement(P + press)
+    feed_picks(extra, picks_set)
     found = collections.Counter(picks_set)
     wrong = [(t['date'], t['players'], found[k]) for k, t in enumerate(facts.TRADE_PICKS) if t['date'] <= (ASOF or '9999') and found[k] != 1]
     if wrong:
         raise SystemExit(f'facts.TRADE_PICKS: each must find one trade (date, players, found): {wrong}')
-    if swaps.missed(ASOF):
-        raise SystemExit(f'swaps.json: corrections that found no trade: {swaps.missed(ASOF)}')
-    extra, L.unconfirmed = nba_supplement(P + press)
     n_page = len(P)
     P += press + extra
     # a transaction's number is its place in the source's pages, which only grow at the end. The entries added here come after them, so
@@ -793,7 +807,8 @@ def build():
                     for e in [e for e in L.events if e['tx'] == tx and e['kind'] == 'trade' and e['to'] == lg['to']]:
                         L.move(e['asset'], e['to'], e['from'], p['rescinded'], tx + ':rescinded', 'rescinded', p['source'])
             tx_rows.append({'tx': tx, 'date': date, 'agreed': p.get('agreed') or date, 'agreed_basis': p.get('agreed_basis') or ('press' if p.get('press') else 'same as official (no earlier agreement found)'),
-                            'kind': 'trade', 'legs': [{'from': lg['from'], 'to': lg['to'], 'n': len(lg['items'])} for lg in legs], 'text': p['text'], 'source': p['source'], 'rescinded': p.get('rescinded')})
+                            'kind': 'trade', 'legs': [{'from': lg['from'], 'to': lg['to'], 'n': len(lg['items'])} for lg in legs], 'text': p['text'], 'source': p['source'], 'rescinded': p.get('rescinded'),
+                            **({'picks_open': True} if p.get('picks_open') else {})})
         elif k == 'swap_resolve':
             it, sw = p['item'], p['aid']
             y, r = it['year'], it.get('round') or 1

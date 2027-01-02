@@ -144,9 +144,12 @@ def main():
         batches = json.load(open(os.path.join(GR.HERE, 'at_time_regrade.json')))['batches']
         pending = [b for b in batches if b not in ap.get('titles', {})]
         covered = lambda did: any(batches[b].get('all') or did in batches[b].get('ids', ()) for b in pending)
+        waiting = {d['decision_id'] for d in D if d.get('picks_open')}
         changed = []
         for did, rec in out.items():
-            if did in F and covered(did):
+            if did in waiting:                      # the trade's picks are not known yet: not kept, like its points (grade.freeze, B694)
+                F.pop(did, None)
+            elif did in F and covered(did):
                 if rec['titles_at_time'] != F[did]:
                     changed.append({'id': did, 'was': F[did], 'now': rec['titles_at_time']})
                 if rec['titles_at_time'] is None:
